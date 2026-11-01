@@ -9,7 +9,9 @@ import numpy as np
 from .detectors import Evidence
 from .detectors.ble import BleDetector
 from .detectors.thermal import ThermalDetector
-from .detectors.wifi import WifiDetector
+from .detectors.wifi import WifiDetector, probe_periodicity
+from .health import Health
+from .footprints import PROFILES, footprint_check, profile_for
 from .protocol import BleAdv, Dwell, Hello, ThermalFrame, WifiAp, WifiProbe, WifiTx
 from .signatures import LearnedSignature, OuiDb, load_learned
 
@@ -44,6 +46,8 @@ class Finding:
     first_seen: float = 0.0
     last_seen: float = 0.0
     rssi_series: list = field(default_factory=list)
+    profile: dict | None = None  # expected footprint (footprints.py)
+    footprint: list = field(default_factory=list)  # expected vs observed per modality
 
 
 def noisy_or(ws) -> float:
@@ -86,10 +90,15 @@ class Engine:
         self.locked_ch: int | None = None
         self.outbox: list[str] = []  # commands for the sensor node
         self._alerted: set[str] = set()
+        self.health = Health()
 
     # ------------------------------------------------------------ input
     def ingest(self, ev) -> None:
         self.now = max(self.now, ev.ts)
+        kind = {BleAdv: "ble", ThermalFrame: "ir", Hello: "hello"}.get(type(ev), "wifi")
+        self.health.record(kind, ev.ts)
+        if isinstance(ev, Dwell):
+            self.health.dwell_ch.append((ev.ts, ev.ch))
         if isinstance(ev, (WifiTx, WifiAp, WifiProbe, Dwell)):
             self.wifi.ingest(ev)
             key = {WifiTx: "tx", WifiAp: "ap", WifiProbe: "probe"}.get(type(ev))
@@ -109,6 +118,16 @@ class Engine:
 
     # ------------------------------------------------------------ commands
     _auto_locked = False
+
+    def note_unparsed(self, obj: dict) -> None:
+        if obj.get("t") != "ack":
+            self.health.unparsed += 1
+            self.health.last_unparsed = str(obj)
+
+    def pop_command(self) -> str:
+        cmd = self.outbox.pop(0)
+        self.health.commands.append((self.now, cmd))
+        return cmd
 
     def lock(self, ch: int, auto: bool = False) -> None:
         self.locked_ch, self._auto_locked = ch, auto
@@ -174,8 +193,35 @@ class Engine:
             out.append(Finding(f"ir:{tr.id}", "heat_source", "Warm object: inspect closely", w,
                                evs, "thermal", first_seen=tr.first_ts, last_seen=tr.last_ts))
 
+        for f in out:
+            self._annotate(f, hot)
         out.sort(key=lambda f: (f.category == "heat_source", -f.confidence))
         return out
+
+    def _annotate(self, f: Finding, hot) -> None:
+        """Attach the device profile and expected-vs-observed footprint."""
+        p = profile_for(f.category, f.title)
+        if p is None:
+            return
+        obs: dict = {"ble_count": 0}
+        if f.radio == "thermal":
+            obs["thermal_delta"] = next(
+                (tr.contrast for tr in hot if f"ir:{tr.id}" == f.key), None)
+        elif hot and f.rssi is not None and f.rssi > -50:
+            obs["thermal_delta"] = max(tr.contrast for tr in hot)
+        if f.radio == "wifi" and f.mac in self.wifi.tx:
+            st = self.wifi.tx[f.mac]
+            if st.total_frames:
+                obs["kBps"], obs["duty"] = st.rate_kbps(self.now), st.duty(self.now)
+            per = probe_periodicity(st.probe_ts)
+            obs["periodic"] = per and f"every {per['period']:.0f} s"
+        if f.radio == "ble" and f.mac in self.ble.devs:
+            obs["ble_count"] = self.ble.devs[f.mac].count
+        f.profile = {"id": p.id, "name": p.name, "thermal": p.thermal.level,
+                     "thermal_note": p.thermal.note, "where_to_look": p.where_to_look,
+                     "how_to_confirm": p.how_to_confirm,
+                     "lookalikes": [PROFILES[k].name for k in p.lookalikes]}
+        f.footprint = footprint_check(p, obs)
 
     def poll_alerts(self, findings: list[Finding]) -> None:
         for f in findings:
@@ -191,7 +237,7 @@ class Engine:
             return "possible"
         return "clear"
 
-    def snapshot(self, thermal: bool = True) -> dict:
+    def snapshot(self, thermal: bool = True, debug: bool = False) -> dict:
         fs = self.findings()
         self.poll_alerts(fs)
         mt = self.wifi.active_motion_test(self.now)
@@ -214,7 +260,26 @@ class Engine:
             "wifi": self._wifi_table(),
             "ble": self._ble_table(),
             "thermal": th,
+            "debug": self.debug() if debug else None,
         }
+
+    def debug(self) -> dict:
+        """Pipeline health plus devices that showed evidence but stayed below the
+        reporting threshold, so thresholds can be tuned."""
+        near = []
+        for st in self.wifi.tx.values():
+            if self.now - st.last_ts > 90:
+                continue
+            evs = self.wifi.evidence(st, self.now)
+            if evs:
+                cat, conf = combine(evs)
+                if conf < REPORT_MIN:
+                    near.append({"mac": st.mac, "category": cat, "confidence": round(conf, 2),
+                                 "evidence": [e.text for e in evs]})
+        return {**self.health.snapshot(self),
+                "thresholds": {"report": REPORT_MIN, "detect": DETECT_MIN},
+                "near_misses": near,
+                "motion_results": self.wifi.motion_results}
 
     def _wifi_table(self, n: int = 40) -> list[dict]:
         rows = []

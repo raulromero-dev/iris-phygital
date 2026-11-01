@@ -200,3 +200,22 @@ def test_record_and_replay(tmp_path):
 def test_parse_line_ignores_boot_noise():
     assert parse_line("ESP-ROM:esp32s3-20210327", 0) is None
     assert parse_line("{broken", 0) is None
+
+
+# ---------------------------------------------------------------- footprints / debug
+def test_footprints_attached_and_consistent():
+    e = run_sim(80)
+    by_mac = {f.mac: f for f in e.findings()}
+    tag = by_mac[AIRTAG]
+    assert tag.profile["id"] == "airtag" and tag.profile["thermal"] == "cold"
+    assert all(r["match"] is not False for r in tag.footprint)
+    cam = by_mac[CAMERA]
+    assert cam.profile["thermal"] == "hot"
+    assert next(r for r in cam.footprint if r["modality"] == "wifi")["match"] is True
+
+
+def test_debug_health_checks_pass_on_sim():
+    e = run_sim(30)
+    checks = {c["name"]: c["status"] for c in e.debug()["checks"]}
+    assert checks["WiFi sniffer"] == checks["BLE scanner"] == checks["Thermal camera"] == "ok"
+    assert checks["Channel hopping"] == "ok"

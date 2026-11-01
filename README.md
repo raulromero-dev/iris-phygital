@@ -8,16 +8,27 @@ It looks for hidden **WiFi cameras**, **GPS trackers**, **Bluetooth trackers**
 (AirTag, Tile, SmartTag…) and **recording smart glasses** (Meta Ray-Ban, Snap)
 from their radio and thermal footprints.
 
-![Dashboard on simulated data](docs/dashboard.png)
+![Sweep page on mock data](docs/dashboard.png)
+![Device footprints](docs/devices.png)
 
 ## Quick start (no hardware needed)
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/phygital serve --source sim          # dashboard at http://localhost:8765
+.venv/bin/phygital serve --source sim          # http://localhost:8765  (mock data)
 .venv/bin/phygital simulate --seconds 120 --motion-test   # headless text report
 .venv/bin/pytest -q
 ```
+
+Pages:
+
+- `http://localhost:8765/`: the live sweep. Findings show each device's
+  footprint (thermal hot/warm/cold, WiFi, BLE) checked against what was observed.
+- `http://localhost:8765/devices`: footprint catalog with mock signals per device.
+- Add `?debug=1` (or click **Debug**) for pipeline health, evidence weights,
+  near-misses and raw tables.
+
+Design rationale: [docs/DESIGN.md](docs/DESIGN.md).
 
 With the sensor node plugged in:
 
@@ -139,6 +150,8 @@ phygital/protocol.py    NDJSON message types (docs/PROTOCOL.md)
 phygital/signatures.py  tracker / glasses / camera identifiers, with sources
 phygital/detectors/     wifi.py, ble.py, thermal.py
 phygital/engine.py      fusion, verdict, haptic alerts, snapshot for the UI
+phygital/footprints.py  expected footprint per device type (hot/cold, WiFi, BLE, cell)
+phygital/health.py      pipeline health checks for debug mode
 phygital/sources.py     serial, replay, simulator sources + session recorder
 phygital/simulate.py    synthetic Airbnb sweep (mock data)
 phygital/server.py      FastAPI + WebSocket dashboard (phygital/web/index.html)

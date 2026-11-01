@@ -30,7 +30,7 @@ async def _drain(source, engine: Engine, recorder: Recorder | None = None):
         if ev is not None:
             engine.ingest(ev)
         while engine.outbox:
-            source.send(engine.outbox.pop(0))
+            source.send(engine.pop_command())
 
 
 def print_report(engine: Engine) -> None:

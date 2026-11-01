@@ -8,9 +8,11 @@ from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .engine import Engine
+from .footprints import catalog
 from .signatures import LearnedSignature, load_learned, save_learned
 from .sources import Recorder, open_source
 
@@ -42,8 +44,10 @@ def create_app(source_spec: str = "sim", speed: float = 1.0, record: bool = True
                 recorder.write(obj, ev.ts if ev else obj.get("ts", 0))
             if ev is not None:
                 engine.ingest(ev)
+            else:
+                engine.note_unparsed(obj)
             while engine.outbox:
-                source.send(engine.outbox.pop(0))
+                source.send(engine.pop_command())
 
     @contextlib.asynccontextmanager
     async def lifespan(app):
@@ -54,14 +58,23 @@ def create_app(source_spec: str = "sim", speed: float = 1.0, record: bool = True
             recorder.close()
 
     app = FastAPI(title="Phygital", lifespan=lifespan)
+    app.mount("/static", StaticFiles(directory=WEB), name="static")
 
     @app.get("/")
     def index():
         return FileResponse(WEB / "index.html")
 
+    @app.get("/devices")
+    def devices():
+        return FileResponse(WEB / "devices.html")
+
+    @app.get("/api/profiles")
+    def profiles():
+        return catalog()
+
     @app.get("/api/snapshot")
-    def snapshot():
-        return engine.snapshot()
+    def snapshot(debug: bool = False):
+        return engine.snapshot(debug=debug)
 
     @app.get("/api/info")
     def info():
@@ -106,9 +119,10 @@ def create_app(source_spec: str = "sim", speed: float = 1.0, record: bool = True
     @app.websocket("/ws")
     async def ws(sock: WebSocket):
         await sock.accept()
+        debug = sock.query_params.get("debug") == "1"
         try:
             while True:
-                await sock.send_json(engine.snapshot())
+                await sock.send_json(engine.snapshot(debug=debug))
                 await asyncio.sleep(0.25)
         except (WebSocketDisconnect, RuntimeError):
             pass
