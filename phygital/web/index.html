@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phygital Sweep</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #111; --paper: #eee9e2; --muted: #7a756e; --line: #d8d2c9;
+    --clear: #2f7d5b; --possible: #c08a1e; --detected: #c2412d; --card: #f7f4ef;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; }
+  .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .04em; }
+  header { background: var(--ink); color: var(--paper); padding: 18px 24px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  header .brand { font-size: 12px; color: #aaa; text-transform: uppercase; }
+  #verdict { font-weight: 800; font-size: 34px; letter-spacing: -.01em; text-transform: uppercase; }
+  #verdict.clear { color: #8fd3b0; } #verdict.possible { color: #f0c062; } #verdict.detected { color: #ff7a63; }
+  header .meta { margin-left: auto; font-size: 12px; color: #aaa; text-align: right; }
+  main { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 20px; padding: 20px 24px; max-width: 1400px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  h2 { font: 500 12px "IBM Plex Mono", monospace; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; letter-spacing: .06em; }
+  section { margin-bottom: 20px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  canvas { width: 100%; image-rendering: pixelated; border-radius: 6px; display: block; background: #000; }
+  .legend { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .finding { border-left: 5px solid var(--possible); padding: 10px 12px; margin-bottom: 10px; background: var(--card); border-radius: 0 8px 8px 0; border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .finding.hi { border-left-color: var(--detected); } .finding.heat { border-left-color: #999; }
+  .finding .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .finding .cat { font: 500 11px "IBM Plex Mono", monospace; text-transform: uppercase; color: var(--muted); }
+  .finding .title { font-weight: 600; }
+  .finding .conf { margin-left: auto; font: 500 13px "IBM Plex Mono", monospace; }
+  .finding ul { margin: 6px 0 0; padding-left: 18px; color: #333; font-size: 13px; }
+  .finding .sub { font: 12px "IBM Plex Mono", monospace; color: var(--muted); margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .trend-warmer { color: var(--detected); font-weight: 600; } .trend-colder { color: #3a6ea5; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 6px; }
+  .bar > i { display: block; height: 100%; border-radius: 2px; background: currentColor; }
+  button { font: 500 12px "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); }
+  button.small { padding: 3px 7px; font-size: 10px; }
+  #mt-phase { font: 800 44px Inter; text-align: center; margin: 8px 0; }
+  #mt-phase.move { color: var(--detected); } #mt-phase.still { color: #3a6ea5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font: 12px "IBM Plex Mono", monospace; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; }
+  .tablewrap { overflow-x: auto; }
+  td.match { color: var(--detected); }
+  .empty { color: var(--muted); font-style: italic; }
+  svg.spark { vertical-align: middle; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand mono">Phygital — surveillance detection</div>
+    <div id="verdict" class="clear">Connecting…</div>
+  </div>
+  <div class="meta mono" id="meta"></div>
+</header>
+
+<main>
+  <div>
+    <section>
+      <h2>Thermal view (MLX90640)</h2>
+      <div class="panel">
+        <canvas id="ir" width="320" height="240"></canvas>
+        <div class="legend mono"><span id="ir-min"></span><span id="ir-amb"></span><span id="ir-max"></span></div>
+        <div class="legend mono"><span>□ compact (inspect)</span><span>large = person / appliance</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Motion test — is a camera watching me?</h2>
+      <div class="panel">
+        <p style="margin-top:0">Face the area you suspect. Stand still or wave on the prompt. If a camera's WiFi traffic rises and falls with your movement, it is looking at you.</p>
+        <div id="mt-phase" class="mono">—</div>
+        <div class="row"><button id="mt-start">Start 60 s test</button><span class="mono" id="mt-info"></span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Radio</h2>
+      <div class="panel row">
+        <span class="mono" id="radio-state"></span>
+        <button class="ghost small" id="hop">Hop all channels</button>
+        <button class="ghost small" id="buzz">Test haptic</button>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section>
+      <h2>Findings</h2>
+      <div id="findings"></div>
+    </section>
+    <section>
+      <h2>WiFi transmitters</h2>
+      <div class="panel tablewrap"><table id="wifi"></table></div>
+    </section>
+    <section>
+      <h2>Bluetooth LE</h2>
+      <div class="panel tablewrap"><table id="ble"></table></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+
+const CAT = {camera: "Hidden camera", gps_tracker: "GPS tracker", ble_tracker: "BT tracker", smart_glasses: "Smart glasses", heat_source: "Heat"};
+
+// Inferno-like ramp for the heatmap.
+const STOPS = [[0,0,4],[40,11,84],[101,21,110],[159,42,99],[212,72,66],[245,125,21],[250,193,39],[252,255,164]];
+function ramp(v) {
+  v = Math.max(0, Math.min(1, v)) * (STOPS.length - 1);
+  const i = Math.floor(v), f = v - i, a = STOPS[i], b = STOPS[Math.min(i + 1, STOPS.length - 1)];
+  return [0,1,2].map((k) => Math.round(a[k] + (b[k] - a[k]) * f));
+}
+
+function drawThermal(th) {
+  const cv = $("ir"), ctx = cv.getContext("2d");
+  if (!th) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height); return; }
+  const {w, h, data} = th, lo = Math.min(...data), hi = Math.max(...data);
+  const img = ctx.createImageData(w, h);
+  data.forEach((t, i) => { const [r, g, b] = ramp((t - lo) / Math.max(hi - lo, 1)); img.data.set([r, g, b, 255], i * 4); });
+  const off = new OffscreenCanvas(w, h); off.getContext("2d").putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, cv.width, cv.height);
+  const sx = cv.width / w, sy = cv.height / h;
+  ctx.lineWidth = 2; ctx.font = "11px IBM Plex Mono";
+  for (const hs of th.hotspots) {
+    if (hs.kind !== "compact") continue;
+    const [x0, y0, x1, y1] = hs.bbox;
+    ctx.strokeStyle = "#7ff"; ctx.strokeRect((x0 - .5) * sx, (y0 - .5) * sy, (x1 - x0 + 2) * sx, (y1 - y0 + 2) * sy);
+    ctx.fillStyle = "#7ff"; ctx.fillText(`+${hs.contrast.toFixed(1)}°`, (x1 + 1.8) * sx, (y0 + .5) * sy);
+  }
+  $("ir-min").textContent = `${lo.toFixed(1)}°C`;
+  $("ir-amb").textContent = `room ${th.ambient.toFixed(1)}°C`;
+  $("ir-max").textContent = `${hi.toFixed(1)}°C`;
+}
+
+function spark(series) {
+  if (!series || series.length < 2) return "";
+  const lo = -95, hi = -30, W = 90, H = 18;
+  const pts = series.map((r, i) => `${(i / (series.length - 1) * W).toFixed(1)},${(H - (r - lo) / (hi - lo) * H).toFixed(1)}`).join(" ");
+  return `<svg class="spark" width="${W}" height="${H}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+
+function renderFindings(fs) {
+  if (!fs.length) { $("findings").innerHTML = `<div class="panel empty">Nothing suspicious yet. Keep sweeping room by room.</div>`; return; }
+  $("findings").innerHTML = fs.map((f) => {
+    const cls = f.category === "heat_source" ? "heat" : f.confidence >= .6 ? "hi" : "";
+    const trend = f.trend ? `<span class="trend-${f.trend}">${f.trend === "warmer" ? "▲ warmer" : f.trend === "colder" ? "▼ colder" : "• steady"}</span>` : "";
+    const learn = f.radio !== "thermal" ? `<button class="ghost small" data-learn="${esc(f.key)}">Save signature</button>` : "";
+    const lockBtn = f.category === "camera" && f.radio === "wifi" ? `<button class="ghost small" data-mt="${esc(f.mac)}">Motion-test this</button>` : "";
+    return `<div class="finding ${cls}">
+      <div class="top"><span class="cat">${CAT[f.category] || f.category}</span><span class="title">${esc(f.title)}</span><span class="conf">${Math.round(f.confidence * 100)}%</span></div>
+      <div class="bar" style="color:${cls === "hi" ? "var(--detected)" : cls === "heat" ? "#999" : "var(--possible)"}"><i style="width:${f.confidence * 100}%"></i></div>
+      <ul>${f.evidence.map((e) => `<li>${esc(e.text)} <span class="mono" style="color:var(--muted)">[${esc(e.source)}]</span></li>`).join("")}</ul>
+      <div class="sub">${f.mac ? `<span>${esc(f.mac)}</span>` : ""}${f.ch ? `<span>ch ${f.ch}</span>` : ""}${f.rssi != null ? `<span>${f.rssi.toFixed(0)} dBm</span>` : ""}${spark(f.rssi_series)}${trend}${lockBtn}${learn}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderTable(id, rows, cols) {
+  if (!rows.length) { $(id).innerHTML = `<tr><td class="empty">none yet</td></tr>`; return; }
+  $(id).innerHTML = `<tr>${cols.map((c) => `<th>${c[0]}</th>`).join("")}</tr>` +
+    rows.map((r) => `<tr>${cols.map(([_, k, f]) => `<td class="${k === "match" && r[k] ? "match" : ""}">${esc(f ? f(r[k], r) : r[k])}</td>`).join("")}</tr>`).join("");
+}
+
+function render(s) {
+  const v = $("verdict");
+  v.className = s.verdict;
+  v.textContent = {clear: "Clear so far", possible: "Possible device", detected: "Device detected"}[s.verdict];
+  const c = s.counts;
+  $("meta").innerHTML = `${s.node ? esc(s.node.fw) : "no node"} · wifi ${c.tx + c.ap + c.probe} · ble ${c.ble} · ir ${c.ir}<br>${new Date(s.now * 1000).toLocaleTimeString()}`;
+  $("radio-state").textContent = s.locked_ch ? `WiFi locked to channel ${s.locked_ch}` : "WiFi hopping channels 1–13";
+  drawThermal(s.thermal);
+  renderFindings(s.findings);
+  const mt = s.motion_test;
+  $("mt-phase").className = "mono " + (mt ? mt.phase : "");
+  $("mt-phase").textContent = mt ? (mt.phase === "move" ? "MOVE" : "STAY STILL") : "—";
+  $("mt-info").textContent = mt ? `${Math.ceil(mt.remaining)} s left · target ${mt.target || "all"} · ch ${mt.ch || "hop"}` : "";
+  const dbm = (x) => x == null ? "" : x.toFixed(0);
+  renderTable("wifi", s.wifi, [["mac", "mac"], ["vendor", "vendor"], ["ssid", "ssid"], ["ch", "ch"], ["dBm", "rssi", dbm], ["kB/s", "kBps"], ["duty", "duty"], ["probes", "probes"]]);
+  renderTable("ble", s.ble, [["mac", "mac"], ["name", "name"], ["company", "company"], ["dBm", "rssi", dbm], ["svc", "svc", (x) => x.join(" ")], ["n", "count"], ["match", "match"]]);
+}
+
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  if (t.id === "mt-start") post("/api/motion-test", {});
+  if (t.id === "hop") post("/api/hop");
+  if (t.id === "buzz") post("/api/haptic/14");
+  if (t.dataset.mt) post("/api/motion-test", {target: t.dataset.mt});
+  if (t.dataset.learn) {
+    const label = prompt("Name this device (e.g. 'bench spy cam'):");
+    if (!label) return;
+    const category = prompt("Category: camera | gps_tracker | ble_tracker | smart_glasses", "camera");
+    if (category) post("/api/learn", {key: t.dataset.learn, label, category});
+  }
+});
+
+function connect() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onmessage = (m) => render(JSON.parse(m.data));
+  ws.onclose = () => { $("verdict").textContent = "Reconnecting…"; setTimeout(connect, 1000); };
+}
+connect();
+</script>
+</body>
+</html>
