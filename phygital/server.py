@@ -26,6 +26,10 @@ class MotionReq(BaseModel):
     cycles: int = 3
 
 
+class TrackReq(BaseModel):
+    key: str
+
+
 class LearnReq(BaseModel):
     key: str  # "wifi:<mac>" | "ble:<mac>"
     label: str
@@ -85,6 +89,16 @@ def create_app(source_spec: str = "sim", speed: float = 1.0, record: bool = True
         mt = engine.start_motion_test(req.target, still_s=req.still_s, move_s=req.move_s,
                                       cycles=req.cycles)
         return {"target": mt.target, "ch": mt.ch, "ends_in": mt.end - engine.now}
+
+    @app.post("/api/track")
+    def track(req: TrackReq):
+        t = engine.track(req.key)
+        return {"tracking": t.key if t else None}
+
+    @app.post("/api/untrack")
+    def untrack():
+        engine.untrack()
+        return {"tracking": None}
 
     @app.post("/api/lock/{ch}")
     def lock(ch: int):

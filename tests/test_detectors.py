@@ -219,3 +219,50 @@ def test_debug_health_checks_pass_on_sim():
     checks = {c["name"]: c["status"] for c in e.debug()["checks"]}
     assert checks["WiFi sniffer"] == checks["BLE scanner"] == checks["Thermal camera"] == "ok"
     assert checks["Channel hopping"] == "ok"
+
+
+# ---------------------------------------------------------------- find mode (hot/cold)
+from phygital.finder import distance_m, heat, level
+
+
+def test_distance_and_levels():
+    assert abs(distance_m(-60, -60) - 1.0) < 1e-9
+    assert distance_m(-85, -60) == 10.0
+    assert level(0.3) == "burning" and level(2) == "warm" and level(20) == "cold"
+    assert heat(0.3) == 1.0 and heat(10) == 0.0
+
+
+def _run_find(key_mac, radio, seconds=60):
+    e = Engine(OuiDb(), learned=[])
+    sim = Simulator(engine=e, seed=3)
+    cmds = []
+
+    async def go(dur):
+        async for obj, ev in SimSource(sim, speed=0, duration=dur).events():
+            if ev:
+                e.ingest(ev)
+            while e.outbox:
+                c = e.pop_command()
+                cmds.append(c)
+                sim.command(c)
+
+    asyncio.run(go(30))
+    e.track(f"{radio}:{key_mac}")
+    start = e.finder.state(e)
+    asyncio.run(go(30 + seconds))
+    return e, start, e.finder.state(e), cmds
+
+
+def test_find_airtag_gets_hot():
+    e, start, end, cmds = _run_find(AIRTAG, "ble")
+    assert end["distance_m"] < start["distance_m"]
+    assert end["level"] in ("burning", "hot")
+    assert any(c.startswith("haptic") for c in cmds)
+
+
+def test_find_wifi_camera_locks_channel():
+    e, start, end, cmds = _run_find(CAMERA, "wifi")
+    assert "lock 6" in cmds and e.locked_ch == 6
+    assert end["level"] in ("burning", "hot")
+    e.untrack()
+    assert e.locked_ch is None and e.outbox[-1] == "hop"

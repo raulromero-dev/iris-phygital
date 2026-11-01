@@ -105,6 +105,28 @@ unit-tested with no hardware; tests run full simulated sweeps end to end.
   tuning thresholds.
 - **Commands sent** to the node, plus raw WiFi and BLE tables.
 
+## 11. Find mode (hot / cold)
+
+Once something is detected, the user has to physically locate it. Find mode
+turns one device's RSSI into a hot/cold game:
+
+- **Smoothing:** a 3 s median rejects single-packet fades.
+- **Distance:** the log-distance path-loss model `d = 10^((RSSI_1m − rssi) / 25)`
+  gives a *band* (Cold > 6 m, Cool 3–6, Warm 1.5–3, Hot 0.5–1.5,
+  Burning < 0.5 m). Indoors that estimate is off by ±5 dB, roughly ×1.6 in
+  distance, so the UI leads with the **trend**: the mean of the last 3 s against
+  the previous 5 s, with ±2 dB counting as warmer or colder. The trend is robust
+  because the walls and the device are the same over those few seconds.
+- **Channel lock:** a WiFi target locks the radio to its channel. Hopping
+  hears it only once every 3.25 s, too slowly to steer by.
+- **Haptic:** clicks speed up from every 2 s (cold) to every 0.25 s (hot),
+  with a strong buzz when burning, so the user can watch the room instead of
+  the screen.
+- **Limit:** GPS trackers that only scan WiFi every ~60 s give one sample per
+  minute. Find mode says so and asks the user to hold still.
+- `RSSI_1M` per device is an estimate. Calibrate it by putting each bench
+  device 1 m from the node.
+
 ## Known gaps
 
 5 GHz WiFi (ESP32-S3 is 2.4 GHz only), cellular RF (no sensor), lens glare (no

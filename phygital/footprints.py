@@ -156,9 +156,12 @@ def footprint_check(profile: Profile, obs: dict) -> list[dict]:
     d = obs.get("thermal_delta")
     if d is None:
         seen, m = "no co-located hotspot", (True if t.level == "cold" else None)
+    elif t.level == "cold":
+        # The IR view is directional and RSSI is not: a hotspot in view while a
+        # cold device is near is most likely a different object.
+        seen, m = f"hotspot +{d:.1f} °C in view (likely another object)", None
     else:
-        seen = f"hotspot +{d:.1f} °C"
-        m = t.level != "cold" or d <= 3
+        seen, m = f"hotspot +{d:.1f} °C", True
     rows.append({"modality": "thermal", "expected": exp_t, "observed": seen, "match": m})
 
     kbps, duty = obs.get("kBps"), obs.get("duty")

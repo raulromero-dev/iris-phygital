@@ -9,6 +9,7 @@ It looks for hidden **WiFi cameras**, **GPS trackers**, **Bluetooth trackers**
 from their radio and thermal footprints.
 
 ![Sweep page on mock data](docs/dashboard.png)
+![Find mode](docs/find.png)
 ![Device footprints](docs/devices.png)
 
 ## Quick start (no hardware needed)
@@ -24,6 +25,9 @@ Pages:
 
 - `http://localhost:8765/`: the live sweep. Findings show each device's
   footprint (thermal hot/warm/cold, WiFi, BLE) checked against what was observed.
+- **Find** on any finding: hot/cold guidance to the device (Cold → Cool → Warm →
+  Hot → Burning, rough distance, ▲ warmer / ▼ colder, faster haptic clicks as
+  you get closer). WiFi targets lock the radio to their channel.
 - `http://localhost:8765/devices`: footprint catalog with mock signals per device.
 - Add `?debug=1` (or click **Debug**) for pipeline health, evidence weights,
   near-misses and raw tables.
@@ -152,6 +156,7 @@ phygital/detectors/     wifi.py, ble.py, thermal.py
 phygital/engine.py      fusion, verdict, haptic alerts, snapshot for the UI
 phygital/footprints.py  expected footprint per device type (hot/cold, WiFi, BLE, cell)
 phygital/health.py      pipeline health checks for debug mode
+phygital/finder.py      Find mode: RSSI -> distance band, hot/cold level, trend, haptic
 phygital/sources.py     serial, replay, simulator sources + session recorder
 phygital/simulate.py    synthetic Airbnb sweep (mock data)
 phygital/server.py      FastAPI + WebSocket dashboard (phygital/web/index.html)

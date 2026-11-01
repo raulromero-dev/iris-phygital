@@ -10,6 +10,7 @@ from .detectors import Evidence
 from .detectors.ble import BleDetector
 from .detectors.thermal import ThermalDetector
 from .detectors.wifi import WifiDetector, probe_periodicity
+from .finder import Finder, Target
 from .health import Health
 from .footprints import PROFILES, footprint_check, profile_for
 from .protocol import BleAdv, Dwell, Hello, ThermalFrame, WifiAp, WifiProbe, WifiTx
@@ -91,6 +92,7 @@ class Engine:
         self.outbox: list[str] = []  # commands for the sensor node
         self._alerted: set[str] = set()
         self.health = Health()
+        self.finder = Finder()
 
     # ------------------------------------------------------------ input
     def ingest(self, ev) -> None:
@@ -115,6 +117,10 @@ class Engine:
         self.wifi.finish_motion_tests(self.now)
         if self.locked_ch and not self.wifi.active_motion_test(self.now) and self._auto_locked:
             self.unlock()
+            self._lock_for_target()
+        cmd = self.finder.pulse(self) if self.finder.target else None
+        if cmd:
+            self.outbox.append(cmd)
 
     # ------------------------------------------------------------ commands
     _auto_locked = False
@@ -128,6 +134,32 @@ class Engine:
         cmd = self.outbox.pop(0)
         self.health.commands.append((self.now, cmd))
         return cmd
+
+    def track(self, key: str) -> Target | None:
+        """Start hot/cold guidance toward a finding (key = "wifi:<mac>" | "ble:<mac>")."""
+        f = next((f for f in self.findings() if f.key == key), None)
+        radio, _, mac = key.partition(":")
+        if radio not in ("wifi", "ble"):
+            return None
+        t = Target(key, radio, mac, f.profile["id"] if f and f.profile else None,
+                   f.profile["name"] if f and f.profile else (f.title if f else mac), self.now)
+        self.finder.start(t)
+        self._lock_for_target()
+        return t
+
+    def untrack(self) -> None:
+        was_wifi = self.finder.target and self.finder.target.radio == "wifi"
+        self.finder.stop()
+        if was_wifi and self.locked_ch and not self.wifi.active_motion_test(self.now):
+            self.unlock()
+
+    def _lock_for_target(self) -> None:
+        """While hopping a WiFi device is heard 1/13 of the time; too sparse to steer by."""
+        t = self.finder.target
+        if t and t.radio == "wifi" and t.mac in self.wifi.tx and self.wifi.tx[t.mac].ch:
+            ch = self.wifi.tx[t.mac].ch
+            if self.locked_ch != ch:
+                self.lock(ch)
 
     def lock(self, ch: int, auto: bool = False) -> None:
         self.locked_ch, self._auto_locked = ch, auto
@@ -260,6 +292,7 @@ class Engine:
             "wifi": self._wifi_table(),
             "ble": self._ble_table(),
             "thermal": th,
+            "finder": self.finder.state(self),
             "debug": self.debug() if debug else None,
         }
 

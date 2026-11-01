@@ -72,3 +72,21 @@ body.debug .debug-only { display: block; }
 .ev b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 td.ok { color: var(--ok); } td.no { color: var(--bad); }
 svg.spark { vertical-align: middle; color: var(--muted); }
+
+/* Find mode: background shifts from cold blue to hot red with --heat (0..1) */
+.finder { --heat: 0; border-radius: 16px; padding: 18px 20px; margin-bottom: 22px; border: 1px solid var(--line);
+  background: linear-gradient(135deg, color-mix(in srgb, #3a7bff calc((1 - var(--heat)) * 45%), var(--panel)), color-mix(in srgb, #ff4a2e calc(var(--heat) * 55%), var(--panel)));
+  transition: background .6s; }
+.finder .title { font-weight: 700; font-size: 16px; }
+.f-main { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
+#f-level { font-weight: 800; font-size: clamp(56px, 12vw, 104px); line-height: .95; letter-spacing: -.04em; }
+#f-trend { font-weight: 700; font-size: 20px; margin-top: 4px; }
+#f-trend.warmer { color: #ffd2c8; } #f-trend.colder { color: #cfe0ff; }
+.f-side { flex: 1; min-width: 200px; }
+#f-dist { font-weight: 700; font-size: 28px; }
+.f-meter { height: 10px; border-radius: 5px; background: rgba(0,0,0,.35); margin: 8px 0; overflow: hidden; }
+.f-meter i { display: block; height: 100%; background: linear-gradient(90deg, #3a7bff, #ffb02e, #ff4a2e); transition: width .4s; }
+#f-spark { width: 100%; height: 48px; display: block; color: var(--ink); opacity: .8; }
+.finder[data-level="burning"] #f-level { animation: pulse .6s infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: .55; } }
+.finder .spacer { flex: 1; }
