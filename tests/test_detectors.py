@@ -266,3 +266,70 @@ def test_find_wifi_camera_locks_channel():
     assert end["level"] in ("burning", "hot")
     e.untrack()
     assert e.locked_ch is None and e.outbox[-1] == "hop"
+
+
+# ---------------------------------------------------------------- known devices / vendors
+from phygital.known_devices import known_device, placeholder_mac
+from phygital.protocol import WifiAp
+from phygital.signatures import vendor_rule
+
+BENCH_CAM = "00:00:00:13:4a:ae"  # TK mini camera, bench test 2026-11-02
+
+
+def bench_cam_session(e, mac, seconds=60):
+    """The bench camera's footprint: beacons on ch 1 plus small keep-alives (~7 frames/s, ~90 B)."""
+    for i in range(int(seconds / 0.25)):
+        ts = 1000 + i * 0.25
+        if i % 4 == 0:
+            e.ingest(WifiAp(ts, mac, "", 1, -43))
+        e.ingest(WifiTx(ts, mac, "ff:ff:ff:ff:ff:ff", 1, 0.25, 150, 2, -43))
+        e.ingest(Dwell(ts, 1, 0.25))
+
+
+def test_placeholder_prefix():
+    assert placeholder_mac(BENCH_CAM)[1] == 0.45
+    assert placeholder_mac("00:00:00:00:00:00") is None  # malformed frame, not a device
+    assert placeholder_mac("aa:bb:cc:01:02:03")  # checked before the randomized bit
+    assert placeholder_mac("7c:9e:bd:63:5a:90") is None  # Espressif, real
+    assert OuiDb().vendor(BENCH_CAM) == "(placeholder address)"  # not "XEROX CORPORATION"
+
+
+def test_known_bench_camera_detected_by_name():
+    e = Engine(OuiDb(), learned=[])
+    bench_cam_session(e, BENCH_CAM)
+    f = next(f for f in e.findings() if f.mac == BENCH_CAM)
+    assert f.title == known_device(BENCH_CAM).label
+    assert f.category == "camera" and f.confidence >= 0.95
+    assert {"known device", "mac-pattern"} <= {ev.source for ev in f.evidence}
+
+
+def test_unknown_placeholder_device_is_possible_camera():
+    e = Engine(OuiDb(), learned=[])
+    other = "00:00:00:aa:bb:cc"  # same no-name pattern, not on the known list
+    bench_cam_session(e, other)
+    f = next(f for f in e.findings() if f.mac == other)
+    assert f.category == "camera" and 0.3 <= f.confidence < 0.6  # listed as possible
+
+
+def test_cam_off_baseline_flags_nothing():
+    """Devices from the Cam off recording: none should be reported."""
+    e = Engine(OuiDb(), learned=[])
+    for i in range(240):
+        ts = 1000 + i * 0.5
+        if i % 10 == 0:
+            e.ingest(WifiTx(ts, "02:dd:e2:00:00:01", "a0:00:00:00:00:01", 6, 0.25, 40, 1, -92))
+            e.ingest(WifiTx(ts, "3c:84:6a:d9:d8:43", "a0:00:00:00:00:01", 11, 0.25, 60, 1, -42))
+        e.ingest(Dwell(ts, 6, 0.25))
+    assert e.findings() == []
+
+
+def test_vendor_rules():
+    assert vendor_rule("Hangzhou Hikvision Digital Technology Co.,Ltd.")[:2] == ("camera brand", "camera")
+    assert vendor_rule("AltoBeam Inc.")[0] == "camera chip"
+    assert vendor_rule("Queclink Wireless Solutions Co., Ltd.")[1] == "gps_tracker"
+    assert vendor_rule("Quectel Wireless Solutions Co.,Ltd.")[0] == "cellular module"
+    assert vendor_rule("Meta Platforms, Inc.")[1] == "smart_glasses"
+    assert vendor_rule("Espressif Inc.")[2] == 0.15
+    assert vendor_rule("INGENICO TERMINALS SAS") is None  # payment terminals, not Ingenic
+    assert vendor_rule("Sage Electronic Engineering LLC") is None  # not Ring LLC
+    assert vendor_rule("Apple, Inc.") is None

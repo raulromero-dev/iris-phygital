@@ -90,6 +90,12 @@ live, replayed or simulated data.
    (Pearson r ≥ 0.5 and ≥1.3× bitrate → 0.9 evidence).
 3. *Leads*: AP-mode SSIDs typical of mini cameras, and the OUI vendor (camera
    brands > camera SoC makers like Beken/Ingenic > generic Espressif/Realtek).
+   The full vendor rule table, checked against the IEEE registry, is in
+   [docs/VENDORS.md](docs/VENDORS.md) (`phygital vendors --write` regenerates it).
+4. *Known devices and placeholder addresses* (`phygital/known_devices.py`):
+   exact addresses of devices confirmed on the bench (first entry: the TK mini
+   camera, `00:00:00:13:4A:AE`), and firmware-default prefixes like
+   `00:00:00` that real products never ship with.
 
 **GPS trackers**: cellular trackers like Tracki report over LTE-M/2G, which a
 2.4 GHz radio cannot see. What *is* visible: many do WiFi-assisted positioning,

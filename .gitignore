@@ -7,3 +7,5 @@ data/oui.csv
 .pio/
 firmware/**/.pio/
 .DS_Store
+data/mam.csv
+data/oui36.csv

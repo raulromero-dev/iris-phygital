@@ -13,6 +13,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .known_devices import known_device, placeholder_mac
 from .protocol import BleAdv
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -67,6 +68,10 @@ def match_ble(adv: BleAdv, learned: list["LearnedSignature"] = ()) -> list[BleMa
         if adv.name and pat.search(adv.name):
             out.append(BleMatch("gps_tracker", label, 0.5, "LEAD: name pattern"))
 
+    kd = known_device(adv.mac, "ble")
+    if kd:
+        out.append(BleMatch(kd.category, kd.label, kd.weight, "known device"))
+
     for sig in learned:
         if sig.matches_ble(adv):
             out.append(BleMatch(sig.category, f"{sig.label} (learned)", sig.weight, "learned"))
@@ -101,29 +106,65 @@ CAMERA_SSID_LEADS = [
     (re.compile(r"(cam|ipc|dvr|nvr|v720|lookcam)", re.I), "camera-like SSID", 0.3),
 ]
 
-# Vendor-name keywords matched against the IEEE OUI registry (data/oui.csv,
-# fetched by `phygital update-oui`). Chipset makers common in cheap cameras
-# carry less weight than camera brands, since they also power plugs and bulbs.
-CAMERA_VENDOR_KEYWORDS = [
-    (re.compile(r"hikvision|dahua|uniview|reolink|wyze|eufy|ezviz|imou|tp-link.*tapo", re.I), 0.5),
-    (re.compile(r"beken|ingenic|anyka|fullhan|sigmastar|hisilicon|goke|taixin|xiongmai", re.I), 0.35),
-    (re.compile(r"espressif|tuya|realtek|bouffalo|shenzhen bilian", re.I), 0.15),
-]
+# Vendor rules matched against the IEEE registry name (data/oui.csv, mam.csv,
+# oui36.csv; `phygital update-oui`). Each regex was checked against the
+# registry on 2026-11-02 (see docs/VENDORS.md for the matched names and prefix
+# counts, regenerate with `phygital vendors`). Many consumer brands (eufy,
+# Arlo, Foscam, Imou, Tile, Chipolo, Spytec...) own no prefix and ship their
+# module maker's, which is why chip and module makers are listed too.
+# (group, evidence category, weight, regex)
+VENDOR_RULES: list[tuple[str, str, float, re.Pattern]] = [(g, c, w, re.compile(rx, re.I)) for g, c, w, rx in [
+    # Camera brands: these companies' WiFi products are almost all cameras.
+    ("camera brand", "camera", 0.5,
+     r"hikvision|dahua technology|dahua zhilian|uniview|reolink|wyze|ezviz|tiandy|jovision|amcrest"
+     r"|lorex technology|swann comm|axis communications|hanwha vision|samsung techwin|vivotek|mobotix"
+     r"|^ring llc|milesight|xiaoyi|imilab|sunell|zmodo|geovision|provision-isr|^idis "
+     r"|gwelltimes"),
+    # Camera SoCs and the cheap WiFi chips found in mini/spy cameras.
+    ("camera chip", "camera", 0.35,
+     r"ingenic semi|sigmastar|goke micro|hisilicon|novatek|ambarella|beken|allwinner|xradio tech"
+     r"|taixin semi|altobeam|icomm semi|icomm hk|rockchip"),
+    # GPS tracker / telematics makers.
+    ("tracker maker", "gps_tracker", 0.45,
+     r"concox|queclink|teltonika|calamp|invoxia|coban srl|@track|geotab|samsara"),
+    # Cellular IoT modules: the radio inside most GPS trackers (also in
+    # routers and meters, so weaker).
+    ("cellular module", "gps_tracker", 0.3,
+     r"quectel|simcom|fibocom|u-blox|telit (comm|wireless)|sierra wireless|meig smart|neoway"
+     r"|gosuncn|lierda|mobiletek|longsung|cavli|sequans|rolling wireless|china mobile iot"),
+    # Smart glasses makers (WiFi side; BLE company IDs are in GLASSES_COMPANY_IDS).
+    ("glasses maker", "smart_glasses", 0.35, r"meta platforms|facebook|luxottica"),
+    # Generic IoT WiFi chips/modules: in cameras, but also plugs, bulbs, TVs.
+    ("generic IoT chip", "camera", 0.15,
+     r"espressif|tuya|realtek|bouffalo|winner micro|ampak|azurewave|bilian|fn-link|hi-flying"
+     r"|usr iot"),
+]]
+
+
+OUI_FILES = ("oui.csv", "mam.csv", "oui36.csv")  # IEEE MA-L, MA-M, MA-S
 
 
 class OuiDb:
+    """IEEE registry lookup. MA-M (7 hex) and MA-S (9 hex) blocks are carved out
+    of prefixes the MA-L list shows as "IEEE Registration Authority", so the
+    longest matching prefix wins."""
+
     def __init__(self, path: Path = DATA_DIR / "oui.csv"):
         self.vendors: dict[str, str] = {}
-        if path.exists():
-            with open(path, newline="", encoding="utf-8", errors="replace") as f:
-                for row in csv.reader(f):
-                    if len(row) >= 3 and len(row[1]) == 6:
-                        self.vendors[row[1].upper()] = row[2]
+        for p in [path] + [path.parent / n for n in OUI_FILES[1:]]:
+            if p.exists():
+                with open(p, newline="", encoding="utf-8", errors="replace") as f:
+                    for row in csv.reader(f):
+                        if len(row) >= 3 and len(row[1]) in (6, 7, 9):
+                            self.vendors[row[1].upper()] = row[2]
 
     def vendor(self, mac: str) -> str:
+        if placeholder_mac(mac):
+            return "(placeholder address)"
         if is_randomized(mac):
             return "(randomized)"
-        return self.vendors.get(mac.replace(":", "")[:6].upper(), "")
+        h = mac.replace(":", "").upper()
+        return next((self.vendors[h[:n]] for n in (9, 7, 6) if h[:n] in self.vendors), "")
 
     def add(self, prefix: str, vendor: str) -> None:
         self.vendors[prefix.replace(":", "").upper()[:6]] = vendor
@@ -134,11 +175,12 @@ def is_randomized(mac: str) -> bool:
     return bool(int(mac[:2], 16) & 0x02)
 
 
-def camera_vendor_weight(vendor: str) -> float:
-    for pat, w in CAMERA_VENDOR_KEYWORDS:
-        if pat.search(vendor):
-            return w
-    return 0.0
+def vendor_rule(vendor: str) -> tuple[str, str, float] | None:
+    """(group, category, weight) of the first rule matching a registry name."""
+    for group, cat, w, pat in VENDOR_RULES:
+        if vendor and pat.search(vendor):
+            return group, cat, w
+    return None
 
 
 # ---------------------------------------------------------------- learned

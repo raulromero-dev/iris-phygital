@@ -12,6 +12,7 @@ from .detectors.thermal import ThermalDetector
 from .detectors.wifi import WifiDetector, probe_periodicity
 from .finder import Finder, Target
 from .health import Health
+from .known_devices import known_device
 from .footprints import PROFILES, footprint_check, profile_for
 from .protocol import BleAdv, Dwell, Hello, ThermalFrame, WifiAp, WifiProbe, WifiTx
 from .signatures import LearnedSignature, OuiDb, load_learned
@@ -199,9 +200,11 @@ class Engine:
             cat, conf = combine(evs)
             if conf < REPORT_MIN:
                 continue
+            kd = known_device(st.mac)
             name = st.ssid or st.vendor or "unknown device"
+            title = kd.label if kd else f"{CATEGORY_LABEL[cat]}? ({name})"
             out.append(Finding(
-                f"wifi:{st.mac}", cat, f"{CATEGORY_LABEL[cat]}? ({name})", conf, evs, "wifi",
+                f"wifi:{st.mac}", cat, title, conf, evs, "wifi",
                 st.mac, st.vendor, st.ch, rssi, rssi_trend(st.rssi, now), st.first_ts,
                 st.last_ts, [r for _, r in list(st.rssi)[-60:]]))
 

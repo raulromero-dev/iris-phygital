@@ -19,9 +19,10 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import Evidence
+from ..known_devices import known_device, placeholder_mac
 from ..protocol import Dwell, WifiAp, WifiProbe, WifiTx
 from ..signatures import (CAMERA_SSID_LEADS, LearnedSignature, OuiDb,
-                          camera_vendor_weight, is_randomized)
+                          is_randomized, vendor_rule)
 
 WINDOW_S = 30.0  # rate statistics look back this far
 
@@ -188,9 +189,22 @@ class WifiDetector:
                     ev.append(Evidence("camera", f'{label}: "{st.ssid}"', w, "ssid"))
                     break
 
-        vw = camera_vendor_weight(st.vendor)
-        if vw and st.total_frames:
-            ev.append(Evidence("camera", f"camera-associated chipset/vendor: {st.vendor}", vw, "oui"))
+        kd = known_device(st.mac)
+        if kd:
+            ev.append(Evidence(kd.category, f"known device: {kd.label}", kd.weight, "known device"))
+
+        ph = placeholder_mac(st.mac)
+        if ph:
+            reason, w = ph
+            # Only scanning, never sending data or beacons: tracker-like, not camera-like.
+            only_probes = bool(st.probe_ts) and not st.total_frames and not st.is_ap
+            ev.append(Evidence("gps_tracker" if only_probes else "camera",
+                               f"no-name hardware: {reason}", w, "mac-pattern"))
+
+        vr = vendor_rule(st.vendor)
+        if vr and (st.total_frames or st.probe_ts):
+            group, cat, w = vr
+            ev.append(Evidence(cat, f"{group}: {st.vendor}", w, "oui"))
 
         per = probe_periodicity(st.probe_ts)
         if per and not is_randomized(st.mac) and st.total_frames == 0:
