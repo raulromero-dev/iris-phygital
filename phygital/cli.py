@@ -124,8 +124,42 @@ def cmd_vendors(a):
         out = DATA_DIR.parent / "docs" / "VENDORS.md"
         out.write_text(text)
         print(f"wrote {out}")
+        print(f"wrote {write_prefix_csv(db)}")
     else:
         print(text)
+
+
+def write_prefix_csv(db) -> "Path":
+    """data/vendor_prefixes.csv: one row per prefix (or known address) that a
+    rule in code matches, with the rule's group, category and weight. The
+    detector reads the rules from code; this file is the flat export."""
+    import csv
+    from .known_devices import KNOWN_DEVICES, PLACEHOLDER_PREFIXES
+    from .signatures import vendor_rule
+
+    def colons(h: str) -> str:
+        return ":".join(h[i:i + 2] for i in range(0, len(h), 2))
+
+    rows = [(d.mac.upper(), 48, "", "known device", d.category, d.weight,
+             "known_devices.KNOWN_DEVICES", d.label) for d in KNOWN_DEVICES]
+    rows += [(colons(px.upper()), 24, db.vendors.get(px.upper(), "unregistered"), "placeholder",
+              "camera", w, "known_devices.PLACEHOLDER_PREFIXES", why)
+             for px, (why, w) in PLACEHOLDER_PREFIXES.items()]
+    for px, name in db.vendors.items():
+        r = vendor_rule(name)
+        if r:
+            group, cat, w = r
+            rows.append((colons(px), len(px) * 4, name.strip(), group, cat, w,
+                         "signatures.VENDOR_RULES", ""))
+    order = {"known device": 0, "placeholder": 1}
+    rows.sort(key=lambda r: (order.get(r[3], 2), r[3], r[2], r[0]))
+    out = DATA_DIR / "vendor_prefixes.csv"
+    with open(out, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["prefix", "prefix_bits", "registry_name", "rule_group", "category",
+                    "weight", "rule_in_code", "note"])
+        w.writerows(rows)
+    return out
 
 
 def main(argv=None):
@@ -158,7 +192,7 @@ def main(argv=None):
     sub.add_parser("update-oui", help="download IEEE OUI registry").set_defaults(fn=cmd_update_oui)
 
     s = sub.add_parser("vendors", help="show which registry companies the vendor rules match")
-    s.add_argument("--write", action="store_true", help="write docs/VENDORS.md")
+    s.add_argument("--write", action="store_true", help="write docs/VENDORS.md and data/vendor_prefixes.csv")
     s.set_defaults(fn=cmd_vendors)
 
     a = p.parse_args(argv)
