@@ -1,5 +1,6 @@
 // XIAO ESP32-S3 (on XIAO Expansion Board) + MLX90640 thermal + Wi-Fi sniffer + locator
-// OLED pages (button D1 cycles): 1 thermal image, 2 Wi-Fi scan, 3 camera locator.
+// OLED pages: 1 thermal image, 2 Wi-Fi scan, 3 camera locator.
+// Button D1: one press = sound on/off, two quick presses = next page.
 // Locator: signal bar for TARGET_MAC; buzzer clicks faster when closer.
 // Serial: thermal summary, FRAME lines + TGT lines for thermal_viewer.py, Wi-Fi report every 5 s.
 // Libraries (Library Manager): "Adafruit MLX90640", "U8g2"
@@ -93,28 +94,67 @@ Device devs[MAX_DEV];  int devCount = 0;
 
 Station top[3]; int topCount = 0;
 int apTotal = 0, apCam = 0, nearUploaders = 0, vendorSuspects = 0;
+const int SHOW_DEV = 6;            // vendor matches listed on the Wi-Fi page
+Device shown[SHOW_DEV]; int shownCount = 0, devTotal = 0;
 bool wifiAlert = false;
 
 // ======================= Button =================================
+// One press: sound on/off. Two presses within DOUBLE_MS: next page.
 // Checked every 10 ms in its own task, so it works while the thermal read blocks.
+const uint32_t DOUBLE_MS = 450;
+const char *const PAGE_NAMES[] = {"HEAT", "WIFI", "LOCATOR"};
 volatile uint8_t page = 0;      // 0 thermal, 1 Wi-Fi, 2 locator
+volatile bool soundOn = true;   // all buzzer sounds
 int buttonIdle;                 // pin level when not pressed (read at startup)
+
+// short message shown on top of any page (button feedback)
+const uint32_t TOAST_MS = 1500;
+volatile uint32_t toastAt = 0;
+const char *volatile toastMsg = "";
+
+void showToast(const char *msg) { toastMsg = msg; toastAt = millis(); }
 
 void buttonTask(void *) {
   int last = buttonIdle;
-  uint32_t lastChange = 0;
+  uint32_t lastChange = 0, firstPress = 0;
+  int presses = 0;
   while (true) {
     int now = digitalRead(BUTTON_PIN);
-    if (now != last && millis() - lastChange > 50) {
-      lastChange = millis();
+    uint32_t t = millis();
+    if (now != last && t - lastChange > 50) {
+      lastChange = t;
       last = now;
-      if (now != buttonIdle) {               // pressed
+      if (now != buttonIdle && presses++ == 0) firstPress = t;   // pressed
+    }
+    if (presses && t - firstPress > DOUBLE_MS) {                  // window closed: act
+      if (presses >= 2) {
         page = (page + 1) % 3;
-        Serial.printf("BUTTON pressed -> page %d\n", page);
+        showToast(PAGE_NAMES[page]);
+        Serial.printf("BUTTON double -> page %s\n", PAGE_NAMES[page]);
+      } else {
+        soundOn = !soundOn;
+        showToast(soundOn ? "SOUND ON" : "SOUND OFF");
+        if (soundOn) tone(BUZZER_PIN, 2000, 40);
+        Serial.printf("BUTTON single -> sound %s\n", soundOn ? "on" : "off");
       }
+      presses = 0;
     }
     vTaskDelay(pdMS_TO_TICKS(10));
   }
+}
+
+// Draws the toast (if recent) and sends the frame to the OLED.
+void finishScreen() {
+  if (toastAt && millis() - toastAt < TOAST_MS) {
+    oled.setFont(u8g2_font_7x14B_tr);
+    int w = oled.getStrWidth(toastMsg) + 12;
+    oled.setDrawColor(0);
+    oled.drawBox((128 - w) / 2 - 2, 20, w + 4, 24);
+    oled.setDrawColor(1);
+    oled.drawFrame((128 - w) / 2, 22, w, 20);
+    oled.drawStr((128 - w) / 2 + 6, 37, toastMsg);
+  }
+  oled.sendBuffer();
 }
 
 // ======================= Helpers ================================
@@ -310,7 +350,9 @@ void beepTask(void *) {
   while (true) {
     float r; uint32_t age;
     bool seen = getTarget(r, age);
-    if (BEEP_HOST && page == 0 && hostVotes() >= 2) {
+    if (!soundOn) {
+      vTaskDelay(pdMS_TO_TICKS(100));
+    } else if (BEEP_HOST && page == 0 && hostVotes() >= 2) {
       tone(BUZZER_PIN, 3200, 30);
       vTaskDelay(pdMS_TO_TICKS(90));
       tone(BUZZER_PIN, 3200, 30);
@@ -378,6 +420,9 @@ void wifiReport() {
   });
   vendorSuspects = 0;
   for (int i = 0; i < nm; i++) if (VENDOR_PREFIXES[devSnap[i].vendor].weight >= VENDOR_ALERT_PCT) vendorSuspects++;
+  devTotal = nd;
+  shownCount = min(SHOW_DEV, nm);
+  memcpy(shown, devSnap, shownCount * sizeof(Device));
 
   // normalize to bytes per REPORT_MS and sort, largest first
   for (int i = 0; i < n; i++) {
@@ -497,27 +542,30 @@ void drawThermal() {
       oled.drawStr(40, 63, buf);
     }
   }
-  oled.sendBuffer();
+  finishScreen();
 }
 
 void drawWiFi() {
   char buf[24];
   oled.clearBuffer();
   oled.setFont(u8g2_font_6x10_tr);
-  snprintf(buf, sizeof(buf), "WIFI ch%-2d  %s", curCh, wifiAlert ? "ALERT" : "ok");
+  snprintf(buf, sizeof(buf), "%d devices  %s", devTotal, wifiAlert ? "ALERT" : "ok");
   oled.drawStr(0, 9, buf);
-  snprintf(buf, sizeof(buf), "networks %d  cam %d", apTotal, apCam);
-  oled.drawStr(0, 20, buf);
-  snprintf(buf, sizeof(buf), "stream %d  vendor %d", nearUploaders, vendorSuspects);
-  oled.drawStr(0, 31, buf);
-  for (int i = 0; i < topCount; i++) {
-    bool flag = top[i].bytes >= UPLOAD_BYTES && top[i].rssi > NEAR_RSSI;
-    snprintf(buf, sizeof(buf), "%c%02X%02X%02X %4luk %d", flag ? '*' : ' ',
-             top[i].mac[3], top[i].mac[4], top[i].mac[5],
-             (unsigned long)(top[i].bytes / 1000), top[i].rssi);
-    oled.drawStr(0, 41 + i * 11, buf);
+
+  // device makers matched by the vendor rules, strongest first: ! = suspect
+  oled.setFont(u8g2_font_5x7_tr);
+  if (shownCount == 0) {
+    oled.drawStr(0, 24, "no camera/tracker makers");
+    snprintf(buf, sizeof(buf), "networks %d  cam names %d", apTotal, apCam);
+    oled.drawStr(0, 34, buf);
   }
-  oled.sendBuffer();
+  for (int i = 0; i < shownCount; i++) {
+    const VendorPrefix &v = VENDOR_PREFIXES[shown[i].vendor];
+    snprintf(buf, sizeof(buf), "%c%-16.16s%4d", v.weight >= VENDOR_ALERT_PCT ? '!' : ' ',
+             v.name, shown[i].rssi);
+    oled.drawStr(0, 19 + i * 9, buf);
+  }
+  finishScreen();
 }
 
 void drawLocator() {
@@ -540,16 +588,22 @@ void drawLocator() {
     oled.setFont(u8g2_font_6x10_tr);
     oled.drawStr(56, 34, "dBm");
     oled.drawStr(0, 45, proximityLabel(r));
+    if (!soundOn) oled.drawStr(80, 45, "muted");
     int pct = constrain((int)((r - RSSI_FAR) * 100 / (RSSI_CLOSE - RSSI_FAR)), 0, 100);
     oled.drawFrame(0, 49, 128, 14);
     oled.drawBox(2, 51, pct * 124 / 100, 10);
   }
-  oled.sendBuffer();
+  finishScreen();
 }
 
 // ======================= Setup / loop ===========================
 void setup() {
+  // USB serial: with the cable in but no program reading, the default 100 ms
+  // write timeout (x20 retries) stalls the loop, so the screen and button lag.
+  // Drop output instead; the 8 kB buffer still holds a full frame for a reader.
+  Serial.setTxBufferSize(8192);
   Serial.begin(115200);
+  Serial.setTxTimeoutMs(0);
   while (!Serial && millis() < 3000) delay(10);
 
   pinMode(BUTTON_PIN, INPUT_PULLUP);
@@ -590,9 +644,12 @@ void loop() {
     Serial.printf("min %.1f  med %.1f  max %.1f C at (x=%d, y=%d)  hot px: %d%s\n",
                   tMin, tMed, tMax, maxIdx % W, maxIdx / W, hotCount,
                   hotCount > 0 ? "  <-- HOTSPOT" : "");
-    Serial.print("FRAME");
-    for (int i = 0; i < N; i++) { Serial.print(','); Serial.print(frame[i], 1); }
-    Serial.println();
+    // one write per frame (not 1500 small ones) so a missing reader costs one timeout
+    static char line[N * 7 + 16];
+    int n = snprintf(line, sizeof(line), "FRAME");
+    for (int i = 0; i < N; i++) n += snprintf(line + n, sizeof(line) - n, ",%.1f", frame[i]);
+    n += snprintf(line + n, sizeof(line) - n, "\r\n");
+    Serial.write((const uint8_t *)line, n);
   }
 
   // target signal for the viewer's locator bar
