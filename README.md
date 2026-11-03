@@ -48,6 +48,15 @@ First bench result (2026-11-02): a 1080p WiFi mini camera (iWFCam app) was
 heard in 100% of five-second windows while on and never while off. Its address,
 `00:00:00:13:4A:AE`, is a firmware placeholder rather than a registered maker.
 
+## Code
+
+| Path | What it is |
+|---|---|
+| [`Phygital.ino`](Phygital.ino) | XIAO ESP32-S3 sketch: thermal camera, WiFi sniffer, vendor check, camera locator, OLED and buzzer |
+| [`vendor_prefixes.h`](vendor_prefixes.h) | the vendor prefix rules compiled into the sketch |
+| [`thermal/`](thermal/) | laptop side: runs the thermal camera detectors on the board's frames ([how to run](thermal/README.md)) |
+| [`tools/gen_vendor_header.py`](tools/gen_vendor_header.py) | regenerates `vendor_prefixes.h` from the CSV |
+
 ## Vendor prefix rules
 
 [`data/vendor_prefixes.csv`](data/vendor_prefixes.csv) lists the 1,198
@@ -66,6 +75,12 @@ company, the rule group, the device category it points to and a weight.
 | Cellular modules (Quectel, SIMCom, u-blox, Fibocom…) | GPS tracker | 0.3 | 158 |
 | Smart-glasses makers (Meta Platforms, Luxottica) | glasses | 0.35 | 18 |
 | Generic IoT chips (Espressif, Tuya, AzureWave, AMPAK…) | camera | 0.15 | 681 |
+
+The sketch checks every WiFi transmitter it hears against these rules on the
+board itself (`vendor_prefixes.h`, regenerate with
+`python tools/gen_vendor_header.py` after editing the CSV) and prints
+`[VENDOR]` lines; weight 0.30 or more counts as a suspect and raises the WiFi
+alert.
 
 A prefix alone is a lead, not a verdict: many brands own no prefix and ship
 their chip maker's, and the same chips power plugs and light bulbs. The weights
