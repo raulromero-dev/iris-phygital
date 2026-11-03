@@ -56,6 +56,34 @@ heard in 100% of five-second windows while on and never while off. Its address,
 | [`vendor_prefixes.h`](vendor_prefixes.h) | the vendor prefix rules compiled into the sketch |
 | [`thermal/`](thermal/) | laptop side: runs the thermal camera detectors on the board's frames ([how to run](thermal/README.md)) |
 | [`tools/gen_vendor_header.py`](tools/gen_vendor_header.py) | regenerates `vendor_prefixes.h` from the CSV |
+| [`data/thermal_runs/`](data/thermal_runs/) | sample recordings: thermal frames, detector output and the board's Wi-Fi reports ([description](data/thermal_runs/README.md)) |
+
+## Heat-based detection
+
+The board streams each 32×24 thermal frame (about 2 per second) to a laptop,
+which runs three detectors side by side so we can compare them on the same
+frames. Results go back to the board: a circle on the suspected spot, the
+detector flags under the image, and a double chirp when 2 of 3 agree.
+
+| Flag | Detector | What it is | Source | License |
+|---|---|---|---|---|
+| R | Rule check | Hand-written: a spot warmer than all 8 blocks around it (local contrast), not on the frame edge, not a motion smear from the sensor's interleaved readout | ours | |
+| A | ADGFNet-Lite | Trained model, 0.12M parameters, IRSTD-1K weights; combines learned layers with fixed local-contrast and edge checks | [kuaileBenbi/ADGFNet](https://github.com/kuaileBenbi/ADGFNet) | MIT |
+| S | SPIRE (ECCV'26) | Trained model, 0.29M parameters, SIRST4 weights; outputs the centre point of each small hot spot | [NIRIXIANG/SPIRE-IRSTD](https://github.com/NIRIXIANG/SPIRE-IRSTD) | none: research use only |
+
+All three count a spot only once it stays in place for 4 of the last 6 frames.
+Both models come from infrared small-target detection and were trained on
+long-range images of drones and ships, not on indoor 32×24 frames. They are
+downloaded by [`thermal/fetch_models.sh`](thermal/fetch_models.sh) rather than
+committed, since SPIRE has no license.
+
+First live test (2026-11-03): with the camera held 20–30 cm away it showed as
+an evenly warm block of about 6×6 pixels, 28–30 °C against a 25 °C room. R
+held it in some frames; A and S scored 0.00 and 0.04, because at that range
+the camera is no longer the tiny spot they were trained on. Which detector
+works best is still open: next is testing at several distances (20 cm, 50 cm,
+1 m) and against look-alikes such as chargers. The two models are small enough
+to run on the ESP32-S3 later; for now they run on the laptop.
 
 ## Vendor prefix rules
 
