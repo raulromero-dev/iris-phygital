@@ -52,11 +52,26 @@ heard in 100% of five-second windows while on and never while off. Its address,
 
 | Path | What it is |
 |---|---|
-| [`Phygital.ino`](Phygital.ino) | XIAO ESP32-S3 sketch: thermal camera, WiFi sniffer, vendor check, camera locator, OLED and buzzer |
+| [`Phygital.ino`](Phygital.ino) | XIAO ESP32-S3 sketch: thermal camera, WiFi sniffer, vendor check, camera locator, Bluetooth tracker scan, OLED and buzzer |
 | [`vendor_prefixes.h`](vendor_prefixes.h) | the vendor prefix rules compiled into the sketch |
 | [`thermal/`](thermal/) | laptop side: runs the thermal camera detectors on the board's frames ([how to run](thermal/README.md)) |
 | [`tools/gen_vendor_header.py`](tools/gen_vendor_header.py) | regenerates `vendor_prefixes.h` from the CSV |
 | [`data/thermal_runs/`](data/thermal_runs/) | sample recordings: thermal frames, detector output and the board's Wi-Fi reports ([description](data/thermal_runs/README.md)) |
+
+## Using the device
+
+The OLED has four pages. On the button (D1), **two quick presses** go to the
+next page and **one press** turns the sound on or off.
+
+| Page | Shows | Sound |
+|---|---|---|
+| HEAT | thermal image, hottest spot, laptop detector flags (R/A/S) | double chirp when 2 of 3 detectors agree |
+| WIFI | devices heard and the makers matched by the vendor rules (`!` = suspect) | none |
+| LOCATOR | signal strength of the test camera | clicks faster as you get closer |
+| TRACKERS | Bluetooth trackers heard in the last minute (`!` = away from its owner) | clicks faster as you get closer to the strongest tracker |
+
+The HEAT page shows `WIFI ALERT`, `TAG ALERT` or `WIFI+TAG` when the other
+pages have found something.
 
 ## Heat-based detection
 
@@ -113,3 +128,40 @@ alert.
 A prefix alone is a lead, not a verdict: many brands own no prefix and ship
 their chip maker's, and the same chips power plugs and light bulbs. The weights
 are starting estimates to be fitted on labelled bench recordings.
+
+Known gap (2026-11-04): a Panasonic 4K camera on the bench was not identified.
+Panasonic is not in the list. Adding it as a camera brand would also flag
+Panasonic TVs and appliances, so it needs its own lower weight or a check on
+the traffic, not only the prefix.
+
+## Bluetooth trackers
+
+The board also listens for Bluetooth tracker broadcasts. The scan is passive:
+it never connects to a tag or sends anything. Trackers are recognised by what
+they advertise, using the same rules as the open-source
+[AirGuard](https://github.com/seemoo-lab/AirGuard) app (Apache 2.0):
+
+| Tracker | What we match | Owner state |
+|---|---|---|
+| AirTag, other Find My items | Apple data `0x12`, status byte type 1 (AirTag) or 2 (accessory) | away when the long form (`0x19`) is sent, near otherwise |
+| Samsung Galaxy SmartTag | service `FD5A` | from the first data byte: away, near or unknown |
+| Google Find Hub tags (Chipolo, Pebblebee, Moto Tag…) | service `FEAA` frame `0x40`/`0x41`; phones (flags `0x02`) skipped | away for `0x41` (4 h or more from owner), otherwise unknown |
+| Tile, older Chipolo, Pebblebee | service `FEED`, `FE33`, `FA25` | not advertised |
+
+A tracker counts as a suspect unless it reports that its owner is near. That
+fits a room or car sweep, where the owner is not present. Your own Tile will
+also show up, since Tile does not say whether its owner is near. AirPods and
+other Apple devices are ignored.
+
+For each tracker the board prints a `[TAG]` line every 5 s with its address,
+type, owner state, signal strength and how long it has been heard. The
+TRACKERS page lists them, and the buzzer clicks faster as the strongest one
+gets closer.
+
+Limits:
+
+- Addresses rotate (AirTag once a day when away, SmartTag every 15 min), so
+  one tag can reappear under a new address.
+- We cannot see who owns a tag or where it reports to.
+- Smart glasses and Tracki-style cellular trackers are not recognised over
+  Bluetooth yet: their broadcasts still need to be recorded on the bench.
