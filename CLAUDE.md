@@ -39,6 +39,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `firmware/sensor_node/`: PlatformIO version of the sensor node (thin sensor, laptop does the analysis)
 - `tests/`: `pytest` for the dashboard detectors
 - `docs/DESIGN.md` (engineering decisions), `docs/PROTOCOL.md` (serial protocol), `docs/RESEARCH.md`
+- `CHANGELOG.md`: what changed between commits and why; read it after a pull
 
 The repo is a whitelist: `.git/info/exclude` ignores everything except the
 paths above. A new file must be added there with a `!/path` line before `git add`.
@@ -70,3 +71,4 @@ CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/
 - A vendor prefix or thermal spot is a lead, not a verdict; alerts should say so.
 - Ask before changing detection scope: what counts as a suspect, weights, thresholds or exclusions.
 - Don't commit model weights, SPIRE code or raw recordings with unmasked third-party MAC addresses.
+- Every commit gets a `CHANGELOG.md` entry (newest first: date, author, branch, what changed, why, how it was tested, anything the next person must do) and comments in the code explaining why, so teammates can follow changes made between pulls.
