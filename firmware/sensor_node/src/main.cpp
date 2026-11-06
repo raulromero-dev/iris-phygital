@@ -12,6 +12,10 @@
 //
 // Host -> node commands (one per line):  hop | lock <ch> | haptic <effect> |
 //                                        thermal on|off
+//
+// Builds with NimBLE-Arduino 2.x on arduino-esp32 3.x (Arduino IDE / arduino-cli)
+// as well as PlatformIO. NimBLE 1.x crashes at boot on core 3.x (heap corruption
+// in the I2C/thermal task), so don't pin it back to 1.x.
 
 #include <Arduino.h>
 #include <Wire.h>
@@ -224,6 +228,10 @@ static void wifiTask(void *) {
 }
 
 static void wifiBegin() {
+  // Core 3.x no longer creates the default event loop for us; without it
+  // esp_wifi_init logs "failed to post WiFi event" and the board reboots.
+  // Harmless on core 2.x (returns ESP_ERR_INVALID_STATE if it already exists).
+  esp_event_loop_create_default();
   wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
   esp_wifi_init(&cfg);
   esp_wifi_set_storage(WIFI_STORAGE_RAM);
@@ -240,8 +248,10 @@ static void wifiBegin() {
 
 // ---------------------------------------------------------------- BLE
 
-class AdvCb : public NimBLEAdvertisedDeviceCallbacks {
-  void onResult(NimBLEAdvertisedDevice *d) override {
+// NimBLE 2.x API: NimBLEScanCallbacks with a const device pointer
+// (1.x was NimBLEAdvertisedDeviceCallbacks / non-const).
+class AdvCb : public NimBLEScanCallbacks {
+  void onResult(const NimBLEAdvertisedDevice *d) override {
     static char line[700];
     char mac[18], name[70] = "", mfg[130] = "", svc[200] = "", sd[260] = "";
     strncpy(mac, d->getAddress().toString().c_str(), sizeof mac);
@@ -277,12 +287,13 @@ class AdvCb : public NimBLEAdvertisedDeviceCallbacks {
 static void bleBegin() {
   NimBLEDevice::init("");
   NimBLEScan *scan = NimBLEDevice::getScan();
-  scan->setAdvertisedDeviceCallbacks(new AdvCb(), true /* report duplicates */);
+  scan->setScanCallbacks(new AdvCb(), true /* report duplicates */);
+  scan->setMaxResults(0);       // stream each advertisement; 2.x would otherwise store every result
   scan->setActiveScan(false);  // passive: never transmit scan requests
   scan->setInterval(100);
   scan->setWindow(60);          // leave airtime for WiFi coexistence
   scan->setDuplicateFilter(false);
-  scan->start(0, nullptr, false);
+  scan->start(0, false);        // 0 = scan forever (2.x dropped the callback argument)
 }
 
 // ---------------------------------------------------------------- thermal
