@@ -48,6 +48,20 @@ First bench result (2026-11-02): a 1080p WiFi mini camera (iWFCam app) was
 heard in 100% of five-second windows while on and never while off. Its address,
 `00:00:00:13:4A:AE`, is a firmware placeholder rather than a registered maker.
 
+## What we use for what
+
+| Target | Technology | Status (2026-11-06) |
+|---|---|---|
+| Hidden WiFi cameras | ESP32-S3 WiFi radio listening passively: who transmits, how much, how strongly; maker from the address (vendor prefix rules); signal strength for the hot/cold locator | on the board; found the bench camera. A Panasonic 4K camera was missed (maker not in the list) |
+| Cameras with no radio (SD card) | MLX90640 thermal camera; three detectors run on a laptop over USB: a local-contrast rule and two trained small-target models (ADGFNet-Lite, SPIRE) | working on the laptop; only the rule caught the camera at close range so far |
+| Bluetooth trackers (AirTag, SmartTag, Tile, Find Hub tags) | ESP32-S3 Bluetooth radio, passive scan; tracker type and owner state from the broadcast (AirGuard's rules) | on the board, not yet tested with a real tag |
+| Cellular GPS trackers (Tracki) | WiFi and Bluetooth only catch their side radios; the cellular signal itself needs a separate detector (AD8317 and an LTE antenna) or the RTL-SDR on the bench | not built |
+| Recording smart glasses | maker prefixes for Meta and Luxottica; Bluetooth broadcasts still to be recorded | partial |
+| Showing results | 128×64 OLED (4 pages), buzzer, laptop viewer | working |
+
+[`CLAUDE.md`](CLAUDE.md) has the same map with build commands and project
+rules, for anyone (or any coding assistant) working on the code.
+
 ## Code
 
 | Path | What it is |
