@@ -22,10 +22,14 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 # Source: seemoo-lab/AirGuard, app/.../database/models/device/types/*.kt
 #   AppleFindMy/AirTag: manufacturer 0x004C, payload[0]=0x12 (offline finding,
 #     i.e. separated from owner), payload[1]=0x19; status byte payload[2]
-#     bits 4..3 = device type, 0b10 (0x10) = AirTag.
+#     bits 5..4 = device type (DeviceManager.kt: status & 0x30 >> 4):
+#     1 AirTag, 2 Find My accessory, 0 Apple device, 3 AirPods (not trackers).
+#     Same rule as classifyTag() in Phygital.ino; keep the two in step.
 #   Tile 0xFEED, Chipolo 0xFE33, PebbleBee 0xFA25 (service UUIDs)
 #   Samsung SmartTag: service data 0xFD5A, first byte & 0xF8 == 0x10
-#   Google Find My Device network: service data 0xFEAA, first byte 0x40/0x41
+#   Google Find My Device network: service data 0xFEAA, first byte 0x40/0x41;
+#     Android phones send the same frame, told apart by the advertising flags
+#     (0x02 phone, 0x06 tag; GoogleFindMyNetwork.getSubType)
 
 APPLE = 0x004C
 
@@ -43,9 +47,10 @@ def match_ble(adv: BleAdv, learned: list["LearnedSignature"] = ()) -> list[BleMa
     cid, pl = adv.company_id, adv.mfg_payload
 
     if cid == APPLE and len(pl) >= 3 and pl[0] == 0x12 and pl[1] == 0x19:
-        if pl[2] & 0x18 == 0x10:
+        dev = (pl[2] & 0x30) >> 4
+        if dev == 1:
             out.append(BleMatch("ble_tracker", "AirTag (separated from owner)", 0.85, "AirGuard"))
-        else:
+        elif dev == 2:
             out.append(BleMatch("ble_tracker", "Apple Find My accessory (separated)", 0.7, "AirGuard"))
 
     sd, svc = adv.sd, set(adv.svc) | set(adv.sd)
@@ -57,7 +62,7 @@ def match_ble(adv: BleAdv, learned: list["LearnedSignature"] = ()) -> list[BleMa
         out.append(BleMatch("ble_tracker", "Pebblebee tracker", 0.6, "AirGuard"))
     if "fd5a" in sd and sd["fd5a"][:1] and sd["fd5a"][0] & 0xF8 == 0x10:
         out.append(BleMatch("ble_tracker", "Samsung SmartTag", 0.65, "AirGuard"))
-    if "feaa" in sd and sd["feaa"][:1] in (b"\x40", b"\x41"):
+    if "feaa" in sd and sd["feaa"][:1] in (b"\x40", b"\x41") and adv.flags != 0x02:
         out.append(BleMatch("ble_tracker", "Google Find My Device tracker", 0.6, "AirGuard"))
 
     if cid in GLASSES_COMPANY_IDS:

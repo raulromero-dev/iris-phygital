@@ -116,10 +116,13 @@ bool wifiAlert = false;
 
 // ======================= Bluetooth trackers =====================
 // Recognised from what they advertise, using the rules of the AirGuard app
-// (github.com/seemoo-lab/AirGuard). Addresses rotate (AirTag daily when away,
+// (github.com/seemoo-lab/AirGuard). Glasses company IDs and the Tracki name are
+// leads from the dashboard (phygital/signatures.py); keep the two rule sets in step. Addresses rotate (AirTag daily when away,
 // SmartTag every 15 min), so a tag may show up again under a new address.
-enum TagKind : uint8_t { TAG_AIRTAG, TAG_FINDMY, TAG_SAMSUNG, TAG_GOOGLE, TAG_TILE, TAG_CHIPOLO, TAG_PEBBLEBEE };
-const char *const TAG_NAMES[] = {"AirTag", "Find My item", "SmartTag", "Google tag", "Tile", "Chipolo", "Pebblebee"};
+enum TagKind : uint8_t { TAG_AIRTAG, TAG_FINDMY, TAG_SAMSUNG, TAG_GOOGLE, TAG_TILE, TAG_CHIPOLO, TAG_PEBBLEBEE,
+                         TAG_META, TAG_LUXOTTICA, TAG_SNAP, TAG_TRACKI };
+const char *const TAG_NAMES[] = {"AirTag", "Find My item", "SmartTag", "Google tag", "Tile", "Chipolo", "Pebblebee",
+                                 "Meta glasses", "Lux glasses", "Snap glasses", "Tracki name"};
 // Owner state from the advertisement: AWAY = not with its owner (the case that
 // matters), NEAR = owner's phone close by, UNKNOWN = the format does not say.
 enum TagState : uint8_t { ST_UNKNOWN, ST_NEAR, ST_AWAY };
@@ -382,10 +385,10 @@ void startWiFiSniffer() {
 }
 
 // ======================= Bluetooth scan =========================
-// Tracker kind for a 16-bit service UUID, or -1.
+// Tracker kind for a 16-bit service UUID, or -1. SmartTag (FD5A) is not here:
+// it only counts with its service data check below, as on the dashboard.
 int uuidKind(uint16_t u) {
   switch (u) {
-    case 0xFD5A: return TAG_SAMSUNG;
     case 0xFEED: return TAG_TILE;
     case 0xFE33: return TAG_CHIPOLO;
     case 0xFA25: return TAG_PEBBLEBEE;
@@ -404,6 +407,17 @@ bool classifyTag(const uint8_t *p, size_t len, uint8_t &kind, uint8_t &state) {
     int n = l - 1;
     if (type == 0x01 && n >= 1) {
       flags = d[0];
+    } else if (type == 0xFF && n >= 2 && (d[0] | d[1] << 8) != 0x004C) {
+      // smart-glasses makers (lead: Meta's IDs also appear on Quest headsets)
+      uint16_t co = d[0] | d[1] << 8;
+      int g = co == 0x01AB || co == 0x058E ? TAG_META : co == 0x0D53 ? TAG_LUXOTTICA : co == 0x03C2 ? TAG_SNAP : -1;
+      if (g >= 0) { kind = g; state = ST_UNKNOWN; return true; }
+    } else if ((type == 0x08 || type == 0x09) && n >= 6) {
+      // advertised name containing "tracki" (lead, to confirm on the bench)
+      char nm[32]; int k = 0;
+      for (; k < n && k < 31; k++) nm[k] = tolower(d[k]);
+      nm[k] = 0;
+      if (strstr(nm, "tracki")) { kind = TAG_TRACKI; state = ST_UNKNOWN; return true; }
     } else if (type == 0xFF && n >= 5 && d[0] == 0x4C && d[1] == 0x00 && d[2] == 0x12) {
       // Apple Find My: 0x12, length 0x19 when away from its owner (0x02 when near),
       // then a status byte whose bits 4-5 give the device type
@@ -416,7 +430,7 @@ bool classifyTag(const uint8_t *p, size_t len, uint8_t &kind, uint8_t &state) {
       uint16_t u = d[0] | d[1] << 8;
       if (u == 0xFEAA && (d[2] == 0x40 || d[2] == 0x41)) {
         google = d[2];                       // Google Find Hub; 0x41 = away from owner for 4 h+
-      } else if (u == 0xFD5A) {
+      } else if (u == 0xFD5A && (d[2] & 0xF8) == 0x10) {   // AirGuard's SmartTag filter
         int s = d[2] & 0x07;                 // 3 overmature, 2 offline, 1 premature, else connected
         kind = TAG_SAMSUNG;
         state = s >= 2 && s <= 3 ? ST_AWAY : s == 1 ? ST_UNKNOWN : ST_NEAR;

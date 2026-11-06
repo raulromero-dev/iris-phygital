@@ -62,6 +62,7 @@ class BleAdv:
     sd: dict[str, bytes] = field(default_factory=dict)  # service data by UUID
     atype: int = 0  # 0 public, 1 random
     conn: bool = False
+    flags: int = -1  # advertising flags (AD type 0x01), -1 if not sent
 
     @property
     def company_id(self) -> int | None:
@@ -114,7 +115,7 @@ def parse(obj: dict, ts: float) -> Event | None:
             bytes.fromhex(obj.get("mfg", "")),
             [norm_uuid(u) for u in obj.get("svc", [])],
             {norm_uuid(k): bytes.fromhex(v) for k, v in obj.get("sd", {}).items()},
-            obj.get("atype", 0), obj.get("conn", False),
+            obj.get("atype", 0), obj.get("conn", False), obj.get("flags", -1),
         )
     if t == "ir":
         raw = np.frombuffer(base64.b64decode(obj["d"]), dtype="<i2")

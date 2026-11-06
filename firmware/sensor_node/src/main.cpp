@@ -277,9 +277,12 @@ class AdvCb : public NimBLEScanCallbacks {
     }
     snprintf(line, sizeof line,
              "{\"t\":\"ble\",\"ms\":%lu,\"mac\":\"%s\",\"atype\":%u,\"rssi\":%d,\"name\":\"%s\","
-             "\"mfg\":\"%s\",\"svc\":[%s],\"sd\":{%s},\"conn\":%s}",
+             "\"mfg\":\"%s\",\"svc\":[%s],\"sd\":{%s},\"conn\":%s,\"flags\":%d}",
              millis(), mac, d->getAddressType(), d->getRSSI(), name, mfg, svc, sd,
-             d->isConnectable() ? "true" : "false");
+             d->isConnectable() ? "true" : "false",
+             // advertising flags tell Find Hub phones (0x02) from tags (0x06);
+             // getAdvFlags() returns 0 when the field is absent, sent as -1
+             d->getAdvFlags() ? d->getAdvFlags() : -1);
     emit(line);
   }
 };

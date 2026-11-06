@@ -168,9 +168,11 @@ they advertise, using the same rules as the open-source
 | Tracker | What we match | Owner state |
 |---|---|---|
 | AirTag, other Find My items | Apple data `0x12`, status byte type 1 (AirTag) or 2 (accessory) | away when the long form (`0x19`) is sent, near otherwise |
-| Samsung Galaxy SmartTag | service `FD5A` | from the first data byte: away, near or unknown |
+| Samsung Galaxy SmartTag | service data `FD5A` whose first byte matches `0x10` (mask `0xF8`) | from the low 3 bits of that byte: away, near or unknown |
 | Google Find Hub tags (Chipolo, Pebblebee, Moto Tag…) | service `FEAA` frame `0x40`/`0x41`; phones (flags `0x02`) skipped | away for `0x41` (4 h or more from owner), otherwise unknown |
 | Tile, older Chipolo, Pebblebee | service `FEED`, `FE33`, `FA25` | not advertised |
+| Smart glasses (lead) | company ID `01AB`/`058E` (Meta, also on Quest headsets), `0D53` (Luxottica), `03C2` (Snap) | not advertised |
+| Tracki (lead) | advertised name contains "tracki" | not advertised |
 
 A tracker counts as a suspect unless it reports that its owner is near. That
 fits a room or car sweep, where the owner is not present. Your own Tile will
@@ -187,9 +189,12 @@ Limits:
 - Addresses rotate (AirTag once a day when away, SmartTag every 15 min), so
   one tag can reappear under a new address.
 - We cannot see who owns a tag or where it reports to.
-- Smart glasses and Tracki-style cellular trackers are not recognised over
-  Bluetooth yet: their broadcasts still need to be recorded on the bench (next
-  section).
+- The glasses and Tracki rows are leads, not confirmed on our bench: Meta's
+  company IDs also appear on Quest headsets, and a Tracki may only advertise
+  while pairing. The on/off survey (next section) is how we confirm them.
+- The board (`classifyTag()` in `Phygital.ino`) and the dashboard
+  (`match_ble()` in `phygital/signatures.py`) use the same rules; change both
+  together.
 
 ## Learning a new device: the on/off survey
 

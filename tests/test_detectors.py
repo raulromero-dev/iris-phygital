@@ -33,6 +33,19 @@ def test_tile_samsung_google():
     assert match_ble(adv(sd={"fd5a": bytes([0x20])})) == []
     assert match_ble(adv(sd={"feaa": b"\x41"}))[0].category == "ble_tracker"
     assert match_ble(adv(sd={"feaa": b"\x10"})) == []  # Eddystone-URL beacon, not FMDN
+    phone = adv(sd={"feaa": b"\x40"})
+    phone.flags = 0x02
+    assert match_ble(phone) == []  # Android phone on Find Hub, not a tag
+
+
+def test_apple_status_byte_device_type():
+    # status & 0x30 >> 4: 1 AirTag, 2 accessory, 3 AirPods and 0 other Apple devices ignored
+    def find_my(status):
+        return match_ble(adv("4c00" + "1219" + f"{status:02x}" + "00" * 22))
+    assert find_my(0x10)[0].label.startswith("AirTag")
+    assert find_my(0x20)[0].label.startswith("Apple Find My accessory")
+    assert find_my(0x30) == []  # separated AirPods used to be labelled AirTag
+    assert find_my(0x00) == []
 
 
 def test_glasses_company_ids():

@@ -13,7 +13,7 @@ USB CDC serial, 921600 baud, one JSON object per line. Lines not starting with
 | `ap` | `ch, bssid, ssid, rssi` | beacon seen this dwell |
 | `probe` | `ch, mac, ssid, rssi` | probe request (empty `ssid` = wildcard scan) |
 | `dwell` | `ch, dur` | end of a dwell window; transmitters on `ch` not reported had 0 bytes |
-| `ble` | `mac, atype, rssi, name, mfg, svc, sd, conn` | one advertisement; `mfg` hex incl. 2-byte LE company ID; `svc` UUID list; `sd` {uuid: hex} |
+| `ble` | `mac, atype, rssi, name, mfg, svc, sd, conn, flags` | one advertisement; `mfg` hex incl. 2-byte LE company ID; `svc` UUID list; `sd` {uuid: hex}; `flags` advertising flags byte (-1 if absent; tells Find Hub phones `0x02` from tags `0x06`) |
 | `ir` | `w, h, d` | MLX90640 frame; `d` = base64 of `w*h` little-endian int16 centi-°C, row-major |
 | `ack` | `cmd, ch, hop` | command echo |
 
