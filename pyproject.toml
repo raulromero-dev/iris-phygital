@@ -1,0 +1,22 @@
+[project]
+name = "phygital"
+version = "0.1.0"
+description = "Counter-surveillance sweep: hidden cameras, GPS/BLE trackers and recording glasses from WiFi, BLE and thermal sensing"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "pyserial>=3.5", "fastapi>=0.110", "uvicorn[standard]>=0.29"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+phygital = "phygital.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["phygital*"]
+
+[tool.setuptools.package-data]
+phygital = ["web/*"]

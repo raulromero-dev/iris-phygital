@@ -70,6 +70,10 @@ rules, for anyone (or any coding assistant) working on the code.
 | [`vendor_prefixes.h`](vendor_prefixes.h) | the vendor prefix rules compiled into the sketch |
 | [`thermal/`](thermal/) | laptop side: runs the thermal camera detectors on the board's frames ([how to run](thermal/README.md)) |
 | [`tools/gen_vendor_header.py`](tools/gen_vendor_header.py) | regenerates `vendor_prefixes.h` from the CSV |
+| [`phygital/`](phygital/) | laptop dashboard (sweep, device list, hot/cold finder); run `pip install -e .` then `phygital serve --source sim` for mock data |
+| [`firmware/sensor_node/`](firmware/sensor_node/) | PlatformIO sensor-node firmware that streams raw readings to the dashboard |
+| [`tests/`](tests/) | `pytest` tests for the dashboard detectors |
+| [`docs/`](docs/) | design decisions, serial protocol, research notes, vendor list, screenshots |
 | [`data/thermal_runs/`](data/thermal_runs/) | sample recordings: thermal frames, detector output and the board's Wi-Fi reports ([description](data/thermal_runs/README.md)) |
 
 ## Using the device

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phygital Sweep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/common.js"></script>
+</head>
+<body>
+<header>
+  <span class="brand">Phygital</span>
+  <nav><a href="/" class="on">Sweep</a><a href="/devices">Devices</a></nav>
+  <span class="spacer"></span>
+  <span class="dim" id="meta"></span>
+  <div class="toggle"><button id="debug" class="xs">Debug</button><button id="theme" class="xs">Light</button></div>
+</header>
+
+<main>
+  <section>
+    <div id="verdict">Connecting…</div>
+    <div class="dim" id="sub"></div>
+  </section>
+
+  <section id="finder" class="finder" hidden>
+    <div class="row">
+      <span class="tag">Finding</span><span class="title" id="f-title"></span>
+      <span class="spacer"></span><button class="xs" id="f-stop">Stop</button>
+    </div>
+    <div class="f-main">
+      <div><div id="f-level">—</div><div id="f-trend"></div></div>
+      <div class="f-side">
+        <div id="f-dist"></div>
+        <div class="f-meter"><i id="f-bar"></i></div>
+        <div class="dim" id="f-note"></div>
+      </div>
+    </div>
+    <svg id="f-spark" viewBox="-30 0 30 1" preserveAspectRatio="none"></svg>
+  </section>
+
+  <div class="grid">
+    <div>
+      <section>
+        <h2>Thermal</h2>
+        <div class="panel">
+          <canvas id="ir" width="320" height="240"></canvas>
+          <div class="legend"><span id="ir-min"></span><span id="ir-amb"></span><span id="ir-max"></span></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Motion test</h2>
+        <div class="panel">
+          <div class="dim">Face the suspect area. Follow the prompt.</div>
+          <div id="mt-phase">—</div>
+          <div class="row"><button class="primary" id="mt-start">Start</button><span class="dim" id="mt-info"></span></div>
+        </div>
+      </section>
+
+      <section class="debug-only">
+        <h2>Pipeline health</h2>
+        <div class="panel scroll"><table id="health"></table></div>
+      </section>
+
+      <section class="debug-only">
+        <h2>Controls</h2>
+        <div class="panel row">
+          <span class="dim" id="radio"></span>
+          <button class="xs" id="hop">Hop</button>
+          <button class="xs" id="buzz">Buzz</button>
+        </div>
+      </section>
+
+      <section class="debug-only">
+        <h2>Commands sent</h2>
+        <div class="panel"><table id="cmds"></table></div>
+      </section>
+    </div>
+
+    <div>
+      <section>
+        <h2>Found</h2>
+        <div id="findings"></div>
+      </section>
+
+      <section class="debug-only">
+        <h2>Below threshold</h2>
+        <div class="panel scroll"><table id="near"></table></div>
+      </section>
+      <section class="debug-only">
+        <h2>WiFi</h2>
+        <div class="panel scroll"><table id="wifi"></table></div>
+      </section>
+      <section class="debug-only">
+        <h2>Bluetooth</h2>
+        <div class="panel scroll"><table id="ble"></table></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const post = (url, body) => fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: body ? JSON.stringify(body) : undefined});
+const CAT = {camera: "Camera", gps_tracker: "GPS tracker", ble_tracker: "BT tracker", smart_glasses: "Glasses", heat_source: "Heat"};
+const VERDICT = {clear: "All clear", possible: "Possible device", detected: "Device found"};
+
+function drawThermal(th) {
+  const cv = $("ir");
+  if (!th) return;
+  const lo = Math.min(...th.data), hi = Math.max(...th.data);
+  const ctx = drawHeat(cv, th.w, th.h, th.data, lo, hi);
+  const sx = cv.width / th.w, sy = cv.height / th.h;
+  ctx.lineWidth = 2; ctx.strokeStyle = "#7ff"; ctx.fillStyle = "#7ff"; ctx.font = "11px 'JetBrains Mono', ui-monospace, monospace";
+  for (const hs of th.hotspots) {
+    if (hs.kind !== "compact") continue;
+    const [x0, y0, x1, y1] = hs.bbox;
+    ctx.strokeRect((x0 - .5) * sx, (y0 - .5) * sy, (x1 - x0 + 2) * sx, (y1 - y0 + 2) * sy);
+    const right = x1 > th.w - 6;
+    ctx.textAlign = right ? "right" : "left";
+    ctx.fillText(`+${hs.contrast.toFixed(1)}°`, right ? (x0 - 1) * sx : (x1 + 1.8) * sx, (y0 + .5) * sy);
+  }
+  $("ir-min").textContent = `${lo.toFixed(1)}°`;
+  $("ir-amb").textContent = `room ${th.ambient.toFixed(1)}°C`;
+  $("ir-max").textContent = `${hi.toFixed(1)}°`;
+}
+
+function spark(series) {
+  if (!series || series.length < 2) return "";
+  const lo = -95, hi = -30, W = 70, H = 16;
+  const pts = series.map((r, i) => `${(i / (series.length - 1) * W).toFixed(1)},${(H - (r - lo) / (hi - lo) * H).toFixed(1)}`).join(" ");
+  return `<svg class="spark" width="${W}" height="${H}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+
+// One chip per modality: thermal shows the expected level, others what was seen.
+function chips(f) {
+  if (!f.footprint.length) return "";
+  return f.footprint.filter((r) => r.modality !== "cellular" || f.profile?.id === "cellular_gps_tracker").map((r) => {
+    const mark = r.match === true ? "ok" : r.match === false ? "no" : "";
+    if (r.modality === "thermal") {
+      const lvl = f.profile.thermal;
+      return `<span class="chip ${THERMAL_CLASS[lvl]} ${mark}">${lvl}</span>`;
+    }
+    const label = {wifi: "WiFi", ble: "BLE", cellular: "Cell"}[r.modality];
+    return `<span class="chip ${mark}">${label}${r.expected === "none" ? " —" : ""}</span>`;
+  }).join("");
+}
+
+function renderFindings(fs) {
+  if (!fs.length) { $("findings").innerHTML = `<div class="panel empty">Nothing yet. Keep sweeping.</div>`; return; }
+  $("findings").innerHTML = fs.map((f) => {
+    const cls = f.category === "heat_source" ? "heat" : f.confidence >= .6 ? "hi" : "";
+    const title = f.category === "heat_source" ? "Warm object" : f.profile ? f.profile.name : f.title;
+    const trend = f.trend === "warmer" ? `<span class="warmer">▲ closer</span>` : f.trend === "colder" ? `<span class="colder">▼ farther</span>` : "";
+    const alike = f.category === "heat_source" ? `<span>Camera or charger? Look for a lens.</span>` : "";
+    const look = f.category !== "heat_source" && f.profile?.where_to_look?.length ? `<span>Check: ${esc(f.profile.where_to_look.slice(0, 3).join(", "))}</span>` : "";
+    const debug = DEBUG ? `
+      <ul class="ev">${f.evidence.map((e) => `<li><b>${e.weight.toFixed(2)}</b> ${esc(e.source)} · ${esc(e.text)}</li>`).join("")}</ul>
+      <table style="margin-top:8px">${f.footprint.map((r) => `<tr><td>${r.modality}</td><td>${esc(r.expected)}</td><td>${esc(r.observed)}</td><td class="${r.match === true ? "ok" : r.match === false ? "no" : ""}">${r.match === true ? "✓" : r.match === false ? "✗" : "?"}</td></tr>`).join("")}</table>
+      <div class="meta">${esc(f.mac)} ${f.ch ? `· ch ${f.ch}` : ""} · ${esc(f.title)}</div>` : "";
+    const actions = [
+      f.radio !== "thermal" ? `<button class="xs primary" data-find="${esc(f.key)}">Find</button>` : "",
+      f.category === "camera" && f.radio === "wifi" ? `<button class="xs" data-mt="${esc(f.mac)}">Motion test</button>` : "",
+      DEBUG && f.radio !== "thermal" ? `<button class="xs" data-learn="${esc(f.key)}">Save signature</button>` : "",
+    ].join("");
+    return `<div class="card ${cls}">
+      <div class="top"><span class="tag">${CAT[f.category]}</span><span class="title">${esc(title)}</span><span class="pct">${Math.round(f.confidence * 100)}%</span></div>
+      <div class="chips">${chips(f)}</div>
+      <div class="meta">${f.rssi != null ? `<span>${f.rssi.toFixed(0)} dBm</span>${spark(f.rssi_series)}` : ""}${trend}${look}${alike}${actions}</div>
+      ${debug}
+    </div>`;
+  }).join("");
+}
+
+function table(id, rows, cols) {
+  if (!rows || !rows.length) { $(id).innerHTML = `<tr><td class="empty">none</td></tr>`; return; }
+  $(id).innerHTML = `<tr>${cols.map((c) => `<th>${c[0]}</th>`).join("")}</tr>` +
+    rows.map((r) => `<tr>${cols.map(([_, k, f]) => { const v = f ? f(r[k], r) : r[k]; return `<td${k === "status" ? ` class="${r.status === "ok" ? "ok" : "no"}"` : ""}>${k === "status" ? `<span class="dot ${r.status}"></span>${r.status}` : esc(v)}</td>`; }).join("")}</tr>`).join("");
+}
+
+function render(s) {
+  $("verdict").className = s.verdict;
+  $("verdict").textContent = VERDICT[s.verdict];
+  const n = s.findings.filter((f) => f.category !== "heat_source").length;
+  $("sub").textContent = n ? `${n} device${n > 1 ? "s" : ""}` : "No devices";
+  $("meta").textContent = s.node ? s.node.fw : "no sensor";
+  drawThermal(s.thermal);
+  renderFindings(s.findings);
+  const mt = s.motion_test;
+  $("mt-phase").className = mt ? mt.phase : "";
+  $("mt-phase").textContent = mt ? (mt.phase === "move" ? "MOVE" : "STILL") : "—";
+  $("mt-info").textContent = mt ? `${Math.ceil(mt.remaining)} s` : "";
+  renderFinder(s.finder);
+  if (!s.debug) return;
+  $("radio").textContent = s.locked_ch ? `Locked ch ${s.locked_ch}` : "Hopping 1–13";
+  const dbm = (x) => x == null ? "" : x.toFixed(0);
+  table("health", s.debug.checks, [["", "status"], ["stage", "name"], ["value", "value"], ["expect", "expect"]]);
+  table("cmds", s.debug.commands.slice().reverse(), [["ago (s)", "ago"], ["cmd", "cmd"]]);
+  table("near", s.debug.near_misses, [["mac", "mac"], ["cat", "category"], ["conf", "confidence"], ["why", "evidence", (x) => x.join("; ")]]);
+  table("wifi", s.wifi, [["mac", "mac"], ["vendor", "vendor"], ["ssid", "ssid"], ["ch", "ch"], ["dBm", "rssi", dbm], ["kB/s", "kBps"], ["duty", "duty"], ["probes", "probes"]]);
+  table("ble", s.ble, [["mac", "mac"], ["name", "name"], ["co.", "company"], ["dBm", "rssi", dbm], ["svc", "svc", (x) => x.join(" ")], ["n", "count"], ["match", "match"]]);
+}
+
+const LEVEL = {burning: "Burning", hot: "Hot", warm: "Warm", cool: "Cool", cold: "Cold"};
+const TREND = {warmer: "▲ Warmer", colder: "▼ Colder", same: "• Same"};
+
+function renderFinder(f) {
+  const el = $("finder");
+  el.hidden = !f;
+  if (!f) return;
+  el.style.setProperty("--heat", f.heat ?? 0);
+  el.dataset.level = f.level || "";
+  $("f-title").textContent = f.title;
+  $("f-level").textContent = f.level ? LEVEL[f.level] : "…";
+  $("f-trend").textContent = f.trend ? TREND[f.trend] : "";
+  $("f-trend").className = f.trend || "";
+  $("f-dist").textContent = f.distance_m != null ? `~${f.distance_m < 1 ? f.distance_m.toFixed(1) : Math.round(f.distance_m)} m` : "";
+  $("f-bar").style.width = `${Math.round((f.heat ?? 0) * 100)}%`;
+  const notes = [f.note, f.thermal != null ? `heat in view +${f.thermal}°` : "", f.last_heard > 3 ? `heard ${Math.round(f.last_heard)} s ago` : ""].filter(Boolean);
+  $("f-note").textContent = notes.join(" · ");
+  if (DEBUG && f.rssi != null) $("f-note").textContent += ` · ${f.rssi} dBm`;
+  const pts = f.series.map(([t, r]) => `${t},${1 - Math.max(0, Math.min(1, (r + 95) / 65))}`).join(" ");
+  $("f-spark").innerHTML = `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target;
+  if (t.dataset.find) { post("/api/track", {key: t.dataset.find}); window.scrollTo({top: 0, behavior: "smooth"}); }
+  if (t.id === "f-stop") post("/api/untrack");
+  if (t.id === "mt-start") post("/api/motion-test", {});
+  if (t.id === "hop") post("/api/hop");
+  if (t.id === "buzz") post("/api/haptic/14");
+  if (t.dataset.mt) post("/api/motion-test", {target: t.dataset.mt});
+  if (t.dataset.learn) {
+    const label = prompt("Device name:");
+    const category = label && prompt("camera | gps_tracker | ble_tracker | smart_glasses", "camera");
+    if (category) post("/api/learn", {key: t.dataset.learn, label, category});
+  }
+});
+
+function connect() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${DEBUG ? "?debug=1" : ""}`);
+  ws.onmessage = (m) => render(JSON.parse(m.data));
+  ws.onclose = () => { $("verdict").textContent = "Reconnecting…"; setTimeout(connect, 1000); };
+}
+connect();
+</script>
+</body>
+</html>

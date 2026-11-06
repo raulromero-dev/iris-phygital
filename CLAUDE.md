@@ -35,10 +35,14 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
 - `docs/VENDORS.md`: vendor list grouped by company
 
+- `phygital/`: laptop dashboard package (`pip install -e .`, then `phygital serve --source sim` for mock data, `phygital update-oui` to download the IEEE registry into `data/`); web UI in `phygital/web/`
+- `firmware/sensor_node/`: PlatformIO version of the sensor node (thin sensor, laptop does the analysis)
+- `tests/`: `pytest` for the dashboard detectors
+- `docs/DESIGN.md` (engineering decisions), `docs/PROTOCOL.md` (serial protocol), `docs/RESEARCH.md`
+
 The repo is a whitelist: `.git/info/exclude` ignores everything except the
 paths above. A new file must be added there with a `!/path` line before `git add`.
-Other local folders (`phygital/` dashboard package, `firmware/`, `tests/`,
-`docs/DESIGN.md`) are not in the repo.
+The IEEE registry CSVs in `data/` stay local (re-download with `phygital update-oui`).
 
 ## Build and upload
 
