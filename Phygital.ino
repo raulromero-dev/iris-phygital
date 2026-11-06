@@ -5,6 +5,8 @@
 // Locator: signal bar for TARGET_MAC; buzzer clicks faster when closer.
 // Trackers page: buzzer clicks faster as the strongest tracker gets closer.
 // Serial: thermal summary, FRAME lines + TGT lines for thermal_viewer.py, Wi-Fi report every 5 s.
+// Survey mode (laptop sends SURVEY,1; tools/survey.py): also lists every Bluetooth
+// advertiser ([ADV]) and Wi-Fi transmitter ([DEV]) heard, to learn new devices by on/off tests.
 // Libraries (Library Manager): "Adafruit MLX90640", "U8g2"
 // Board: XIAO_ESP32S3, Tools > USB CDC On Boot: Enabled
 
@@ -62,6 +64,11 @@ const int BUTTON_PIN = D1;       // expansion board user button
 const int BUZZER_PIN = A3;       // expansion board buzzer
 
 // ======================= Thermal data ===========================
+// The thermal camera is optional: without it Wi-Fi, Bluetooth and the locator
+// keep running, and the sketch looks for the camera again every few seconds.
+const uint32_t THERMAL_RETRY_MS = 5000;   // how often to look for a missing camera
+const int      THERMAL_MAX_FAILS = 5;     // failed reads in a row = camera unplugged
+bool thermalOk = false;
 const int W = 32, H = 24, N = W * H;
 float frame[N], scratch[N];
 float tMin, tMax, tMed;
@@ -125,6 +132,12 @@ const int SHOW_TAG = 6;            // trackers listed on the Bluetooth page
 bool tagAlert = false;
 
 bool tagSuspect(const Tag &t) { return t.state != ST_NEAR; }
+
+// Survey mode: every advertiser that is not a known tracker, with its raw payload
+volatile bool survey = false;
+struct Adv { uint8_t mac[6]; int8_t rssi; uint8_t len; uint8_t payload[31]; uint32_t adverts; };
+const int MAX_ADV = 64;
+Adv advs[MAX_ADV];  int advCount = 0;
 
 // ======================= Button =================================
 // One press: sound on/off. Two presses within DOUBLE_MS: next page.
@@ -231,6 +244,11 @@ void readHost() {
         host.r = r; host.a = a; host.s = s;
         host.x = x; host.y = y; host.dc = dc;
         host.at = millis();
+      } else if (!strncmp(line, "SURVEY,", 7)) {
+        survey = line[7] == '1';
+        // a reader is attached: wait for room instead of dropping the long survey lists
+        Serial.setTxTimeoutMs(survey ? 50 : 0);
+        Serial.printf("SURVEY %s\n", survey ? "on" : "off");
       }
     } else if (n < (int)sizeof(line) - 1) {
       line[n++] = c;
@@ -240,15 +258,6 @@ void readHost() {
 
 bool hostFresh() { return host.at && millis() - host.at < HOST_TIMEOUT; }
 int  hostVotes() { return hostFresh() ? host.r + host.a + host.s : 0; }
-
-void halt(const char *msg) {
-  Serial.println(msg);
-  oled.clearBuffer();
-  oled.setFont(u8g2_font_6x10_tr);
-  oled.drawStr(0, 12, msg);
-  oled.sendBuffer();
-  while (true) delay(100);
-}
 
 // ======================= Vendor check ===========================
 // Index of the longest matching prefix in VENDOR_PREFIXES (sorted longest
@@ -451,10 +460,29 @@ void noteTag(const uint8_t *mac, uint8_t kind, uint8_t state, int8_t rssi) {
   portEXIT_CRITICAL(&bleMux);
 }
 
+void noteAdv(const uint8_t *mac, const uint8_t *payload, size_t len, int8_t rssi) {
+  portENTER_CRITICAL(&bleMux);
+  int i = -1;
+  for (int k = 0; k < advCount; k++) if (!memcmp(advs[k].mac, mac, 6)) { i = k; break; }
+  if (i < 0 && advCount < MAX_ADV) {
+    i = advCount++;
+    memcpy(advs[i].mac, mac, 6);
+    advs[i].adverts = 0;
+  }
+  if (i >= 0) {
+    Adv &a = advs[i];
+    a.rssi = rssi; a.adverts++;
+    a.len = min(len, sizeof(a.payload));
+    memcpy(a.payload, payload, a.len);
+  }
+  portEXIT_CRITICAL(&bleMux);
+}
+
 class TagScan : public BLEAdvertisedDeviceCallbacks {
   void onResult(BLEAdvertisedDevice dev) override {
     uint8_t kind, state;
-    if (!classifyTag(dev.getPayload(), dev.getPayloadLength(), kind, state)) return;
+    bool tag = classifyTag(dev.getPayload(), dev.getPayloadLength(), kind, state);
+    if (!tag && !survey) return;
     uint8_t mac[6];
     const uint8_t *a = dev.getAddress().getNative();
 #if defined(CONFIG_NIMBLE_ENABLED)
@@ -462,7 +490,8 @@ class TagScan : public BLEAdvertisedDeviceCallbacks {
 #else
     memcpy(mac, a, 6);
 #endif
-    noteTag(mac, kind, state, dev.getRSSI());
+    if (tag) noteTag(mac, kind, state, dev.getRSSI());
+    else     noteAdv(mac, dev.getPayload(), dev.getPayloadLength(), dev.getRSSI());
   }
 };
 
@@ -531,6 +560,22 @@ void bleReport() {
     Serial.printf("  %-12s %-4s %4d dBm  seen %lum%02lus  %lu adv%s\n", TAG_NAMES[list[i].kind],
                   STATE_NAMES[list[i].state], list[i].rssi, (unsigned long)(s / 60), (unsigned long)(s % 60),
                   (unsigned long)list[i].adverts, tagSuspect(list[i]) ? "  <-- TRACKER" : "");
+  }
+
+  // survey: every other advertiser heard in this window, then start a new window
+  static Adv snap[MAX_ADV];
+  portENTER_CRITICAL(&bleMux);
+  int na = advCount;
+  memcpy(snap, advs, na * sizeof(Adv));
+  advCount = 0;
+  portEXIT_CRITICAL(&bleMux);
+  if (!survey) return;
+  for (int i = 0; i < na; i++) {
+    Serial.print("  [ADV] ");
+    printMac(snap[i].mac);
+    Serial.printf(" %4d dBm %4lu adv ", snap[i].rssi, (unsigned long)snap[i].adverts);
+    for (int k = 0; k < snap[i].len; k++) Serial.printf("%02X", snap[i].payload[k]);
+    Serial.println();
   }
 }
 
@@ -608,6 +653,18 @@ void wifiReport() {
       if (!memcmp(devs[j].mac, devSnap[i].mac, 6)) { devs[j].vendor = devSnap[i].vendor; break; }
     portEXIT_CRITICAL(&wifiMux);
   }
+  // survey: every transmitter heard in this window, with its maker if matched
+  if (survey) {
+    for (int i = 0; i < nd; i++) {
+      if ((int32_t)(now - devSnap[i].lastSeen) > (int32_t)elapsed) continue;
+      Serial.print("  [DEV] ");
+      printMac(devSnap[i].mac);
+      Serial.printf(" %4d dBm ch%2d %5lu fr  %s\n", devSnap[i].rssi, devSnap[i].ch,
+                    (unsigned long)devSnap[i].frames,
+                    devSnap[i].vendor >= 0 ? VENDOR_PREFIXES[devSnap[i].vendor].name : "-");
+    }
+  }
+
   // matched devices, strongest rule first
   int nm = 0;
   for (int i = 0; i < nd; i++) if (devSnap[i].vendor >= 0) devSnap[nm++] = devSnap[i];
@@ -701,6 +758,19 @@ void analyzeThermal() {
 void drawThermal() {
   char buf[24];
   oled.clearBuffer();
+  if (!thermalOk) {
+    oled.setFont(u8g2_font_6x10_tr);
+    oled.drawStr(0, 9, "HEAT: no camera");
+    oled.setFont(u8g2_font_5x7_tr);
+    oled.drawStr(0, 22, "MLX90640 not connected.");
+    oled.drawStr(0, 31, "Plug it into a Grove I2C");
+    oled.drawStr(0, 40, "port; found automatically.");
+    oled.drawStr(0, 52, "Wi-Fi + Bluetooth running.");
+    if (wifiAlert || tagAlert)
+      oled.drawStr(0, 62, wifiAlert && tagAlert ? "WIFI+TAG ALERT" : wifiAlert ? "WIFI ALERT" : "TAG ALERT");
+    finishScreen();
+    return;
+  }
   float span = max(tMax - tMin, 0.1f);
   for (int y = 0; y < H; y++) {
     for (int x = 0; x < W; x++) {
@@ -817,6 +887,39 @@ void drawTrackers() {
 }
 
 // ======================= Setup / loop ===========================
+bool startThermal() {
+  // probe first: begin() allocates on every call, so only call it when the camera answers
+  Wire.beginTransmission(MLX90640_I2CADDR_DEFAULT);
+  if (Wire.endTransmission() != 0) return false;
+  if (!mlx.begin(MLX90640_I2CADDR_DEFAULT, &Wire)) return false;
+  mlx.setMode(MLX90640_CHESS);
+  mlx.setResolution(MLX90640_ADC_18BIT);
+  mlx.setRefreshRate(MLX90640_4_HZ);
+  Serial.println("MLX90640 found.");
+  return true;
+}
+
+// Reads one frame if the camera is there; notices it being unplugged or plugged in.
+bool readThermal() {
+  static uint32_t lastTry = 0;
+  static int fails = 0;
+  if (!thermalOk) {
+    if (millis() - lastTry < THERMAL_RETRY_MS) { delay(100); return false; }   // pace the loop
+    lastTry = millis();
+    if (!(thermalOk = startThermal())) return false;
+    fails = 0;
+  }
+  if (mlx.getFrame(frame) == 0) { fails = 0; return true; }
+  Serial.println("Frame read failed");
+  if (++fails >= THERMAL_MAX_FAILS) {
+    thermalOk = false;
+    lastTry = millis();
+    Serial.println("MLX90640 lost: running without thermal until it is back.");
+  }
+  delay(50);
+  return false;
+}
+
 void setup() {
   // USB serial: with the cable in but no program reading, the default 100 ms
   // write timeout (x20 retries) stalls the loop, so the screen and button lag.
@@ -836,11 +939,11 @@ void setup() {
   oled.setBusClock(400000);
   Wire.setClock(400000);
 
-  if (!mlx.begin(MLX90640_I2CADDR_DEFAULT, &Wire)) halt("MLX90640 not found");
-  Serial.println("MLX90640 found.");
-  mlx.setMode(MLX90640_CHESS);
-  mlx.setResolution(MLX90640_ADC_18BIT);
-  mlx.setRefreshRate(MLX90640_4_HZ);
+  thermalOk = startThermal();
+  if (!thermalOk) {
+    Serial.println("MLX90640 not found: running without thermal (Wi-Fi + Bluetooth only).");
+    page = 1;                 // open on the Wi-Fi page instead of an empty heat page
+  }
 
   startWiFiSniffer();
   Serial.println("WiFi sniffer started.");
@@ -851,9 +954,8 @@ void setup() {
 }
 
 void loop() {
-  bool ok = (mlx.getFrame(frame) == 0);
+  bool ok = readThermal();
   if (ok) analyzeThermal();
-  else { Serial.println("Frame read failed"); delay(50); }
 
   wifiReport();
   bleReport();

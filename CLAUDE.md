@@ -33,6 +33,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `vendor_prefixes.h`: generated; regenerate with `python tools/gen_vendor_header.py` after editing `data/vendor_prefixes.csv`, never by hand
 - `thermal/`: laptop side ([thermal/README.md](thermal/README.md)); `thermal/vendor/` and `thermal/runs/` stay local
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
+- `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only)
 - `docs/VENDORS.md`: vendor list grouped by company
 
 - `phygital/`: laptop dashboard package (`pip install -e .`, then `phygital serve --source sim` for mock data, `phygital update-oui` to download the IEEE registry into `data/`); web UI in `phygital/web/`
@@ -61,7 +62,8 @@ CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/
 ## Device behaviour
 
 - Pages: HEAT → WIFI → LOCATOR → TRACKERS. Two quick presses (450 ms) = next page, one press = sound on/off.
-- Serial lines: `FRAME,...` (768 temps), `TGT,rssi,age`, `[VENDOR]`, `[TARGET]`, `[TAG]`, reports every 5 s. The laptop answers `DET,r,a,s,x,y,dC`.
+- Serial lines: `FRAME,...` (768 temps), `TGT,rssi,age`, `[VENDOR]`, `[TARGET]`, `[TAG]`, and in survey mode `[ADV]`/`[DEV]`; reports every 5 s. The laptop sends `DET,r,a,s,x,y,dC` and `SURVEY,1|0`.
+- The thermal camera is optional: never block or halt on it; the sketch retries every 5 s (probe the I2C address before `mlx.begin()`, which leaks on every call).
 - USB serial must never block: keep `setTxTimeoutMs(0)` and the 8 kB TX buffer, and write each FRAME in one call.
 
 ## Rules

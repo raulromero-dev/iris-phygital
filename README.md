@@ -70,6 +70,7 @@ rules, for anyone (or any coding assistant) working on the code.
 | [`vendor_prefixes.h`](vendor_prefixes.h) | the vendor prefix rules compiled into the sketch |
 | [`thermal/`](thermal/) | laptop side: runs the thermal camera detectors on the board's frames ([how to run](thermal/README.md)) |
 | [`tools/gen_vendor_header.py`](tools/gen_vendor_header.py) | regenerates `vendor_prefixes.h` from the CSV |
+| [`tools/survey.py`](tools/survey.py) | on/off survey: records everything the board hears and shows what appears only while a device is on |
 | [`phygital/`](phygital/) | laptop dashboard (sweep, device list, hot/cold finder); run `pip install -e .` then `phygital serve --source sim` for mock data |
 | [`firmware/sensor_node/`](firmware/sensor_node/) | PlatformIO sensor-node firmware that streams raw readings to the dashboard |
 | [`tests/`](tests/) | `pytest` tests for the dashboard detectors |
@@ -90,6 +91,11 @@ next page and **one press** turns the sound on or off.
 
 The HEAT page shows `WIFI ALERT`, `TAG ALERT` or `WIFI+TAG` when the other
 pages have found something.
+
+The thermal camera is optional. Without it the board starts on the WIFI page,
+the HEAT page says the camera is missing, and Wi-Fi, Bluetooth and the locator
+work as usual. The board looks for the camera every 5 s, so it can be plugged
+in (or comes back after a loose cable) without a restart.
 
 ## Heat-based detection
 
@@ -182,4 +188,30 @@ Limits:
   one tag can reappear under a new address.
 - We cannot see who owns a tag or where it reports to.
 - Smart glasses and Tracki-style cellular trackers are not recognised over
-  Bluetooth yet: their broadcasts still need to be recorded on the bench.
+  Bluetooth yet: their broadcasts still need to be recorded on the bench (next
+  section).
+
+## Learning a new device: the on/off survey
+
+To find out what an unknown device sends (first target: Tracki), record what
+the board hears with the device off, then on, and compare. This is the same
+test that found the bench camera.
+
+    # device OFF or far away, 2 minutes
+    .venv/bin/python tools/survey.py record --port /dev/cu.usbmodem1101 --label tracki_off
+    # device ON next to the board, 2 minutes; move it now and then
+    .venv/bin/python tools/survey.py record --port /dev/cu.usbmodem1101 --label tracki_on
+    .venv/bin/python tools/survey.py diff --on data/surveys/tracki_on.csv --off data/surveys/tracki_off.csv
+
+`record` turns on the board's survey mode (`SURVEY,1`). Every 5 s it then lists
+every Bluetooth advertiser (`[ADV]`, with the raw advertisement) and every Wi-Fi
+transmitter (`[DEV]`), not only the ones it recognises. `diff` lists what was
+seen in at least 30% of the "on" windows and never in the "off" windows:
+Wi-Fi devices by address, Bluetooth devices by signature (company ID, service
+UUIDs, name), because Bluetooth addresses rotate. A candidate that repeats
+across two on/off pairs becomes a rule in `classifyTag()` or the vendor list.
+
+For a cellular tracker, expect little: its Bluetooth may only be on while
+pairing, and its Wi-Fi scan for location may be passive, which the board
+cannot hear. Moving it helps, since trackers report on motion. Recordings hold
+other people's addresses, so `data/surveys/` stays local.
