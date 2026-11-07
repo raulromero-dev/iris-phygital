@@ -34,6 +34,11 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `thermal/`: laptop side ([thermal/README.md](thermal/README.md)); `thermal/vendor/` and `thermal/runs/` stay local
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
 - `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only)
+- `tools/bridge.py`: serial ↔ TCP relay so the app in the emulator reaches the board (`--replay` fakes a board)
+- `app/`: Android app (Kotlin + Compose, minSdk 26). `Link.kt` BLE + bridge transports, `State.kt` line parser, `Thermal.kt` R rule port + ONNX models, `Screens.kt` UI. `assets/spire.onnx` is gitignored (no license): debug only
+- `thermal/export_onnx.py`: exports ADGFNet-Lite and SPIRE to the app's assets (run after `fetch_models.sh`)
+- `docs/PROTOCOL.md` section A: the board's text protocol (DEV/LOC/STATUS lines, TARGET/PAGE/SOUND/THERM/DET commands); keep `Phygital.ino`, `State.kt` and `bridge.py` in step with it
+- `docs/FUSION.md`: fusion plan and proposed weights (not fitted); `docs/HARDWARE.md`: parts and enclosure constraints
 - `docs/VENDORS.md`: vendor list grouped by company
 
 - `phygital/`: laptop dashboard package (`pip install -e .`, then `phygital serve --source sim` for mock data, `phygital update-oui` to download the IEEE registry into `data/`); web UI in `phygital/web/`
@@ -59,10 +64,12 @@ CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/
 - Libraries: Adafruit MLX90640, U8g2, BLE (built into the core, NimBLE on the S3).
 - Free the serial port first (`lsof /dev/cu.usbmodem*`). Reset with the physical R button.
 - Thermal laptop side: `.venv/bin/python thermal/thermal_host.py --port /dev/cu.usbmodem1101 --show`
+- App: `JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=~/Library/Android/sdk`, then `cd app && ./gradlew assembleDebug`; emulator AVD `phygital` (`$ANDROID_HOME/emulator/emulator -avd phygital`), install with `adb install -r`. The emulator has no Bluetooth: use `tools/bridge.py` and the app's debug → bridge transport (host `10.0.2.2:8766`). Scripted launch: `adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true`; screenshots with `adb exec-out screencap -p`.
 
 ## Device behaviour
 
-- Pages: HEAT → WIFI → LOCATOR → TRACKERS. Two quick presses (450 ms) = next page, one press = sound on/off.
+- Pages: HEAT → WIFI → LOCATOR → TRACKERS. Two quick presses (450 ms) = next page, one press = sound on/off, hold 0.7 s on LOCATOR = next target.
+- Locator target: any Wi-Fi or Bluetooth address (`noteTargetRssi()` from both radios, fused = strongest fresh RSSI). AUTO = top candidate by weight; candidates = Wi-Fi vendor matches + Bluetooth trackers (`candidatesReport()`), sent as DEV lines.
 - Serial lines: `FRAME,...` (768 temps), `TGT,rssi,age`, `[VENDOR]`, `[TARGET]`, `[TAG]`, and in survey mode `[ADV]`/`[DEV]`; reports every 5 s. The laptop sends `DET,r,a,s,x,y,dC` and `SURVEY,1|0`.
 - The thermal camera is optional: never block or halt on it; the sketch retries every 5 s (probe the I2C address before `mlx.begin()`, which leaks on every call).
 - USB serial must never block: keep `setTxTimeoutMs(0)` and the 8 kB TX buffer, and write each FRAME in one call.
@@ -72,5 +79,5 @@ CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/
 - Listen only. No joining networks, deauth, jamming or transmitting on cellular bands. The BLE scan stays passive.
 - A vendor prefix or thermal spot is a lead, not a verdict; alerts should say so.
 - Ask before changing detection scope: what counts as a suspect, weights, thresholds or exclusions.
-- Don't commit model weights, SPIRE code or raw recordings with unmasked third-party MAC addresses.
+- Don't commit model weights, SPIRE code or raw recordings with unmasked third-party MAC addresses. The one exception is `app/app/src/main/assets/adgf.onnx` (MIT, with its license file); `spire.onnx` stays local and loads only in debug mode.
 - Every commit gets a `CHANGELOG.md` entry (newest first: date, author, branch, what changed, why, how it was tested, anything the next person must do) and comments in the code explaining why, so teammates can follow changes made between pulls.

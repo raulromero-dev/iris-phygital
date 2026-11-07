@@ -1,0 +1,180 @@
+"""Serial <-> TCP bridge: the app in the Android emulator talks to the real board.
+
+The emulator has no Bluetooth, so the laptop relays the board's USB serial
+lines over TCP. The app's "bridge" transport (debug mode) connects to the
+laptop at 10.0.2.2:8766 and gets the same lines it would get over BLE; the
+thermal frames arrive as the serial FRAME line. Commands from the app go back
+to the board unchanged.
+
+    .venv/bin/python tools/bridge.py --port /dev/cu.usbmodem1101
+    .venv/bin/python tools/bridge.py --replay data/thermal_runs/2026-11-03_camera_closeup/frames.csv
+
+--replay needs no board: it plays a recording at 2 frames/s and fakes a few
+devices (DEV/STATUS/LOC lines) so every screen has something to show.
+Close thermal_host.py first: only one program can hold the serial port.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+import random
+import socket
+import sys
+import threading
+import time
+from pathlib import Path
+
+clients: list[socket.socket] = []
+lock = threading.Lock()
+
+
+def broadcast(line: str):
+    data = (line.rstrip("\r\n") + "\n").encode()
+    with lock:
+        for c in list(clients):
+            try:
+                c.sendall(data)
+            except OSError:
+                clients.remove(c)
+
+
+def serve(port: int, on_command):
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("0.0.0.0", port))
+    srv.listen(4)
+    print(f"bridge listening on :{port}  (emulator: 10.0.2.2:{port}; phone on Wi-Fi: this laptop's IP)")
+
+    def client(c):
+        with lock:
+            clients.append(c)
+        f = c.makefile("r")
+        try:
+            for line in f:
+                on_command(line.strip())
+        except OSError:
+            pass
+        with lock:
+            if c in clients:
+                clients.remove(c)
+
+    while True:
+        c, _ = srv.accept()
+        threading.Thread(target=client, args=(c,), daemon=True).start()
+
+
+def run_serial(port: str, tcp_port: int):
+    import serial
+    ser = serial.Serial(port, 115200, timeout=0.5)
+    time.sleep(1)
+
+    def on_command(line):
+        if line:
+            ser.write((line + "\n").encode())
+
+    threading.Thread(target=serve, args=(tcp_port, on_command), daemon=True).start()
+    n = 0
+    while True:
+        line = ser.readline().decode(errors="replace").strip()
+        if not line:
+            continue
+        broadcast(line)
+        n += 1
+        if n % 50 == 0:
+            print(f"\r{n} lines, {len(clients)} app(s)", end="", flush=True)
+
+
+# ---------------------------------------------------------------- replay / fake board
+class Sim:
+    """Three devices with drifting signal strength. TARGET and SOUND commands work."""
+
+    def __init__(self):
+        self.devs = [
+            ["00:00:00:13:4A:AE", "W", -48, 95, "TK mini spy camera (iWFCam app)"],
+            ["5C:8A:AE:11:22:33", "B", -62, 85, "AirTag away"],
+            ["08:FB:EA:44:55:66", "W", -71, 15, "AMPAK Technology Inc."],
+        ]
+        self.mode, self.mac, self.sound, self.page, self.t0 = "auto", self.devs[0][0], 1, 0, time.time()
+        self.k = 0
+
+    def command(self, line):
+        if line.startswith("TARGET,"):
+            v = line[7:]
+            if v == "AUTO":
+                self.mode, self.mac = "auto", self.devs[0][0]
+            elif v == "NONE":
+                self.mode, self.mac = "none", "-"
+            else:
+                self.mode, self.mac = "fixed", v
+        elif line.startswith("SOUND,"):
+            self.sound = int(line[6] == "1")
+        elif line.startswith("PAGE,"):
+            self.page = int(line[5:])
+        elif line.startswith("HELLO"):
+            broadcast("INFO,phygital,sim,1,517")
+        elif line.startswith("DET,"):
+            print(f"{self.k} {line}", flush=True)       # frame index the app most likely answered
+
+    def name(self):
+        return next((d[4] for d in self.devs if d[0] == self.mac), "")
+
+    def tick(self, k):
+        self.k = k
+        t = time.time() - self.t0
+        for d in self.devs:
+            d[2] = int(round(d[2] + random.uniform(-2, 2)))
+            d[2] = max(-90, min(-30, d[2]))
+        if k % 10 == 0:                                   # every 5 s at 2 fps
+            for d in self.devs:
+                broadcast(f"DEV,{d[0]},{d[1]},{d[2]},{d[3]},{random.randint(0, 9)},{d[4]}")
+        if k % 2 == 0:
+            broadcast(f"STATUS,{self.page},{self.sound},1,1,1,17,{len(self.devs)},{self.mode},{self.mac},{self.name()}")
+        if self.mac != "-":
+            d = next((d for d in self.devs if d[0] == self.mac), None)
+            if d:
+                swing = int(12 * math.sin(t / 6))          # walk towards and away
+                r = max(-90, min(-30, d[2] + swing))
+                w = r if d[1] == "W" else "-"
+                b = r if d[1] == "B" else "-"
+                label = "VERY CLOSE" if r > -40 else "CLOSE" if r > -55 else "NEAR" if r > -70 else "FAR"
+                broadcast(f"LOC,{self.mac},{w},{b},{r},{label}")
+
+
+def run_replay(path: Path, tcp_port: int):
+    frames = []
+    with open(path, newline="") as f:
+        for row in csv.DictReader(f):
+            px = [row[f"p{i}"] for i in range(768)]
+            if "" not in px:
+                frames.append(",".join(f"{float(p):.1f}" for p in px))
+    print(f"{len(frames)} frames from {path.name}, looping")
+    sim = Sim()
+    threading.Thread(target=serve, args=(tcp_port, sim.command), daemon=True).start()
+    k = 0
+    while True:
+        broadcast("FRAME," + frames[k % len(frames)])
+        sim.tick(k % len(frames))
+        k += 1
+        time.sleep(0.5)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--port", help="board's serial port")
+    g.add_argument("--replay", type=Path, help="frames.csv recording, no board needed")
+    ap.add_argument("--tcp", type=int, default=8766)
+    a = ap.parse_args()
+    try:
+        if a.port:
+            run_serial(a.port, a.tcp)
+        else:
+            run_replay(a.replay, a.tcp)
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())

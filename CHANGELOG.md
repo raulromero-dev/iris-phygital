@@ -5,6 +5,64 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-07 · Raul · `main` · phone pairing, locator for any device, app, fusion plan
+
+**Pivot: the device works alone or paired with a phone app.**
+
+- `Phygital.ino`
+  - Locator follows **any target** (Wi-Fi transmitter or Bluetooth
+    advertiser): both radios' callbacks update one `Target` (`noteTargetRssi`),
+    fused RSSI = strongest fresh one, per-radio values shown as `W`/`B`.
+    AUTO mode = top-ranked candidate; hold the button 0.7 s on LOCATOR to
+    step through candidates; the phone sends `TARGET,<mac>`. `TARGET_MAC`,
+    the per-channel target counters and the `[TARGET]` lines are gone.
+  - Candidates (`candidatesReport()`): Wi-Fi vendor matches + Bluetooth
+    trackers ranked by weight (`tagWeight()`: away 85, unknown 60, near 20)
+    then RSSI, sent every 5 s as `DEV` lines; `STATUS` every 1 s, `LOC` every
+    250 ms while a target is set (docs/PROTOCOL.md section A).
+  - BLE phone link (`startLink()`): Nordic-UART-style service, text lines
+    both ways on `6E400003`/`6E400002`, thermal frames as int16 chunks on
+    `6E400004` after `THERM,1`. Commands from the phone go through a queue to
+    loop context (`handleLine`), same parser as the serial commands. Button
+    presses now count on release so a hold does not toggle the sound.
+- `app/`: Android app (Kotlin, Compose, minSdk 26; light, cursive display
+  font, minimal text). Screens home / around / locate / heat (+ debug). BLE
+  transport and a TCP "bridge" transport for the emulator. Heat detectors on
+  the phone: R rule ported (`Thermal.kt`), ADGFNet-Lite via ONNX Runtime
+  (`assets/adgf.onnx`, MIT, committed), SPIRE via ONNX only in debug mode
+  and only if `assets/spire.onnx` exists (not committed: no license; Raul's
+  call 2026-11-07, internal testing only, must never ship). The phone answers
+  the board with the same `DET` line the laptop sends.
+- `thermal/export_onnx.py`: exports both models with upsampling and
+  post-processing baked into the graph; verified against torch (max diff
+  1e-7).
+- `tools/bridge.py`: serial ↔ TCP relay; `--replay` plays a recording and
+  fakes three devices so the app runs with no board.
+- `docs/FUSION.md`: fusion plan (noisy-OR per entity, proposed weights to be
+  fitted, entity linking across radios and thermal, locating with any mix of
+  senses, and a "following you" design that uses the phone's own Bluetooth
+  log and bonded-device list). `docs/HARDWARE.md`: parts inventory for
+  enclosure design.
+- Dev setup on Raul's Mac: Homebrew `openjdk@17`, `gradle`, Android
+  command-line tools + SDK (platform 35, build-tools 35, emulator, ARM
+  system image) in `~/Library/Android/sdk`, AVD `phygital` (Pixel 6, API 35).
+
+**Tested:** sketch compiles (arduino-cli, core 3.3.11, 35% flash); not
+flashed (no board connected), so the BLE link, the hold-to-cycle button and
+the new locator page are **untested on hardware**. App built with Gradle 8.9 /
+AGP 8.5.2 and run in the emulator (Pixel 6, API 35) against `bridge.py
+--replay` of the 2026-11-03 close-up recording: all screens show the frames
+and the fake devices at 2 fps; the phone's R rule fired on exactly the same
+19 frames, pixels and contrasts as the laptop pipeline (frames 229, 271,
+281–292, 346–359), and A never fired, as on the laptop. BLE path of the app
+not tried (no board, no phone).
+
+**Next person:** flash the sketch and pair a real Android phone (Android
+12+); check the board keeps scanning for trackers while connected (NimBLE
+observer + peripheral at the same time, not verified), that the MTU reaches
+517 (INFO line shows it) and that thermal frames arrive at ~2 fps. If BLE
+notifications drop, raise the delay in `bleSend()`/`bleSendThermal()`.
+
 ## 2026-11-06 · Raul · `main` · Bluetooth rules aligned between board and dashboard
 
 **Same tracker rules on the board (`Phygital.ino`) and the dashboard

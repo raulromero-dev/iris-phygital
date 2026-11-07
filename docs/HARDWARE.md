@@ -1,0 +1,77 @@
+# Phygital: hardware inventory for design iterations
+
+Status as of 2026-11-07. Use this to sketch enclosure and layout options. Sizes
+marked "measure" are not confirmed; measure the parts on the bench before a
+design is frozen.
+
+## What the device does
+
+A handheld that a person sweeps around a room, car or bag to answer "Am I
+being monitored?", without joining any network. It looks for hidden WiFi
+cameras, Bluetooth trackers (AirTag, SmartTag, Tile…), cellular GPS trackers
+and recording smart glasses. It shows results on a small screen and guides the
+person "hot or cold" with clicks, like a metal detector. Users are
+non-experts, often women checking a rental or their car, so it should feel
+discreet, calm and easy to hold in one hand.
+
+## Parts on the device now
+
+| # | Part | What it does | Size | Interface | Design notes |
+|---|---|---|---|---|---|
+| 1 | Seeed XIAO ESP32-S3 | Main computer. Its radio listens to WiFi (2.4 GHz) and Bluetooth | 21 × 17.8 mm | plugs into #2 | USB-C on one short edge: keep it reachable (charging, laptop link) |
+| 2 | Seeed XIAO Expansion Board | Carrier board with the screen, button, buzzer, battery charger and sensor ports | ≈ 58 × 42 mm, ≈ 14 mm tall with the XIAO (retailer figure; measure) | – | Sets the minimum footprint. Has 2× Grove I2C, 1× Grove UART, 1× Grove A0/D0, battery socket (JST 2.0), microSD slot, clock coin cell, reset button |
+| 2a | 0.96" OLED, 128 × 64, monochrome | Shows the 4 pages: HEAT, WIFI, LOCATOR, TRACKERS | on #2 | – | Needs a window; readable at arm's length, small text |
+| 2b | User button (D1) | One press: sound on/off. Two quick presses: next page | on #2 | – | Must be pressable through the case, ideally by thumb while holding |
+| 2c | Passive buzzer (A3) | Hot/cold clicks, alerts | on #2 | – | Needs a sound opening |
+| 3 | 2.4 GHz antenna (comes with the XIAO, U.FL cable) | WiFi and Bluetooth reception | small flexible antenna; measure | U.FL | Keep away from the battery, metal and the user's hand; plastic over it is fine |
+| 4 | MLX90640 thermal camera, 32 × 24 pixels, 55° view | Finds warm electronics (camera chips run warm) | measure (breakout board) | Grove I2C cable | Must face forward with a **clear opening**: glass and most plastics block thermal infrared. Keep it away from the warm XIAO and battery. Needs ~2 min warm-up. Optional: the device works without it |
+
+Optional in the firmware but not used by `Phygital.ino` today:
+
+| Part | Status | Design notes |
+|---|---|---|
+| DRV2605L haptic driver + vibration motor | Used by the separate sensor-node firmware; confirm whether it is fitted | Lets the device buzz silently in the hand instead of beeping (discreet) |
+
+## Power (decided requirements, battery not yet installed)
+
+- Target: **≥ 10 h always-on** (~158 mA) and **≥ 24 h duty-cycled**, aiming for
+  46 h (~37 mA).
+- Recommended battery: 1-cell LiPo, 2500 mAh, with protection circuit, JST-PH
+  2.0. Example: Adafruit #328, **50 × 60 × 7.3 mm**. A 2000 mAh pack
+  (60 × 36 × 7 mm) fits better but falls short of 10 h always-on once it ages.
+- Planned: a dedicated charger board (bq24074; the XIAO's own charging is too
+  slow for this battery) and a power switch on the load side.
+- The battery is the largest flat part: it can sit under the expansion board
+  (stacked) or beside it (thinner but wider device).
+
+## Planned or candidate additions (reserve space for these)
+
+| Part | Purpose | Size / interface | Placement |
+|---|---|---|---|
+| XIAO ESP32-S3 **Sense** (replaces #1) + 2–4 infrared or red LEDs | Lens finder: spots camera lenses by their reflection | same footprint as #1 plus a small camera daughterboard; LEDs on a free pin | Camera and LEDs side by side, facing forward, **next to each other** (reflection only shows when the light is beside the camera) |
+| VL53L5CX laser depth sensor (alternative lens finder, experimental) | Same purpose, no board swap | small breakout; Grove I2C | Forward-facing, clear window (works through thin clear cover) |
+| XIAO ESP32-C5 (future replacement for #1) | Also hears 5 GHz WiFi cameras | XIAO footprint | Same as #1 |
+| Cellular detector (AD8317 power detector + LTE antenna + filter) | Senses GPS trackers' cellular bursts on the device | small board + antenna ~5–10 cm | Antenna away from metal; may suit a fold-out or edge antenna |
+
+Off-device, connected to a laptop: tinySA Ultra spectrum analyzer (pocket
+size, ~$150) for cellular trackers. It doesn't need to fit in the enclosure.
+
+## Must-haves for any enclosure
+
+1. Forward face: thermal camera opening, and later the lens-finder camera +
+   LEDs, all pointing the same way, so the person "aims" the device.
+2. Screen visible while aiming; button under the thumb.
+3. USB-C reachable for charging and laptop connection.
+4. Sound opening for the buzzer (or room for the vibration motor).
+5. Antenna not covered by metal, the battery or a gripping hand.
+6. Heat: separate the thermal camera from the XIAO and battery, which warm up.
+7. Reachable reset button and microSD slot are nice-to-have, not required.
+
+## Questions to explore in design variations
+
+- Form: phone-like slab, wand/flashlight shape (aim and sweep), or a compact
+  puck that fits a pocket?
+- Stacked (battery under the boards, thicker) or side by side (thinner, larger)?
+- Discreet look (could pass as a power bank) vs. visibly a safety tool?
+- One-handed use: where do the thumb (button) and eyes (screen) land while the
+  front faces a wall or under a car?

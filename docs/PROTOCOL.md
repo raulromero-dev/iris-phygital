@@ -1,4 +1,53 @@
-# Sensor node ↔ host protocol
+# Protocols
+
+Two firmwares, two protocols:
+
+1. **`Phygital.ino`** (the handheld): plain text lines, the same over USB
+   serial (laptop) and over Bluetooth (phone app). Section A.
+2. **`firmware/sensor_node`** (thin sensor node for the dashboard): JSON
+   lines over USB. Section B.
+
+## A. Phygital.ino ↔ laptop / phone
+
+Lines are ASCII, `\n`-terminated, comma-separated, no quoting; the last
+field may contain spaces. Over USB serial at 115200 baud; over BLE on a
+Nordic-UART-style service (`6E400001-…`): `6E400003` notify = board → phone
+text, `6E400002` write = phone → board text, `6E400004` notify = thermal
+chunks. The phone requests MTU 517; lines are split across notifications
+and reassembled on `\n`.
+
+### Board → laptop / phone
+
+| Line | Fields | When |
+|---|---|---|
+| `DEV,<mac>,<W\|B>,<rssi>,<weight>,<age_s>,<name>` | one candidate device: radio, smoothed RSSI, rule weight 0–100, seconds since last heard, name (vendor or tracker type + owner state) | every 5 s, one per candidate, ranked by weight then RSSI |
+| `STATUS,<page>,<sound>,<thermal>,<wifiAlert>,<tagAlert>,<devTotal>,<cands>,<mode>,<mac>,<name>` | device state; `mode` = auto/fixed/none; `mac` = locator target or `-` | every 1 s (also marks the end of a DEV batch) |
+| `LOC,<mac>,<wifi>,<ble>,<fused>,<label>` | locator: per-radio RSSI (`-` if not heard in 5 s), fused (strongest), label VERY CLOSE/CLOSE/NEAR/FAR or LOST | every 250 ms while a target is set |
+| `INFO,phygital,<fw>,<thermal>,<mtu>` | answer to HELLO | |
+| `TGT,<fused>,<age>` | legacy locator line for thermal_host.py's bar | every frame |
+| `FRAME,<768 × temp>` | thermal frame in °C, row-major | every frame, **serial only** (BLE uses the thermal characteristic) |
+| `[VENDOR] …`, `[TAG] …`, `[ADV] …`, `[DEV] …`, `--- WiFi ---`, `min … max …` | human-readable reports and survey lines | serial and BLE |
+
+Thermal characteristic chunks: `[seq u8][offset u16 LE][int16 LE centi-°C × n]`,
+`n` fitted to the MTU (200 pixels at MTU 517 → 4 chunks per frame). A frame
+is complete when 768 pixels of one `seq` have arrived. Sent only after
+`THERM,1`; with an MTU under 134 only every 4th frame is sent.
+
+### Laptop / phone → board
+
+```
+HELLO                 reply INFO
+TARGET,<mac>          locator follows this device (Wi-Fi or Bluetooth address)
+TARGET,AUTO           follow the top-ranked suspect (default)
+TARGET,NONE           no target
+PAGE,<0-3>            OLED page: 0 heat, 1 wifi, 2 locator, 3 trackers
+SOUND,<0|1>           buzzer on/off
+THERM,<0|1>           stream thermal frames over BLE
+SURVEY,<0|1>          survey mode ([ADV]/[DEV] lines for tools/survey.py)
+DET,<r>,<a>,<s>,<x>,<y>,<dC>   thermal detector result from the laptop or phone
+```
+
+## B. Sensor node ↔ host protocol
 
 USB CDC serial, 921600 baud, one JSON object per line. Lines not starting with
 `{` (boot logs) are ignored. `ms` is node uptime; the host stamps its own `ts`

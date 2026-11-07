@@ -55,6 +55,7 @@ heard in 100% of five-second windows while on and never while off. Its address,
 | Hidden WiFi cameras | ESP32-S3 WiFi radio listening passively: who transmits, how much, how strongly; maker from the address (vendor prefix rules); signal strength for the hot/cold locator | on the board; found the bench camera. A Panasonic 4K camera was missed (maker not in the list) |
 | Cameras with no radio (SD card) | MLX90640 thermal camera; three detectors run on a laptop over USB: a local-contrast rule and two trained small-target models (ADGFNet-Lite, SPIRE) | working on the laptop; only the rule caught the camera at close range so far |
 | Bluetooth trackers (AirTag, SmartTag, Tile, Find Hub tags) | ESP32-S3 Bluetooth radio, passive scan; tracker type and owner state from the broadcast (AirGuard's rules) | on the board, not yet tested with a real tag |
+| Pairing with a phone | the same Bluetooth radio as a small server; the Android app shows devices, drives the locator and runs the heat models | app built and tried in the emulator via the laptop bridge; Bluetooth path not yet tried on the board |
 | Cellular GPS trackers (Tracki) | WiFi and Bluetooth only catch their side radios; the cellular signal itself needs a separate detector (AD8317 and an LTE antenna) or the RTL-SDR on the bench | not built |
 | Recording smart glasses | maker prefixes for Meta and Luxottica; Bluetooth broadcasts still to be recorded | partial |
 | Showing results | 128×64 OLED (4 pages), buzzer, laptop viewer | working |
@@ -71,6 +72,11 @@ rules, for anyone (or any coding assistant) working on the code.
 | [`thermal/`](thermal/) | laptop side: runs the thermal camera detectors on the board's frames ([how to run](thermal/README.md)) |
 | [`tools/gen_vendor_header.py`](tools/gen_vendor_header.py) | regenerates `vendor_prefixes.h` from the CSV |
 | [`tools/survey.py`](tools/survey.py) | on/off survey: records everything the board hears and shows what appears only while a device is on |
+| [`tools/bridge.py`](tools/bridge.py) | relays the board's USB serial over TCP so the app in the Android emulator can use the real board (or a recording) |
+| [`app/`](app/) | Android app (Kotlin, Compose): pairs with the board over Bluetooth, lists devices, hot/cold locator, runs the heat detectors on the phone ([how to run](#phone-app)) |
+| [`thermal/export_onnx.py`](thermal/export_onnx.py) | exports the heat models to ONNX for the app |
+| [`docs/FUSION.md`](docs/FUSION.md) | sensor fusion plan: weights, entity linking, locating with any mix of senses, "following you" |
+| [`docs/HARDWARE.md`](docs/HARDWARE.md) | parts on the device and enclosure constraints, for design iterations |
 | [`phygital/`](phygital/) | laptop dashboard (sweep, device list, hot/cold finder); run `pip install -e .` then `phygital serve --source sim` for mock data |
 | [`firmware/sensor_node/`](firmware/sensor_node/) | PlatformIO sensor-node firmware that streams raw readings to the dashboard |
 | [`tests/`](tests/) | `pytest` tests for the dashboard detectors |
@@ -86,16 +92,58 @@ next page and **one press** turns the sound on or off.
 |---|---|---|
 | HEAT | thermal image, hottest spot, laptop detector flags (R/A/S) | double chirp when 2 of 3 detectors agree |
 | WIFI | devices heard and the makers matched by the vendor rules (`!` = suspect) | none |
-| LOCATOR | signal strength of the test camera | clicks faster as you get closer |
+| LOCATOR | hot/cold for one target device, using its Wi-Fi and/or Bluetooth signal (strongest wins). AUTO follows the top suspect; **hold the button 0.7 s** to step through the candidates; the app can pick any | clicks faster as you get closer |
 | TRACKERS | Bluetooth trackers heard in the last minute (`!` = away from its owner) | clicks faster as you get closer to the strongest tracker |
 
 The HEAT page shows `WIFI ALERT`, `TAG ALERT` or `WIFI+TAG` when the other
 pages have found something.
 
+The device works alone or paired with the phone app. Paired, the app shows
+the same information with more room, picks the locator target, and runs the
+heat detectors itself (no laptop needed).
+
 The thermal camera is optional. Without it the board starts on the WIFI page,
 the HEAT page says the camera is missing, and Wi-Fi, Bluetooth and the locator
 work as usual. The board looks for the camera every 5 s, so it can be plugged
 in (or comes back after a loose cable) without a restart.
+
+## Phone app
+
+[`app/`](app/) is a small Android app (light, lo-fi, as little text as
+possible) with four screens: **home** (paired? anything found?), **around**
+(the devices the board hears, ranked; tap one to locate it), **locate**
+(big number, warmer/colder, bar) and **heat** (the thermal image with the
+detector flags). A **debug** switch on the home screen adds a fifth screen:
+raw lines, a command box, the transport choice, and the S model.
+
+Two ways to connect:
+
+- **Bluetooth** (a real phone): tap *pair*. The board advertises as
+  `Phygital`; the app streams the same lines it would print over USB plus
+  the thermal frames, and sends commands back (`docs/PROTOCOL.md`, section A).
+- **Bridge** (the Android emulator, which has no Bluetooth): debug → bridge →
+  connect. `tools/bridge.py` on the laptop relays the board's USB serial
+  over TCP; with `--replay` it plays a recording and fakes three devices, so
+  the app can be tried with no board at all.
+
+The heat detectors run on the phone: the R rule is ported line for line
+(`Thermal.kt`), ADGFNet-Lite runs from `assets/adgf.onnx` (MIT, committed),
+and SPIRE from `assets/spire.onnx` **only in debug mode and only if the file
+is present** (it is not committed: no license; `thermal/export_onnx.py`
+creates both files from the downloaded weights). The phone answers the board
+with the same `DET` line the laptop sends, so the board's screen and chirp
+work the same way.
+
+Build and run (first build downloads Gradle and the Android libraries):
+
+    export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
+    export ANDROID_HOME="$HOME/Library/Android/sdk"
+    cd app && ./gradlew assembleDebug                      # app/app/build/outputs/apk/debug/app-debug.apk
+    $ANDROID_HOME/emulator/emulator -avd phygital &       # or plug in a phone with USB debugging
+    $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+    .venv/bin/python tools/bridge.py --port /dev/cu.usbmodem1101   # or --replay <frames.csv>
+
+In the emulator: home → debug on → debug tab → bridge → connect.
 
 ## Heat-based detection
 
