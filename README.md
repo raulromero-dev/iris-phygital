@@ -109,8 +109,8 @@ in (or comes back after a loose cable) without a restart.
 
 ## Phone app
 
-[`app/`](app/) is a small Android app (light, lo-fi, as little text as
-possible) with four screens: **home** (paired? anything found?), **around**
+[`app/`](app/) is a small Android app (white, lo-fi, cursive headings, as
+little text as possible) with four screens: **home** (paired? anything found?), **around**
 (the devices the board hears, ranked; tap one to locate it), **locate**
 (big number, warmer/colder, bar) and **heat** (the thermal image with the
 detector flags). A **debug** switch on the home screen adds a fifth screen:

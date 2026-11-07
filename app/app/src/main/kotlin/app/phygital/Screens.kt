@@ -58,7 +58,7 @@ fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 fun Dot(color: Color, size: Int = 10) = Box(Modifier.size(size.dp).background(color, CircleShape))
 
 @Composable
-fun Bar(pct: Float, color: Color = Rose) {
+fun Bar(pct: Float, color: Color = Ink) {
     Box(Modifier.fillMaxWidth().height(10.dp).border(1.dp, Line, RoundedCornerShape(5.dp))) {
         Box(Modifier.fillMaxWidth(pct.coerceIn(0.02f, 1f)).height(10.dp).background(color, RoundedCornerShape(5.dp)))
     }
@@ -79,7 +79,7 @@ fun HomeScreen(onPair: () -> Unit, onStop: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("phygital", style = MaterialTheme.typography.displayLarge)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Dot(when (link) { LinkState.CONNECTED -> Mint; LinkState.SEARCHING -> Lilac; else -> Line })
+            Dot(when (link) { LinkState.CONNECTED -> Mint; LinkState.SEARCHING -> Soft; else -> Line })
             Text(when (link) { LinkState.CONNECTED -> "paired"; LinkState.SEARCHING -> "looking…"; else -> "not paired" },
                 style = MaterialTheme.typography.labelSmall)
             Spacer(Modifier.weight(1f))
@@ -130,7 +130,7 @@ fun DevicesScreen(onPick: (Cand?) -> Unit) {
             items(cands, key = { it.mac + it.radio }) { c ->
                 val selected = st?.mac == c.mac
                 Box(Modifier.clickable { onPick(c) }) {
-                    Card(Modifier.then(if (selected) Modifier.border(2.dp, Rose, RoundedCornerShape(16.dp)) else Modifier)) {
+                    Card(Modifier.then(if (selected) Modifier.border(2.dp, Ink, RoundedCornerShape(16.dp)) else Modifier)) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(if (c.radio == 'W') "wifi" else "bt", style = MaterialTheme.typography.labelSmall,
@@ -138,10 +138,10 @@ fun DevicesScreen(onPick: (Cand?) -> Unit) {
                                 Text(c.name, style = MaterialTheme.typography.bodyMedium, color = if (c.weight >= 30) Ink else Faint)
                                 Spacer(Modifier.weight(1f))
                                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    repeat(5) { i -> Dot(if (c.weight > i * 20) Rose else Line, 7) }
+                                    repeat(5) { i -> Dot(if (c.weight > i * 20) Ink else Line, 7) }
                                 }
                             }
-                            Bar(rssiPct(c.rssi), if (c.weight >= 30) Rose else Lilac)
+                            Bar(rssiPct(c.rssi), if (c.weight >= 30) Ink else Soft)
                         }
                     }
                 }
@@ -166,14 +166,14 @@ fun LocateScreen(onSound: (Boolean) -> Unit) {
         Text(st?.mode ?: "", style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(10.dp))
         Text(if (fused != null) "$fused" else "…", fontSize = 96.sp, fontFamily = FontFamily.Cursive,
-            color = if (fused != null && fused > -55) Alert else Rose)
+            color = if (fused != null && fused > -55) Alert else Ink)
         Text(when {
             fused == null -> if (st?.mac?.isNotBlank() == true && st?.mac != "-") "lost" else ""
             trend > 1.5 -> "warmer ↑"
             trend < -1.5 -> "colder ↓"
             else -> loc?.label?.lowercase() ?: ""
         }, style = MaterialTheme.typography.titleMedium, color = if (trend > 1.5) Alert else Ink)
-        Bar(fused?.let { rssiPct(it) } ?: 0f, if (fused != null && fused > -55) Alert else Rose)
+        Bar(fused?.let { rssiPct(it) } ?: 0f, if (fused != null && fused > -55) Alert else Ink)
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Text("wifi ${loc?.wifi ?: "–"}", style = MaterialTheme.typography.labelSmall)
             Text("bt ${loc?.ble ?: "–"}", style = MaterialTheme.typography.labelSmall)
@@ -258,7 +258,7 @@ fun DebugScreen(onConnect: () -> Unit, onSend: (String) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("ble", "bridge").forEach { t ->
                 OutlinedButton(onClick = { AppState.transport.value = t },
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (transport == t) Rose else Line)) { Text(t) }
+                    border = androidx.compose.foundation.BorderStroke(1.dp, if (transport == t) Ink else Line)) { Text(t) }
             }
             OutlinedButton(onClick = onConnect) { Text("connect") }
         }

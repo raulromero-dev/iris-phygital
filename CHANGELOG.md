@@ -5,6 +5,14 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-07 · Raul · `main` · app palette: white
+
+`app/` theme switched from cream/rose to white paper, charcoal ink and grey
+lines (`Theme.kt`: `Paper`, `Ink`, `Line`, `Faint`, `Soft`); coral `Alert` is
+the only colour, used for alerts, the close-range locator number and the
+"warmer" trend; mint for "paired"/ok. Cursive headings unchanged. Verified in
+the emulator (home, around, locate). Raul's request, 2026-11-07.
+
 ## 2026-11-07 · Raul · `main` · phone pairing, locator for any device, app, fusion plan
 
 **Pivot: the device works alone or paired with a phone app.**

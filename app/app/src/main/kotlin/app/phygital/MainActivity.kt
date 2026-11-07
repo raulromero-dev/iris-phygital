@@ -50,12 +50,12 @@ class MainActivity : ComponentActivity(), LinkListener {
                 var tab by remember { mutableIntStateOf(0) }
                 val tabs = listOf("home", "around", "locate", "heat") + if (debug) listOf("debug") else emptyList()
                 if (tab >= tabs.size) tab = 0
-                Scaffold(containerColor = Cream, bottomBar = {
-                    NavigationBar(containerColor = Color.White) {
+                Scaffold(containerColor = Paper, bottomBar = {
+                    NavigationBar(containerColor = Paper) {
                         tabs.forEachIndexed { i, name ->
                             NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = {},
                                 label = { Text(name) }, alwaysShowLabel = true,
-                                colors = NavigationBarItemDefaults.colors(selectedTextColor = Rose, indicatorColor = Cream, unselectedTextColor = Faint))
+                                colors = NavigationBarItemDefaults.colors(selectedTextColor = Ink, indicatorColor = Line, unselectedTextColor = Faint))
                         }
                     }
                 }) { pad ->
