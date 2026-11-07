@@ -5,6 +5,14 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-07 · Raul · `main` · tech report
+
+`docs/TECH_REPORT.md` (and a shared Claude doc with the same content): each
+sense and its rules, the formulas (RSSI smoothing, bar, R rule steps, model
+preprocessing and thresholds, noisy-OR, distance model), the fusion model and
+what runs where, bench results to date, and a 12-item test plan with pass
+criteria. No code change.
+
 ## 2026-11-07 · Raul · `main` · locator: favour the target's Wi-Fi channel
 
 - `Phygital.ino`: `hopTask()` alternates between the target's channel and the

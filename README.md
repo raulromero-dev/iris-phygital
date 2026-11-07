@@ -75,6 +75,7 @@ rules, for anyone (or any coding assistant) working on the code.
 | [`tools/bridge.py`](tools/bridge.py) | relays the board's USB serial over TCP so the app in the Android emulator can use the real board (or a recording) |
 | [`app/`](app/) | Android app (Kotlin, Compose): pairs with the board over Bluetooth, lists devices, hot/cold locator, runs the heat detectors on the phone ([how to run](#phone-app)) |
 | [`thermal/export_onnx.py`](thermal/export_onnx.py) | exports the heat models to ONNX for the app |
+| [`docs/TECH_REPORT.md`](docs/TECH_REPORT.md) | tech report: how each sense is used, the formulas, the fusion model, results so far and the test plan |
 | [`docs/FUSION.md`](docs/FUSION.md) | sensor fusion plan: weights, entity linking, locating with any mix of senses, "following you" |
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | parts on the device and enclosure constraints, for design iterations |
 | [`phygital/`](phygital/) | laptop dashboard (sweep, device list, hot/cold finder); run `pip install -e .` then `phygital serve --source sim` for mock data |
