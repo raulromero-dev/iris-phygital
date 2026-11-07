@@ -5,6 +5,24 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-07 · Raul · `main` · locator: favour the target's Wi-Fi channel
+
+- `Phygital.ino`: `hopTask()` alternates between the target's channel and the
+  normal 1–11 sweep once a Wi-Fi target has been heard (`Target.ch`, set in
+  `noteTargetRssi`). Half the airtime goes to the locator, half to the scan.
+  Why: with 120 ms per channel every 1.3 s, a client device that transmits in
+  bursts (the TK camera on a hotspot) was heard by the device list (60 s
+  memory) but almost never within the locator's 5 s window: 0 of 40 LOC
+  samples in one 20 s stretch while `DEV` showed it 2 s old.
+- Device names in `DEV`/`STATUS`/the locator page are no longer cut at 23
+  characters (`name[33]`).
+
+**Tested:** flashed; with the busiest access point as target (`TARGET,<bssid>`
+over the bridge) the locator heard it in 39 of 42 samples over 20 s. The
+camera went quiet during the test and this Mac is not on Wi-Fi, so the bursty
+client case (the reason for the change) is **not yet measured**: next time the
+camera is streaming, compare LOC heard-ratio with it as target.
+
 ## 2026-11-07 · Raul · `main` · flashed and tested on the board; address bug fixed
 
 **Board test (XIAO ESP32-S3 on USB, MLX90640 attached, Raul's bench):**

@@ -168,7 +168,7 @@ Adv advs[MAX_ADV];  int advCount = 0;
 // Candidates: every device worth locating, from both radios: Wi-Fi vendor
 // matches and Bluetooth trackers, ranked by rule weight then signal. Rebuilt
 // every REPORT_MS in loop context and sent to the phone as DEV lines.
-struct Cand { uint8_t mac[6]; char radio; int8_t rssi; uint8_t weight; uint8_t age; char name[24]; };
+struct Cand { uint8_t mac[6]; char radio; int8_t rssi; uint8_t weight; uint8_t age; char name[33]; };
 const int MAX_CAND = 24;
 Cand cands[MAX_CAND];  int candCount = 0;
 Device matches[MAX_CAND]; int matchCount = 0;   // Wi-Fi vendor matches from the last report
@@ -178,8 +178,8 @@ Device matches[MAX_CAND]; int matchCount = 0;   // Wi-Fi vendor matches from the
 // address and keep a smoothed RSSI per radio. tgtMux guards those fields.
 enum TargetMode : uint8_t { TM_AUTO, TM_FIXED, TM_NONE };
 const char *const MODE_NAMES[] = {"auto", "fixed", "none"};
-struct Target { uint8_t mode; bool has; uint8_t mac[6]; float wifiAvg, bleAvg; uint32_t wifiLast, bleLast; int8_t candIdx; char name[24]; };
-Target target = {TM_AUTO, false, {0}, 0, 0, 0, 0, -1, ""};
+struct Target { uint8_t mode; bool has; uint8_t mac[6]; float wifiAvg, bleAvg; uint32_t wifiLast, bleLast; int8_t candIdx; char name[33]; uint8_t ch; };
+Target target = {TM_AUTO, false, {0}, 0, 0, 0, 0, -1, "", 0};
 portMUX_TYPE tgtMux = portMUX_INITIALIZER_UNLOCKED;
 volatile bool nextTarget = false;   // button hold on the locator page
 
@@ -327,6 +327,7 @@ void setTarget(const uint8_t *mac, const char *name, uint8_t mode, int candIdx) 
     memcpy(target.mac, mac, 6);
     target.wifiAvg = target.bleAvg = 0;
     target.wifiLast = target.bleLast = 0;
+    target.ch = 0;
   }
   target.has = true; target.mode = mode; target.candIdx = candIdx;
   portEXIT_CRITICAL(&tgtMux);
@@ -342,14 +343,17 @@ void clearTarget(uint8_t mode) {
   target.name[0] = 0;
 }
 
-// Called by both radios' callbacks for every transmitter heard.
-void noteTargetRssi(const uint8_t *mac, int8_t rssi, bool ble) {
+// Called by both radios' callbacks for every transmitter heard. For Wi-Fi the
+// channel is kept so the hopper can favour it (a client device transmits only
+// now and then; 120 ms on its channel every 1.3 s misses most of that).
+void noteTargetRssi(const uint8_t *mac, int8_t rssi, bool ble, uint8_t ch = 0) {
   portENTER_CRITICAL(&tgtMux);
   if (target.has && !memcmp(mac, target.mac, 6)) {
     float &avg = ble ? target.bleAvg : target.wifiAvg;
     uint32_t &last = ble ? target.bleLast : target.wifiLast;
     avg = last ? 0.7f * avg + 0.3f * rssi : rssi;
     last = millis();
+    if (!ble) target.ch = ch;
   }
   portEXIT_CRITICAL(&tgtMux);
 }
@@ -467,7 +471,7 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
   portENTER_CRITICAL(&wifiMux);
   noteDevice(p + 10, rssi, ch);
   portEXIT_CRITICAL(&wifiMux);
-  noteTargetRssi(p + 10, rssi, false);
+  noteTargetRssi(p + 10, rssi, false, ch);
 
   if (type == WIFI_PKT_MGMT) {
     // Beacon frames: a network announces its name
@@ -509,12 +513,24 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
   }
 }
 
+// Hops 1..11. With a Wi-Fi target whose channel is known, every other dwell
+// is on that channel: half the airtime for the locator, half for the scan.
 void hopTask(void *) {
   int i = 0;
+  bool onTarget = false;
   while (true) {
-    curCh = CHANNELS[i];
+    uint8_t tch = 0;
+    portENTER_CRITICAL(&tgtMux);
+    if (target.has && target.wifiLast) tch = target.ch;
+    portEXIT_CRITICAL(&tgtMux);
+    onTarget = tch && !onTarget;
+    if (onTarget) {
+      curCh = tch;
+    } else {
+      curCh = CHANNELS[i];
+      i = (i + 1) % NUM_CH;
+    }
     esp_wifi_set_channel(curCh, WIFI_SECOND_CHAN_NONE);
-    i = (i + 1) % NUM_CH;
     vTaskDelay(pdMS_TO_TICKS(DWELL_MS));
   }
 }
