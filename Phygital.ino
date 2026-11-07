@@ -641,7 +641,8 @@ void noteAdv(const uint8_t *mac, const uint8_t *payload, size_t len, int8_t rssi
 class TagScan : public BLEAdvertisedDeviceCallbacks {
   void onResult(BLEAdvertisedDevice dev) override {
     uint8_t mac[6];
-    const uint8_t *a = dev.getAddress().getNative();
+    BLEAddress addr = dev.getAddress();   // keep the copy alive: getNative() points into it
+    const uint8_t *a = addr.getNative();
 #if defined(CONFIG_NIMBLE_ENABLED)
     for (int k = 0; k < 6; k++) mac[k] = a[5 - k];   // NimBLE stores it reversed
 #else

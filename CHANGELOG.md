@@ -5,6 +5,40 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-07 · Raul · `main` · flashed and tested on the board; address bug fixed
+
+**Board test (XIAO ESP32-S3 on USB, MLX90640 attached, Raul's bench):**
+
+- Flashed `Phygital.ino` (upload needs a retry after esptool's reset: the
+  port drops for a few seconds, then comes back as `/dev/cu.usbmodem1101`).
+- Serial: `HELLO` → `INFO,phygital,0.3,1,23`; `DEV`/`STATUS`/`LOC` every
+  5 s / 1 s / 250 ms; AUTO picked the TK camera (−25 dBm). Real trackers in
+  the room: an AirTag away (−92), several Find My items near (phones).
+- **Bug fixed:** `TagScan::onResult` read `dev.getAddress().getNative()`, a
+  pointer into a temporary: tracker addresses came out as palindromes
+  (`DD:4D:12:12:4D:DD`) and a Bluetooth target could never match. The
+  `BLEAddress` is now copied first. Present since 9ab8320, never seen because
+  nothing had run on hardware.
+- **BLE link from the Mac (bleak):** advertises as `Phygital` with the link
+  service; connect → MTU 517; `INFO`, `DEV`, `STATUS`, `LOC` lines; thermal
+  34 frames in 18 s (1.9 fps, 4 chunks each, values 21–27 °C); `DET`,
+  `PAGE,2`, `THERM,0` accepted. While connected the board still heard 17 of
+  19 trackers and the camera within 10 s: scanning continues during a
+  connection (the unverified assumption from the last entry holds).
+- **App in the emulator via `bridge.py --port`:** real device list, real
+  thermal at 2 fps, home counts. R/A did not fire on the camera at close
+  range (known: it is a block, not a spot).
+- App: the *around* list hides devices under weight 30 (generic chips, tags
+  next to their owner) unless debug is on; with real traffic the list was a
+  dozen "Find My item near" phones. Rebuilt and verified.
+
+**Not tested:** the app's own BLE transport (no Android phone on the bench);
+the hold-to-cycle button (not pressable remotely). Names in `DEV` lines are
+cut at 23 characters (`Cand.name[24]`).
+
+**Battery:** the firmware cannot read it (no divider to A0 yet); use the
+XIAO's red charge LED.
+
 ## 2026-11-07 · Raul · `main` · app palette: white
 
 `app/` theme switched from cream/rose to white paper, charcoal ink and grey

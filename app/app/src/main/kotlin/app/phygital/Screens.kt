@@ -117,8 +117,11 @@ fun Stat(label: String, n: Int, hot: Boolean, missing: Boolean = false) {
 // ---------------------------------------------------------------- devices
 @Composable
 fun DevicesScreen(onPick: (Cand?) -> Unit) {
-    val cands by AppState.cands.collectAsStateWithLifecycle()
+    val all by AppState.cands.collectAsStateWithLifecycle()
     val st by AppState.status.collectAsStateWithLifecycle()
+    val debug by AppState.debug.collectAsStateWithLifecycle()
+    // below the suspect threshold (30: generic chips, tags next to their owner) only in debug
+    val cands = if (debug) all else all.filter { it.weight >= 30 }
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("around you", style = MaterialTheme.typography.titleLarge)
