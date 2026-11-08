@@ -5,6 +5,15 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-08 · Raul · `main` · flows page
+
+`docs/flows/index.html`: a static localhost page (no build, no scripts) with
+one flow per sense (Wi-Fi, Bluetooth, thermal), the locator and the fusion
+model, plus the overall sensor flow. Each step carries its threshold or
+formula and links to the function or paper it comes from. Serve with
+`python3 -m http.server 8787 --directory docs/flows`. Keep it in step with
+the tech report when a rule changes.
+
 ## 2026-11-08 · Raul · `main` · app: USB-C cable transport
 
 - `app/.../UsbLink.kt`: third transport. The phone is the USB host: it

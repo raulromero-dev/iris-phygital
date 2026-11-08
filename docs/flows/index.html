@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phygital flows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #222; --faint: #8c8c8c; --line: #e3e3e3; --soft: #f4f4f4; --paper: #fff;
+    --alert: #ff5c7a; --mint: #8ed1b2; --wifi: #4a7bd0; --ble: #7a5bd6; --heat: #e0702a; --fuse: #2f9e79;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 28px; }
+  h1 { font-family: "Dancing Script", cursive; font-weight: 600; font-size: 48px; margin: 0; }
+  h2 { font-family: "Dancing Script", cursive; font-weight: 600; font-size: 32px; margin: 48px 0 6px; }
+  h2 span.tag { font: 600 12px/1 -apple-system, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #fff; padding: 5px 9px; border-radius: 999px; vertical-align: middle; margin-left: 10px; }
+  .lead { color: var(--ink); max-width: 820px; margin: 0 0 18px; }
+  nav { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
+  nav a { text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; }
+  nav a:hover { border-color: var(--ink); }
+  .flow { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding: 6px 0 14px; }
+  .step { flex: 0 0 236px; border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 12px; background: #fff; position: relative; display: flex; flex-direction: column; }
+  .step .k { position: absolute; top: -10px; left: 12px; background: var(--c, var(--ink)); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .step h3 { margin: 6px 0 4px; font-size: 15px; }
+  .step p { margin: 0 0 6px; font-size: 13.5px; }
+  .step .detail { color: var(--faint); font-size: 12.5px; }
+  .step code, .formula code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 5px; }
+  .step .src { margin-top: auto; padding-top: 8px; font-size: 12px; }
+  .src a { color: var(--c, var(--ink)); text-decoration: none; border-bottom: 1px dotted currentColor; }
+  .arrow { flex: 0 0 34px; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 22px; }
+  .step.out { border-style: dashed; }
+  .step.hot { border-color: var(--c, var(--ink)); border-width: 2px; }
+  .lanes { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .lane { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--soft); }
+  .lane h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+  .formula { margin: 10px 0; padding: 10px 14px; border-left: 3px solid var(--c, var(--line)); background: var(--soft); border-radius: 0 10px 10px 0; font-size: 14px; }
+  .formula code { background: transparent; padding: 0; font-size: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--faint); font-weight: 600; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+  .wifi { --c: var(--wifi); } .ble { --c: var(--ble); } .heat { --c: var(--heat); } .fuse { --c: var(--fuse); }
+  .note { font-size: 13px; color: var(--faint); }
+  footer { padding: 30px 20px 50px; color: var(--faint); font-size: 13px; }
+  footer ul { columns: 2; gap: 30px; padding-left: 18px; }
+  @media (max-width: 720px) { footer ul { columns: 1; } h1 { font-size: 40px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>phygital flows</h1>
+  <p class="lead">How each sense turns raw radio or heat into a lead, and how the leads become one answer. Every step names its threshold or formula and links to the code or paper it comes from. State as of 2026-11-08; weights are proposals until fitted (see the test plan in the <a href="https://github.com/raulromero-dev/phygital/blob/main/docs/TECH_REPORT.md">tech report</a>).</p>
+  <nav><a href="#all">Overall</a><a href="#wifi">Wi-Fi</a><a href="#ble">Bluetooth</a><a href="#heat">Thermal</a><a href="#locator">Locator</a><a href="#fusion">Fusion</a><a href="#sources">Sources</a></nav>
+</header>
+<main>
+
+<!-- ======================= OVERALL ======================= -->
+<section id="all" class="fuse">
+  <h2>Overall <span class="tag" style="background:var(--fuse)">general sensor</span></h2>
+  <p class="lead">Three senses on one board. Each produces <em>leads</em> (a weight 0–1 and a reason) about transmitters or warm spots; leads attach to one entity per physical device; a score ranks the list and a locator guides the sweep. Nothing joins a network, connects to a tag or transmits on cellular bands.</p>
+  <div class="flow">
+    <div class="step"><span class="k">board</span><h3>Wi-Fi sniffer</h3><p>Promiscuous mode, channels 1–11, 120 ms each. Reads frame headers only.</p><p class="detail">leads: maker, traffic, RSSI</p><div class="src"><a href="#wifi">flow ↓</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">board</span><h3>Bluetooth scan</h3><p>Passive, 50% duty. Classifies advertisements with AirGuard's rules.</p><p class="detail">leads: tracker type, owner state, RSSI</p><div class="src"><a href="#ble">flow ↓</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">board → host</span><h3>Thermal camera</h3><p>MLX90640 32×24 at ~2 fps, streamed to the laptop or phone, where three detectors run.</p><p class="detail">leads: persistent warm spot, bearing</p><div class="src"><a href="#heat">flow ↓</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step hot"><span class="k">board today · phone next</span><h3>One entity per device</h3><p>Rank candidates by strongest lead (board). Noisy-OR of the best lead per source, entity linking (phone, planned).</p><div class="src"><a href="#fusion">flow ↓</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step out"><span class="k">outputs</span><h3>Screen, buzzer, app</h3><p>OLED pages HEAT / WIFI / LOCATOR / TRACKERS; app tabs home / around / locate / heat. Hot-cold clicks follow the locator.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/docs/PROTOCOL.md">PROTOCOL.md §A</a></div></div>
+  </div>
+  <div class="lanes">
+    <div class="lane"><h4>Where it runs</h4>Board (standalone): all three senses, vendor and tracker rules, candidate ranking, locator, OLED, buzzer. Laptop or phone (paired): thermal detectors R/A/S, full fusion model (planned), the "following you" history (planned). Link: USB serial, Bluetooth (Nordic-UART style), or a USB-C cable to the phone; the same text lines on all three.</div>
+  </div>
+</section>
+
+<!-- ======================= WIFI ======================= -->
+<section id="wifi" class="wifi">
+  <h2>Wi-Fi <span class="tag" style="background:var(--wifi)">who transmits, how much</span></h2>
+  <p class="lead">Payloads are encrypted and never decoded. The sketch only reads the transmitter address, length, channel and signal of each frame, then asks two questions: who made this device, and is it behaving like a camera?</p>
+  <div class="flow">
+    <div class="step"><span class="k">1</span><h3>Hear every frame</h3><p>ESP32 promiscuous callback for management and data frames; hop 1–11 every 120 ms.</p><p class="detail">skips randomised addresses (<code>mac[0] &amp; 0x03</code>): phones, laptops</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">Phygital.ino · sniffer(), hopTask()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">2</span><h3>Remember the device</h3><p>One row per transmitter: frames, last RSSI, channel, last seen. Forgotten after 60 s.</p><p class="detail">up to 96 devices</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">Phygital.ino · noteDevice()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step hot"><span class="k">3</span><h3>Who made it?</h3><p>Longest matching prefix among 1,198 rules (24/28/36 bits) from the IEEE registry, each with a group and a weight.</p><p class="detail">known device 0.95 · placeholder 0.30–0.45 · camera brand 0.50 · camera chip 0.35 · tracker maker 0.45 · cellular module 0.30 · glasses 0.35 · generic chip 0.15</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/data/vendor_prefixes.csv">vendor_prefixes.csv</a> · <a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">vendorLookup()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">4</span><h3>Camera-like behaviour</h3><p>Every 5 s: uplink bytes per device, network names.</p><p class="detail">streaming nearby: ≥ 20 kB / 5 s and RSSI &gt; −65 dBm · camera-like SSID: IPCAM, LOOKCAM, SPYCAM, P2P…</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">wifiReport(), camLike()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step out"><span class="k">5</span><h3>Candidate + alert</h3><p>Weight ≥ 0.30 = suspect; WIFI alert if any suspect, streaming device or camera-like name.</p><p class="detail">serial/BLE: <code>[VENDOR]</code> lines, <code>DEV,mac,W,rssi,weight,age,name</code></p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">candidatesReport()</a></div></div>
+  </div>
+  <div class="formula"><strong>Why the address works:</strong> the first bytes of a MAC are assigned to the chip maker by the IEEE (MA-L 24-bit, MA-M 28-bit, MA-S 36-bit). Cheap cameras often ship placeholder addresses such as <code>00:00:00:…</code>, which no registered maker uses. A prefix is a lead, not a verdict: the same chips power plugs and bulbs.</div>
+  <p class="note">Planned, not on the board yet: the motion test (upload rises ≥ 2× when you move in front of the camera, weight 0.70, after CAMLOC 2026 / DiffLoc+ 2026) and a 5 GHz radio (XIAO ESP32-C5).</p>
+</section>
+
+<!-- ======================= BLE ======================= -->
+<section id="ble" class="ble">
+  <h2>Bluetooth <span class="tag" style="background:var(--ble)">what the device says it is</span></h2>
+  <p class="lead">Tracker addresses rotate (AirTag daily when away, SmartTag every 15 min), so a tag is recognised by the contents of its advertisement, not by its address. The rules are the open-source AirGuard app's; board, app and dashboard share them.</p>
+  <div class="flow">
+    <div class="step"><span class="k">1</span><h3>Passive scan</h3><p>100 ms interval, 50 ms window, no scan requests; every advertisement reported, duplicates included (RSSI updates).</p><p class="detail">NimBLE observer; keeps running while a phone is connected (17 of 19 tags still heard)</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">bleTask(), TagScan</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">2</span><h3>Walk the fields</h3><p>Each advertisement is a chain of (length, type, data): flags 0x01, 16-bit UUID lists 0x02/0x03, name 0x08/0x09, service data 0x16, manufacturer data 0xFF.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">classifyTag()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step hot"><span class="k">3</span><h3>Match a family</h3><p>Apple Find My: company <code>0x004C</code>, type <code>0x12</code>, status bits 4–5 → 1 AirTag, 2 accessory. SmartTag: service data <code>FD5A</code> with <code>byte0 &amp; 0xF8 == 0x10</code>. Find Hub: <code>FEAA</code> frame <code>0x40/0x41</code>, flags ≠ 0x02. Tile/Chipolo/Pebblebee: UUID <code>FEED/FE33/FA25</code>.</p><p class="detail">leads: Meta/Luxottica/Snap company IDs, name containing "tracki"</p><div class="src"><a href="https://github.com/seemoo-lab/AirGuard">AirGuard</a> · <a href="https://github.com/raulromero-dev/phygital/blob/main/phygital/signatures.py">signatures.py</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">4</span><h3>Owner state</h3><p>Apple: length byte <code>0x19</code> = away from owner, else near. SmartTag: low 3 bits 2–3 away, 1 unknown, else near. Find Hub: <code>0x41</code> = away 4 h+.</p><p class="detail">a tag with its owner is not a threat: weight 0.20</p><div class="src"><a href="https://datatracker.ietf.org/doc/html/draft-ietf-dult-accessory-protocol">IETF DULT draft</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step out"><span class="k">5</span><h3>Weight + candidate</h3><p>Away 0.85 (AirTag, SmartTag) / 0.70 (Find My, Find Hub); unknown 0.60; near 0.20; glasses 0.55; Tracki name 0.50. TRACKERS page, TAG alert, <code>[TAG]</code> and <code>DEV,…,B,…</code> lines.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">tagWeight(), bleReport()</a></div></div>
+  </div>
+  <div class="formula"><strong>Phone link on the same radio:</strong> a Nordic-UART-style service (<code>6E400001…</code>) streams the text lines to the phone, takes commands back, and sends thermal frames as 16-bit centi-degree chunks (4 per frame at MTU 517). Verified on a Pixel 11 Pro and from a laptop at 1.9 fps. <a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">startLink(), bleSendThermal()</a> · <a href="https://github.com/raulromero-dev/phygital/blob/main/app/app/src/main/kotlin/app/phygital/Link.kt">Link.kt</a></div>
+</section>
+
+<!-- ======================= THERMAL ======================= -->
+<section id="heat" class="heat">
+  <h2>Thermal <span class="tag" style="background:var(--heat)">a small warm spot that stays put</span></h2>
+  <p class="lead">Powered electronics run a few degrees above the room. The camera streams every frame; three detectors run on the laptop or the phone and answer <code>DET,r,a,s,x,y,dC</code>, which the board draws and chirps on when 2 of 3 agree.</p>
+  <div class="flow">
+    <div class="step"><span class="k">board</span><h3>Read a frame</h3><p>MLX90640, 32×24, chess mode 4 Hz → ~2 full frames/s. Optional: without it the other senses keep running.</p><p class="detail">on board only: pixels &gt; median + 4 °C counted as HOTSPOT</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">readThermal(), analyzeThermal()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">link</span><h3>Stream it</h3><p>USB: one <code>FRAME,…</code> line of 768 temperatures. BLE: int16 chunks sized to the MTU.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/docs/PROTOCOL.md">PROTOCOL.md</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step hot"><span class="k">R · rule</span><h3>Ours, step by step</h3><p>① background = 7×7 median per pixel; candidates T − bg ≥ 2 °C. ② 8-connected blobs ≤ 12 px; hottest pixel. ③ ring contrast: max within d≤1 minus median of ring d∈{3,4} ≥ 2 °C. ④ not on the frame edge. ⑤ local contrast: beats all 8 surrounding 3×3 block means by ≥ 2 °C.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/thermal/thermal_host.py">thermal_host.py · RuleDetector</a> · <a href="https://github.com/raulromero-dev/phygital/blob/main/app/app/src/main/kotlin/app/phygital/Thermal.kt">Thermal.kt</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">A · model</span><h3>ADGFNet-Lite</h3><p>0.12 M params, MIT, IRSTD-1K weights. Frame → 0–1 (1st percentile…max), (u·255 − 87.47)/39.72, bilinear ×8, sigmoid, max-pool back to 32×24, blobs ≥ 0.5.</p><p class="detail">ONNX in the app; matches PyTorch to 1e-7</p><div class="src"><a href="https://github.com/kuaileBenbi/ADGFNet">ADGFNet</a> · <a href="https://github.com/raulromero-dev/phygital/blob/main/thermal/export_onnx.py">export_onnx.py</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">S · model</span><h3>SPIRE</h3><p>0.29 M params, no license (research only; debug-only in the app, never shipped). 3-channel ImageNet norm, ×16, heatmap at ¼, 3×3 NMS, peaks ≥ 0.35, best 8.</p><div class="src"><a href="https://github.com/NIRIXIANG/SPIRE-IRSTD">SPIRE-IRSTD</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">filters</span><h3>Keep what is real</h3><p>Chess artifact: 5×5 parity split, drop if |mean a − mean b| &gt; 1.5 °C (motion between half-frames). Persistence: within 1.5 px in 4 of the last 6 frames.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/thermal/thermal_host.py">chess_artifact(), Persistence</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step out"><span class="k">back to board</span><h3>DET line</h3><p>Circle on the spot, flags R/A/S, +dC; double chirp when 2 of 3 agree. App: heat tab, same flags.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">handleLine(), drawThermal()</a></div></div>
+  </div>
+  <div class="formula"><strong>Local contrast (step ⑤), after Chen et al. 2014:</strong> <code>T(x,y) − max<sub>k∈8 blocks</sub> mean(block<sub>k</sub>) ≥ 2 °C</code>. Both models were trained on tiny distant targets; at 20–30 cm the camera is a 6×6 block and only R held it (19 frames). A close-range rule for blocks is open.</div>
+</section>
+
+<!-- ======================= LOCATOR ======================= -->
+<section id="locator" class="fuse">
+  <h2>Locator <span class="tag" style="background:var(--fuse)">hot and cold</span></h2>
+  <p class="lead">One target, any Wi-Fi transmitter or Bluetooth advertiser. Both radios feed it; the strongest fresh signal drives the number, the bar and the click rate.</p>
+  <div class="flow">
+    <div class="step"><span class="k">1</span><h3>Pick a target</h3><p>AUTO = top-ranked candidate (weight, then RSSI). Hold the button 0.7 s on LOCATOR to step through candidates. App: tap a device → <code>TARGET,&lt;mac&gt;</code>.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">cycleTarget(), handleLine()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">2</span><h3>Both radios report</h3><p>Every Wi-Fi frame and every Bluetooth advertisement is compared with the target address; a hit updates that radio's average.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">noteTargetRssi()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step hot"><span class="k">3</span><h3>Smooth and fuse</h3><p><code>r̄ ← 0.7·r̄ + 0.3·r</code> per radio; fused = the stronger of the two heard in the last 5 s; else LOST.</p><p class="detail">bar = (r̄ + 90)/60 · VERY CLOSE &gt; −40 · CLOSE &gt; −55 · NEAR &gt; −70 · click interval 1000→80 ms</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">getTarget(), beepTask()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">4</span><h3>Favour its channel</h3><p>Once a Wi-Fi target is heard, every other dwell is on its channel. A bursty client was 0/40 samples heard with plain hopping; an AP target 39/42 with favouring.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">hopTask()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step out"><span class="k">5</span><h3>Trend on the phone</h3><p>"warmer ↑ / colder ↓" = mean of last 3 samples − mean of the 3 before, ±1.5 dB dead band. <code>LOC,mac,wifi,ble,fused,label</code> every 250 ms.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/app/app/src/main/kotlin/app/phygital/Screens.kt">Screens.kt · LocateScreen</a></div></div>
+  </div>
+  <p class="note">Planned: fuse in distance space, <code>d ≈ 10^((P₀ − r̄)/(10·n))</code> with P₀ = −45 dBm (Wi-Fi), −55 dBm (BLE), n = 2.5, taking the smaller distance; thermal bearing as the pointer under 1 m.</p>
+</section>
+
+<!-- ======================= FUSION ======================= -->
+<section id="fusion" class="fuse">
+  <h2>Fusion <span class="tag" style="background:var(--fuse)">weighted leads per device</span></h2>
+  <p class="lead">Decision-level, evidence-based fusion: leads are categorical observations on different clocks, so they are combined per entity with noisy-OR rather than filtered as a state. It stays explainable: "TK camera: known device + streaming".</p>
+  <div class="flow">
+    <div class="step"><span class="k">today · board</span><h3>Rank candidates</h3><p>Wi-Fi vendor matches + Bluetooth trackers, sorted by weight then RSSI; AUTO target = first above 0.30.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">candidatesReport()</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step hot"><span class="k">next · phone</span><h3>Noisy-OR per entity</h3><p><code>P = 1 − Π(1 − wᵢ)</code> over the best lead per source. Example: generic chip 0.15 + streaming 0.40 + motion test 0.70 → 0.85.</p><p class="detail">&lt; 0.30 hidden · 0.30–0.60 worth a look · &gt; 0.60 likely (alert)</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/docs/FUSION.md">FUSION.md §3</a> · <a href="https://github.com/raulromero-dev/phygital/blob/main/phygital/engine.py">engine.py</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">next · phone</span><h3>Link observations</h3><p>Same address + radio → same entity. Wi-Fi + BLE: makers agree, or RSSI traces co-vary (r &gt; 0.7 over 20 s). Thermal spot ↔ radio: only when fused RSSI peaks &gt; −40 dBm with a centred spot (0.60; 0.80 twice).</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/docs/FUSION.md">FUSION.md §2</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step"><span class="k">next · phone</span><h3>Following you</h3><p>Phone-side Bluetooth log keyed by stable ids (Find My key prefix, SmartTag counter, Find Hub EID, else a hash). ≥ 3 places ≥ 500 m apart in 24 h → 0.80; bonded devices allow-listed; log deleted after 14 days.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/docs/FUSION.md">FUSION.md §5b</a></div></div>
+    <div class="arrow">→</div>
+    <div class="step out"><span class="k">fit</span><h3>Weights from data</h3><p>Record labelled sweeps (each device on/off at 0.5–4 m, look-alikes), set each weight = measured precision, check no look-alike &gt; 0.60.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/docs/TECH_REPORT.md">test plan</a></div></div>
+  </div>
+  <table>
+    <tr><th>Source</th><th>Lead</th><th>Weight (proposed)</th></tr>
+    <tr><td>Wi-Fi vendor</td><td>known device / brand / chip / tracker maker / cellular module / generic</td><td>0.95 / 0.50 / 0.35 / 0.45 / 0.30 / 0.15</td></tr>
+    <tr><td>Wi-Fi traffic</td><td>streaming nearby; motion test</td><td>0.40; 0.70</td></tr>
+    <tr><td>Bluetooth</td><td>away (AirTag, SmartTag) / (Find My, Find Hub); unknown; near</td><td>0.85 / 0.70; 0.60; 0.20</td></tr>
+    <tr><td>Bluetooth</td><td>glasses maker; "tracki" name</td><td>0.55; 0.50</td></tr>
+    <tr><td>Thermal</td><td>R persistent; R + A agree; linked to a radio entity at close range</td><td>0.35; 0.55; 0.60</td></tr>
+    <tr><td>Phone history</td><td>3 places; 2 places or 3 h moving</td><td>0.80; 0.55</td></tr>
+    <tr><td>Later</td><td>cellular bursts ~1/min while moving; lens glint from two angles</td><td>0.75; 0.80</td></tr>
+  </table>
+</section>
+
+</main>
+<footer id="sources">
+  <strong>Sources</strong>
+  <ul>
+    <li><a href="https://github.com/raulromero-dev/phygital">Phygital repo</a>: Phygital.ino, thermal/, app/, docs/FUSION.md, docs/TECH_REPORT.md, docs/PROTOCOL.md</li>
+    <li><a href="https://standards-oui.ieee.org/">IEEE OUI registry</a> (MA-L, MA-M, MA-S), November 2026</li>
+    <li><a href="https://github.com/seemoo-lab/AirGuard">AirGuard</a>, TU Darmstadt, Apache 2.0: Bluetooth tracker rules</li>
+    <li><a href="https://datatracker.ietf.org/doc/html/draft-ietf-dult-accessory-protocol">IETF DULT accessory protocol draft</a>: near-owner bit, service UUID FCB2</li>
+    <li><a href="https://github.com/kuaileBenbi/ADGFNet">ADGFNet-Lite</a> (MIT) · <a href="https://github.com/NIRIXIANG/SPIRE-IRSTD">SPIRE-IRSTD</a> (no license)</li>
+    <li>Chen et al. 2014, local contrast measure for small infrared targets (rule R step ⑤)</li>
+    <li><a href="https://cybersecurity.seas.wustl.edu/paper/CCS22_HeatDeCam_Yu.pdf">HeatDeCam</a> (CCS 2022): thermal detection of hidden cameras</li>
+    <li><a href="https://link.springer.com/article/10.1007/s10791-026-10114-z">CAMLOC</a> (2026), <a href="https://arxiv.org/abs/2602.00411">SpyDir</a> (2026): traffic and EM approaches (planned motion test)</li>
+    <li><a href="https://www.usenix.org/system/files/vehiclesec25-satt.pdf">NYU VehicleSec 2025</a>: cellular GPS trackers with a tinySA (planned sense)</li>
+    <li><a href="https://www.usenix.org/conference/soups2026/presentation/polamarasetty">SOUPS 2026</a>: usability of hidden-device detectors (why leads, not verdicts)</li>
+  </ul>
+  Serve locally: <code>python3 -m http.server 8787 --directory docs/flows</code> → <a href="http://localhost:8787/">localhost:8787</a>
+</footer>
+</body>
+</html>

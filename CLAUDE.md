@@ -39,6 +39,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `thermal/export_onnx.py`: exports ADGFNet-Lite and SPIRE to the app's assets (run after `fetch_models.sh`)
 - `docs/PROTOCOL.md` section A: the board's text protocol (DEV/LOC/STATUS lines, TARGET/PAGE/SOUND/THERM/DET commands); keep `Phygital.ino`, `State.kt` and `bridge.py` in step with it
 - `docs/FUSION.md`: fusion plan and proposed weights (not fitted); `docs/HARDWARE.md`: parts and enclosure constraints
+- `docs/flows/index.html`: static explainer page of the algorithms (serve with `python3 -m http.server 8787 --directory docs/flows`); update it when a threshold, weight or step changes
 - `docs/VENDORS.md`: vendor list grouped by company
 
 - `phygital/`: laptop dashboard package (`pip install -e .`, then `phygital serve --source sim` for mock data, `phygital update-oui` to download the IEEE registry into `data/`); web UI in `phygital/web/`
