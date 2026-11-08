@@ -21,8 +21,11 @@ anything the next person needs to do.
   source and screen. Temporary testing step; Bluetooth remains the product path.
 
 **Tested:** builds; runs on the emulator (no crash, `usb` button in debug).
-**Not tested:** on a phone with the board on the cable: no phone was on adb
-yet. First check on a phone: the attach prompt appears, `INFO` arrives, heat
+Installed on Raul's Pixel 11 Pro (Android 17) over adb: the app's **Bluetooth
+path works on a real phone** against the board (`INFO,phygital,0.3,1,517`,
+DEV/LOC/STATUS streaming, "paired"), with `pm grant` for the two Bluetooth
+permissions.
+**Not tested:** the cable itself with the board on the phone: next step. First check on a phone: the attach prompt appears, `INFO` arrives, heat
 at 2 fps, and the board is not reset by the DTR/RTS state.
 
 ## 2026-11-07 · Raul · `main` · tech report
