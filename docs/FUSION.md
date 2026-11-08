@@ -52,7 +52,7 @@ Proposed starting weights (per source, before fitting):
 |---|---|---|
 | Wi-Fi vendor | known device (bench-confirmed) | 0.95 |
 | Wi-Fi vendor | placeholder address (`00:00:00…`) | 0.30–0.45 |
-| Wi-Fi vendor | camera brand / camera chip / tracker maker / cellular module | 0.50 / 0.35 / 0.45 / 0.30 |
+| Wi-Fi vendor | camera brand / camera chip / tracker maker / cellular module | 0.70 / 0.50 / 0.60 / 0.45 (raised 2026-11-08, Raul) |
 | Wi-Fi vendor | generic IoT chip | 0.15 |
 | Wi-Fi traffic | streaming upload nearby (≥ 20 kB / 5 s, > −65 dBm) | 0.40 |
 | Wi-Fi traffic | motion test positive (upload rises ≥ 2× when you move) | 0.70 |

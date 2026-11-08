@@ -120,25 +120,25 @@ CAMERA_SSID_LEADS = [
 # (group, evidence category, weight, regex)
 VENDOR_RULES: list[tuple[str, str, float, re.Pattern]] = [(g, c, w, re.compile(rx, re.I)) for g, c, w, rx in [
     # Camera brands: these companies' WiFi products are almost all cameras.
-    ("camera brand", "camera", 0.5,
+    ("camera brand", "camera", 0.7,
      r"hikvision|dahua technology|dahua zhilian|uniview|reolink|wyze|ezviz|tiandy|jovision|amcrest"
      r"|lorex technology|swann comm|axis communications|hanwha vision|samsung techwin|vivotek|mobotix"
      r"|^ring llc|milesight|xiaoyi|imilab|sunell|zmodo|geovision|provision-isr|^idis "
      r"|gwelltimes"),
     # Camera SoCs and the cheap WiFi chips found in mini/spy cameras.
-    ("camera chip", "camera", 0.35,
+    ("camera chip", "camera", 0.5,
      r"ingenic semi|sigmastar|goke micro|hisilicon|novatek|ambarella|beken|allwinner|xradio tech"
      r"|taixin semi|altobeam|icomm semi|icomm hk|rockchip"),
     # GPS tracker / telematics makers.
-    ("tracker maker", "gps_tracker", 0.45,
+    ("tracker maker", "gps_tracker", 0.6,
      r"concox|queclink|teltonika|calamp|invoxia|coban srl|@track|geotab|samsara"),
     # Cellular IoT modules: the radio inside most GPS trackers (also in
     # routers and meters, so weaker).
-    ("cellular module", "gps_tracker", 0.3,
+    ("cellular module", "gps_tracker", 0.45,
      r"quectel|simcom|fibocom|u-blox|telit (comm|wireless)|sierra wireless|meig smart|neoway"
      r"|gosuncn|lierda|mobiletek|longsung|cavli|sequans|rolling wireless|china mobile iot"),
     # Smart glasses makers (WiFi side; BLE company IDs are in GLASSES_COMPANY_IDS).
-    ("glasses maker", "smart_glasses", 0.35, r"meta platforms|facebook|luxottica"),
+    ("glasses maker", "smart_glasses", 0.5, r"meta platforms|facebook|luxottica"),
     # Generic IoT WiFi chips/modules: in cameras, but also plugs, bulbs, TVs.
     ("generic IoT chip", "camera", 0.15,
      r"espressif|tuya|realtek|bouffalo|winner micro|ampak|azurewave|bilian|fn-link|hi-flying"

@@ -25,11 +25,11 @@ The radio sits in promiscuous mode and reads only frame headers: the transmitter
 |---|---|---|
 | known device (bench-confirmed) | 0.95 | TK mini spy camera `00:00:00:13:4A:AE` |
 | placeholder address | 0.30–0.45 | `00:00:00`, `00:11:22`, `12:34:56`, `aa:bb:cc` |
-| camera brand | 0.50 | Hikvision, Dahua, Wyze, Reolink |
-| camera chip | 0.35 | AltoBeam, Beken, Ingenic, SigmaStar |
-| GPS tracker maker | 0.45 | Teltonika, Queclink, Invoxia |
-| cellular module | 0.30 | Quectel, SIMCom, u-blox |
-| smart-glasses maker | 0.35 | Meta Platforms, Luxottica |
+| camera brand | 0.70 | Hikvision, Dahua, Wyze, Reolink |
+| camera chip | 0.50 | AltoBeam, Beken, Ingenic, SigmaStar |
+| GPS tracker maker | 0.60 | Teltonika, Queclink, Invoxia |
+| cellular module | 0.45 | Quectel, SIMCom, u-blox |
+| smart-glasses maker | 0.50 | Meta Platforms, Luxottica |
 | generic IoT chip | 0.15 | Espressif, Tuya, AMPAK |
 
 **Traffic rules** (per 5 s window, scaled to a full window): a device is "streaming nearby" when its uplink bytes ≥ 20 kB and RSSI > −65 dBm; a network name is "camera-like" when it contains IPCAM, WIFICAM, LOOKCAM, SPYCAM, IPC-, P2P and similar. Either raises the Wi-Fi alert, as does any suspect.
@@ -104,7 +104,7 @@ Example: a generic Espressif chip (0.15) that streams nearby (0.40) and passes t
 
 | Source | Lead | Weight |
 |---|---|---|
-| Wi-Fi vendor | known device / brand / chip / tracker maker / cellular module / generic | 0.95 / 0.50 / 0.35 / 0.45 / 0.30 / 0.15 |
+| Wi-Fi vendor | known device / brand / chip / tracker maker / cellular module / generic | 0.95 / 0.70 / 0.50 / 0.60 / 0.45 / 0.15 |
 | Wi-Fi traffic | streaming nearby; motion test positive (upload ≥ 2× when you move) | 0.40; 0.70 |
 | Wi-Fi names | camera-like network name | 0.30 |
 | Bluetooth | tag away from owner (AirTag, SmartTag) / (Find My, Find Hub) | 0.85 / 0.70 |

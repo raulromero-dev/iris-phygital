@@ -5,6 +5,19 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-08 · Raul · `main` · vendor weights raised; summary doc
+
+- **Weights (Raul's decision):** camera brand 0.50→0.70, camera chip
+  0.35→0.50, GPS tracker maker 0.45→0.60, cellular module 0.30→0.45,
+  smart-glasses maker 0.35→0.50, in `data/vendor_prefixes.csv` (512 rows),
+  `vendor_prefixes.h` (regenerated), `phygital/signatures.py`, README,
+  FUSION.md, TECH_REPORT.md and the flows page. Sketch compiles; **not
+  flashed** (board on the phone). pytest 29 passed.
+- `docs/SUMMARY.md`: short-form report for explanations and visuals, with the
+  corrections to the draft summary (1,198 prefixes not "2k devices"; exact
+  prefix match on the device, regex only offline; thermal tested at one
+  distance only; the two radios already fuse in the ranking and locator).
+
 ## 2026-11-08 · Raul · `main` · flows page
 
 `docs/flows/index.html`: a static localhost page (no build, no scripts) with
