@@ -15,7 +15,7 @@ enum class LinkState { OFF, SEARCHING, CONNECTED }
 
 object AppState {
     val link = MutableStateFlow(LinkState.OFF)
-    val transport = MutableStateFlow("ble")           // "ble" or "bridge"
+    val transport = MutableStateFlow("ble")           // "ble", "usb" or "bridge"
     val bridgeHost = MutableStateFlow("10.0.2.2:8766") // emulator -> laptop
     val debug = MutableStateFlow(false)
     val runSpire = MutableStateFlow(false)            // debug only: SPIRE has no license

@@ -14,6 +14,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.3"
+        ndk { abiFilters += listOf("arm64-v8a") }   // phones and the Apple-silicon emulator; keeps the APK small
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -32,4 +33,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.5")
     // runs the exported thermal models (thermal/export_onnx.py) on the phone
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.2")
+    // USB-C cable to the board: CDC serial driver (MIT)
+    implementation("com.github.mik3y:usb-serial-for-android:3.8.0")
 }

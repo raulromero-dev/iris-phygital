@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         thermal = ThermalPipeline(this)
         // for scripted runs: adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true
         intent?.let {
+            if (it.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { AppState.transport.value = "usb"; pair() }
             if (it.hasExtra("debug")) AppState.debug.value = it.getBooleanExtra("debug", false)
             it.getStringExtra("transport")?.let { t -> AppState.transport.value = t }
             it.getStringExtra("bridge")?.let { h -> AppState.bridgeHost.value = h }
@@ -76,9 +77,16 @@ class MainActivity : ComponentActivity(), LinkListener {
         }
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { AppState.transport.value = "usb"; pair() }
+    }
+
     private fun pair() {
         stop()
-        if (AppState.transport.value == "bridge") { startLink(); return }
+        // a board on the USB-C cable wins over Bluetooth: no pairing, and it powers the board
+        if (AppState.transport.value == "ble" && UsbLink.available(this)) AppState.transport.value = "usb"
+        if (AppState.transport.value != "ble") { startLink(); return }
         val need = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
         else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         if (need.all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) startLink()
@@ -87,7 +95,11 @@ class MainActivity : ComponentActivity(), LinkListener {
 
     private fun startLink() {
         AppState.clear()
-        link = if (AppState.transport.value == "bridge") BridgeLink(AppState.bridgeHost.value, this) else BleLink(this, this)
+        link = when (AppState.transport.value) {
+            "bridge" -> BridgeLink(AppState.bridgeHost.value, this)
+            "usb" -> UsbLink(this, this)
+            else -> BleLink(this, this)
+        }
         link?.connect()
     }
 

@@ -5,6 +5,26 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-08 · Raul · `main` · app: USB-C cable transport
+
+- `app/.../UsbLink.kt`: third transport. The phone is the USB host: it
+  powers the board over USB-C and reads the same serial lines the laptop
+  does (`FRAME` included), via `usb-serial-for-android` 3.8.0 (MIT, from
+  jitpack). `pair` prefers the cable only when a board is attached; Bluetooth
+  stays the default and is unchanged. The manifest offers to open the app
+  when the board (Espressif USB Serial/JTAG 0x303A:0x1001) is plugged in,
+  which also grants USB permission. DTR/RTS are left asserted, the idle state
+  pyserial uses, so the board does not reset.
+- APK built for arm64 only (`abiFilters`): 28.8 MB instead of 84 MB. The
+  emulator is arm64 on Apple silicon, so it still runs there.
+- Why: the battery is not charged yet, and a cable makes the phone both power
+  source and screen. Temporary testing step; Bluetooth remains the product path.
+
+**Tested:** builds; runs on the emulator (no crash, `usb` button in debug).
+**Not tested:** on a phone with the board on the cable: no phone was on adb
+yet. First check on a phone: the attach prompt appears, `INFO` arrives, heat
+at 2 fps, and the board is not reset by the DTR/RTS state.
+
 ## 2026-11-07 · Raul · `main` · tech report
 
 `docs/TECH_REPORT.md` (and a shared Claude doc with the same content): each

@@ -117,11 +117,12 @@ little text as possible) with four screens: **home** (paired? anything found?), 
 detector flags). A **debug** switch on the home screen adds a fifth screen:
 raw lines, a command box, the transport choice, and the S model.
 
-Two ways to connect:
+Three ways to connect:
 
 - **Bluetooth** (a real phone): tap *pair*. The board advertises as
   `Phygital`; the app streams the same lines it would print over USB plus
   the thermal frames, and sends commands back (`docs/PROTOCOL.md`, section A).
+- **USB-C cable** (a phone, no battery needed): plug the board into the phone; Android offers to open the app, which then reads the board over the cable and powers it. Bluetooth stays available; the cable is only preferred while a board is attached.
 - **Bridge** (the Android emulator, which has no Bluetooth): debug → bridge →
   connect. `tools/bridge.py` on the laptop relays the board's USB serial
   over TCP; with `--replay` it plays a recording and fakes three devices, so

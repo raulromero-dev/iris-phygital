@@ -259,7 +259,7 @@ fun DebugScreen(onConnect: () -> Unit, onSend: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("debug", style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("ble", "bridge").forEach { t ->
+            listOf("ble", "usb", "bridge").forEach { t ->
                 OutlinedButton(onClick = { AppState.transport.value = t },
                     border = androidx.compose.foundation.BorderStroke(1.dp, if (transport == t) Ink else Line)) { Text(t) }
             }
