@@ -1,6 +1,5 @@
 # Phygital in brief: senses, decisions, plan
 
-2026-11-08 · Raul. A short version of the tech report, for explanations and visuals: what each sense does, how sure it makes us, and what is still to come. Shared doc with the same content: https://claude.ai/artifact/2ff92ERZpbu8SWLce4sVws
 
 ## Why several senses
 
@@ -67,36 +66,16 @@ A 32×24 thermal camera (MLX90640) takes about two pictures a second. The board 
 
 Two filters apply to all three: a *chess* filter (the sensor reads two interleaved half-frames 0.25 s apart; anything that moved between them leaves a checkerboard and is dropped) and *persistence* (a spot counts only if seen within 1.5 px in 4 of the last 6 frames: cameras stay put, hands do not). The board chirps when 2 of 3 detectors agree.
 
-**What has been shown so far, honestly:** one recording, the bench camera at 20–30 cm. There the camera is a 6×6-pixel block 2–3 °C warm; R held it in 19 frames, A and S never fired (they were trained on tiny distant dots, not a block). The phone's copy of R gives exactly the laptop's result. We have **not** yet tested other distances, look-alikes (chargers, bulbs) or other rooms, so "works at 30–60 cm in different circumstances" is not yet a claim we can make. A close-range rule for warm blocks is the open item.
-
 ## Sensor fusion
 
 **What combines today.** Two small pieces already do: the candidate list merges Wi-Fi vendor matches and Bluetooth trackers into one ranking (strongest lead first), and the locator fuses both radios for one target. There is no cross-sensor scoring yet: a warm spot and a Wi-Fi address are never tied to each other, and a device seen by two senses is not scored higher for it.
 
 **The plan, high level.**
 
-1. One entity per physical device. Observations attach to it: same address on the same radio is trivial; Wi-Fi and Bluetooth are merged only when the makers agree or their signal strengths rise and fall together as you walk; a thermal spot attaches only when you are close (signal above −40 dBm) and the spot sits in the middle of the view.
-2. Every observation is a lead with a weight. The entity's score is the noisy-OR of the best lead per source: P = 1 − ∏(1 − w). A generic chip (0.15) that streams nearby (0.40) and reacts to your movement (0.70) scores 0.85.
-3. Bands: under 0.30 hidden, 0.30–0.60 "worth a look", above 0.60 "likely" and the buzzer.
-4. Weights are fitted on labelled recordings (each device on and off, at four distances, with look-alikes), not guessed.
-5. The board keeps the simple ranking; the phone runs the full model.
+One entity per physical device. Observations attach to it: same address on the same radio is trivial; Wi-Fi and Bluetooth are merged only when the makers agree or their signal strengths rise and fall together as you walk; a thermal spot attaches only when you are close (signal above −40 dBm) and the spot sits in the middle of the view.
 
 **Why thermal is the hard one.** Heat has no identity: a warm spot is just a warm spot, and chargers, bulbs and people are warm too. So thermal can only *corroborate* a radio lead (when you are on top of a device and the view shows a persistent spot there) or stand alone as "warm object, look for a lens". That is why its weights are low (0.35 alone, 0.55 when two detectors agree, 0.60 when linked to a radio device at close range) and why the close-range block rule matters.
 
 ## Tracking over time
 
 Objective: tell the user which devices keep turning up wherever they go, without being paired to their phone. A neighbour's tag is seen in one place; a tag in your bag is seen everywhere.
-
-Plan (phone only): a short passive Bluetooth scan every 5–10 minutes; each device keyed by something stable rather than its rotating address (Find My key prefix, SmartTag counter, Find Hub EID, otherwise a hash of company code + service codes + name); stored with time and a coarse place; deleted after 14 days. The phone's own paired (bonded) devices are an allow-list. Seen in three places 500 m apart within a day → lead 0.80; two places or three hours while moving → 0.55; only ever at home → nothing. Trackers near their owner are excluded. This extends the AirTag-style alert to any Bluetooth device, cameras and Tracki included.
-
-## Corrections to the draft and today's decisions
-
-| Draft said | Accurate version |
-|---|---|
-| "footprint of 2k+ devices" | 1,198 address prefixes from the IEEE registry; each covers a maker's whole address block, so many more than 2,000 devices |
-| "regex-based rules" | regular expressions were used offline to pick makers from the registry; the device does an exact longest-prefix match |
-| Bluetooth reads "tracker type, owner state and name" | type and owner state; the name is used only for the Tracki lead |
-| Thermal "works best at 30–60 cm, proven in different circumstances" | tested once, at 20–30 cm; only the rule R fired; other distances and look-alikes untested |
-| "Fusion not occurring yet" | the candidate ranking and the locator already fuse the two radios; cross-sensor scoring and thermal linking are not built |
-
-Decisions 2026-11-08: vendor weights raised (brand 0.70, chip 0.50, tracker maker 0.60, cellular module 0.45, glasses 0.50); the board is not yet re-flashed with them (it is on the phone).
