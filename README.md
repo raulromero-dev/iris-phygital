@@ -159,8 +159,8 @@ detector flags under the image, and a double chirp when 2 of 3 agree.
 | Flag | Detector | What it is | Source | License |
 |---|---|---|---|---|
 | R | Rule check | Hand-written: a spot warmer than all 8 blocks around it (local contrast), not on the frame edge, not a motion smear from the sensor's interleaved readout | ours | |
-| A | ADGFNet-Lite | Trained model, 0.12M parameters, IRSTD-1K weights; combines learned layers with fixed local-contrast and edge checks | [kuaileBenbi/ADGFNet](https://github.com/kuaileBenbi/ADGFNet) | MIT |
-| S | SPIRE (ECCV'26) | Trained model, 0.29M parameters, SIRST4 weights; outputs the centre point of each small hot spot | [NIRIXIANG/SPIRE-IRSTD](https://github.com/NIRIXIANG/SPIRE-IRSTD) | none: research use only |
+| A | ADGFNet-Lite (code released Jul 2026; paper under review) | Trained model, 0.12M parameters, IRSTD-1K weights; combines learned layers with fixed local-contrast and edge checks | [kuaileBenbi/ADGFNet](https://github.com/kuaileBenbi/ADGFNet) | MIT |
+| S | SPIRE (arXiv Apr 2026; ECCV 2026 per the authors' citation) | Trained model, 0.29M parameters, SIRST4 weights; outputs the centre point of each small hot spot | [NIRIXIANG/SPIRE-IRSTD](https://github.com/NIRIXIANG/SPIRE-IRSTD) | none: research use only |
 
 All three count a spot only once it stays in place for 4 of the last 6 frames.
 Both models come from infrared small-target detection and were trained on

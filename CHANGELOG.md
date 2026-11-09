@@ -5,6 +5,21 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-09 · Raul · `main` · model provenance checked
+
+- SPIRE: paper "Rethinking IRSTD: Single-Point Supervision Guided
+  Encoder-only Framework is Enough for Infrared Small Target Detection" (Ni et
+  al., NUDT), arXiv 2604.05363, v1 7 Apr 2026, v2 1 Aug 2026; the repo's
+  BibTeX cites ECCV 2026 (Springer LNCS). README row updated from "ECCV'26".
+- ADGFNet: "Anomaly-Driven Gated Fusion Network for Infrared Small Target
+  Detection" (Han et al.); no paper published yet ("formal citation will be
+  added once the paper is accepted"); code v1.0.0 released 14 Jul 2026
+  (Zenodo 10.5281/zenodo.21359995, MIT), repo created 12 Jul 2026.
+- Also recorded: on the 2026-11-03 close-up, A and S do fire on the camera
+  (A up to p = 1.0 on 11 frames, S peaks 0.40–0.65 on 6) but only in isolated
+  frames, so the 4-of-6 persistence drops them; tuning options listed in the
+  session notes, not applied.
+
 ## 2026-11-08 · Raul · `main` · vendor weights raised; summary doc
 
 - **Weights (Raul's decision):** camera brand 0.50→0.70, camera chip
