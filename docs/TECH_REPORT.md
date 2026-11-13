@@ -19,7 +19,7 @@ Verified on the bench as of 2026-11-07: the Wi-Fi vendor check on the TK camera,
 
 The radio sits in promiscuous mode and reads only frame headers: the transmitter address (addr2), frame length, channel and RSSI of every management and data frame. Payloads are encrypted and never decoded. It hops channels 1–11, 120 ms each (one sweep every 1.3 s). Randomised addresses (phones, laptops: bit 1 of the first byte set) are skipped.
 
-**Maker from the address.** The first 24/28/36 bits of an address name the chip maker (IEEE registry). 1,198 prefixes are compiled into the sketch with a rule group and a weight; the longest matching prefix wins. Weight ≥ 0.30 counts as a suspect.
+**Maker from the address.** The first 24/28/36 bits of an address name the chip maker (IEEE registry). 1,210 prefixes are compiled into the sketch with a rule group and a weight; the longest matching prefix wins. Weight ≥ 0.30 counts as a suspect.
 
 | Rule group | Weight | Examples |
 |---|---|---|

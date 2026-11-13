@@ -13,9 +13,9 @@ the listed evidence. Edit the rules in `phygital/signatures.py` (VENDOR_RULES).
 | `12:34:56` | 0.3 | default address 12:34:56:.. (lead) (registry: unregistered) |
 | `aa:bb:cc` | 0.3 | default address aa:bb:cc:.. (lead) (registry: unregistered) |
 
-## camera brand: `camera`, weight 0.5
+## camera brand: `camera`, weight 0.7
 
-199 prefixes, 35 registry names.
+205 prefixes, 36 registry names.
 
 | Prefixes | Registry name |
 |---|---|
@@ -23,6 +23,7 @@ the listed evidence. Edit the rules in `phygital/signatures.py` (VENDOR_RULES).
 | 27 | Zhejiang Dahua Technology Co., Ltd. |
 | 15 | Hangzhou Ezviz Software Co.,Ltd. |
 | 13 | Ring LLC |
+| 6 | Blink by Amazon  |
 | 6 | Wyze Labs Inc |
 | 5 | Shanghai Imilab Technology Co.Ltd |
 | 4 | Amcrest Technologies |
@@ -55,13 +56,13 @@ the listed evidence. Edit the rules in `phygital/signatures.py` (VENDOR_RULES).
 | 1 | Zhejiang Uniview Technologies Co., Ltd. |
 | 1 | Zmodo Technology Corporation |
 
-## camera chip: `camera`, weight 0.35
+## camera chip: `camera`, weight 0.5
 
-119 prefixes, 17 registry names.
+120 prefixes, 17 registry names.
 
 | Prefixes | Registry name |
 |---|---|
-| 58 | AltoBeam Inc. |
+| 59 | AltoBeam Inc. |
 | 31 | Shenzhen iComm Semiconductor CO.,LTD |
 | 6 | Allwinner Technology Co., Ltd |
 | 4 | Guang zhou Xradio Technology Co., Ltd |
@@ -79,7 +80,7 @@ the listed evidence. Edit the rules in `phygital/signatures.py` (VENDOR_RULES).
 | 1 | TaiXin Semiconductor Co., Ltd |
 | 1 | iComm HK LIMITED |
 
-## tracker maker: `gps_tracker`, weight 0.45
+## tracker maker: `gps_tracker`, weight 0.6
 
 18 prefixes, 12 registry names.
 
@@ -98,7 +99,7 @@ the listed evidence. Edit the rules in `phygital/signatures.py` (VENDOR_RULES).
 | 1 | Teltonika |
 | 1 | UAB TELTONIKA NETWORKS |
 
-## cellular module: `gps_tracker`, weight 0.3
+## cellular module: `gps_tracker`, weight 0.45
 
 158 prefixes, 26 registry names.
 
@@ -131,7 +132,7 @@ the listed evidence. Edit the rules in `phygital/signatures.py` (VENDOR_RULES).
 | 1 | Shenzhen MeiG Smart Technology Co.,Ltd |
 | 1 | Telit Wireless Solutions GmbH |
 
-## glasses maker: `smart_glasses`, weight 0.35
+## glasses maker: `smart_glasses`, weight 0.5
 
 18 prefixes, 4 registry names.
 
@@ -144,20 +145,20 @@ the listed evidence. Edit the rules in `phygital/signatures.py` (VENDOR_RULES).
 
 ## generic IoT chip: `camera`, weight 0.15
 
-681 prefixes, 23 registry names.
+686 prefixes, 23 registry names.
 
 | Prefixes | Registry name |
 |---|---|
 | 355 | Espressif Inc. |
 | 81 | AzureWave Technology Inc. |
-| 42 | Tuya Smart Inc. |
+| 44 | Tuya Smart Inc. |
 | 41 | SHENZHEN BILIAN ELECTRONIC CO.，LTD |
 | 29 | Bouffalo Lab (Nanjing) Co., Ltd. |
+| 21 | Espressif Systems (Singapore) Pte. Ltd |
 | 21 | FN-LINK TECHNOLOGY LIMITED |
+| 21 | FN-LINK TECHNOLOGY Ltd. |
 | 20 | AMPAK Technology, Inc. |
-| 20 | FN-LINK TECHNOLOGY Ltd. |
 | 19 | AMPAK Technology,Inc. |
-| 19 | Espressif Systems (Singapore) Pte. Ltd |
 | 13 | HUNAN FN-LINK TECHNOLOGY LIMITED |
 | 3 | AMPAK Technology Inc. |
 | 3 | Hong Kong Bouffalo Lab Limited |

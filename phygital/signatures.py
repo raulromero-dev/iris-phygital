@@ -124,7 +124,11 @@ VENDOR_RULES: list[tuple[str, str, float, re.Pattern]] = [(g, c, w, re.compile(r
      r"hikvision|dahua technology|dahua zhilian|uniview|reolink|wyze|ezviz|tiandy|jovision|amcrest"
      r"|lorex technology|swann comm|axis communications|hanwha vision|samsung techwin|vivotek|mobotix"
      r"|^ring llc|milesight|xiaoyi|imilab|sunell|zmodo|geovision|provision-isr|^idis "
-     r"|gwelltimes"),
+     r"|gwelltimes"
+     # Blink (Amazon's camera line): added 2026-11-13 after a Blink Mini 2K+
+     # on the bench went unflagged (3C:A0:70). Blink sells only cameras,
+     # doorbells and their Sync Module hub, unlike Amazon's general prefixes.
+     r"|^blink by amazon"),
     # Camera SoCs and the cheap WiFi chips found in mini/spy cameras.
     ("camera chip", "camera", 0.5,
      r"ingenic semi|sigmastar|goke micro|hisilicon|novatek|ambarella|beken|allwinner|xradio tech"

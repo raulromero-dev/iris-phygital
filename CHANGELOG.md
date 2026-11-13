@@ -5,6 +5,62 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-13 · Aaron · `sense/radio-measure` · vendor list: Blink by Amazon (camera brand, 0.70)
+
+- **Detection-scope change, approved by Aaron:** `phygital/signatures.py`
+  camera-brand regex gains `^blink by amazon`. The IEEE registry has six
+  Blink prefixes (`3C:A0:70`, `70:AD:43`, `74:13:48`, `74:AB:93`, `C8:19:D8`,
+  `F0:74:C1`), now rules at 0.70 like Ring. Blink sells only cameras,
+  doorbells and their Sync Module hub, so this doesn't flag Echo/Fire TV
+  (Amazon's general prefixes stay out).
+- Why: a Blink Mini 2K+ on the bench (`3C:A0:70:2D:C3:EE`) was not flagged
+  by maker, only by its traffic.
+- Regenerated with `phygital vendors --write` against the registry downloaded
+  today (`phygital update-oui`). The fresh registry also added **six newly
+  issued prefixes matching existing rules** (no rule change): AltoBeam
+  `F0:27:6E` (camera chip 0.50), Espressif `9C:E0:87`, `D8:23:32`, FN-LINK
+  `10:D6:05`, Tuya `2C:1D:BB`, `A8:AB:18` (generic IoT 0.15).
+  `vendor_prefixes.h` regenerated: 1,198 → **1,210** prefixes; count updated
+  in README, SUMMARY, TECH_REPORT, flows page; `docs/VENDORS.md` regenerated.
+
+**Tested:** pytest 29 passed; flashed: the Blink now shows
+`[VENDOR] 3C:A0:70:2D:C3:EE 0.70 camera brand -> camera Blink by Amazon
+<-- SUSPECT` and a `DEV` line (weight 70) to the app.
+**Blink traffic seen:** live view 231–287 frames/s of aggregated 802.11n
+QoS data, ~1.1 kB average, ~260 kB/s; it kept uploading ~25 s after the live
+view was closed (probably a motion clip), then 0–2 frames/s. A true idle
+capture (after a few quiet minutes) is still to do.
+
+## 2026-11-13 · Aaron · `sense/radio-measure` · finding: the board cannot see camera video, only the empty frames around it
+
+No code change. Settles the open question from the Task 0 entry below.
+**Test:** TK camera on the Android hotspot (ch 1), iWFCam live view open,
+hand waving in front of it. Self-triggering capture: parked on ch 1, BLE
+scan paused, `WATCH` on the camera, 20 s recorded once it sent ≥ 5 frames/s.
+**Result:** 483 frames from the camera in 20 s (24/s, ranging 8–57/s), and
+**every one was an empty Null data frame** (28 bytes, 802.11n, upload
+direction). Zero frames carrying data, zero ≥ 1000 bytes, zero reported
+inside an A-MPDU.
+**Meaning:**
+- This camera's video never reaches the promiscuous callback; only its
+  single empty frames do. Byte-rate rules ("streaming nearby", Task 2's
+  rate features) are blind to *this* camera's video.
+- **Not an ESP32 limit (checked the same day on a Blink Mini 2K+):** the
+  Blink's live view came through in full: 231 frames/s, all 802.11n
+  aggregates (A-MPDU), all QoS data with payload, average 1109 B, ~256 kB/s,
+  and the existing rule flagged it STREAMING NEARBY even while hopping. So
+  the board does receive aggregated video. Why the TK's video is
+  undecodable is open (guess: a coding option the ESP32-S3 can't
+  demodulate, such as LDPC or STBC; unverified).
+- Empty-frame rate tracks activity: ~0.5/s idle vs 8–57/s streaming (devices
+  send them around each burst for power-save signalling). It is the usable
+  stand-in for upload volume: Task 2 should measure the steadiness of that
+  rate, and the flash test (Task 4) can look for the blink rhythm in it.
+**Blink Mini 2K+ (new test camera):** Wi-Fi address `3C:A0:70:…`, which the
+IEEE registry lists as **"Blink by Amazon"**. It is **not in
+`data/vendor_prefixes.csv`**, so the vendor check does not flag it today
+(Ring's 13 prefixes are there). Adding it is a detection-scope decision.
+
 ## 2026-11-13 · Aaron · `sense/radio-measure` · locator: time-based RSSI smoothing (Task 1)
 
 - **New `config.h`** (sketch folder) for tuning constants, every one marked
