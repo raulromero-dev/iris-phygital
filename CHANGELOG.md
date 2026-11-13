@@ -5,6 +5,52 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-13 · Aaron · `perf/thermal-task` · loop no longer waits on the thermal camera
+
+- **Problem (measured on the board):** `loop()` ran at a fixed 517 ms period.
+  The MLX90640 library's `getFrame()` busy-waits ~250 ms per half-frame for
+  the sensor's data-ready bit, and it ran inside `loop()`, so the OLED,
+  `LOC` lines (spec 250 ms, delivered 2.1/s), button toasts and command
+  handling (up to ~0.5 s) were all held to the 2 fps heat rate.
+- `Phygital.ino`
+  - `thermalTask` (core 1, own 8 kB stack) reads the camera and publishes
+    each frame to `thermShared` + `frameSeq` under `thermMux`; `loop()` copies
+    it with `takeFrame()`. The unplug/replug retry logic moved there unchanged.
+    `thermalOk` is now `volatile`.
+  - `readFrame()` replaces `mlx.getFrame()`: the same two half-frames,
+    emissivity 0.95 and Ta − 8 °C reflected temperature, but it polls the
+    status register every 10 ms with `vTaskDelay` instead of back to back.
+    The nonstop polling kept the shared I2C bus busy and made each OLED
+    redraw ~110 ms instead of ~25 ms. It needs the library's private
+    per-half-frame functions, opened with `#define private public` around
+    that one `#include` (commented in the code).
+  - `loop()` runs every 10 ms (`LOOP_MS`), redraws the OLED every 100 ms
+    (`OLED_MS`) or on a new heat frame. `TGT` is still once per frame
+    (as in PROTOCOL.md).
+  - `formatFrame()`: integer formatting for the `FRAME` line, 13.5 ms → 1.1 ms
+    per frame, byte-identical to the old `snprintf("%.1f")` output (checked
+    on the board on 7 frames); out-of-range or NaN pixels are clamped to
+    ±999.9 so the line can't overflow its buffer.
+- No detection logic, threshold or protocol change.
+- `docs/HARDWARE.md`: bench note on the antenna row. Every RSSI number so far
+  was taken with a dual-band 2.4/5.8 GHz SMA rubber duck labelled 8 dBi
+  (probably ~3–5 dBi at 2.4 GHz), not the XIAO's small flexible antenna,
+  so the RSSI thresholds need re-checking on the final antenna.
+
+**Tested** (board on USB, MLX90640 attached, 30 s runs, before → after):
+heat 2.03 → 2.03 fps; `LOC` 2.13 → 4.00/s; `STATUS` 1.07/s unchanged;
+HELLO→INFO round trip up to ~517 → 12 ms median (68 max); OLED redraw
+109 → 40 ms avg (196 → 75 max); main-loop iterations ~2/s → ~60/s; FRAME
+lines parse (768 values, 22–25 °C); Wi-Fi and Bluetooth reports unchanged.
+Camera unplugged while running (bench, Aaron): 5 × `Frame read failed` then
+`MLX90640 lost` within 0.2 s, `thermalOk=0`, LOC held 4/s for the 40 s it was
+out; replugged → `MLX90640 found.` and back to 2 fps within the 5 s retry.
+OLED checked by eye on all four pages (Aaron): redraws cleanly.
+**Not tested:** booting with the camera unplugged; the phone's BLE thermal
+stream.
+**Next:** I2C at 1 MHz could cut the remaining OLED/camera overlap but the
+SSD1306 is only rated for 400 kHz; try it on the bench before adopting it.
+
 ## 2026-11-09 · Raul · `main` · model provenance checked
 
 - SPIRE: paper "Rethinking IRSTD: Single-Point Supervision Guided

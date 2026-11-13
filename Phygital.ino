@@ -20,7 +20,16 @@
 #include <Wire.h>
 #include <WiFi.h>
 #include <esp_wifi.h>
+// The MLX90640 library's getFrame() polls the sensor's status register
+// back-to-back for ~250 ms per half-frame, which keeps the shared I2C bus busy
+// and made each OLED redraw take ~110 ms instead of ~25 ms. readFrame() below
+// does the same steps with a 10 ms sleep between polls; it needs the library's
+// private per-half-frame functions, so they are opened for this one header only
+// (its own includes are pulled in first so the macro touches nothing else).
+#include <Adafruit_I2CDevice.h>
+#define private public
 #include <Adafruit_MLX90640.h>
+#undef private
 #include <U8g2lib.h>
 #include <BLEDevice.h>
 #include <BLEScan.h>
@@ -86,9 +95,16 @@ const int BUZZER_PIN = A3;       // expansion board buzzer
 // keep running, and the sketch looks for the camera again every few seconds.
 const uint32_t THERMAL_RETRY_MS = 5000;   // how often to look for a missing camera
 const int      THERMAL_MAX_FAILS = 5;     // failed reads in a row = camera unplugged
-bool thermalOk = false;
+volatile bool thermalOk = false;
 const int W = 32, H = 24, N = W * H;
-float frame[N], scratch[N];
+float frame[N], scratch[N];      // loop's copy of the latest frame (analysis, OLED, FRAME line)
+// The camera is read in its own task (thermalTask): the library busy-waits on
+// the sensor's data-ready bit, ~500 ms per frame at 4 Hz chess, and while that
+// ran in loop() it held everything else (OLED, LOC, commands) to 2 Hz. The task
+// reads into its own buffer and publishes here; loop() copies when frameSeq moves.
+float thermShared[N];
+volatile uint32_t frameSeq = 0;
+portMUX_TYPE thermMux = portMUX_INITIALIZER_UNLOCKED;
 float tMin, tMax, tMed;
 int   maxIdx, hotCount;
 const int SCALE = 2, IMG_Y = 8;
@@ -1243,25 +1259,90 @@ bool startThermal() {
   return true;
 }
 
-// Reads one frame if the camera is there; notices it being unplugged or plugged in.
-bool readThermal() {
-  static uint32_t lastTry = 0;
-  static int fails = 0;
-  if (!thermalOk) {
-    if (millis() - lastTry < THERMAL_RETRY_MS) { delay(100); return false; }   // pace the loop
-    lastTry = millis();
-    if (!(thermalOk = startThermal())) return false;
-    fails = 0;
+// Same result as mlx.getFrame() (both half-frames, same emissivity and
+// reflected-temperature model), but waits for each half-frame by sleeping
+// between status polls instead of polling the bus nonstop. 0 on success.
+int readFrame(float *out) {
+  static uint16_t raw[834];
+  for (int sub = 0; sub < 2; sub++) {
+    uint16_t status = 0;
+    uint32_t t0 = millis();
+    while (true) {   // bit 3 of 0x8000: a new half-frame is ready
+      if (mlx.MLX90640_I2CRead(0, 0x8000, 1, &status) != 0) return -1;
+      if (status & 0x0008) break;
+      if (millis() - t0 > 1000) return -2;   // 4 Hz sensor: 250 ms is normal
+      vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    int err = mlx.MLX90640_GetFrameData(0, raw);   // finds it ready, reads it, clears the bit
+    if (err < 0) return err;
+    float tr = mlx.MLX90640_GetTa(raw, &mlx._params) - OPENAIR_TA_SHIFT;
+    mlx.MLX90640_CalculateTo(raw, &mlx._params, 0.95f, tr, out);
   }
-  if (mlx.getFrame(frame) == 0) { fails = 0; return true; }
-  Serial.println("Frame read failed");
-  if (++fails >= THERMAL_MAX_FAILS) {
-    thermalOk = false;
-    lastTry = millis();
-    Serial.println("MLX90640 lost: running without thermal until it is back.");
+  return 0;
+}
+
+// Own task: reads frames while the camera is there, notices it being unplugged
+// or plugged in. Only this task touches `mlx`. The OLED shares the I2C bus from
+// loop(); Wire locks per transaction, so the two interleave safely.
+void thermalTask(void *) {
+  static float buf[N];
+  uint32_t lastTry = millis();
+  int fails = 0;
+  while (true) {
+    if (!thermalOk) {
+      if (millis() - lastTry < THERMAL_RETRY_MS) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
+      lastTry = millis();
+      if (!startThermal()) continue;
+      thermalOk = true;
+      fails = 0;
+    }
+    if (readFrame(buf) == 0) {      // ~500 ms per frame, mostly asleep
+      fails = 0;
+      portENTER_CRITICAL(&thermMux);
+      memcpy(thermShared, buf, sizeof(buf));
+      frameSeq++;
+      portEXIT_CRITICAL(&thermMux);
+      continue;
+    }
+    Serial.println("Frame read failed");
+    if (++fails >= THERMAL_MAX_FAILS) {
+      thermalOk = false;
+      lastTry = millis();
+      Serial.println("MLX90640 lost: running without thermal until it is back.");
+    }
+    vTaskDelay(pdMS_TO_TICKS(50));
   }
-  delay(50);
-  return false;
+}
+
+// Loop context: copies a frame the task published since the last call.
+bool takeFrame() {
+  static uint32_t seen = 0;
+  if (frameSeq == seen) return false;
+  portENTER_CRITICAL(&thermMux);
+  memcpy(frame, thermShared, sizeof(frame));
+  seen = frameSeq;
+  portEXIT_CRITICAL(&thermMux);
+  return true;
+}
+
+// FRAME line with integer formatting: 768 x snprintf("%.1f") was the costliest
+// thing loop() did per frame (soft-float formatting). Same text, one decimal.
+int formatFrame(char *out) {
+  char *p = out;
+  memcpy(p, "FRAME", 5); p += 5;
+  for (int i = 0; i < N; i++) {
+    float f = frame[i];
+    if (!(f > -999.9f && f < 999.9f)) f = f > 0 ? 999.9f : -999.9f;   // NaN or bad read: keep the line in its buffer
+    int v = (int)lroundf(f * 10);
+    *p++ = ',';
+    if (v < 0) { *p++ = '-'; v = -v; }
+    utoa(v / 10, p, 10);
+    p += strlen(p);
+    *p++ = '.';
+    *p++ = '0' + v % 10;
+  }
+  *p++ = '\r'; *p++ = '\n';
+  return p - out;
 }
 
 void setup() {
@@ -1296,10 +1377,18 @@ void setup() {
   Serial.println("Bluetooth tracker scan + phone link started.");
 
   xTaskCreatePinnedToCore(beepTask, "beep", 2048, NULL, 1, NULL, 1);
+  // 8 kB: CalculateTo uses a few hundred bytes of locals; the raw frame is static
+  xTaskCreatePinnedToCore(thermalTask, "therm", 8192, NULL, 1, NULL, 1);
 }
 
+// The loop no longer waits on the camera: it runs every LOOP_MS, so LOC lines
+// keep their 250 ms rate, commands answer within ~10 ms and the OLED redraws at
+// OLED_MS (each sendBuffer is ~25 ms of I2C at 400 kHz, shared with the camera).
+const uint32_t LOOP_MS = 10;
+const uint32_t OLED_MS = 100;
+
 void loop() {
-  bool ok = readThermal();
+  bool ok = takeFrame();
   if (ok) analyzeThermal();
 
   wifiReport();
@@ -1309,10 +1398,14 @@ void loop() {
   if (nextTarget) cycleTarget();
   linkReport();
 
-  if (page == 0)      drawThermal();
-  else if (page == 1) drawWiFi();
-  else if (page == 2) drawLocator();
-  else                drawTrackers();
+  static uint32_t lastDraw = 0;
+  if (ok || millis() - lastDraw >= OLED_MS) {   // a new heat frame shows at once
+    lastDraw = millis();
+    if (page == 0)      drawThermal();
+    else if (page == 1) drawWiFi();
+    else if (page == 2) drawLocator();
+    else                drawTrackers();
+  }
 
   if (ok) {
     Serial.printf("min %.1f  med %.1f  max %.1f C at (x=%d, y=%d)  hot px: %d%s\n",
@@ -1320,15 +1413,14 @@ void loop() {
                   hotCount > 0 ? "  <-- HOTSPOT" : "");
     // one write per frame (not 1500 small ones) so a missing reader costs one timeout
     static char line[N * 7 + 16];
-    int n = snprintf(line, sizeof(line), "FRAME");
-    for (int i = 0; i < N; i++) n += snprintf(line + n, sizeof(line) - n, ",%.1f", frame[i]);
-    n += snprintf(line + n, sizeof(line) - n, "\r\n");
+    int n = formatFrame(line);
     Serial.write((const uint8_t *)line, n);
     bleSendThermal();
-  }
 
-  // target signal for the laptop viewer's locator bar
-  float r, w, b; bool ws, bs;
-  bool seen = getTarget(r, w, b, ws, bs);
-  Serial.printf("TGT,%.1f,%lu\n", r, seen ? 0UL : 99999UL);
+    // target signal for the laptop viewer's locator bar (once per frame, as before)
+    float r, w, b; bool ws, bs;
+    bool seen = getTarget(r, w, b, ws, bs);
+    Serial.printf("TGT,%.1f,%lu\n", r, seen ? 0UL : 99999UL);
+  }
+  vTaskDelay(pdMS_TO_TICKS(LOOP_MS));
 }
