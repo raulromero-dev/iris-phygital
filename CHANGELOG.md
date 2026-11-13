@@ -5,6 +5,43 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-13 · Aaron · `sense/radio-measure` · locator: time-based RSSI smoothing (Task 1)
+
+- **New `config.h`** (sketch folder) for tuning constants, every one marked
+  `// UNCALIBRATED` until fitted on the labelled sweep. Raul: add `!/config.h`
+  to your `.git/info/exclude` whitelist.
+- `Phygital.ino` `noteTargetRssi()`: the locator's per-radio average is now
+  time-based, `α = min(1 − e^(−Δt/τ), α_max)`, `r̄ += α·(r − r̄)`, with
+  Δt from `micros()` (many Wi-Fi frames share a millisecond), capped at 5 s.
+  τ = 1 s for Wi-Fi and Bluetooth, α_max = 0.5. `Target` gains `wifiUs`/`bleUs`;
+  the 5 s "heard" timeout still uses `wifiLast`/`bleLast`. The per-tracker
+  average used for ranking (`noteTag`) is unchanged.
+- Why: the old per-sample `0.7·r̄ + 0.3·r` settled in milliseconds for a
+  streaming camera but ~10–30 s for a tag heard every few seconds.
+- **The cap was not in the plan; Aaron chose it after the bench test:** with
+  τ = 1 s alone, a Tile heard every ~6 s got ~99% weight per advert and showed
+  raw RSSI.
+
+**Tested** (bench, fixed positions, 30 s per target; Bluetooth tracker
+addresses rotate, so the same two trackers were measured back to back on both builds):
+
+| Target | Old 0.7/0.3 | τ = 1 s, no cap | τ = 1 s, cap 0.5 (kept) |
+|---|---|---|---|
+| Wi-Fi AP `00:4E:35:C8:42:82` (−62 dBm) | spread 1.1–1.8 dB | 0.7–1.35 dB | 2.4 dB (this AP varied 0.7–2.4 dB between runs) |
+| Tile (heard every ~6–7 s, −55 to −59 dBm) | spread 0.8 dB, moved 2× in 30 s | **10.5 dB, range −82..−51, one 29 dB jump** | 1.0 dB, moved 5×, max jump 2 dB |
+
+Settle time to within 2 dB after a 10 dB step, worked out from the formula
+and the measured sample rates (not measured with a real step yet): streaming
+camera 0.05 s → ~1.6 s; Wi-Fi target with favouring ~0.25 s samples →
+~1.6–2 s; AP heard once per sweep (1.3 s) 6.5 → ~3.9 s; tag heard every 6 s
+30 → ~18 s. The plan's pass criterion (camera and tag settle in about the
+same time) **is not met for sparse tags and can't be by smoothing alone**:
+a tag heard every 6 s can't be both fast and calm. More tag samples need
+more Bluetooth scan time; Task 0 showed that costs Wi-Fi airtime one for one.
+**Not tested:** a physical step (walking toward a target); the camera as
+target (it wasn't streaming).
+Docs updated: `TECH_REPORT.md` (formula), `FUSION.md`, `docs/flows/index.html`.
+
 ## 2026-11-13 · Aaron · `sense/radio-measure` · radio measurement commands; airtime and favouring measured
 
 - `Phygital.ino`: laptop-only measurement commands `CH,<n>` (park on a
