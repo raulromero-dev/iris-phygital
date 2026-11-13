@@ -178,7 +178,7 @@ to run on the ESP32-S3 later; for now they run on the laptop.
 
 ## Vendor prefix rules
 
-[`data/vendor_prefixes.csv`](data/vendor_prefixes.csv) lists the 1,198
+[`data/vendor_prefixes.csv`](data/vendor_prefixes.csv) lists the 1,210
 address prefixes we treat as evidence, built from the IEEE registry (MA-L,
 MA-M and MA-S lists, November 2026). Each row gives the prefix, the registered
 company, the rule group, the device category it points to and a weight.

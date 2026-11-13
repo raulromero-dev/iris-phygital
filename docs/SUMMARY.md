@@ -18,7 +18,7 @@ Everything listens. The device never joins a network, connects to a tag or trans
 
 The radio listens to every Wi-Fi frame nearby without joining anything, and reads only the header: who sent it, how long it is, on which channel, how strong. The content stays encrypted and is never decoded.
 
-**Who made it.** The first bytes of every Wi-Fi address are assigned to a chip maker by the IEEE. From that public registry we keep 1,198 address prefixes that point to makers of cameras, trackers, cellular modules, glasses or generic IoT chips. The prefixes were selected offline with regular expressions over the makers' names; on the device itself the match is exact: the longest prefix that fits the address wins. So the rules cover far more than 2,000 devices: every device from those 1,198 makers' address blocks.
+**Who made it.** The first bytes of every Wi-Fi address are assigned to a chip maker by the IEEE. From that public registry we keep 1,210 address prefixes that point to makers of cameras, trackers, cellular modules, glasses or generic IoT chips. The prefixes were selected offline with regular expressions over the makers' names; on the device itself the match is exact: the longest prefix that fits the address wins. So the rules cover far more than 2,000 devices: every device from those 1,210 makers' address blocks.
 
 **Cheap cameras give themselves away.** Many ship with placeholder addresses no registered maker uses (`00:00:00:…`, `00:11:22:…`, `12:34:56:…`). Our bench camera is `00:00:00:13:4A:AE`. Placeholders are flagged at 0.30–0.45.
 
@@ -39,7 +39,7 @@ Trackers change their address all the time (an AirTag daily when away from its o
 | Service codes `FEED`, `FE33`, `FA25` | Tile, older Chipolo, Pebblebee; they do not say where the owner is |
 | Company codes for Meta, Luxottica, Snap; a name containing "tracki" | leads only, not confirmed on our bench |
 
-This list is deliberately fixed and short: unlike Wi-Fi, where a 1,198-rule registry names makers, Bluetooth recognition is a handful of exact message formats taken from the open-source AirGuard app. A tag that reports "owner nearby" is weighted 0.20; away from its owner 0.85 (AirTag, SmartTag) or 0.70; unknown 0.60.
+This list is deliberately fixed and short: unlike Wi-Fi, where a 1,210-rule registry names makers, Bluetooth recognition is a handful of exact message formats taken from the open-source AirGuard app. A tag that reports "owner nearby" is weighted 0.20; away from its owner 0.85 (AirTag, SmartTag) or 0.70; unknown 0.60.
 
 Verified: real AirTags and Find My items in the lab, and a Pixel 11 Pro paired to the board over the same radio.
 

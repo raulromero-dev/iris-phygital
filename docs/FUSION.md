@@ -84,7 +84,7 @@ state alone: 0.60, "worth a look"; if it stays with you across two rooms
 ## 4. Locating: hot/cold with any combination of senses
 
 The locator already follows one target using **both radios** (board:
-`noteTargetRssi()`, fused = strongest fresh RSSI, each radio smoothed 0.7/0.3).
+`noteTargetRssi()`, fused = strongest fresh RSSI, each radio smoothed by a time-based average, τ = 1 s, at most 0.5 weight per sample; see `config.h`).
 Fusion adds:
 
 1. **Per-radio calibration**: Bluetooth RSSI from a coin-cell tag runs ~10 dB

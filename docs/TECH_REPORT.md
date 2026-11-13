@@ -19,7 +19,7 @@ Verified on the bench as of 2026-11-07: the Wi-Fi vendor check on the TK camera,
 
 The radio sits in promiscuous mode and reads only frame headers: the transmitter address (addr2), frame length, channel and RSSI of every management and data frame. Payloads are encrypted and never decoded. It hops channels 1–11, 120 ms each (one sweep every 1.3 s). Randomised addresses (phones, laptops: bit 1 of the first byte set) are skipped.
 
-**Maker from the address.** The first 24/28/36 bits of an address name the chip maker (IEEE registry). 1,198 prefixes are compiled into the sketch with a rule group and a weight; the longest matching prefix wins. Weight ≥ 0.30 counts as a suspect.
+**Maker from the address.** The first 24/28/36 bits of an address name the chip maker (IEEE registry). 1,210 prefixes are compiled into the sketch with a rule group and a weight; the longest matching prefix wins. Weight ≥ 0.30 counts as a suspect.
 
 | Rule group | Weight | Examples |
 |---|---|---|
@@ -34,9 +34,11 @@ The radio sits in promiscuous mode and reads only frame headers: the transmitter
 
 **Traffic rules** (per 5 s window, scaled to a full window): a device is "streaming nearby" when its uplink bytes ≥ 20 kB and RSSI > −65 dBm; a network name is "camera-like" when it contains IPCAM, WIFICAM, LOOKCAM, SPYCAM, IPC-, P2P and similar. Either raises the Wi-Fi alert, as does any suspect.
 
-**Signal smoothing and the hot/cold bar.** Each device keeps its last RSSI; the locator target keeps an exponential average per radio and a bar from −90 (empty) to −30 dBm (full):
+**Signal smoothing and the hot/cold bar.** Each device keeps its last RSSI; the locator target keeps a time-based exponential average per radio (since 2026-11-13; it was a per-sample 0.7/0.3 average) and a bar from −90 (empty) to −30 dBm (full):
 
-    r̄_t = 0.7 · r̄_{t−1} + 0.3 · r_t        bar = (r̄ + 90) / 60
+    α = min(1 − e^(−Δt/τ), α_max)    r̄ ← r̄ + α · (r − r̄)    bar = (r̄ + 90) / 60
+
+Δt = seconds since that radio's previous sample of the target (capped at 5 s), τ = 1 s for both radios, α_max = 0.5 (all in `config.h`, uncalibrated). A camera sending hundreds of frames a second now settles in about τ instead of milliseconds; a tag heard every few seconds hits the cap, so one advert moves the level at most halfway. Without the cap a Tile heard every ~6 s showed raw single-advert RSSI (10.5 dB spread, a 29 dB jump); with it, 1.0 dB.
 
 Labels: VERY CLOSE above −40 dBm, CLOSE above −55, NEAR above −70, else FAR; LOST after 5 s without a frame. The buzzer interval maps the same range linearly from 1000 ms to 80 ms.
 
@@ -118,7 +120,7 @@ All weights are proposals to be replaced by measured precision on labelled recor
 
 **Linking observations to one entity.** Same address and radio: trivially the same. Wi-Fi + Bluetooth: merge only when the makers agree, the two RSSI traces co-vary (correlation > 0.7 over the last 20 s of a locator walk), or the user says so. Thermal spot + radio device: attach only during a locator walk, when the fused RSSI peaks above −40 dBm while a persistent spot sits near the image centre (0.60; 0.80 if repeated from another direction). Wrong merges hide devices, so the default is to keep entities apart.
 
-**Locating with any mix of senses.** Today the fused level is the strongest fresh RSSI of the two radios, each smoothed 0.7/0.3 and held 5 s. Planned: fuse in distance space, because a coin-cell tag runs about 10 dB weaker than a camera at the same range:
+**Locating with any mix of senses.** Today the fused level is the strongest fresh RSSI of the two radios, each smoothed by the time-based average above and held 5 s. Planned: fuse in distance space, because a coin-cell tag runs about 10 dB weaker than a camera at the same range:
 
     d ≈ 10^((P0 − r̄) / (10 n)),  P0 = −45 dBm (Wi-Fi), −55 dBm (BLE), n = 2.5
 

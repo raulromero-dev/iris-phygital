@@ -23,7 +23,7 @@ discreet, calm and easy to hold in one hand.
 | 2a | 0.96" OLED, 128 × 64, monochrome | Shows the 4 pages: HEAT, WIFI, LOCATOR, TRACKERS | on #2 | – | Needs a window; readable at arm's length, small text |
 | 2b | User button (D1) | One press: sound on/off. Two quick presses: next page | on #2 | – | Must be pressable through the case, ideally by thumb while holding |
 | 2c | Passive buzzer (A3) | Hot/cold clicks, alerts | on #2 | – | Needs a sound opening |
-| 3 | 2.4 GHz antenna (comes with the XIAO, U.FL cable) | WiFi and Bluetooth reception | small flexible antenna; measure | U.FL | Keep away from the battery, metal and the user's hand; plastic over it is fine |
+| 3 | 2.4 GHz antenna (comes with the XIAO, U.FL cable) | WiFi and Bluetooth reception | small flexible antenna; measure | U.FL | Keep away from the battery, metal and the user's hand; plastic over it is fine. **Bench note (2026-11-13):** every RSSI number recorded so far (locator labels, −65 dBm "near", bench results) was taken with a **dual-band 2.4/5.8 GHz SMA rubber-duck antenna labelled 8 dBi** (likely its 5.8 GHz figure; the ESP32-S3 only uses 2.4 GHz) on a U.FL-to-SMA pigtail, not this one. Expect the small antenna to read a few dB weaker; re-check the RSSI thresholds on the final antenna |
 | 4 | MLX90640 thermal camera, 32 × 24 pixels, 55° view | Finds warm electronics (camera chips run warm) | measure (breakout board) | Grove I2C cable | Must face forward with a **clear opening**: glass and most plastics block thermal infrared. Keep it away from the warm XIAO and battery. Needs ~2 min warm-up. Optional: the device works without it |
 
 Optional in the firmware but not used by `Phygital.ino` today:
