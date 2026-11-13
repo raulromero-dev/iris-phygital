@@ -5,6 +5,63 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-13 · Aaron · `sense/radio-measure` · radio measurement commands; airtime and favouring measured
+
+- `Phygital.ino`: laptop-only measurement commands `CH,<n>` (park on a
+  channel, 0 = hop), `SCAN,0|1` (pause the Bluetooth tracker scan at the end
+  of its 5 s round; phone link stays up), `FAVOR,0|1` (channel favouring),
+  `RADIO,0|1` (a `RADIO,<mgmt>,<data>,<ch>,<scan>,<favour>` line every second
+  with Wi-Fi frames heard). Defaults keep normal behaviour; nothing in normal
+  use sends them. `docs/PROTOCOL.md` updated.
+- Why: Task 0 of the sensing plan. How Wi-Fi and Bluetooth share the one
+  radio, and whether favouring helps a bursty camera, decide how Task 2's
+  per-device traffic features can be designed.
+
+**Airtime** (parked on ch 6, the busiest at ~60 frames/s; 20 s per phase,
+on/off/on): BLE scan on 66.9 frames/s, **off 137.5**, on 67.3. The tracker
+scan (50 ms window / 100 ms interval) takes half of Wi-Fi's listening time.
+With hopping, Wi-Fi listens to any one channel only ~4–5% of the time.
+
+**Channel favouring, TK camera as target** (joined to a phone hotspot on ch 1,
+20 s per phase, on/off/on). "Heard" = LOC shows a Wi-Fi value (5 s hold);
+"fresh" = the value changed, i.e. new frames arrived:
+
+| Run | Favour on | Favour off | Favour on |
+|---|---|---|---|
+| 1: keep-alives only | heard 79/79, fresh 29 | 67/78, fresh 5 | 78/78, fresh 30 |
+| 2: app live view open | 78/78, fresh 24 | 77/78, fresh 4 | invalid: the camera went silent mid-phase (dropped off the hotspot) |
+
+Favouring gives ~6× more fresh readings. The 5 s "heard" ratio hides this
+(86–99% either way), so locator tests should report fresh readings, not just
+heard/LOST.
+**Open question:** with the live view open the camera uploaded only
+0.8–1.4 kB per 5 s as heard by the board, far below video rates. Either the
+app wasn't really pulling video, or the board misses the camera's video
+frames (e.g. 802.11n aggregated or HT40 frames the promiscuous mode doesn't
+deliver). This matters for Task 2's byte-rate rule; check with the camera
+clearly streaming (video moving in the app) before relying on byte counts.
+Follow-up, same session (diagnostics `FILTER,ALL`, `WATCH,<mac>`, `CH,<n>,+|-`;
+`RADIO` also counts 802.11n `HT`, `HT40`, control and BlockAck frames):
+- The board **does** receive 802.11n data: later runs saw 35–126 data
+  frames/s on ch 1 and ch 6, a third of them HT. An earlier all-zero sweep
+  was a quiet moment, not a limitation.
+- With the iWFCam live view moving (camera on an Android hotspot, ch 1), the
+  camera sent **~10 frames/s, all upload (toDS), all 802.11n, every one
+  exactly 28 bytes**, i.e. empty data frames (header + checksum). No frame of
+  1000 bytes or more in 28 s. The video frames themselves were never seen.
+- Leading hypothesis: the video goes out in 802.11n aggregates (A-MPDU) that
+  the ESP32-S3's promiscuous mode drops, while single small frames get
+  through. Not confirmed: the live view times out after ~1–2 min and stopped
+  before the aggregation counters (`agg`, `ampdu_sub`, `null`, `qos` in
+  `WATCH`) could run on a live stream. HT40 listening (`CH,1,+`) did not help.
+  `FILTER,ALL` delivered no control frames either (may need
+  `esp_wifi_set_promiscuous_ctrl_filter`).
+- **Consequence if confirmed:** byte-rate rules ("streaming nearby", Task 2's
+  rate features) cannot see this camera's video. The usable signature is
+  timing: a steady ~10/s of small upload frames while it streams, ~0.5/s idle.
+- Next: rerun `WATCH` within a minute of opening the live view (no reflash
+  in between), then test a phone on the hotspot playing video as a second source.
+
 ## 2026-11-13 · Aaron · `perf/thermal-task` · loop no longer waits on the thermal camera
 
 - **Problem (measured on the board):** `loop()` ran at a fixed 517 ms period.

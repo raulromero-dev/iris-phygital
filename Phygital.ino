@@ -130,6 +130,31 @@ AP      aps[MAX_AP];   int apCount  = 0;
 portMUX_TYPE wifiMux = portMUX_INITIALIZER_UNLOCKED;
 volatile uint8_t curCh = 1;
 
+// Radio measurement controls (laptop commands CH, SCAN, FAVOR, RADIO; see
+// docs/PROTOCOL.md). Added to measure how Wi-Fi and Bluetooth share the one
+// radio and whether channel favouring helps bursty cameras; normal use never
+// sends them, so default behaviour is unchanged.
+volatile uint8_t parkCh   = 0;      // 0 = hop as usual, 1..13 = stay on that channel
+volatile bool    bleScanOn = true;  // false = pause the tracker scan (phone link stays up)
+volatile bool    favourOn  = true;  // false = plain 1..11 sweep even with a Wi-Fi target
+volatile bool    radioLog  = false; // RADIO line every second
+volatile uint32_t rxMgmt = 0, rxData = 0;   // frames heard (sniffer task is the only writer)
+// 802.11n frames (HT) and 40 MHz-wide ones: a camera streaming through an
+// HT40 hotspot was invisible at 20 MHz (1 frame in 12 s parked on its channel)
+volatile uint32_t rxHT = 0, rxHT40 = 0;
+// Control frames (FILTER,ALL only): ACKs and BlockAcks reveal a busy link even
+// if its data frames don't reach the callback (diagnosing the missing camera video)
+volatile uint32_t rxCtrl = 0, rxBlockAck = 0;
+// WATCH,<mac>: frames this one device sends, by kind, for the WATCH line.
+// Added because the streaming TK camera showed ~100 frames/s but almost no
+// "upload" bytes: shows which direction flags and sizes its video really uses.
+uint8_t watchMac[6]; volatile bool watchOn = false;
+// W_AGG: frames inside an A-MPDU, W_SUB: sum of their ampdu_cnt, W_NULL: empty
+// (Null/QoS-Null) data frames, W_QOS: QoS data frames that carry payload
+enum { W_BEACON, W_MGMT, W_TODS, W_FROMDS, W_NODS, W_BIG, W_HT, W_AGG, W_SUB, W_NULL, W_QOS, W_KINDS };
+volatile uint32_t watchCnt[W_KINDS], watchBytes = 0;
+volatile wifi_second_chan_t parkSec = WIFI_SECOND_CHAN_NONE;   // CH,<n>,+ or - = listen 40 MHz wide
+
 // results of the last report (used by the OLED)
 // every transmitter heard (data, beacons, probes...), for the vendor check
 struct Device { uint8_t mac[6]; uint32_t frames; int8_t rssi; uint8_t ch; uint32_t lastSeen; int16_t vendor; };
@@ -415,6 +440,33 @@ void handleLine(const char *line) {
     soundOn = line[6] == '1';
   } else if (!strncmp(line, "THERM,", 6)) {
     thermStream = line[6] == '1';
+  } else if (!strncmp(line, "CH,", 3)) {
+    parkCh = constrain(atoi(line + 3), 0, 13);
+    const char *sec = strchr(line + 3, ',');
+    parkSec = !sec ? WIFI_SECOND_CHAN_NONE : sec[1] == '+' ? WIFI_SECOND_CHAN_ABOVE
+            : sec[1] == '-' ? WIFI_SECOND_CHAN_BELOW : WIFI_SECOND_CHAN_NONE;
+    Serial.printf("CH -> %s %d %s\n", parkCh ? "park" : "hop", parkCh,
+                  parkSec == WIFI_SECOND_CHAN_ABOVE ? "HT40+" : parkSec == WIFI_SECOND_CHAN_BELOW ? "HT40-" : "HT20");
+  } else if (!strncmp(line, "SCAN,", 5)) {
+    bleScanOn = line[5] == '1';
+    Serial.printf("SCAN -> %s\n", bleScanOn ? "on" : "off (after this round)");
+  } else if (!strncmp(line, "FAVOR,", 6)) {
+    favourOn = line[6] == '1';
+    Serial.printf("FAVOR -> %s\n", favourOn ? "on" : "off");
+  } else if (!strncmp(line, "FILTER,", 7)) {
+    // FILTER,ALL also delivers control frames (and any type the default mask drops)
+    wifi_promiscuous_filter_t filt;
+    bool all = !strcmp(line + 7, "ALL");
+    filt.filter_mask = all ? WIFI_PROMIS_FILTER_MASK_ALL
+                           : WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA;
+    esp_wifi_set_promiscuous_filter(&filt);
+    Serial.printf("FILTER -> %s\n", all ? "all" : "mgmt+data");
+  } else if (!strncmp(line, "WATCH,", 6)) {
+    uint8_t mac[6];
+    watchOn = parseMac(line + 6, mac);   // WATCH,OFF (or anything not a MAC) stops it
+    if (watchOn) memcpy(watchMac, mac, 6);
+  } else if (!strncmp(line, "RADIO,", 6)) {
+    radioLog = line[6] == '1';
   } else if (!strncmp(line, "HELLO", 5)) {
     snprintf(buf, sizeof(buf), "INFO,phygital,%s,%d,%d", FW_VERSION, thermalOk, bleMtu);
     emitLine(buf);
@@ -481,7 +533,31 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
   int len     = pkt->rx_ctrl.sig_len;
   int8_t rssi = pkt->rx_ctrl.rssi;
   uint8_t ch  = pkt->rx_ctrl.channel;
+  if (type == WIFI_PKT_CTRL) {                 // ACK/CTS are only 10-14 bytes: count before the length check
+    rxCtrl++;
+    if (len >= 1 && (p[0] & 0xF0) == 0x90) rxBlockAck++;   // subtype 9 = BlockAck
+    return;
+  }
   if (len < 24 || ch > 14) return;
+  if (type == WIFI_PKT_MGMT) rxMgmt++; else rxData++;   // for the RADIO line
+  if (pkt->rx_ctrl.sig_mode) rxHT++;
+  if (pkt->rx_ctrl.cwb) rxHT40++;
+  if (watchOn && !memcmp(p + 10, watchMac, 6)) {
+    if (type == WIFI_PKT_MGMT) watchCnt[p[0] == 0x80 ? W_BEACON : W_MGMT]++;
+    else {
+      bool to = p[1] & 0x01, from = p[1] & 0x02;
+      watchCnt[to && !from ? W_TODS : from && !to ? W_FROMDS : W_NODS]++;
+    }
+    if (len >= 1000) watchCnt[W_BIG]++;
+    if (pkt->rx_ctrl.sig_mode) watchCnt[W_HT]++;
+    if (pkt->rx_ctrl.aggregation) { watchCnt[W_AGG]++; watchCnt[W_SUB] += pkt->rx_ctrl.ampdu_cnt; }
+    if (type == WIFI_PKT_DATA) {
+      uint8_t sub = (p[0] >> 4) & 0x0F;   // 4 = Null, 12 = QoS Null, 8 = QoS data
+      if (sub == 4 || sub == 12) watchCnt[W_NULL]++;
+      else if (sub == 8) watchCnt[W_QOS]++;
+    }
+    watchBytes += len;
+  }
 
   // transmitter address (addr2) of every management and data frame
   portENTER_CRITICAL(&wifiMux);
@@ -535,9 +611,15 @@ void hopTask(void *) {
   int i = 0;
   bool onTarget = false;
   while (true) {
+    if (parkCh) {                       // measurement: stay on one channel
+      curCh = parkCh;
+      esp_wifi_set_channel(curCh, parkSec);
+      vTaskDelay(pdMS_TO_TICKS(DWELL_MS));
+      continue;
+    }
     uint8_t tch = 0;
     portENTER_CRITICAL(&tgtMux);
-    if (target.has && target.wifiLast) tch = target.ch;
+    if (favourOn && target.has && target.wifiLast) tch = target.ch;
     portEXIT_CRITICAL(&tgtMux);
     onTarget = tch && !onTarget;
     if (onTarget) {
@@ -766,6 +848,9 @@ void bleTask(void *) {
   scan->setInterval(100);
   scan->setWindow(50);                                     // half the time, leaves the radio to Wi-Fi
   while (true) {
+    // SCAN,0 takes effect when the current 5 s round ends (no mid-scan stop:
+    // simpler and avoids racing the scan from another task)
+    if (!bleScanOn) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
     scan->start(BLE_SCAN_S, false);
     scan->clearResults();
   }
@@ -1074,6 +1159,25 @@ void linkReport() {
     emitLine(buf);
   }
   if (now - lastStatus >= STATUS_MS) {
+    // RADIO,<mgmt>,<data>,<ch>,<scan>,<favour>: frames heard since the last
+    // line (~1 s), current channel, and the measurement switches
+    static uint32_t lastM = 0, lastD = 0, lastH = 0, lastH40 = 0, lastC = 0, lastBA = 0;
+    uint32_t m = rxMgmt, d = rxData, h = rxHT, h40 = rxHT40, c = rxCtrl, ba = rxBlockAck;
+    if (radioLog) Serial.printf("RADIO,%lu,%lu,%d,%d,%d,%lu,%lu,%lu,%lu\n", (unsigned long)(m - lastM),
+                                (unsigned long)(d - lastD), curCh, bleScanOn, favourOn,
+                                (unsigned long)(h - lastH), (unsigned long)(h40 - lastH40),
+                                (unsigned long)(c - lastC), (unsigned long)(ba - lastBA));
+    lastM = m; lastD = d; lastH = h; lastH40 = h40; lastC = c; lastBA = ba;
+    // WATCH,<beacon>,<mgmt>,<toDS>,<fromDS>,<noDS>,<>=1000 B>,<HT>,<agg>,<ampdu_sub>,<null>,<qos>,<bytes> for the last ~1 s
+    if (watchOn) {
+      static uint32_t lastW[W_KINDS], lastWB = 0;
+      uint32_t w[W_KINDS], wb = watchBytes;
+      for (int i = 0; i < W_KINDS; i++) w[i] = watchCnt[i];
+      Serial.print("WATCH");
+      for (int i = 0; i < W_KINDS; i++) Serial.printf(",%lu", (unsigned long)(w[i] - lastW[i]));
+      Serial.printf(",%lu\n", (unsigned long)(wb - lastWB));
+      memcpy(lastW, w, sizeof(w)); lastWB = wb;
+    }
     lastStatus = now;
     if (target.has) fmtMac(mac, target.mac); else strcpy(mac, "-");
     snprintf(buf, sizeof(buf), "STATUS,%d,%d,%d,%d,%d,%d,%d,%s,%s,%s", page, soundOn, thermalOk, wifiAlert,
