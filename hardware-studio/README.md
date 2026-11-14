@@ -1,5 +1,8 @@
 # Phygital Hardware Workbench
 
+Public app: [phygital-hardware-studio.vercel.app](https://phygital-hardware-studio.vercel.app/)
+— no login or password required.
+
 An internal planning page for the Phygital counter-surveillance prototype. It
 helps the team assemble a discreet handheld device, identify how parts connect,
 and decide what to measure, fit or purchase next. The project focuses on reducing
@@ -23,11 +26,28 @@ npm run dev -- --port 5178
 Open http://localhost:5178. `npm run build` creates a static `dist/` site;
 `npm run preview -- --port 5178` serves that build. Fonts, models and the reference
 photo are bundled locally. No API key, account integration or backend is needed.
-The `.openai/hosting.json` manifest identifies the private Sites deployment.
+Vercel hosts the public workbench without login or password protection. The
+`.openai/hosting.json` manifest identifies the older private Sites deployment;
+Vercel excludes that manifest, Blender source files and Git metadata from uploads.
+
+To deploy from this directory with an authenticated Vercel CLI:
+
+```sh
+vercel link --project phygital-hardware-studio --scope raul-and-yakera
+npm test
+vercel --prod
+```
+
+`vercel.json` builds only this app. In Vercel project settings, both Vercel
+Authentication and Password Protection are disabled, as requested. This is a
+static public app: visiting it does not upload local layouts or notes.
 
 ## Two views
 
-The interface uses a minimal black-and-white palette. The initial workspace shows
+The interface uses a minimal black-and-white palette. The sun/moon button in the
+header switches between light and dark mode, including the 3D scene and cable
+guides. It follows the system theme until you choose, then remembers the choice
+in this browser independently of your hardware project. The initial workspace shows
 only the current assembly; **Add from inventory** expands the available parts.
 Select a part in the list or 3D view to open its inspector, and close it with ×.
 The sliders button contains labels, cable visibility, interior visibility and
@@ -57,6 +77,26 @@ Purchase decisions (Investigate/Hold/Approve/Skip) are local records; nothing is
 ordered or sent. Custom components can have custom contacts added from Pins &
 internals. Individual kit modules should be inventoried this way; the starter kit
 is not a single assemblable component.
+
+## CrowPanel Advance 2.8″ candidate
+
+Use **Find screens & motors → Preview CrowPanel**, or search the inventory for
+CrowPanel. This is an integrated ESP32-S3 display/controller; adding it keeps
+existing XIAO parts and cables intact for comparison. Use **Screen** and **Rear
+connectors** in its inspector for close views. **Pins & internals** exposes the
+I²C, UART and battery contacts for editable cable planning.
+
+The model reuses Elecrow's official STEP assembly through Blender, excluding the
+optional acrylic housing. The bare PCB is 81 × 54 mm; the model envelope is
+81 × 54.37 × 15.92 mm, including component protrusions. Published case dimensions
+are a different envelope. Check the purchased revision and reserve plug/bend
+clearance. See `blender/vendor/crowpanel/` for provenance and reconstruction notes.
+
+The board includes an ESP32-S3-WROOM-1 with a PCB antenna and a capacitive screen.
+It **does not include haptic motors** or a U.FL antenna socket. Phygital's current
+firmware is configured for the XIAO/carrier and needs porting. The thermal camera
+and haptic bus need reviewed cables, pin order and current capacity; the planner
+does not auto-wire or certify this replacement controller.
 
 ## Save, share, discuss
 
@@ -139,6 +179,17 @@ with Blender installed on PATH (tested in Blender 5.2.2):
 ```sh
 npm run models
 ```
+
+The CrowPanel uses a separate reproducible importer and editable Blender file:
+
+```sh
+node blender/convert-crowpanel.cjs
+blender --background --python blender/crowpanel.py
+```
+
+Its source is `blender/crowpanel-advance-28.blend`. Connector metadata from the
+manufacturer Eagle files is in `public/reference/crowpanel-ports.json`; the UI
+imports it directly so the model and selectable pins share one anchor source.
 
 The generator writes individual GLBs to `public/models/`. Blender uses Z-up;
 export converts to browser Y-up. The browser normalizes each model into its

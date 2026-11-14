@@ -6,6 +6,34 @@ Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
 
+
+## 2026-11-14 · Codex for Raul · `main` · CrowPanel CAD, themes and public Vercel hosting
+
+Added the CrowPanel Advance 2.8″ as a separate controller candidate in
+`hardware-studio`. Reused Elecrow mechanical CAD and Espressif ESP32-S3-WROOM-1
+geometry through Blender, excluding the optional acrylic case and replacing the
+coarse overlapping module placeholder. Screen/rear inspection views and sixteen
+selectable connector contacts share the schematic-derived anchor data. Existing
+XIAO parts and cables remain intact when comparing this board. Why: compare an
+integrated screen/controller and plan its real connectors before ordering.
+
+Added persistent light/dark themes across the workspace, 3D scene and both cable
+guides. Published to https://phygital-hardware-studio.vercel.app with Vercel
+Authentication and Password Protection disabled at Raul's explicit request.
+Vercel builds only this app; Blender source and private Sites metadata are
+excluded from deployment. The older Sites deployment is unchanged.
+
+Validation: 34 Node tests pass; production builds pass locally and on Vercel.
+Browser QA covered both themes, saved theme after reload, both model faces,
+contact selection, saving/inspecting/undoing a CrowPanel-to-camera conductor,
+and the public production app with no console errors. Anonymous HTTP requests
+returned the app/assets without login; deployed GLB hash matches the local file.
+Next: export/import JSON to migrate browser-local layouts to the new domain.
+Measure the delivered board and cable clearances; CrowPanel requires a firmware
+port and reviewed power/cable design. Small model components and docking anchors
+are illustrative; no haptic motors or external antenna socket are implied.
+
+
 ## 2026-11-14 · Codex for Raul · `main` · plug-in haptic sourcing and cable guide
 
 Added an interactive haptics guide to `hardware-studio`: manufacturer photos,

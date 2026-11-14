@@ -21,8 +21,10 @@ export class AssemblyViewer {
     this.scene.add(new THREE.HemisphereLight(0xffffff,0x808080,1.6));
     const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-100,250,120);key.castShadow=true;key.shadow.mapSize.set(4096,4096);Object.assign(key.shadow.camera,{left:-180,right:180,top:180,bottom:-180,near:1,far:600});key.shadow.bias=-.001;key.shadow.normalBias=.6;this.scene.add(key);
     const fill=new THREE.DirectionalLight(0xffffff,1.2);fill.position.set(150,80,-100);this.scene.add(fill);
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(2500,2500),new THREE.MeshStandardMaterial({color:'#fafafa',roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.4;floor.receiveShadow=true;this.scene.add(floor);
-    const grid=new THREE.GridHelper(600,60,0xd4d4d4,0xe5e5e5);grid.position.y=-2.3;grid.material.transparent=true;grid.material.opacity=.5;this.scene.add(grid);
+    // Rear sockets need their own fill when inspecting the underside of a board.
+    const rearFill=new THREE.DirectionalLight(0xffffff,1.8);rearFill.position.set(80,-220,120);this.scene.add(rearFill);
+    const floor=this.floor=new THREE.Mesh(new THREE.PlaneGeometry(2500,2500),new THREE.MeshStandardMaterial({color:'#fafafa',roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.4;floor.receiveShadow=true;this.scene.add(floor);
+    const grid=this.grid=new THREE.GridHelper(600,60,0xd4d4d4,0xe5e5e5);grid.position.y=-2.3;grid.material.transparent=true;grid.material.opacity=.5;this.scene.add(grid);
     this.leaders=document.createElementNS('http://www.w3.org/2000/svg','svg');this.leaders.classList.add('label-leaders');this.host.append(this.leaders);
     this.assembly=new THREE.Group();this.scene.add(this.assembly);this.enclosure=new THREE.Group();this.scene.add(this.enclosure);this.wires=new THREE.Group();this.scene.add(this.wires);this.portMarkers=new THREE.Group();this.scene.add(this.portMarkers);
     this.hover=document.createElement('div');this.hover.className='connection-hover';this.hover.hidden=true;host.append(this.hover);
@@ -58,12 +60,20 @@ export class AssemblyViewer {
     });
     this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.frame();
   }
+  setTheme(theme){
+    this.theme=theme;const dark=theme==='dark',background=dark?'#0a0a0a':'#fafafa';
+    this.scene.background.set(background);this.scene.fog.color.set(background);
+    this.floor.material.color.set(background);this.grid.material.opacity=dark?.18:.5;
+    this.selection.material.color.set(dark?'#ededed':'#171717');
+    // Rebuild only view helpers; theme changes never recolor source CAD or exports.
+    this.makeWires();this.makePorts();
+  }
   resize(){const w=this.host.clientWidth,h=this.host.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h);const span=100;this.camera.left=-span*w/h;this.camera.right=span*w/h;this.camera.top=span;this.camera.bottom=-span;this.camera.updateProjectionMatrix();}
   async load(part){
     if(this.cache.has(part.id))return this.cache.get(part.id);
     const promise=(async()=>{
       if(part.id.startsWith('custom-')||part.id==='motor-rail')return new THREE.Mesh(new RoundedBoxGeometry(...part.dimensions,2,.5),new THREE.MeshStandardMaterial({color:part.color,roughness:.5}));
-      try{const gltf=await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${part.modelId||part.id}.glb?detail=4`);const group=gltf.scene;const box=new THREE.Box3().setFromObject(group);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());group.position.sub(center);const normalized=new THREE.Group();normalized.add(group);const ratios=part.dimensions.map((d,i)=>d/[size.x,size.y,size.z][i]);if(['xiao','oled-938','lcd-27579'].includes(part.id)||part.modelId==='mosfet-5648')normalized.scale.setScalar(Math.min(...ratios));else normalized.scale.set(...ratios);return normalized;}
+      try{const gltf=await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${part.modelId||part.id}.glb?detail=4`);const group=gltf.scene;const box=new THREE.Box3().setFromObject(group);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());group.position.sub(center);const normalized=new THREE.Group();normalized.add(group);const ratios=part.dimensions.map((d,i)=>d/[size.x,size.y,size.z][i]);if(['xiao','oled-938','lcd-27579','crowpanel-advance-28'].includes(part.id)||part.modelId==='mosfet-5648')normalized.scale.setScalar(Math.min(...ratios));else normalized.scale.set(...ratios);return normalized;}
       catch(error){this.callbacks.onError(`Could not load ${part.short}; showing a dimension box.`);return new THREE.Mesh(new THREE.BoxGeometry(...part.dimensions),new THREE.MeshStandardMaterial({color:part.color}));}
     })();this.cache.set(part.id,promise);return promise;
   }
@@ -112,7 +122,7 @@ export class AssemblyViewer {
       const index=harnessFor(this.state,c.id)?.connections.findIndex(w=>w.id===c.id)||0;mid.y+=index*.7;
       // Round, smooth cable geometry is illustrative: length and gauge remain user records.
       const curve=new THREE.CatmullRomCurve3([from,mid,to]);
-      const cable=new THREE.Mesh(new THREE.TubeGeometry(curve,64,/coax/i.test(c.type)?.5:.32,10,false),new THREE.MeshStandardMaterial({color:this.highlighted?.has(c.id)?'#111111':c.color,roughness:.55,transparent:true,opacity:this.highlighted?.size&&!this.highlighted.has(c.id)?.18:.9}));
+      const cable=new THREE.Mesh(new THREE.TubeGeometry(curve,64,/coax/i.test(c.type)?.5:.32,10,false),new THREE.MeshStandardMaterial({color:this.highlighted?.has(c.id)?(this.theme==='dark'?'#ffffff':'#111111'):(this.theme==='dark'?'#aaaaaa':'#666666'),roughness:.55,transparent:true,opacity:this.highlighted?.size&&!this.highlighted.has(c.id)?.18:.9}));
       cable.userData.connectionId=c.id;cable.castShadow=true;this.wires.add(cable);
       // A generous invisible pick tube makes fine wires selectable without
       // changing their visible diameter or intercepting clicks through solids.
@@ -125,14 +135,15 @@ export class AssemblyViewer {
   setSelected(id){this.selected=id;this.transform.detach();const g=this.groups.get(id);const locked=id==='xiao'&&this.state?.lockCore&&this.groups.has('expansion');if(g&&['translate','rotate'].includes(this.mode)&&!this.explode&&!locked){this.transform.attach(g);this.transform.setMode(this.mode);}this.labels.forEach((l,k)=>l.classList.toggle('selected',k===id));this.makePorts();}
   setMode(mode){this.mode=mode;this.setSelected(this.selected);}
   setExplode(value){this.explode=value;this.updatePlacement();this.makeWires();this.setSelected(this.selected);}
-  setView(view){
-    const box=new THREE.Box3().setFromObject(this.assembly),center=box.isEmpty()?new THREE.Vector3(0,12,0):box.getCenter(new THREE.Vector3());
+  setView(view,partId){
+    this.floor.visible=view!=='rear';this.grid.visible=view!=='rear';
+    const box=new THREE.Box3().setFromObject(this.groups.get(partId)||this.assembly),center=box.isEmpty()?new THREE.Vector3(0,12,0):box.getCenter(new THREE.Vector3());
     this.orbit.target.copy(center);this.camera.up.set(0,1,0);
-    const offset=view==='top'?new THREE.Vector3(0,300,.01):view==='front'?new THREE.Vector3(0,0,-300):new THREE.Vector3(150,190,200);
-    if(view==='top')this.camera.up.set(0,0,-1);this.camera.position.copy(center).add(offset);this.camera.lookAt(center);this.camera.updateMatrixWorld(true);
+    const offset=view==='rear'?new THREE.Vector3(90,-230,150):view==='top'?new THREE.Vector3(0,300,.01):view==='front'?new THREE.Vector3(0,0,-300):new THREE.Vector3(150,190,200);
+    if(view==='top')this.camera.up.set(0,0,-1);if(view==='rear')this.camera.up.set(0,0,1);this.camera.position.copy(center).add(offset);this.camera.lookAt(center);this.camera.updateMatrixWorld(true);
     if(!box.isEmpty()){
       const projected=new THREE.Box3();for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z])projected.expandByPoint(new THREE.Vector3(x,y,z).applyMatrix4(this.camera.matrixWorldInverse));
-      const size=projected.getSize(new THREE.Vector3());this.camera.zoom=Math.min(3,(this.camera.right-this.camera.left)/(size.x+24),(this.camera.top-this.camera.bottom)/(size.y+45));
+      const size=projected.getSize(new THREE.Vector3());this.camera.zoom=Math.min(partId?6:3,(this.camera.right-this.camera.left)/(size.x+24),(this.camera.top-this.camera.bottom)/(size.y+45));
     }else this.camera.zoom=1.25;
     this.camera.updateProjectionMatrix();this.orbit.update();
   }
