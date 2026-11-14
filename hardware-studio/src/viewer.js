@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -10,13 +11,16 @@ export class AssemblyViewer {
   constructor(host,{onSelect,onMove,onDragStart,onDragEnd,onError}){
     this.host=host;this.callbacks={onSelect,onMove,onDragStart,onDragEnd,onError};this.groups=new Map();this.cache=new Map();this.labels=new Map();this.explode=0;this.showLabels=false;this.showWires=true;this.mode='inspect';
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#fafafa');this.scene.fog=new THREE.Fog('#fafafa',650,1300);
-    this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.35;host.prepend(this.renderer.domElement);
+    this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;host.prepend(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-label','Interactive 3D assembly. Drag to orbit, scroll to zoom; select parts from the component list for keyboard editing.');this.renderer.domElement.setAttribute('role','img');
     this.camera=new THREE.OrthographicCamera(-130,130,130,-130,.1,2000);this.camera.position.set(150,190,200);this.camera.zoom=1.25;
     this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.target.set(0,10,0);this.orbit.enableDamping=true;this.orbit.minZoom=.35;this.orbit.maxZoom=6;
-    this.scene.add(new THREE.HemisphereLight(0xffffff,0x808080,3));
-    const key=new THREE.DirectionalLight(0xffffff,4);key.position.set(-100,250,120);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-180,right:180,top:180,bottom:-180,near:1,far:600});key.shadow.bias=-.001;key.shadow.normalBias=.6;this.scene.add(key);
-    const fill=new THREE.DirectionalLight(0xffffff,2);fill.position.set(150,80,-100);this.scene.add(fill);
+    // Studio reflections reveal metal contacts and fine CAD edges without adding UI color.
+    const pmrem=new THREE.PMREMGenerator(this.renderer),room=new RoomEnvironment();
+    this.scene.environment=pmrem.fromScene(room,.04).texture;this.scene.environmentIntensity=.6;room.dispose();pmrem.dispose();
+    this.scene.add(new THREE.HemisphereLight(0xffffff,0x808080,1.6));
+    const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(-100,250,120);key.castShadow=true;key.shadow.mapSize.set(4096,4096);Object.assign(key.shadow.camera,{left:-180,right:180,top:180,bottom:-180,near:1,far:600});key.shadow.bias=-.001;key.shadow.normalBias=.6;this.scene.add(key);
+    const fill=new THREE.DirectionalLight(0xffffff,1.2);fill.position.set(150,80,-100);this.scene.add(fill);
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(2500,2500),new THREE.MeshStandardMaterial({color:'#fafafa',roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.4;floor.receiveShadow=true;this.scene.add(floor);
     const grid=new THREE.GridHelper(600,60,0xd4d4d4,0xe5e5e5);grid.position.y=-2.3;grid.material.transparent=true;grid.material.opacity=.5;this.scene.add(grid);
     this.leaders=document.createElementNS('http://www.w3.org/2000/svg','svg');this.leaders.classList.add('label-leaders');this.host.append(this.leaders);
@@ -44,7 +48,7 @@ export class AssemblyViewer {
     if(this.cache.has(part.id))return this.cache.get(part.id);
     const promise=(async()=>{
       if(part.id.startsWith('custom-'))return new THREE.Mesh(new RoundedBoxGeometry(...part.dimensions,2,.5),new THREE.MeshStandardMaterial({color:part.color,roughness:.5}));
-      try{const gltf=await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${part.id}.glb`);const group=gltf.scene;const box=new THREE.Box3().setFromObject(group);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());group.position.sub(center);const normalized=new THREE.Group();normalized.add(group);normalized.scale.set(...part.dimensions.map((d,i)=>d/[size.x,size.y,size.z][i]));return normalized;}
+      try{const gltf=await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${part.id}.glb?detail=2`);const group=gltf.scene;const box=new THREE.Box3().setFromObject(group);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());group.position.sub(center);const normalized=new THREE.Group();normalized.add(group);const ratios=part.dimensions.map((d,i)=>d/[size.x,size.y,size.z][i]);if(part.id==='xiao')normalized.scale.setScalar(Math.min(...ratios));else normalized.scale.set(...ratios);return normalized;}
       catch(error){this.callbacks.onError(`Could not load ${part.short}; showing a dimension box.`);return new THREE.Mesh(new THREE.BoxGeometry(...part.dimensions),new THREE.MeshStandardMaterial({color:part.color}));}
     })();this.cache.set(part.id,promise);return promise;
   }
@@ -78,7 +82,10 @@ export class AssemblyViewer {
       const ga=this.groups.get(a.part),gb=this.groups.get(b.part);if(!ga||!gb)continue;
       const anchor=(e,g)=>{const p=partFor(this.state,e.part);return new THREE.Vector3(...e.anchor.map((v,i)=>v*p.dimensions[i]/2)).applyMatrix4(g.matrixWorld);};
       const from=anchor(a,ga),to=anchor(b,gb),mid=from.clone().lerp(to,.5);mid.y+=8;
-      const curve=new THREE.CatmullRomCurve3([from,mid,to]);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(30)),new THREE.LineDashedMaterial({color:c.color,dashSize:c.status==='Bench checked'?1000:2,gapSize:1,transparent:true,opacity:.8}));line.computeLineDistances();line.userData.connectionId=c.id;this.wires.add(line);
+      // Round, smooth cable geometry is illustrative: length and gauge remain user records.
+      const curve=new THREE.CatmullRomCurve3([from,mid,to]);
+      const cable=new THREE.Mesh(new THREE.TubeGeometry(curve,64,/coax/i.test(c.type)?.5:.32,10,false),new THREE.MeshStandardMaterial({color:c.color,roughness:.55,transparent:c.status!=='Bench checked',opacity:c.status==='Bench checked'?1:.72}));
+      cable.userData.connectionId=c.id;cable.castShadow=true;this.wires.add(cable);
     }
   }
   setSelected(id){this.selected=id;this.transform.detach();const g=this.groups.get(id);const locked=id==='xiao'&&this.state?.lockCore&&this.groups.has('expansion');if(g&&this.mode!=='inspect'&&!this.explode&&!locked){this.transform.attach(g);this.transform.setMode(this.mode);}this.labels.forEach((l,k)=>l.classList.toggle('selected',k===id));}

@@ -1,110 +1,479 @@
-"""Rebuild the editable Blender library and browser GLBs. Dimensions are millimetres.
-Models are planning proxies, not manufacturer CAD. Each part's provenance lives
-in src/catalog.js. Browser coordinates are X right, Y up, -Z forward.
+"""Detailed, editable planning models, in millimetres (not manufacturer CAD).
+
+The photographed outlines guide the visible components. Small passives, traces,
+connector interiors and underside features are illustrative, not verified PCB
+routing or connector pin order. Electrical meaning stays in connections.js.
 """
-import bpy, math, json
+import bpy, math, json, re
+import xml.etree.ElementTree as ET
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
-bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
-materials={}
+from mathutils import Vector
+ROOT = Path(__file__).resolve().parents[1]
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete(use_global=False)
+materials = {}
+root = None
+
+
 def mat(name, color, metal=0, rough=.45):
-    m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
-    n=m.node_tree.nodes.get('Principled BSDF'); n.inputs['Base Color'].default_value=(*color,1); n.inputs['Metallic'].default_value=metal; n.inputs['Roughness'].default_value=rough
-    materials[name]=m; return m
-mat('PCB jade',(.025,.23,.17)); mat('PCB charcoal',(.035,.045,.045)); mat('Gold',(.65,.43,.12),.75,.26); mat('Tin',(.52,.58,.59),.8,.25)
-mat('Black',(.018,.025,.03)); mat('Ceramic',(.77,.75,.64)); mat('Screen',(.012,.052,.06),.35,.18); mat('Screen ink',(.32,.85,.75))
-mat('Foil',(.64,.68,.70),.7,.36); mat('Kapton',(.77,.51,.06),.25,.35); mat('Wire red',(.55,.025,.025)); mat('Purple',(.23,.15,.42)); mat('Blue',(.06,.23,.39))
-root=None
-# Convert browser coordinates into Blender's Z-up convention. glTF reverses this.
-def loc(p): return (p[0],-p[2],p[1])
-def box(name, dims, p, material, bevel=.3):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc(p)); o=bpy.context.object; o.name=name; o.dimensions=(dims[0],dims[2],dims[1]); bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-    if bevel:
-        mod=o.modifiers.new('Soft manufactured edges','BEVEL'); mod.width=bevel; mod.segments=3
-        bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=mod.name)
-    o.data.materials.append(materials[material]); o.parent=root; return o
-def cylinder(name,r,h,p,material,axis='y'):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=r,depth=h,location=loc(p)); o=bpy.context.object; o.name=name
-    if axis=='z': o.rotation_euler[0]=math.pi/2
-    if axis=='x': o.rotation_euler[1]=math.pi/2
-    o.data.materials.append(materials[material]); o.parent=root
-    for poly in o.data.polygons: poly.use_smooth=True
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    n = m.node_tree.nodes.get('Principled BSDF')
+    n.inputs['Base Color'].default_value = (*color, 1)
+    n.inputs['Metallic'].default_value = metal
+    n.inputs['Roughness'].default_value = rough
+    materials[name] = m
+
+
+mat('PCB jade', (.025,.17,.12))
+mat('PCB charcoal', (.025,.03,.03))
+mat('Gold', (.65,.43,.12), .75, .26)
+mat('Tin', (.57,.62,.64), .75, .28)
+mat('Black', (.012,.016,.02), 0, .4)
+mat('Ceramic', (.85,.83,.75))
+mat('Screen', (.008,.018,.021), .2, .16)
+mat('Screen ink', (.48,.83,.78), 0, .4)
+mat('Foil', (.65,.69,.71), .7, .3)
+mat('Kapton', (.73,.44,.045), .2, .4)
+mat('Wire red', (.5,.025,.025))
+mat('Purple', (.21,.13,.36))
+mat('Blue', (.04,.17,.3))
+mat('Copper trace', (.08,.24,.19), .25, .5)
+
+
+# Browser Y-up -> Blender Z-up; glTF export reverses this transform.
+def loc(p):
+    return (p[0], -p[2], p[1])
+
+
+def finish(o, name, material):
+    o.name = name
+    o.data.materials.append(materials[material])
+    o.parent = root
     return o
-def text(label,p,size=1.8,material='Ceramic'):
-    bpy.ops.object.text_add(location=loc(p)); o=bpy.context.object; o.name=label; o.data.body=label; o.data.size=size; o.data.align_x='CENTER'; o.data.align_y='CENTER'; o.data.extrude=.012; o.data.materials.append(materials[material]); o.parent=root
+
+
+def box(name, dims, p, material, bevel=.16):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc(p))
+    o = bpy.context.object
+    o.dimensions = (dims[0], dims[2], dims[1])
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel:
+        mod = o.modifiers.new('Manufactured edge radius', 'BEVEL')
+        mod.width = min(bevel, min(dims)/3)
+        mod.segments = 4
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        # Smooth the edge radius while keeping the broad PCB/shell faces flat.
+        for f in o.data.polygons:
+            f.use_smooth = True
+        mod = o.modifiers.new('Face normals', 'WEIGHTED_NORMAL')
+        mod.keep_sharp = True
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    return finish(o, name, material)
+
+
+def cylinder(name, r, h, p, material, axis='y', vertices=96):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=r, depth=h, location=loc(p))
+    o = bpy.context.object
+    if axis == 'z': o.rotation_euler[0] = math.pi/2
+    if axis == 'x': o.rotation_euler[1] = math.pi/2
+    for poly in o.data.polygons:
+        poly.use_smooth = len(poly.vertices) == 4
+    return finish(o, name, material)
+
+
+def ring(name, outer, inner, h, p, material, axis='y', segments=96):
+    # A real hollow ring: plated holes, socket rims and lens barrels stay open.
+    verts, faces = [], []
+    for y, r in [(-h/2,outer),(h/2,outer),(-h/2,inner),(h/2,inner)]:
+        for i in range(segments):
+            a = 2*math.pi*i/segments
+            q = (r*math.cos(a), y, r*math.sin(a))
+            if axis == 'x': q = (q[1],q[0],q[2])
+            if axis == 'z': q = (q[0],q[2],q[1])
+            verts.append(loc(tuple(q[j]+p[j] for j in range(3))))
+    for a,b in [(0,1),(1,3),(3,2),(2,0)]:
+        for i in range(segments):
+            j = (i+1)%segments
+            faces.append((a*segments+i,a*segments+j,b*segments+j,b*segments+i))
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    o = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(o)
+    for i,poly in enumerate(mesh.polygons): poly.use_smooth = i//segments in [0,2]
+    return finish(o, name, material)
+
+
+def wire(name, points, radius=.22, material='Black'):
+    curve = bpy.data.curves.new(name, 'CURVE')
+    curve.dimensions = '3D'
+    curve.resolution_u = 16
+    curve.bevel_depth = radius
+    curve.bevel_resolution = 4
+    spline = curve.splines.new('BEZIER')
+    spline.bezier_points.add(len(points)-1)
+    for p,co in zip(spline.bezier_points, points):
+        p.co = loc(co)
+        p.handle_left_type = 'AUTO'
+        p.handle_right_type = 'AUTO'
+    o = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(o)
+    finish(o, name, material)
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
     bpy.ops.object.convert(target='MESH')
-def pcb(w,d,y=-2,material='PCB jade'):
-    box('Circuit board',(w,1.6,d),(0,y,0),material,.55)
-    for x in [-w/2+2,w/2-2]:
-        for z in [-d/2+2,d/2-2]:
-            cylinder('Mounting pad',1.25,.08,(x,y+.85,z),'Gold'); cylinder('Mounting hole',.65,.1,(x,y+.9,z),'Black')
-def chips(xs,y=0):
-    for x,z,w,d in xs:
-        box('IC',(w,.9,d),(x,y,z),'Black',.12)
-        for dx in [-w/2,w/2]: box('Solder',(.55,.45,d*.85),(x+dx,y-.1,z),'Tin',.06)
+    o.select_set(False)
+
+
+def text(label, p, size=1.8, material='Ceramic'):
+    bpy.ops.object.text_add(location=loc(p))
+    o = bpy.context.object
+    o.data.body = label
+    o.data.size = size
+    o.data.align_x = 'CENTER'
+    o.data.align_y = 'CENTER'
+    o.data.extrude = .006
+    o.data.resolution_u = 8
+    finish(o, label, material)
+    bpy.ops.object.convert(target='MESH')
+
+
+def pcb(w, d, y=-2, material='PCB jade', holes=True):
+    board = box('FR4 circuit board', (w,1.2,d), (0,y,0), material, .35)
+    if holes:
+        # Drill the substrate instead of painting black circles on its surface.
+        for x in [-w/2+2.1,w/2-2.1]:
+            for z in [-d/2+2.1,d/2-2.1]:
+                tool = cylinder('Drill tool', .85, 3, (x,y,z), 'Black', vertices=48)
+                bpy.context.view_layer.objects.active = board
+                mod = board.modifiers.new('Mounting bore', 'BOOLEAN')
+                mod.operation = 'DIFFERENCE'
+                mod.object = tool
+                bpy.ops.object.modifier_apply(modifier=mod.name)
+                bpy.data.objects.remove(tool, do_unlink=True)
+                for face in [-1,1]:
+                    ring('Plated mounting eyelet',1.55,.85,.06,(x,y+face*.63,z),'Gold',segments=64)
+    # Edge copper and tiny vias supply visual scale, without implying a netlist.
+    for x in [-w/2+1,w/2-1]:
+        for z in [-d*.24,0,d*.24]:
+            ring('Illustrative via',.27,.12,.04,(x,y+.64,z),'Gold',segments=24)
+    return board
+
+
+def passive(x,y,z,vertical=False):
+    w,d = (.65,1.4) if vertical else (1.4,.65)
+    box('SMD passive', (w,.48,d), (x,y,z), 'Ceramic', .05)
+    for s in [-1,1]:
+        dims = (w,.5,.3) if vertical else (.3,.5,d)
+        p = (x,y,z+s*.55) if vertical else (x+s*.55,y,z)
+        box('Solder termination', dims, p, 'Tin', .035)
+
+
+def chip(x,y,z,w=4,d=4,pins=5):
+    box('IC package', (w,.9,d), (x,y,z), 'Black', .12)
+    cylinder('Pin one mark', .19, .015, (x-w/2+.55,y+.46,z-d/2+.55), 'Ceramic',vertices=24)
+    for side in [-1,1]:
+        for i in range(pins):
+            box('IC gull-wing lead', (.65,.2,.22), (x+side*(w/2+.18),y-.25,z+(i-(pins-1)/2)*d/(pins+.5)), 'Tin', .04)
+
+
+def connector(name,p,pins=4,pitch=2,w=9,d=6,h=4.6):
+    x,y,z = p
+    # Separate shell walls, key and recessed metal contacts; no guessed pin labels.
+    box(name+' floor',(w,.55,d),(x,y-h/2+.28,z),'Ceramic',.13)
+    for dx in [-1,1]:
+        box(name+' side wall',(.7,h,d),(x+dx*(w/2-.35),y,z),'Ceramic',.16)
+        box(name+' mounting tab',(1.1,.6,1.5),(x+dx*(w/2-.1),y-h/2,z-1),'Tin',.05)
+    box(name+' rear wall',(w-1.4,h,.65),(x,y,z+d/2-.32),'Ceramic',.13)
+    box(name+' front lip',(w-1.4,1.2,.7),(x,y-h/2+.6,z-d/2+.35),'Ceramic',.1)
+    box(name+' latch',(2.7,.6,1.8),(x,y+h/2-.3,z+d/2-.2),'Ceramic',.1)
+    for i in range(pins):
+        dx=(i-(pins-1)/2)*pitch
+        box(name+' contact channel',(.9,.07,d-1.2),(x+dx,y-h/2+.59,z),'Black',.08)
+        box(name+' contact',(.45,2.4,.45),(x+dx,y-h/2+1.65,z+.6),'Gold',.05)
+
+
+def usb(p):
+    x,y,z=p
+    box('USB-C upper shell',(8.2,.45,5.4),(x,y+1.35,z),'Tin',.4)
+    box('USB-C lower shell',(8.2,.45,5.4),(x,y-1.35,z),'Tin',.4)
+    for dx in [-3.9,3.9]: box('USB-C curved side',(.6,2.6,5.4),(x+dx,y,z),'Tin',.28)
+    box('USB-C tongue',(5.7,.5,4.1),(x,y,z+.5),'Black',.2)
+    for i in range(12):
+        for dy in [-.28,.28]:
+            box('USB-C contact',(.22,.06,1.5),(x+(i-5.5)*.42,y+dy,z-.8),'Gold',.015)
+    for dx in [-3.7,3.7]:
+        box('USB-C solder anchor',(.65,.3,1.8),(x+dx,y-1.45,z+1.1),'Tin',.06)
+
+
+def imported_cad(id, offset=(0,0,0), rotate=False):
+    data=json.loads((ROOT/'blender/.cache'/f'{id}.json').read_text())
+    positions=[m['attributes']['position']['array'] for m in data['meshes']]
+    center=[(min(min(a[j::3]) for a in positions)+max(max(a[j::3]) for a in positions))/2 for j in range(3)]
+    for m in data['meshes']:
+        a=m['attributes']['position']['array']
+        inds=m['index']['array']
+        def transform(q, is_point=True):
+            v=[q[i]-center[i] if is_point else q[i] for i in range(3)]
+            if rotate: v=[v[2],v[1],-v[0]]
+            if is_point: v=[v[i]+offset[i] for i in range(3)]
+            return loc(v)
+        verts=[transform(a[i:i+3]) for i in range(0,len(a),3)]
+        mesh=bpy.data.meshes.new(m['name'])
+        mesh.from_pydata(verts,[],[inds[i:i+3] for i in range(0,len(inds),3)])
+        mesh.update()
+        o=bpy.data.objects.new(m['name'],mesh)
+        bpy.context.collection.objects.link(o)
+        o.parent=root
+        o['source']='Seeed Studio STEP' if id=='xiao' else 'Melexis 55 degree STEP'
+        colors={}
+        def material_index(color):
+            color=tuple(color)
+            if color not in colors:
+                name='CAD '+','.join(f'{n:.3f}' for n in color)
+                if name not in materials: mat(name,color,.45 if max(color)-min(color)<.07 and min(color)>.3 else .05,.32)
+                mesh.materials.append(materials[name]);colors[color]=len(mesh.materials)-1
+            return colors[color]
+        default=m.get('color',[.5,.52,.54])
+        if id=='thermal-sensor':
+            if 'GLASS' in m['name']: default=[.12,.13,.14]
+            elif 'CAP' in m['name']: default=[.08,.09,.1]
+        material_index(default)
+        for face in m.get('brep_faces',[]):
+            mi=material_index(face.get('color') or default)
+            for i in range(face['first'],face['last']+1): mesh.polygons[i].material_index=mi
+        n=m['attributes'].get('normal',{}).get('array')
+        if n:
+            for f in mesh.polygons: f.use_smooth=True
+            mesh.normals_split_custom_set_from_vertices([transform(n[i:i+3],False) for i in range(0,len(n),3)])
+
+
+def expansion_from_eagle():
+    # Reuse Seeed's native CAD placements instead of estimating them from pixels.
+    board=ET.parse(ROOT/'blender/vendor/expansion-board.brd').find('.//board')
+    def xy(x,y,height): return (float(y)-21.25,height,float(x)-29)
+    substrate=pcb(42.5,58,-3.3,'PCB charcoal',holes=False)
+    for c in board.findall('./plain/circle'):
+        if c.get('layer')!='20': continue
+        p=xy(c.get('x'),c.get('y'),-3.3);r=float(c.get('radius'))
+        tool=cylinder('CAD mounting bore',r,3,p,'Black',vertices=64)
+        bpy.context.view_layer.objects.active=substrate
+        mod=substrate.modifiers.new('CAD mounting bore','BOOLEAN');mod.operation='DIFFERENCE';mod.object=tool
+        bpy.ops.object.modifier_apply(modifier=mod.name);bpy.data.objects.remove(tool,do_unlink=True)
+        ring('CAD mounting annulus',r+.6,r,.08,(p[0],-2.65,p[2]),'Tin',segments=64)
+    packages={(lib.get('name'),pkg.get('name')):pkg for lib in board.findall('./libraries/library') for pkg in lib.findall('./packages/package')}
+    for e in board.findall('./elements/element'):
+        name=e.get('name');pkgname=e.get('package');rot=e.get('rot','R0');bottom='M' in rot
+        if name.startswith('FR'): continue
+        height=-4.2 if bottom else -2.2
+        x,_,z=xy(e.get('x'),e.get('y'),height)
+        before=set(root.children_recursive)
+        if re.match(r'[CRLDF]\d',name) or name.startswith('FB'):
+            passive(x,height,z,'90' in rot or '270' in rot)
+        elif name=='U6':
+            box('OLED carrier',(16.9,1.2,24.74),(x,-1.9,z),'Black',.25)
+            box('OLED glass',(14.1,.55,23.2),(x,-1,z),'Screen',.3)
+            text('PHYGITAL',(x,-.71,z-2),1.6,'Screen ink')
+            text('HEAT / WIFI',(x,-.71,z+3),.95,'Screen ink')
+            box('OLED flex',(9,.14,4),(x,-1,z+13),'Kapton',.08)
+            for i in range(18): box('Flex contact',(.14,.03,3), (x+(i-8.5)*.45,-.9,z+13),'Gold',0)
+        elif name=='U2':
+            for dx in [-7.62,7.62]:
+                box('XIAO socket',(2.5,5.5,17.7),(x+dx,.1,z),'Black',.18)
+                for i in range(7): ring('Socket contact',.6,.33,.2,(x+dx,2.9,z+(i-3)*2.54),'Gold',segments=32)
+        elif name in ['J1','J4','J5','J6']:
+            # Body offset follows the through-hole footprint's courtyard. The
+            # contact sequence remains unverified in the app until bench traced.
+            dx=3 if x>0 else -3
+            connector('Grove '+name,(x+dx,-.1,z),w=8.5,d=7,h=5)
+        elif name=='J2': connector('Battery JST',(x,-.1,z),pins=2,w=7,d=6,h=5)
+        elif name=='J3':
+            box('microSD cage',(14.5,1.85,16.1),(x,-4.8,z),'Tin',.3)
+            for dz in [-4,0,4]: box('microSD stamped slot',(8,.05,.8),(x,-5.76,z+dz),'Black',.06)
+        elif name=='BAT1':
+            box('RTC cell holder',(12.1,1.5,13.2),(x,-4.7,z),'Black',.5)
+            cylinder('CR1220 cell',6,1.2,(x,-5.8,z),'Tin')
+            box('Cell retaining clip',(2,.15,13),(x,-6.43,z),'Tin',.12)
+        elif name=='BUZ1':
+            box('Buzzer 5 mm',(5,2.5,5),(x,-1.45,z),'Black',.3)
+            cylinder('Buzzer vent',.8,.06,(x,-.16,z),'Screen')
+        elif name in ['K1','K2']:
+            box('Tactile switch',(3.8,1.8,4.5),(x,-1.8,z),'Tin',.15)
+            box('Switch actuator',(1.4,.8,2),(x,-.6,z),'Black',.15)
+        elif name=='SW1':
+            box('Power slide switch',(3.5,3.2,9),(x,-1.1,z),'Tin',.2)
+            box('Power slider',(2,1.5,3),(x,.9,z),'Black',.1)
+        elif name=='J7':
+            box('Auxiliary header',(5,3,10),(x,-.7,z),'Black',.15)
+            for dx in [-1.27,1.27]:
+                for dz in [-3.81,-1.27,1.27,3.81]: box('Header pin',(.64,5,.64),(x+dx,.5,z+dz),'Gold',.05)
+        elif name.startswith('U'):
+            chip(x,height,z,3 if name!='U1' else 5,3 if name!='U1' else 3.9,4)
+        elif name=='X1': box('RTC crystal',(1.2,.55,2),(x,height,z),'Tin',.1)
+        for o in set(root.children_recursive)-before:
+            o.name=name+' / '+o.name;o['eagle_package']=pkgname;o['placement_source']='Seeed Expansion Board v1.0 200824'
+        # Import actual footprint pads from the supplied Eagle library.
+        pkg=packages.get((e.get('library'),pkgname))
+        if pkg is None: continue
+        angle=math.radians(float(re.search(r'R([0-9.]+)',rot).group(1)))
+        for pad in list(pkg.findall('pad'))+list(pkg.findall('smd')):
+            px=float(pad.get('x'));py=float(pad.get('y'))
+            if bottom: px=-px
+            rx=px*math.cos(angle)-py*math.sin(angle)+float(e.get('x'))
+            ry=px*math.sin(angle)+py*math.cos(angle)+float(e.get('y'))
+            p=xy(rx,ry,-3.95 if bottom else -2.65)
+            if pad.tag=='pad':
+                radius=float(pad.get('diameter',1.6))/2
+                ring(name+' pad '+pad.get('name'),radius,float(pad.get('drill'))/2,.08,p,'Gold',segments=24)
+            else:
+                box(name+' SMD land',(float(pad.get('dy')),.05,float(pad.get('dx'))),p,'Tin',.03)
+    text('XIAO EXPANSION',(0,-2.65,25.8),1)
+
+
 def build(id):
     if id=='expansion':
-        # Layout follows the user's bench photograph: XIAO north, OLED centre,
-        # two Grove sockets per side and battery connector south. Still a proxy.
-        pcb(42,58,-4.2,'PCB charcoal')
-        box('OLED frame',(16,2,27),(0,-1,7),'Black'); box('OLED glass',(12,.3,24),(0,.16,7),'Screen',.5)
-        text('PHYGITAL',(0,.36,5),1.6,'Screen ink'); text('HEAT / WIFI',(0,.36,10),1,'Screen ink')
-        for x in [-10,10]:
-            box('XIAO socket',(2.7,7,21),(x,.4,-17),'Black',.2)
-            for z in range(-25,-6,3): cylinder('Socket',.48,.15,(x,4,z),'Gold')
-        for x,z in [(-17,0),(-17,14),(17,0),(17,14)]:
-            box('Grove socket',(7,5,8),(x,-.8,z),'Ceramic',.4); box('Grove opening',(5,.2,5),(x,1.8,z),'Black',.1)
-        box('Battery JST',(7,5,6),(-10,-.8,25),'Ceramic',.4)
-        box('D1 button',(4,2,4),(-17,-1,-21),'Tin'); cylinder('Button',1.2,1.5,(-17,.8,-21),'Black')
-        chips([(3,24,3,3),(12,24,3,3),(17,-20,3,6)],-2.7)
-        text('XIAO EXPANSION',(0,-3.3,20),1.3)
+        expansion_from_eagle()
     elif id=='xiao':
-        pcb(21,17.8,-2.7)
-        box('ESP32 shield',(13,2,11),(1,-.8,1),'Tin'); text('ESP32-S3',(1,.24,1),1.6,'Black')
-        box('USB-C',(8.5,3.2,6),(-4,1.85,-5.5),'Tin',.7); box('USB-C opening',(6.4,1.5,.2),(-4,1.85,-8.55),'Black',.5)
-        for x in [-9,9]:
-            for z in [-7.5,-5,-2.5,0,2.5,5,7.5]: box('Castellated pad',(1.5,.15,1.4),(x,-1.84,z),'Gold',.1)
-        cylinder('U.FL',1.15,1,(7,1,6.4),'Gold'); cylinder('U.FL core',.45,1.1,(7,1,6.4),'Ceramic')
+        imported_cad('xiao', rotate=True)
     elif id=='thermal':
-        pcb(22,24,-8.2,'PCB charcoal'); cylinder('Lens barrel',6.3,14,(-2,-.4,-2),'Black'); cylinder('Lens collar',7.1,1.3,(-2,-6.5,-2),'Tin')
-        cylinder('Lens ring',5.7,.6,(-2,6.9,-2),'Tin'); cylinder('IR optical window',4.9,.65,(-2,7.25,-2),'Screen')
-        box('I2C connector',(7,6,6),(5,-4.2,7.5),'Ceramic'); text('MLX90640',(0,-7.3,-10),1.3)
+        # Manufacturer sensor assembly; the unidentified seller PCB is a proxy.
+        imported_cad('thermal-sensor', offset=(-2,0,-2))
+        pcb(22,24,-2.7,'PCB charcoal')
+        connector('I2C connector',(3,.4,7.8),w=9,d=5,h=5)
+        for x,z in [(-8,5),(-8,7),(-5,9),(7,-4),(8,-1)]: passive(x,-1.8,z,True)
+        chip(6,-1.55,-7,2.6,3,4)
+        text('MLX90640',(0,-2.05,-10.4),1)
     elif id=='battery':
-        box('Protected pouch',(55,5,73),(0,0,0),'Kapton',1.3); box('Aluminium pouch',(52,.12,64),(0,2.56,2),'Foil',1)
-        box('Protection circuit',(49,.4,5),(0,2.15,-32),'PCB jade'); text('505573',(0,2.67,-3),4,'Black'); text('3.7 V   2500 mAh',(0,2.67,5),2.5,'Black'); text('+                     −',(0,2.67,-28),3,'Black')
+        box('Pouch sealed edge',(55,4.6,73),(0,0,0),'Kapton',1.25)
+        box('Aluminium cell',(52,4.7,66),(0,0,2),'Foil',1.1)
+        for x in [-26.6,26.6]: box('Crimped side seam',(1.2,4.1,69),(x,0,1),'Kapton',.3)
+        box('Protection PCB',(48,.45,4.7),(0,1.65,-32.8),'PCB jade',.2)
+        chip(-9,2.2,-32.8,4,2,3)
+        chip(8,2.2,-32.8,3,2,3)
+        for x in [-17,-3,17]: passive(x,2.2,-32.8)
+        box('Positive welded tab',(5,.1,2.5),(-21,2.45,-33.2),'Tin',.1)
+        box('Negative welded tab',(5,.1,2.5),(21,2.45,-33.2),'Tin',.1)
+        text('505573',(0,2.38,-5),4,'Black')
+        text('3.7 V  2500 mAh',(0,2.38,4),2.5,'Black')
+        text('Li-ion polymer',(0,2.38,12),1.6,'Black')
+        # Short terminals stay inside the catalog envelope; full routes use the planner.
+        wire('Positive lead',[(-21,2.5,-33),(-24,1.2,-34),(-25,0,-36)],.55,'Wire red')
+        wire('Negative lead',[(21,2.5,-33),(24,1.2,-34),(25,0,-36)],.55)
     elif id=='rod':
-        cylinder('Antenna housing',6,137,(0,0,-5),'Black','z'); cylinder('RP-SMA base',6.5,12,(0,0,68),'Black','z'); cylinder('RF thread',3.8,4,(0,0,73),'Gold','z')
-        for z in [45,48,51]: cylinder('Moulded grip',6.3,1.2,(0,0,z),'Black','z')
+        cylinder('Antenna housing',5.5,125,(0,0,-8),'Black','z')
+        cylinder('Hinge',5.6,9,(0,0,58),'Black','x')
+        cylinder('Hinge pivot',2.3,10,(0,0,58),'Tin','x')
+        cylinder('RP-SMA collar',6.4,12,(0,0,68),'Black','z')
+        for z in [64,65.4,66.8,68.2,69.6,71]: ring('Moulded grip',6.5,6,.5,(0,0,z),'Black','z')
+        ring('RP-SMA threaded socket',4,2.5,3,(0,0,73),'Gold','z')
+        for z in [72,72.6,73.2,73.8]: ring('Connector thread',4.2,3.8,.22,(0,0,z),'Gold','z')
+        cylinder('RP-SMA dielectric',2.45,.3,(0,0,72.4),'Ceramic','z')
     elif id=='strip':
-        box('Flexible film',(45,.4,10),(0,0,0),'Kapton',.8)
-        for x in range(-19,20,5): box('Copper trace',(2,.15,7),(x,.3,0),'Gold',.05)
-        box('Feed trace',(40,.1,1),(0,.3,-3),'Gold',.05); text('2.4 GHz',(0,.4,0),1.6,'Black')
+        box('Flexible film',(45,.4,10),(0,0,0),'Kapton',.6)
+        # This is an antenna concept, not an RF-tuned trace design.
+        for x in range(-19,20,5): box('Illustrative copper trace',(1.3,.06,7),(x,.24,0),'Gold',.05)
+        box('Illustrative feed trace',(40,.06,1),(0,.24,-3),'Gold',.05)
+        box('Adhesive backing',(43,.13,9),(0,-.28,0),'Black',.4)
+        box('Feed pad',(2,.15,2),(-20,.3,-3),'Tin',.12)
+        text('2.4 GHz',(4,.29,1),1.5,'Black')
     elif id=='rf':
-        pcb(35,35,-3.2,'PCB charcoal'); box('RF shield',(24,5,24),(0,.3,0),'Tin',.7); text('AD8317',(0,2.86,0),3,'Black')
-        cylinder('RF input',2.6,5,(-14,0,0),'Gold','x'); cylinder('Vout connector',2.6,5,(14,0,0),'Gold','x')
+        pcb(35,35,-3.2,'PCB charcoal')
+        box('Shield solder flange',(25,.4,25),(0,-2.4,0),'Tin',.4)
+        box('RF shield',(23.5,4.2,23.5),(0,0,0),'Tin',.6)
+        text('AD8317',(0,2.12,0),3,'Black')
+        for x in [-14,14]:
+            cylinder('SMA hex body',3,4,(x,-.4,0),'Gold','x',vertices=6)
+            ring('SMA shell',2.7,1.7,4,(x,-.4,0),'Gold','x')
+            for dx in [-1.5,-.75,0,.75,1.5]: ring('SMA thread',2.85,2.6,.3,(x+dx,-.4,0),'Gold','x',segments=48)
+        for x in [-8,-3,3,8]: passive(x,-2.2,-14)
+        for x in [-6,6]: ring('Power solder pad',.9,.4,.08,(x,-2.56,14),'Gold',segments=32)
+        text('RF IN',(-13,-2.54,-7),1)
+        text('VOUT',(13,-2.54,-7),1)
     elif id=='motor':
-        cylinder('Motor case',5,2.8,(0,0,0),'Tin'); cylinder('Adhesive pad',4.6,.18,(0,1.5,0),'Black')
-    elif id in ['jst','grove','grove-tail','jumper']:
-        box('JST-PH shell',(8,5,8),(0,0,0),'Ceramic',.5)
-        for x in [-1,1]: box('Contact well',(1.3,2,2),(x,0,-3.1),'Black',.1)
+        cylinder('Motor stainless can',5,2.65,(0,-.05,0),'Tin')
+        ring('Crimped rim',5.03,4.8,.25,(0,1.25,0),'Tin')
+        cylinder('Adhesive backing',4.6,.18,(0,1.43,0),'Black')
+        for x in [-.8,.8]:
+            box('Terminal solder',(.85,.2,1.1),(x,-1.35,3.7),'Tin',.1)
+            wire('Motor lead',[(x,-1.25,3.4),(x,-.7,4.2),(x,0,4.6)],.25,'Wire red' if x<0 else 'Black')
+    elif id in ['jst','grove','grove-tail']:
+        pins=2 if id=='jst' else 4
+        width=8 if id=='jst' else 10
+        connector('JST-PH' if pins==2 else 'Grove plug',(0,0,-.6),pins=pins,w=width,d=6,h=5)
+        for i in range(pins):
+            x=(i-(pins-1)/2)*2
+            wire('Insulated conductor',[(x,-1,2),(x,-.7,3),(x,-.4,3.8)],.35,'Wire red' if i==0 else 'Black')
+            if id=='grove-tail': cylinder('Exposed conductor',.18,.6,(x,-.4,3.8),'Tin','z',vertices=24)
+    elif id=='jumper':
+        box('Dupont crimp housing',(2.54,2.54,7),(0,0,0),'Black',.15)
+        box('Retention window',(1.2,.1,2),(0,1.29,0),'Tin',.08)
+        box('Male contact',(.64,.64,4.8),(0,0,-5.5),'Tin',.06)
+        wire('Jumper insulation',[(0,0,3),(0,0,3.6),(0,.15,4.1)],.45,'Wire red')
     elif id=='headers':
-        box('Header spacer',(101.6,2.6,2.54),(0,-1.5,0),'Black',.2)
-        for i in range(40): box('Pin',(.64,11,.64),(-49.53+i*2.54,0,0),'Gold',.05)
+        for i in range(40):
+            x=-49.53+i*2.54
+            box('Breakaway spacer',(2.45,2.6,2.54),(x,-1.5,0),'Black',.22)
+            box('Square pin',(.64,11,.64),(x,0,0),'Gold',.08)
     elif id=='driver':
-        pcb(18,17,-1.2,'Purple'); chips([(0,0,5,5)],.5); text('DRV2605L',(0,-.3,5),1.3)
+        pcb(18,17,-1.2,'Purple')
+        chip(0,.1,0,4,4,6)
+        for x,z in [(-5,-3),(5,-3),(5,0),(-5,1)]: passive(x,-.3,z,True)
+        for x in [-5,-2.5,0,2.5,5]: ring('Header pad',.85,.45,1.3,(x,-1.2,-6.5),'Gold',segments=32)
+        text('DRV2605L',(0,-.54,5),1.25)
     elif id=='charger':
-        pcb(30,25,-2.7,'Blue'); chips([(0,0,5,5),(8,-4,3,5)],-.8); box('USB',(8,4,6),(-8,0,-9),'Tin'); box('Battery jack',(7,5,5),(9,.1,9),'Ceramic'); text('BQ24074',(0,-1.8,7),1.6)
+        pcb(30,25,-2.7,'Blue')
+        chip(0,-1.5,0,4,4,6)
+        chip(8,-1.5,-4,3,4,5)
+        for x,z in [(-5,0),(-5,3),(4,4),(0,5),(8,2),(10,5)]: passive(x,-1.8,z)
+        usb((-8,-.3,-9))
+        connector('Battery jack',(9,-.1,9),pins=2,w=7,d=5)
+        box('Inductor',(5,2,5),(-7,-.7,7),'Black',.3)
+        text('BQ24074',(0,-2.05,9),1.3)
+
 
 ids=['expansion','xiao','thermal','battery','rod','strip','rf','motor','jst','headers','driver','charger','grove','grove-tail','jumper']
 ROOT.joinpath('public/models').mkdir(parents=True,exist_ok=True)
+stats=[]
 for index,id in enumerate(ids):
-    bpy.ops.object.empty_add(); root=bpy.context.object; root.name=id; root['part_id']=id; root['units']='millimetres'; root['accuracy']='planning proxy; see catalog'
+    bpy.ops.object.empty_add()
+    root=bpy.context.object
+    root.name=id
+    root['part_id']=id
+    root['units']='millimetres'
+    root['accuracy']='detailed planning proxy; illustrative microfeatures; see catalog'
     build(id)
-    bpy.ops.object.select_all(action='DESELECT'); root.select_set(True)
-    for o in root.children_recursive: o.select_set(True)
+    originals=list(root.children_recursive)
+    # Keep every named piece editable in .blend, but batch GLB meshes by material
+    # to avoid hundreds of browser draw calls when adding fine connector details.
+    batches={}
+    for o in originals:
+        if o.type!='MESH': continue
+        key='Imported CAD' if len(o.data.materials)>1 or o.get('source') else o.data.materials[0].name
+        copy=o.copy()
+        copy.data=o.data.copy()
+        bpy.context.collection.objects.link(copy)
+        batches.setdefault(key,[]).append(copy)
+    exports=[]
+    for name,objects in batches.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in objects: o.select_set(True)
+        bpy.context.view_layer.objects.active=objects[0]
+        bpy.ops.object.join()
+        o=bpy.context.object
+        o.name=id+' / '+name
+        exports.append(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    root.select_set(True)
+    for o in exports: o.select_set(True)
     bpy.context.view_layer.objects.active=root
     bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/models'/f'{id}.glb'),export_format='GLB',use_selection=True,export_yup=True,export_extras=True)
+    stats.append({'id':id,'editablePieces':len(originals),'drawMeshes':len(exports),'triangles':sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in exports)})
+    for o in exports: bpy.data.objects.remove(o,do_unlink=True)
     root.location=(index%4*120,index//4*190,0)
-bpy.context.scene.unit_settings.system='METRIC'; bpy.context.scene.unit_settings.scale_length=.001
+bpy.context.scene.unit_settings.system='METRIC'
+bpy.context.scene.unit_settings.scale_length=.001
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/parts-library.blend'))
-print(f'Saved editable library and {len(ids)} GLB proxies.')
+ROOT.joinpath('blender/model-stats.json').write_text(json.dumps(stats,indent=2)+'\n')
+print(f'Saved editable library and {len(ids)} detailed GLB planning models.')

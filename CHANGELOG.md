@@ -5,6 +5,21 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Codex for Raul · `main` · detailed CAD-backed workbench
+
+- Reused Seeed's XIAO ESP32-S3 STEP, Melexis's 55° MLX90640 sensor STEP and
+  Seeed's expansion-board Eagle placements/pads instead of recreating those
+  available details. Retained source files, attribution, checksums and a
+  repeatable STEP-to-Blender conversion. Seller breakouts remain estimates.
+- Refined remaining models with connector contacts, small components, plated
+  holes and smoother surfaces; added studio reflections and round planned
+  cable geometry to the simplified monochrome interface. Batched GLB meshes
+  for efficient rendering while keeping the Blender library editable.
+- Validation: Node tests, production build, CAD/GLB geometry checks and browser
+  checks of part selection, inventory, cable editing and responsive layout.
+  Rebuild with `npm ci && npm run models` and Blender on PATH. Original CAD
+  dimensions remain in the source STEP; browser envelopes are editable studies.
+
 ## 2026-11-14 · Codex for Raul · `main` · minimal monochrome workbench
 
 - Simplified the hardware workbench to one header, the current parts list and

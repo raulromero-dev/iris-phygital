@@ -144,7 +144,17 @@ The generator writes individual GLBs to `public/models/`. Blender uses Z-up;
 export converts to browser Y-up. The browser normalizes each model into its
 catalogue envelope. Import an exported assembly GLB into Blender and set scene
 units to millimetres (`scale_length = 0.001`); the numeric geometry is in mm.
-These are proxy meshes, not manufacturer STEP files or printable enclosure CAD.
+The XIAO and thermal sensor reuse manufacturer STEP geometry; carrier placements
+and pads come from Seeed’s Eagle CAD. Remaining geometry is modeled for planning.
+Original sources, attribution, hashes and rebuild details are in
+[`blender/vendor/README.md`](blender/vendor/README.md). The viewer fits models to
+the editable planning envelopes, so exported layouts are not manufacturing CAD.
+
+The detailed library includes recessed connectors, contacts, surface components,
+plated holes, underside parts and smooth lens surfaces. Planned 3D conductors
+use round tubes; their thickness and curve are illustrative, not a measured
+cable gauge or bend-radius simulation. All pieces remain editable in Blender;
+GLBs batch meshes by material to keep the browser responsive.
 
 | File | Responsibility |
 | --- | --- |

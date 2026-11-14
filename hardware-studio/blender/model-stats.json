@@ -1,0 +1,92 @@
+[
+  {
+    "id": "expansion",
+    "editablePieces": 750,
+    "drawMeshes": 8,
+    "triangles": 215244
+  },
+  {
+    "id": "xiao",
+    "editablePieces": 37,
+    "drawMeshes": 1,
+    "triangles": 48670
+  },
+  {
+    "id": "thermal",
+    "editablePieces": 68,
+    "drawMeshes": 5,
+    "triangles": 76046
+  },
+  {
+    "id": "battery",
+    "editablePieces": 37,
+    "drawMeshes": 7,
+    "triangles": 15996
+  },
+  {
+    "id": "rod",
+    "editablePieces": 16,
+    "drawMeshes": 4,
+    "triangles": 10348
+  },
+  {
+    "id": "strip",
+    "editablePieces": 13,
+    "drawMeshes": 4,
+    "triangles": 4372
+  },
+  {
+    "id": "rf",
+    "editablePieces": 48,
+    "drawMeshes": 5,
+    "triangles": 18464
+  },
+  {
+    "id": "motor",
+    "editablePieces": 7,
+    "drawMeshes": 3,
+    "triangles": 3664
+  },
+  {
+    "id": "jst",
+    "editablePieces": 14,
+    "drawMeshes": 5,
+    "triangles": 5136
+  },
+  {
+    "id": "headers",
+    "editablePieces": 80,
+    "drawMeshes": 2,
+    "triangles": 24000
+  },
+  {
+    "id": "driver",
+    "editablePieces": 47,
+    "drawMeshes": 5,
+    "triangles": 16700
+  },
+  {
+    "id": "charger",
+    "editablePieces": 104,
+    "drawMeshes": 5,
+    "triangles": 33590
+  },
+  {
+    "id": "grove",
+    "editablePieces": 20,
+    "drawMeshes": 5,
+    "triangles": 7872
+  },
+  {
+    "id": "grove-tail",
+    "editablePieces": 24,
+    "drawMeshes": 5,
+    "triangles": 8240
+  },
+  {
+    "id": "jumper",
+    "editablePieces": 4,
+    "drawMeshes": 3,
+    "triangles": 1668
+  }
+]
