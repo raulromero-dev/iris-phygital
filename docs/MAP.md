@@ -1,0 +1,151 @@
+# Room map: showing where a lead is
+
+Status 2026-11-14: **proposal + mock, nothing built in the app or firmware.**
+Mock: `phygital/web/map.html` (open the file in a browser, or
+`python3 -m http.server 8790 --directory phygital/web` → `localhost:8790/map.html`).
+All thresholds below are UNCALIBRATED proposals for Aaron to approve or change.
+
+## The question
+
+Today the locator answers "warmer or colder?" for one target. A person in a
+hotel room would rather see *where in the room* to look, for every lead at once,
+and know when a lead is probably **not in this room** (camera next door,
+test plan scenario 8). The map must stay honest: RSSI gives a region, never a
+point, and a lead is not a verdict.
+
+## What we can build it from today
+
+| Input | Rate | Quality for a map |
+|---|---|---|
+| `LOC,<mac>,<wifi>,<ble>,<fused>,<label>` (target only) | ~4/s | best: time-smoothed per radio (τ = 1 s, α ≤ 0.5, `config.h`); a streaming camera's channel is favoured |
+| `DEV,<mac>,<W\|B>,<rssi>,…` (every candidate) | one batch / 5 s | coarse: Wi-Fi `rssi` is the **last frame** heard (no smoothing, `Phygital.ino` `devs[i].rssi = rssi`); Bluetooth a 0.7/0.3 per-advert average. A Wi-Fi device is only heard while the hopper is on its channel |
+| `STATUS` | 1/s | which device is the target, mode |
+| Phone: rotation-vector sensor (heading) | 50 Hz | no permission needed; indoors off by 10–30° near steel and electronics |
+| Phone: step detector | per step | misses short shuffling steps in a small room; step length ±10% |
+| Phone: ARCore | 30 Hz | cm-level path, but the camera must see the room, phone held up, supported phones only |
+
+Accuracy we have to live with:
+
+- **Noise at one spot.** Measured on the bench after smoothing: an AP spread
+  0.7–2.4 dB, a Tile 1.0 dB (CHANGELOG 2026-11-13). Moving a few cm (half a
+  wavelength is 6 cm) adds multipath fades of ±5 dB or more; a wall costs only a
+  few dB (TESTING.md §8).
+- **The body.** Holding the board against the chest typically shadows 2.4 GHz
+  by 10–20 dB (literature figure, **not measured on our board**). That is as big
+  as the whole across-room signal, so *which way the user faces* can matter as
+  much as *where they stand*.
+- **Signal across a room.** With n ≈ 2.5, going from 1 m to 4 m costs
+  ~15 dB. Against ±5 dB per reading, that is enough to say *which part of the
+  room*, not *which object*.
+- **Antenna.** All numbers so far used the 8 dBi bench antenna; the small one
+  reads a few dB weaker (HARDWARE.md). A map built from **differences between
+  spots** cancels that offset; absolute labels (CLOSE/NEAR) don't.
+
+## Three options
+
+| | (a) Heat trail along the walked path | (b) Spots on a room sketch | (c) Turn in place |
+|---|---|---|---|
+| How | phone dead reckoning (steps + heading, or ARCore) places every `LOC` sample; colour the path | user sketches the room, stands somewhere, taps "I'm here"; the app attaches readings to that spot | user turns once slowly; RSSI vs compass heading; weakest = body between user and source |
+| Gives | a trail with warm stretches | a shaded room with "strongest near here" | a bearing ("roughly that way") |
+| Position error | steps+heading: 1–3 m drift over a room walk (as big as the room); ARCore: small | none: the user says where they are | – |
+| Covers all leads | target only (`LOC`) | yes: one `DEV` batch per spot covers every candidate | target only |
+| Sparse tags (advert every 2–6 s) | few points along the path | fine if the user stands ~8 s | 2–6 samples per turn: too few |
+| Non-expert burden | walk naturally (steps) or hold phone up and scan (ARCore) | tap a sketch 4–6 times | turn slowly, board against chest, phone in the same hand |
+| Honesty risk | a smooth trail looks precise when it isn't | low: the user sees exactly where they measured | indoor reflections can point the wrong way (±45° or worse) |
+| New dependencies | ARCore (camera, supported phone) | none | heading sensor only |
+
+## Recommendation: (b) spots on a sketch, with a slow turn at each spot
+
+1. **Sketch.** "Draw your room": a rectangle with draggable corners, plus
+   optional labels from a small palette (bed, desk, TV, door, window, mirror).
+   Labels are what the result sentence points at.
+2. **Stand and turn.** The user walks to a spot, taps where they are, and
+   turns once slowly (~8 s) holding the board out in front. The app keeps the
+   **maximum** reading of the turn per device: the max is the direction the body
+   didn't block, so the reading reflects *where* they stand, not *which way they
+   face*. This borrows (c)'s motion without relying on its bearing.
+3. **What is stored per spot** (phone only, deleted with the sweep):
+   - target: max and median of all `LOC` fused values in the window, count;
+   - every other candidate: the `DEV` values that arrived in the window
+     (one or two), marked "coarse"; not heard = recorded as not heard.
+4. **Map.** Per device, shade the sketch by inverse-distance weighting of the
+   spot readings, **relative to that device's strongest spot** (cancels the
+   antenna and per-device power offsets). Shade only within ~1.5 m of a spot;
+   the rest stays blank, labelled "not measured". No device icon, no pin: a
+   soft region and a ring around the strongest spot.
+5. **Sentence (calm, lead-not-verdict).**
+
+   | Situation | Text |
+   |---|---|
+   | fewer than 3 spots | "Mark a few more spots, far apart." |
+   | not heard at any spot | "Not heard here yet." |
+   | strongest − weakest < **6 dB** | "About the same everywhere you stood. Try opposite corners." |
+   | strongest spot within **0.8 m** of a wall, and even there the estimated distance is over **2.5 m** | "Strongest by the window wall, but weak there too. It may be on the other side of that wall." |
+   | otherwise | "Strongest near the desk. That's a place to look, not proof. Use Find for the last metre." |
+
+   "Estimated distance" uses FUSION.md §4.1 (P0 = −45 dBm Wi-Fi, −55 dBm
+   Bluetooth, n = 2.5), so a weak coin-cell tag isn't mistaken for "next door"
+   the way one fixed dBm level would. The 6 dB, 0.8 m and 2.5 m numbers are
+   proposals (display thresholds, not suspect rules) and need fitting like every
+   other number in `config.h`. The test-plan scenario 8 run (camera next door)
+   is the check for the wall sentence.
+   **Only fine readings name a place.** In the mock's simulation (assumed
+   scatter: σ ≈ 2.5–3.5 dB for `LOC`, ≈ 6 dB for a Wi-Fi `DEV` last-frame value),
+   coarse readings alone pointed the next-door camera at the desk on the wrong
+   side of the room. So a device whose spots carry fewer than 3 fine readings
+   gets grey shading and "Only rough readings for this one. Phygital is following
+   it now: stand at N more spots." Choosing a device on the map makes it the
+   locator target, so the next spots are fine. Shading is alert pink only for
+   "look near…"; "maybe not in this room" shades grey.
+6. **Hand-off.** "Find" opens today's hot/cold screen on that device, and the
+   heat view for the last metre (FUSION.md §4.3). The map says where to start
+   looking; hot/cold and thermal finish the job.
+
+Bearing from (c) can be added later as an arrow on each spot once the body
+shadow is measured; ARCore (a) is a possible v3 for teams with a supported
+phone, reusing the same per-spot storage.
+
+### Data flow
+
+```
+board ── LOC (target, 4/s), DEV batch (5 s), STATUS ──▶ AppState (State.kt, unchanged)
+phone ── tap "I'm here" ──▶ capture window 8 s ──▶ Spot{x, y, t, readings[mac]}
+         heading sensor (optional, v2: bearing of the max)
+Spot list ──▶ per-device relative IDW grid ──▶ MapScreen (sketch + shading + sentence)
+         └─▶ "Find" ──▶ TARGET,<mac> (existing) ──▶ LocateScreen
+```
+
+### Protocol
+
+**v1 needs no new lines.** `LOC`, `DEV` and `STATUS` are enough; the app only
+needs a new screen and a `Spot` store.
+
+Optional v2 (firmware, not in this proposal's scope; needs approval):
+
+```
+MARK,<n>                                         phone → board: start spot n
+SPOT,<n>,<mac>,<W|B>,<max>,<median>,<count>     board → phone: per candidate, raw RSSI since MARK,<n>
+```
+
+Why: `DEV` gives one coarse value per 5 s and Wi-Fi's is the last frame only.
+Per-candidate max/median/count over the exact capture window would make every
+lead as good as the target is today. It does not change what counts as a
+suspect.
+
+## Before building: two measurements (≈15 min, a room you control)
+
+1. **Spot-to-spot spread.** Camera hidden in the room, 5–6 spots spread out,
+   ~8 s each, board held out in front. Record the median `LOC` fused value per
+   spot. If the room's spread is under ~6 dB, the map can't tell sides apart.
+2. **Body shadow.** At one spot, a slow full turn with the board against the
+   chest: max − min of `LOC` fused. If it is small (< 5 dB), the turn can be
+   dropped from the instructions; if it is 10–20 dB, the max-of-turn step is
+   essential and the bearing idea (c) is worth trying.
+
+Record which antenna was on the board. Repeat 1 with the camera on the other
+side of a wall (scenario 8) to check the "other side of that wall" sentence.
+
+## Privacy
+
+Spot readings include third-party addresses; they stay on the phone, are
+never uploaded, and are deleted with the sweep (same rule as FUSION.md §5b).

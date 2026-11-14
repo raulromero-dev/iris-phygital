@@ -5,6 +5,34 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map proposal + clickable mock
+
+**Docs/mock only, no firmware or app changes.**
+- `docs/MAP.md`: how the app could show *where* a lead is in a room. It
+  compares three options: (a) a heat trail from phone dead reckoning, (b) spots
+  tapped on a room sketch, (c) turning in place to use the body as a shield. It
+  recommends (b) with a slow turn at each spot. v1 needs no new protocol lines
+  (`LOC` + `DEV` + `STATUS`). An optional v2 `MARK`/`SPOT` pair is described,
+  but not built.
+- `phygital/web/map.html`: static, phone-sized mock in the app's style. Every
+  reading is simulated (log-distance, n = 2.5, plus noise) from three devices:
+  a camera in the desk, an AirTag under the bed, and a camera next door. The
+  page has a "replay a walk" button, a truth overlay and a v2 toggle. Open the
+  file directly, or run `python3 -m http.server 8790 --directory phygital/web`.
+**Why:** Aaron wants to explore mapping camera locations. The mock showed
+that coarse `DEV` readings (Wi-Fi = last frame) can point to the wrong side of
+the room, so the proposal only names a place from ≥ 3 fine (`LOC`) readings.
+**Needs Aaron's decision:** the display thresholds in MAP.md (6 dB "about the
+same", 0.8 m "by the wall", 2.5 m "weak there too") are UNCALIBRATED proposals.
+They aren't suspect rules, but they decide what the user is told.
+**Tested:** in the browser at desktop and 375 px width. The replayed walk gives
+"look near the desk" (camera with v2 readings), "look near the bed" (AirTag) and
+"maybe not in this room" (next-door camera, once it is followed). With coarse
+readings only, it gives "rough so far". No board was used.
+**Next:** before building `MapScreen` in `app/`, take two measurements in a room
+you control (MAP.md, "Before building"): the spread from spot to spot, and how
+much the body blocks the signal.
+
 ## 2026-11-14 · Aaron · `main` · FILTER,ALL no longer lets in corrupted frames; RADIO counts MISC; load check
 
 **Code (measurement only):**
