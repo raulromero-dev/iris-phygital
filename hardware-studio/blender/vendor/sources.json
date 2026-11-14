@@ -60,5 +60,16 @@
     "changes": "Original Eagle file unchanged. Reuses component origins; excludes panel fixtures. Custom approximate PCB outline, motor, connector and package bodies/heights. Not a manufacturer 3D model.",
     "sha256": "f10f681103245db22838aefb46d999be1aa74ef03a750a43966ddd50160c9588",
     "retrieved": "2026-11-14"
+  },
+  {
+    "file": "lcd-27579.stp",
+    "author": "Waveshare",
+    "source": "https://files.waveshare.com/wiki/2.8inch-Capacitive-Touch-LCD/2_8inch-capacitive-touch-lcd_3D.zip",
+    "page": "https://www.waveshare.com/wiki/2.8inch_Capacitive_Touch_LCD",
+    "originalName": "2_8inch-capacitive-touch-lcd.stp",
+    "usedFor": "lcd-27579.glb",
+    "retrieved": "2026-11-14",
+    "sha256": "330baa55fd436be8afae4ea8b31179942f3b8cc4ddd0486dcab2782602df41dc",
+    "changes": "Original STEP unchanged. Tessellated at 0.015 mm / 0.15 rad, centered, converted [X,Z,-Y] to browser Y-up. Original colors retained. Native envelope 50.54 x 73.06 x 10 mm including rear GH connector and standoffs."
   }
 ]

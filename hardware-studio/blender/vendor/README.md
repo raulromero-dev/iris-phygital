@@ -75,14 +75,22 @@ The generator reuses J1, U1, M1 and passive origins within the actual PCB, exclu
 panel tooling. Body shapes, heights and the simplified board outline are new
 planning geometry. Source hashes and exact retrieval URLs are in `sources.json`.
 
-No matching manufacturer 3D model was located for Waveshare 27579/18366 or the
-Grove TCA9548A hub. Their Blender proxies use the display’s published width,
-length and active area, and the hub’s documented connector count. Display depth,
-hub dimensions, package bodies and connector positions remain explicitly
-provisional in the catalog. They are not fabrication models.
+**Waveshare SKU 27579** now reuses the manufacturer's unchanged STEP assembly
+from its official resource ZIP. It includes the rear GH1.25 connector, PCB,
+display stack and standoffs. Its native envelope is 50.54 × 73.06 × 10 mm;
+the prior 8 mm proxy has been replaced. Original colors and geometry are retained
+through tessellation and axis conversion. No separate open-source license was
+included; the asset remains Waveshare's work and is not relicensed as project
+code. Source, hash and transformations are recorded in `sources.json`.
+
+No matching manufacturer 3D model was located for Waveshare 18366 or the Grove
+TCA9548A hub. Their Blender proxies use the display's published width, length
+and active area, and the hub's documented connector count. Their depths, hub
+dimensions, package bodies and connector positions remain provisional.
 
 Rebuild only these additions without retessellating the existing library:
 
 ```sh
+node blender/convert-cad.cjs lcd-27579
 blender --background --python blender/generate.py -- lcd-27579 lcd-18366 grove-haptic grove-mux
 ```

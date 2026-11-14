@@ -5,6 +5,32 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Codex for Raul · `main` · detailed LCD cable guide and manufacturer model
+
+The hardware workbench now explains the Waveshare 27579 connector chain:
+included GH1.25 13-pin harness → individual female leads → eight male-to-male
+2.54 mm Dupont jumpers → the carrier's spare outer female sockets. Three
+interactive views show the whole cable, an insert/separate cutaway and each
+proposed board socket. An attributed manufacturer photo accompanies the guide.
+The guide describes the default display-only preset; edited wiring remains in
+the live cable inspector. Open it from the screen option, its cable inspector,
+or `?guide=lcd`.
+
+Replaced the screen proxy with Waveshare's official STEP assembly, including
+rear GH connector and standoffs; corrected its depth from 8 to 10 mm and moved
+cable anchors to the rear socket. Older custom dimensions survive import and
+receive a review notice. Added source hashes, attribution and assembly guidance.
+The implementation was included in concurrent commit 8054ad4; this follow-up
+records its scope, provenance and the saved-project regression check.
+
+Validation: all 30 Node tests pass; production build passes. Browser checks cover
+all three guide views, pin selection, plug insertion, and light/dark layouts at
+736 and 320 px. No firmware, detection rules, purchases or sharing changes.
+
+Next: confirm hardware revision, pin numbering/continuity, installed cable bend
+clearance and the combined power budget before physical assembly. Disable
+microSD/remove its card and leave UART unused for the proposed SPI assignment.
+
 ## 2026-11-14 · Raul · `main` · cellular_test: phone test, no detection on either reachable band
 
 Pixel 11 Pro on a WhatsApp video call 0.5 m from the board: no change in

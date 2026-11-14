@@ -54,6 +54,16 @@ test('plug-in preset replaces loose motors and creates five complete Grove cable
  assert(!planningIssues(s).some(i=>i.title==='Haptic channel mapping is incomplete or shared'));
  assert(planningIssues(s).some(i=>i.detail.includes('3 W')));assert.deepEqual(validateState(s).connections,s.connections);
 });
+test('older LCD depth is preserved on import and flagged against the manufacturer envelope',()=>{
+ const s=defaultState();addScreen(s,'lcd-27579');
+ const lcd=s.instances.find(i=>i.id==='lcd-27579');assert.equal(lcd.dimensions[1],10);
+ const issue='LCD depth is below the manufacturer CAD envelope';
+ assert(!planningIssues(s).some(i=>i.title===issue));
+ lcd.dimensions[1]=8;
+ const restored=validateState(JSON.parse(JSON.stringify(s)));
+ assert.equal(restored.instances.find(i=>i.id==='lcd-27579').dimensions[1],8);
+ assert(planningIssues(restored).some(i=>i.title===issue));
+});
 test('edited haptic routes flag shared branches, split SDA/SCL and a removed hub',()=>{
  const s=defaultState();addPlugHaptics(s);
  const hasIssue=()=>planningIssues(s).some(i=>i.title==='Haptic channel mapping is incomplete or shared');

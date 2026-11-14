@@ -212,14 +212,37 @@ checked November 14, 2026):
 The display preset maps **eight conductors**: 3V3 → VCC, GND → GND, D10/GPIO9 →
 MOSI (DIN on 18366), D8/GPIO7 → SCLK (CLK), D0/GPIO1 → CS, D2/GPIO3 → DC,
 D6/GPIO43 → reset, D7/GPIO44 → backlight. Disable microSD and remove its card
-before repurposing D2; keep UART unused. Match cable-end gender to the exposed
-carrier headers. The 27579 MISO is unavailable and stays unwired. Touch contacts
+before repurposing D2; keep UART unused. The 27579 MISO is unavailable and stays unwired. Touch contacts
 are present for manual planning but not connected by the preset; V1 CST328 and
 V2 CST3530 require different software. Both displays use 3.3 V supply and logic
-in this plan. Depth is a provisional **8 mm allowance**, not a verified thickness.
+in this plan. The 27579 manufacturer STEP envelope is **50.54 × 73.06 × 10 mm**,
+including its rear connector and standoffs; reserve additional cable clearance.
+The 18366 depth remains a provisional **8 mm allowance**. Older saved 27579
+studies retain custom dimensions and receive a review notice below 10 mm;
+**Dimensions → Reset dimensions** restores the corrected envelope.
 The default placement needs a lid-clearance review; enclosure dimensions are
 never silently expanded. The smaller Amazon/Micro Center OLED comparisons remain
 under a disclosure, including the manufacturer CAD-based Adafruit 938 option.
+
+For SKU 27579, use the **included GH1.25 13-pin harness**, whose white plug enters
+the socket on the **back** of the display. Its other end separates into 13 female
+2.54 mm jumper housings. The carrier's spare outer J10/J11 contacts are also
+female, so the eight used leads each need a **2.54 mm male-to-male Dupont jumper**:
+LCD female lead → male pin → jumper wire → male pin → carrier female socket.
+The pins enter those sockets from above. No soldering is required for this
+connector chain. The supplied 18-pin FPC is an alternative display interface,
+not a cable that plugs directly into this carrier. Identify leads by pin number
+and continuity rather than assuming colors.
+
+Choose **See the cable & plugs** in the screen options or the display cable
+inspector, or open `?guide=lcd`. The interactive guide shows the full harness,
+an enlarged cutaway with insert/separate controls, and the exact carrier socket
+for each of the eight proposed display wires. This guide describes the default
+preset; custom edits remain visible in the live cable inspector. Firmware,
+combined supply capacity and actual installed cable clearance still need review.
+The unmodified manufacturer harness photo is attributed in
+`public/reference/lcd-gh13-cable.source.json`; original CAD provenance is in
+`blender/vendor/sources.json`.
 
 The haptic preset uses **five standard four-wire Grove cables**: carrier spare
 I²C socket → hub upstream; hub channels 0–3 → motors 1–4. Each cable maps contact
