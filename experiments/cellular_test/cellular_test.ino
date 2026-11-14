@@ -29,7 +29,7 @@
 // Lines:
 //   SDR,<MHz>,<rate>,<floor dB>,<bursts>,<longest us>,<peak dB>,<bw kHz>,<guess>,<gain idx>,<level dB>
 //   B,<ms>,<MHz>,<bursts>,<longest us>,<bw kHz>,<peak dB>,<gain idx>,<level dB>,<guess>
-//   L,<ms>,<MHz>,<captures>,<busy>,<wide>,<load %>     (wide = cell-data: >= 480 us and >= 1 MHz)
+//   L,<ms>,<MHz>,<captures>,<busy>,<wide>,<load %>,<mean floor dB>   (wide = cell-data: >= 480 us and >= 1 MHz)
 // Host: experiments/cellular_test/walk.py
 
 #include <WiFi.h>
@@ -66,7 +66,7 @@ extern "C" {
 
 // (defined before any function: the Arduino prototype generator needs them first)
 struct LoPlan { unsigned mhz; int offsetKhz; bool alternate; };
-struct Result { int bursts; float longestUs, peakDb, bwKhz, floorDb, levelDb; unsigned gain; const char *guess; };
+struct Result { int bursts; float longestUs, peakDb, bwKhz, floorDb, levelDb; unsigned gain; const char *guess; int bStart, bEnd, nw; };
 
 unsigned freqMhz = 1880, rateCode = 6, lastN = 0, maxSamples = 0, lastGain = 0;
 uint32_t lastUs = 0;
@@ -211,11 +211,11 @@ Result analyse() {
   for (int w = 0; w < nw; w++) { float t = 0; for (int k = 2; k < NW - 1; k++) t += spec[w][k]; tot[w] = t; }
   memcpy(srt, tot, nw * sizeof(float)); std::sort(srt, srt + nw);
   float medTot = max(srt[nw / 2], 1.0f), thr = 2 * medTot;
-  int bursts = 0, longest = 0, run = 0, best = -1; float exMax = 0;
+  int bursts = 0, longest = 0, run = 0, best = -1, lStart = 0, lEnd = 0; float exMax = 0;
   for (int w = 0; w <= nw; w++) {
     bool on = w < nw && tot[w] > thr;
     if (on) { if (!run) bursts++; run++; if (tot[w] - medTot > exMax) { exMax = tot[w] - medTot; best = w; } }
-    else if (run) { if (run > longest) longest = run; run = 0; }
+    else if (run) { if (run > longest) { longest = run; lStart = w - run; lEnd = w; } run = 0; }
   }
   if (best < 0) best = 0;
   int wide = 0;
@@ -234,11 +234,16 @@ Result analyse() {
   memcpy(gs, gainIdx, ng); std::sort(gs, gs + ng);
   unsigned gNoise = gs[ng / 2];
   r.gain = g;
+  r.bStart = lStart; r.bEnd = lEnd; r.nw = nw;
   r.levelDb = r.peakDb + (gainDbX10 / 10.0f) * ((int)gNoise - (int)g);
+  // A burst that begins mid-capture and runs to its end is most often the AGC
+  // stepping its gain (a flat full-span rise), not a transmitter: never cellular.
+  bool stepLike = lEnd >= nw && lStart >= nw / 3;
   if (bursts == 0) r.guess = "quiet";
   else if (ism()) r.guess = r.bwKhz < 400 ? "narrow/tone" : r.bwKhz <= 2500 ? "BLE-like" : "WiFi-like";
   // Outside the ISM band only bursts with LTE/5G timing count: 0.5-1 ms subframes.
   // Shorter hits here are 2.4 GHz Wi-Fi/BLE leaking through the unfiltered front end.
+  else if (stepLike) r.guess = "step?";
   else if (r.longestUs < 480) r.guess = "short/leak";
   else r.guess = r.bwKhz >= 1000 ? "cell-data" : "cell-ctrl";
   return r;
@@ -252,13 +257,13 @@ void report() {
 
 // ---- walk / log mode
 void walk(unsigned seconds) {
-  uint32_t t0 = millis(), lastL = t0; unsigned caps = 0, busy = 0, wide = 0;
+  uint32_t t0 = millis(), lastL = t0; unsigned caps = 0, busy = 0, wide = 0; float floorSum = 0;
   Serial.printf("WALK start %u MHz %u s\n", freqMhz, seconds);
   while (millis() - t0 < seconds * 1000UL) {
     if (Serial.available()) { while (Serial.available()) Serial.read(); Serial.println("WALK stopped by host"); break; }
     if (!capture(MAX_N)) break;
     Result r = analyse();
-    caps++;
+    caps++; floorSum += r.floorDb;
     if (r.bursts) {
       busy++;
       if (r.longestUs >= 480 && r.bwKhz >= 1000) wide++;
@@ -266,8 +271,8 @@ void walk(unsigned seconds) {
                     r.longestUs, r.bwKhz, r.peakDb, r.gain, r.levelDb, r.guess);
     }
     if (millis() - lastL >= 10000) {
-      Serial.printf("L,%lu,%u,%u,%u,%u,%.0f\n", (unsigned long)(millis() - t0), freqMhz, caps, busy, wide, 100.0f * wide / max(caps, 1u));
-      lastL = millis(); caps = busy = wide = 0;
+      Serial.printf("L,%lu,%u,%u,%u,%u,%.0f,%.1f\n", (unsigned long)(millis() - t0), freqMhz, caps, busy, wide, 100.0f * wide / max(caps, 1u), floorSum / max(caps, 1u));
+      lastL = millis(); caps = busy = wide = 0; floorSum = 0;
     }
   }
   Serial.println("WALK end");

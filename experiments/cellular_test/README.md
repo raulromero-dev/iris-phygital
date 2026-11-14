@@ -83,6 +83,36 @@ says "a transmitting phone within about a metre", not whose.
 2. The walk with the Pixel uploading in your bag, then on the table.
 3. When the Tracki arrives: the walk with it in the bag, 5 minutes, moving.
 
+## Phone test (2026-11-14, board 14:c1:9f:c5:0d:90, Pixel 11 Pro)
+
+Protocol: `w` logs at ~10 captures/s, the `L` line every 10 s gives busy
+captures, `cell-data` captures, uplink load and the mean noise floor.
+
+| Band | State | busy / 105 | load % | floor dB |
+|---|---|---|---|---|
+| 2550 (n41) | airplane mode, 150 s | 75–89 | 0–3 | 40–43 |
+| 2550 (n41) | phone on, idle, 150 s | 74–90 | 0–3 | 40–42 |
+| 2550 (n41) | **WhatsApp video call at 0.5 m**, 150 s | 80–95 | 0–3 | 39–41 |
+| 1880 (B2) | phone on, idle, 140 s | 5–37 | 0–1 | 28–30 |
+| 1880 (B2) | **video call at 0.5 m**, 50 s | 21–32 | 0–2 | 28–30 |
+
+**No change in any metric with a video call half a metre from the board**, on
+either reachable band. A phone transmitting in band at that distance would
+raise the floor by tens of dB, so the Pixel was not using band 2/25 or the
+lower part of n41 during the test (band to be read from `*#*#4636#*#*`). If
+it was on one of those bands, the opposite conclusion holds: this receiver
+cannot hear a cellular phone, and the approach is dead for phones.
+
+Also learned: the `cell-data` labels seen in idle rooms are artifacts. A
+dumped capture showed a flat, full-span rise starting at ~0.5 ms and running
+to the end of the window: the AGC stepping its gain (or a 20 MHz Wi-Fi packet),
+not an LTE subframe; hence their uniform 480–496 µs length. Bursts that begin
+after a third of the capture and run to its end are now labelled `step?`;
+the remaining `cell-data` at 480–496 µs are the same shape starting earlier
+and should be read as artifacts too until a known in-band source proves
+otherwise. `L` lines now carry the mean floor so a strong in-band
+transmitter shows even when the labels miss it.
+
 ## First run (2026-11-14, board 14:c1:9f:c5:0d:90)
 
 The divider path tunes and captures without errors. Before the label

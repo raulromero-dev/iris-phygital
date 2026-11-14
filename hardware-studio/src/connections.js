@@ -65,6 +65,9 @@ for(const id of ['lcd-27579','lcd-18366']){
  const pins=id==='lcd-27579'?['vcc','gnd','miso','mosi','sclk','cs','dc','rst','bl','tp-sda','tp-scl','tp-int','tp-rst']:['vcc','gnd','mosi','sclk','cs','dc','rst','bl'];
  PORTS[id]=pins.map((pin,n)=>port(pin,labels[n],pin==='vcc'?'power':pin==='gnd'?'ground':pin==='miso'?'unknown':pin==='tp-sda'?'sda':pin==='tp-scl'?'scl':'gpio',id==='lcd-27579'?'13-pin display connector · verify orientation':'PH2.0 8-pin display connector',[(n-(pins.length-1)/2)*.06,-.55,.85],pin==='vcc'?'3.3':pin==='gnd'?'0':null));
 }
+// Manufacturer GH housing spans X -9.2..10.3, rear Y -5..-1, Z 23.57..29.41 mm.
+// Pin 1 at +X follows the rear pinout photo; each contact is spaced 1.25 mm.
+PORTS['lcd-27579'].forEach((p,n)=>p.anchor=[(.55+(6-n)*1.25)/25.27,-.6,29.4/36.53]);
 export function harnesses(state){
  const groups=new Map();
  for(const c of activeConnections(state)){
@@ -77,6 +80,7 @@ export function harnessFor(state,id){return harnesses(state).find(h=>h.connectio
 export function cableDescription(h){
  if(h.name==='Haptic hub uplink')return 'Carrier spare Grove I²C socket → standard four-wire Grove cable → TCA9548A hub upstream socket. Power and ground are shared by all branches; supply capacity still needs review.';
  if(/^Haptic [1-4]/.test(h.name))return 'TCA9548A channel socket → standard four-wire Grove cable → complete Grove Haptic Motor module. The driver and motor are already assembled. Select this channel alone to address its 0x5A motor independently.';
+ if(h.connections.some(c=>[c.from,c.to].some(ref=>ref.startsWith('lcd-27579:'))))return 'LCD rear GH1.25 13-pin socket → included white plug and cable → eight individual female lead ends → eight 2.54 mm male-to-male jumper wires → spare female sockets alongside the XIAO. These plug down into the outer rows. Touch and MISO remain unconnected.';
  if(/LCD display cable/.test(h.name))return 'Carrier exposed headers → eight display conductors in the Waveshare cable → LCD connector. Click a row for the exact pin assignment. Match connector labels and jumper gender. This map powers and controls the display only; optional touch is not connected.';
  if(h.connections.some(c=>c.to==='strip:rf'||c.from==='strip:rf'))return 'ESP32 U.FL snap connector → coax → flexible antenna. Strip product, cable length and connector variant are not selected.';
  if(h.connections.some(c=>/coax/i.test(c.type)))return 'ESP32 U.FL snap connector → 150 mm coax pigtail → RP-SMA bulkhead → antenna threaded base. The large antenna does not attach directly to the tiny U.FL socket. Verify mating centre contacts.';

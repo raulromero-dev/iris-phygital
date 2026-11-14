@@ -224,6 +224,7 @@ def imported_cad(id, offset=(0,0,0), rotate=False):
             if rotate: v=[v[2],v[1],-v[0]]
             if id=='mosfet-5648': v=[v[0],v[2],-v[1]]
             if id=='oled-938': v=[v[0],-v[2],v[1]]
+            if id=='lcd-27579': v=[v[0],v[2],-v[1]]
             if is_point: v=[v[i]+offset[i] for i in range(3)]
             return loc(v)
         verts=[transform(a[i:i+3]) for i in range(0,len(a),3)]
@@ -233,7 +234,7 @@ def imported_cad(id, offset=(0,0,0), rotate=False):
         o=bpy.data.objects.new(m['name'],mesh)
         bpy.context.collection.objects.link(o)
         o.parent=root
-        o['source']='Adafruit manufacturer STEP' if id in ['oled-938','mosfet-5648'] else 'Seeed Studio STEP' if id=='xiao' else 'Melexis 55 degree STEP'
+        o['source']='Waveshare manufacturer STEP' if id=='lcd-27579' else 'Adafruit manufacturer STEP' if id in ['oled-938','mosfet-5648'] else 'Seeed Studio STEP' if id=='xiao' else 'Melexis 55 degree STEP'
         colors={}
         def material_index(color):
             color=tuple(color)
@@ -410,7 +411,9 @@ def build(id):
         grove_haptic_from_eagle()
     elif id=='grove-mux':
         grove_mux_proxy()
-    elif id in ['lcd-27579','lcd-18366']:
+    elif id=='lcd-27579':
+        imported_cad('lcd-27579')
+    elif id=='lcd-18366':
         spi_screen(id)
     elif id=='xiao':
         imported_cad('xiao', rotate=True)

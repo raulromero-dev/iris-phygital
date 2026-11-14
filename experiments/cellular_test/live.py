@@ -50,7 +50,7 @@ td:first-child,th:first-child{text-align:left}.hot{color:#ff5c7a;font-weight:600
 <button onclick="q('w 300')">log 5 min</button><button onclick="q('x')">stop</button>
 <label><input type=checkbox id=raw checked style="width:auto"> raw B lines</label></header>
 <div class=row>
-<div class=card><h2>last 10 s windows (L lines) and label counts</h2><table id=sum><tr><th>t</th><th>MHz</th><th>captures</th><th>busy</th><th>cell-data</th><th>load %</th><th>labels in window</th></tr></table></div>
+<div class=card><h2>last 10 s windows (L lines) and label counts</h2><table id=sum><tr><th>t</th><th>MHz</th><th>captures</th><th>busy</th><th>cell-data</th><th>load %</th><th>floor dB</th><th>labels in window</th></tr></table></div>
 <div class=card><h2>latest SDR / B lines</h2><table id=last><tr><th>t</th><th>MHz</th><th>bursts</th><th>longest µs</th><th>bw kHz</th><th>peak dB</th><th>gain</th><th>label</th></tr></table></div>
 </div>
 <div class=card style="margin:0 16px 16px"><h2>log</h2><pre id=log></pre></div>
@@ -71,7 +71,7 @@ async function tick(){
   }
   if(f[0]==='L'){ const lab=Object.entries(labels).map(([k,v])=>k+' '+v).join(', '); labels={};
    const tb=document.getElementById('sum'); const tr=tb.insertRow(1);
-   [t,f[2],f[3],f[4],f[5],f[6],lab].forEach((v,i)=>{const c=tr.insertCell();c.textContent=v; if(i===5&&+v>=10)c.className='hot'});
+   [t,f[2],f[3],f[4],f[5],f[6],f[7]||'',lab].forEach((v,i)=>{const c=tr.insertCell();c.textContent=v; if(i===5&&+v>=10)c.className='hot'});
    while(tb.rows.length>13) tb.deleteRow(-1); }
   if(raw || f[0]!=='B'){ log.textContent += t.padStart(7)+'  '+l+'\\n'; }
  }

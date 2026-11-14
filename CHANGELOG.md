@@ -5,6 +5,17 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Raul · `main` · cellular_test: phone test, no detection on either reachable band
+
+Pixel 11 Pro on a WhatsApp video call 0.5 m from the board: no change in
+busy count, uplink load or noise floor on 2550 MHz (n41) or 1880 MHz (B2)
+versus idle and airplane mode (table in the experiment README). The phone's
+band is still to be read (`*#*#4636#*#*`); unless it was on B2/25 or n41 the
+null result is a band limit, not a sensitivity one. Sketch: bursts that start
+after a third of the capture and run to its end are labelled `step?` (AGC
+gain step / full-span artifact, the source of the uniform 480–496 µs
+"cell-data" hits); `L` lines carry the mean floor; the viewer shows it.
+
 ## 2026-11-14 · Aaron · `main` · docs: test plan revised after the Wi-Fi 6 findings (for Raul to review)
 
 `docs/TESTING.md`, Raul's plan below, edited (no scenario removed, still ten):
