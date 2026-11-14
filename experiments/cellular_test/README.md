@@ -44,6 +44,16 @@ So a T-Mobile phone or tracker is the realistic target; a Verizon phone on
   logged raw; `g` sets a dB-per-step correction (default 0 = ignore it; 1 dB
   per step gave nonsense on the first run, so its scale is unknown).
 
+## Live viewer (`live.py`)
+
+    .venv/bin/python experiments/cellular_test/live.py --port /dev/cu.usbmodem2101 --http 8795
+    open http://localhost:8795
+
+Holds the serial port and shows the log live: the last 10-second windows
+(captures, busy, cell-data, uplink load, label counts), the latest bursts,
+the raw log, and buttons/box to send commands (`s`, `S`, `f 1880`, `w 300`,
+stop). Close it before running `walk.py` (one program per port).
+
 ## The walk protocol (`walk.py`)
 
     .venv/bin/python experiments/cellular_test/walk.py --port /dev/cu.usbmodem2101 sweep

@@ -25,6 +25,9 @@ uplink load ~1%. The AGC gain-index level correction is off by default (1
 dB/step gave −13…+105 dB nonsense; scale unknown). Before the label
 tightening, 2.4 GHz leakage was being called cellular.
 
+`live.py`: localhost page with the live log, per-10 s windows and a command
+box (port 8795; 8790/8791 were taken on Raul's Mac).
+
 **Not tested:** any known cellular source. Next: Pixel (carrier?) airplane
 → idle → 2-minute upload at 0.5 m and 3 m on 1880 and 2550; then the walk
 with it in a bag; then the Tracki. Antenna on the second board: confirm.
