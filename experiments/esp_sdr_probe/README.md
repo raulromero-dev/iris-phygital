@@ -97,6 +97,12 @@ are plausible too: BLE data channels (phone to earbuds) hop across the band.
 board's U.FL antenna is most likely not connected. Repeat the run with the
 antenna on before comparing hit rates with the decoders.
 
+`example_ble_adv_2402.png` is one dumped capture on 2402 MHz: a burst about
+1 MHz wide from 0.47 to 0.85 ms (~380 µs), a Bluetooth LE advertisement on
+channel 37, with the fixed DC line and a spur at −2 MHz visible in the
+baseline. All serial commands (`f r c a s d i`) and the three rates (16, 40,
+80 MS/s) have been exercised on the board.
+
 Also seen: the noise floor at 2402 MHz is ~10 dB above the others (47 vs
 36 dB), on the non-channel tuning path; 2426 and 2480 do not show it.
 
