@@ -1,3 +1,4 @@
+import { planningIssues } from './planning.js';
 import { Box3, Vector3, Matrix3, Matrix4, Euler, Quaternion } from 'three';
 import { OBB } from 'three/addons/math/OBB.js';
 import { endpoint, seedConnections, connectionIssues, activeConnections } from './connections.js';
@@ -42,6 +43,7 @@ const gap=(a,b)=>Math.hypot(...['x','y','z'].map(k=>Math.max(0,a.min[k]-b.max[k]
 export function checks(state) {
   const result=[];const items=state.instances;const has=id=>items.some(i=>i.id===id);const get=id=>items.find(i=>i.id===id);
   const add=(level,title,detail,ids=[],type='Electrical')=>result.push({level,title,detail,ids,type});
+  for(const c of planningIssues(state))add('warn',c.title,c.detail,c.ids,'Wiring');
   const e=state.enclosure;const interior=new Box3(new Vector3(-e[0]/2,0,-e[2]/2),new Vector3(e[0]/2,e[1],e[2]/2));
   for(const i of items){const p=partFor(state,i.id); if(!interior.containsBox(bounds(i)))add('warn',`${p.short} extends outside`, 'Part envelope crosses the proposed interior. Adjust placement, rotation or the enclosure dimensions.',[i.id],'Fit');}
   for(let a=0;a<items.length;a++)for(let b=a+1;b<items.length;b++){
@@ -62,14 +64,14 @@ export function checks(state) {
     add('review','Strip antenna SKU still needed','Confirm 2.4 GHz, 50 Ω, connector variant, cable and vendor ground clearance. Calibrate RSSI again after replacement.',['strip']);
     if(['battery','expansion'].some(id=>has(id)&&gap(bounds(get('strip')),bounds(get(id)))<10))add('warn','Antenna close to metal / battery','Less than 10 mm between envelopes. Use the selected antenna manufacturer’s keep-out; measure reception in the final grip.',['strip'],'Fit');
   }
-  if(has('motor'))add(has('driver')?'review':'warn',has('driver')?'Haptic firmware & current check':'Coin motor needs a driver',has('driver')?'Driver is in the layout. Verify its power rail, motor configuration and firmware; Phygital.ino does not integrate it yet.':'Do not connect the motor to a GPIO. Add a suitable driver/circuit and check rated and stall current.',['motor',...(has('driver')?['driver']:[])]);
+  if(has('motor')&&!has('mosfet-1'))add(has('driver')?'review':'warn',has('driver')?'Haptic firmware & current check':'Coin motor needs a driver',has('driver')?'Driver is in the layout. Verify its power rail, motor configuration and firmware; Phygital.ino does not integrate it yet.':'Do not connect the motor to a GPIO. Add a suitable driver/circuit and check rated and stall current.',['motor',...(has('driver')?['driver']:[])]);
   if(has('rf'))add('warn','RF detector integration incomplete','Needs a suitable antenna/filter, verified supply and ADC voltage range, pin assignment, calibration and firmware. Broadband power does not identify a tracker.',['rf']);
   if(has('charger'))add('warn','Resolve the charging architecture','A charger is already on the carrier and XIAO. Do not parallel charging outputs. Document which charger and power path are active.',['charger','battery']);
   if(has('jst'))add('review','JST mating is not polarity proof','Meter both cable ends before connecting the cell. Wire colors and matching shells do not guarantee polarity.',['jst']);
   if(!has('xiao'))add('warn','Controller missing','Add the XIAO ESP32-S3 for the current project architecture.',[]);
   if(!has('strip')&&!has('rod'))add('review','Wi-Fi / BLE antenna missing','Reserve a compatible antenna and its cable.',['xiao']);
   for(const p of state.custom.filter(p=>has(p.id)))add('review',`${p.short}: compatibility unreviewed`,'Custom components have no automatic pin, voltage or firmware assessment. Add evidence and a review note.',[p.id]);
-  for(const c of activeConnections(state)){const problems=connectionIssues(state,c).filter(x=>/short|crossed|rails differ|signal pin|not a valid|more than one|RF coax must/.test(x));for(const text of problems)add('warn',c.bundle||'Cable connection',text,[c.from.split(':')[0],c.to.split(':')[0]],'Wiring');}
+  for(const c of activeConnections(state)){const problems=connectionIssues(state,c).filter(x=>/short|crossed|rails differ|signal pin|not a valid|more than one|multiple planned sources|RF coax must/.test(x));for(const text of problems)add('warn',c.bundle||'Cable connection',text,[c.from.split(':')[0],c.to.split(':')[0]],'Wiring');}
   if(!result.some(c=>c.type==='Fit'))add('ok','No envelope collisions found','Within the modelled interior. Models are approximate; connectors, wires, fasteners, heat and tolerances are not certified.',[],'Fit');
   return result;
 }

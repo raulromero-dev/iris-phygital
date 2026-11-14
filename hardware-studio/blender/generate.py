@@ -4,13 +4,17 @@ The photographed outlines guide the visible components. Small passives, traces,
 connector interiors and underside features are illustrative, not verified PCB
 routing or connector pin order. Electrical meaning stays in connections.js.
 """
-import bpy, math, json, re
+import bpy, math, json, re, sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[1]
-bpy.ops.object.select_all(action='SELECT')
-bpy.ops.object.delete(use_global=False)
+requested=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+if requested:
+    bpy.ops.wm.open_mainfile(filepath=str(ROOT/'blender/parts-library.blend'))
+else:
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete(use_global=False)
 materials = {}
 root = None
 
@@ -218,6 +222,8 @@ def imported_cad(id, offset=(0,0,0), rotate=False):
         def transform(q, is_point=True):
             v=[q[i]-center[i] if is_point else q[i] for i in range(3)]
             if rotate: v=[v[2],v[1],-v[0]]
+            if id=='mosfet-5648': v=[v[0],v[2],-v[1]]
+            if id=='oled-938': v=[v[0],-v[2],v[1]]
             if is_point: v=[v[i]+offset[i] for i in range(3)]
             return loc(v)
         verts=[transform(a[i:i+3]) for i in range(0,len(a),3)]
@@ -227,7 +233,7 @@ def imported_cad(id, offset=(0,0,0), rotate=False):
         o=bpy.data.objects.new(m['name'],mesh)
         bpy.context.collection.objects.link(o)
         o.parent=root
-        o['source']='Seeed Studio STEP' if id=='xiao' else 'Melexis 55 degree STEP'
+        o['source']='Adafruit manufacturer STEP' if id in ['oled-938','mosfet-5648'] else 'Seeed Studio STEP' if id=='xiao' else 'Melexis 55 degree STEP'
         colors={}
         def material_index(color):
             color=tuple(color)
@@ -244,6 +250,11 @@ def imported_cad(id, offset=(0,0,0), rotate=False):
         for face in m.get('brep_faces',[]):
             mi=material_index(face.get('color') or default)
             for i in range(face['first'],face['last']+1): mesh.polygons[i].material_index=mi
+        # The vendor CAD leaves the OLED front face in a generic CAD color.
+        # Apply dark display glass for legibility; the geometry stays unchanged.
+        if id=='oled-938' and max(a[2::3])<.01 and max(a[0::3])-min(a[0::3])>30:
+            mesh.materials.clear();mesh.materials.append(materials['Screen'])
+            for face in mesh.polygons: face.material_index=0
         n=m['attributes'].get('normal',{}).get('array')
         if n:
             for f in mesh.polygons: f.use_smooth=True
@@ -324,6 +335,9 @@ def expansion_from_eagle():
             rx=px*math.cos(angle)-py*math.sin(angle)+float(e.get('x'))
             ry=px*math.sin(angle)+py*math.cos(angle)+float(e.get('y'))
             p=xy(rx,ry,-3.95 if bottom else -2.65)
+            if name in ['J10','J11']:
+                box(name+' header spacer',(2.5,2.5,2.5),(p[0],-1.3,p[2]),'Black',.15)
+                box(name+' exposed contact',(.64,4.5,.64),(p[0],1.3,p[2]),'Gold',.04)
             if pad.tag=='pad':
                 radius=float(pad.get('diameter',1.6))/2
                 ring(name+' pad '+pad.get('name'),radius,float(pad.get('drill'))/2,.08,p,'Gold',segments=24)
@@ -362,14 +376,50 @@ def build(id):
         wire('Positive lead',[(-21,2.5,-33),(-24,1.2,-34),(-25,0,-36)],.55,'Wire red')
         wire('Negative lead',[(21,2.5,-33),(24,1.2,-34),(25,0,-36)],.55)
     elif id=='rod':
-        cylinder('Antenna housing',5.5,125,(0,0,-8),'Black','z')
-        cylinder('Hinge',5.6,9,(0,0,58),'Black','x')
-        cylinder('Hinge pivot',2.3,10,(0,0,58),'Tin','x')
-        cylinder('RP-SMA collar',6.4,12,(0,0,68),'Black','z')
-        for z in [64,65.4,66.8,68.2,69.6,71]: ring('Moulded grip',6.5,6,.5,(0,0,z),'Black','z')
-        ring('RP-SMA threaded socket',4,2.5,3,(0,0,73),'Gold','z')
-        for z in [72,72.6,73.2,73.8]: ring('Connector thread',4.2,3.8,.22,(0,0,z),'Gold','z')
-        cylinder('RP-SMA dielectric',2.45,.3,(0,0,72.4),'Ceramic','z')
+        # Flattened paddle seen in the user's photo; body size is unmeasured.
+        # Cross-section is a rounded 20 mm-wide capsule, not a cylindrical rod.
+        points=[]
+        for cx,cz,start in [(0,-65,180),(0,44,0)]:
+            for i in range(49):
+                angle=math.radians(start+i*180/48)
+                points.append((10*math.cos(angle),cz+10*math.sin(angle)))
+        verts=[loc((x,y,z)) for y in [-3.6,3.6] for x,z in points]
+        n=len(points)
+        faces=[tuple(range(n-1,-1,-1)),tuple(range(n,n*2))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+        mesh=bpy.data.meshes.new('Paddle shell');mesh.from_pydata(verts,[],faces);mesh.update()
+        o=bpy.data.objects.new('Flat rounded antenna paddle',mesh);bpy.context.collection.objects.link(o);finish(o,'Flat rounded antenna paddle','Black')
+        bevel=o.modifiers.new('Shell edge radius','BEVEL');bevel.width=1.7;bevel.segments=6;bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier=bevel.name)
+        for face in o.data.polygons: face.use_smooth=True
+        normal=o.modifiers.new('Shell normals','WEIGHTED_NORMAL');bpy.ops.object.modifier_apply(modifier=normal.name)
+        for x in [-8.5,8.5]: wire('Mould seam',[(x,0,-62),(x,0,-10),(x,0,42)],.10,'PCB charcoal')
+        cylinder('Hinge barrel',5.1,11,(0,0,55),'Black','x')
+        cylinder('Hinge pivot',2.1,11.2,(0,0,55),'Tin','x')
+        box('Hinge neck',(7,7,9),(0,0,61),'Black',1)
+        cylinder('RP-SMA rotating collar',6.4,11,(0,0,69),'Black','z')
+        for i in range(32):
+            a=i*math.pi/16
+            cylinder('Collar knurl',.18,8,(6.35*math.cos(a),6.35*math.sin(a),69),'Black','z',vertices=12)
+        ring('RP-SMA mating shell',4.5,3.4,4,(0,0,75),'Gold','z')
+        for z in [73.8,74.5,75.2,75.9]: ring('Thread crest',4.7,4.3,.24,(0,0,z),'Gold','z')
+        ring('Recessed centre socket',.65,.28,1.5,(0,0,75),'Gold','z')
+        ring('RP-SMA insulator',3.35,.7,.8,(0,0,75),'Ceramic','z')
+    elif id in ['oled-938','mosfet-5648']:
+        imported_cad(id)
+    elif id in ['oled-326','oled-az','oled-uctronics']:
+        w,d={'oled-326':(29.2,26.7),'oled-az':(36,34),'oled-uctronics':(27,27)}[id]
+        pcb(w,d,-2,'PCB charcoal')
+        box('OLED glass',(w-3,.8,d-8),(0,-.8,-1),'Screen',.4)
+        text('PHYGITAL',(0,-.36,-2),2.1,'Screen ink')
+        text('SIGNAL / HEAT',(0,-.36,2),1.1,'Screen ink')
+        box('Display flex',(10,.2,4),(0,-1,d/2-4),'Kapton',.1)
+        for x in [-6,-2,2,6]: passive(x,-1,d/2-2)
+        if id=='oled-326':
+            for x in [-w/2+2.3,w/2-2.3]: connector('STEMMA QT proxy',(x,0,0),pins=4,w=4,d=4,h=3,pitch=1)
+        else:
+            for i in range(4):
+                x=(i-1.5)*2.54
+                box('Header spacer',(2.5,2.5,2.5),(x,-1.5,-d/2+2),'Black',.1)
+                box('Header contact',(.64,6,.64),(x,.5,-d/2+2),'Gold',.04)
     elif id=='strip':
         box('Flexible film',(45,.4,10),(0,0,0),'Kapton',.6)
         # This is an antenna concept, not an RF-tuned trace design.
@@ -433,10 +483,16 @@ def build(id):
         text('BQ24074',(0,-2.05,9),1.3)
 
 
-ids=['expansion','xiao','thermal','battery','rod','strip','rf','motor','jst','headers','driver','charger','grove','grove-tail','jumper']
+ids=['expansion','xiao','thermal','battery','rod','strip','rf','motor','jst','headers','driver','charger','grove','grove-tail','jumper','oled-938','oled-326','oled-az','oled-uctronics','mosfet-5648']
 ROOT.joinpath('public/models').mkdir(parents=True,exist_ok=True)
-stats=[]
+stats=json.loads((ROOT/'blender/model-stats.json').read_text()) if requested else []
+stats=[s for s in stats if s['id'] not in requested]
 for index,id in enumerate(ids):
+    if requested and id not in requested: continue
+    if requested and id in bpy.data.objects:
+        old=bpy.data.objects[id]
+        for child in list(old.children_recursive): bpy.data.objects.remove(child,do_unlink=True)
+        bpy.data.objects.remove(old,do_unlink=True)
     bpy.ops.object.empty_add()
     root=bpy.context.object
     root.name=id
@@ -475,5 +531,5 @@ for index,id in enumerate(ids):
 bpy.context.scene.unit_settings.system='METRIC'
 bpy.context.scene.unit_settings.scale_length=.001
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/parts-library.blend'))
-ROOT.joinpath('blender/model-stats.json').write_text(json.dumps(stats,indent=2)+'\n')
+ROOT.joinpath('blender/model-stats.json').write_text(json.dumps(sorted(stats,key=lambda s:ids.index(s['id'])),indent=2)+'\n')
 print(f'Saved editable library and {len(ids)} detailed GLB planning models.')

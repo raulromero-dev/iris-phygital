@@ -29,5 +29,25 @@
     "changes": "Reused CAD component origins, footprint pads and mounting-bore coordinates. Custom approximate package bodies, board thickness, heights, and screen artwork; not a manufacturer 3D model.",
     "sha256": "fa43130d0c58a59023a810174e4fb292ba2bf427ae24feb0da012a544de13e3f",
     "retrieved": "2026-11-14"
+  },
+  {
+    "file": "oled-938.step",
+    "author": "Adafruit Industries",
+    "source": "https://raw.githubusercontent.com/adafruit/Adafruit_CAD_Parts/main/938%20Mono%20128x64%20OLED%20Stemma/938%20Mono%20128x64%20OLED%20Stemma.step",
+    "page": "https://github.com/adafruit/Adafruit_CAD_Parts",
+    "retrieved": "2026-11-14",
+    "sha256": "1b7bae7ea234213519c0a936d1ed30632ecddb50e80d06d111aaa5a57ab8ed79",
+    "usedFor": "oled-938.glb",
+    "changes": "Original STEP unchanged. Tessellated at 0.015 mm / 0.15 rad, centered and rotated from Z-up to browser Y-up; bodies retained; OLED glass assigned a dark presentation material. Proportions preserved in editable planning envelope."
+  },
+  {
+    "file": "mosfet-5648.step",
+    "author": "Adafruit Industries",
+    "source": "https://raw.githubusercontent.com/adafruit/Adafruit_CAD_Parts/main/5648%20MOSFET%20Driver/5648%20MOSFET%20Driver.step",
+    "page": "https://github.com/adafruit/Adafruit_CAD_Parts",
+    "retrieved": "2026-11-14",
+    "sha256": "017a0f65723c619ee361de6ca0c2c8308b1381b427f533429b995aa1c27a3aca",
+    "usedFor": "mosfet-5648.glb",
+    "changes": "Original STEP unchanged. Tessellated at 0.015 mm / 0.15 rad, centered and rotated from Z-up to browser Y-up; bodies retained; OLED glass assigned a dark presentation material. Proportions preserved in editable planning envelope."
   }
 ]

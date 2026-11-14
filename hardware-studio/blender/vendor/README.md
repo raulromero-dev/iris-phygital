@@ -45,3 +45,21 @@ proportions are preserved for its initial envelope. User dimension changes and
 other proxy envelopes can rescale geometry; use the original STEP for native
 manufacturer dimensions, not an exported planning layout. CAD revision, actual
 part dimensions, connector order and installed lead lengths still need checking.
+
+## Larger screen and motor-driver additions · November 14, 2026
+
+- **Adafruit PID938 1.3″ STEMMA QT OLED** and **PID5648 MOSFET Driver**:
+  original STEP files reused from [Adafruit's official CAD repository](https://github.com/adafruit/Adafruit_CAD_Parts).
+  Authorship remains Adafruit Industries. Original files are retained unchanged;
+  coordinate conversion and tessellation are recorded in `sources.json`.
+  No license file accompanied the CAD download; these assets are not relicensed
+  under this project's code license. Vendor geometry is used for fit planning,
+  and does not establish that an older retailer revision has installed sockets.
+- The 0.96″ QT OLED and Amazon alternatives have custom envelope models; matching
+  official 3D assemblies were not found. Their connectors remain proxies.
+- The antenna now follows the photographed flat paddle, hinge, collar and
+  RP-SMA shell. Overall dimensions are estimates. The listing's 150 mm is the
+  **pigtail length**, not a verified antenna-body measurement.
+- Carrier external J10/J11 contacts follow the Eagle pads. `src/carrier-contacts.js`
+  retains net names and normalized XY pad coordinates for connection anchors;
+  height is approximate. Seller thermal connector order remains unverified.

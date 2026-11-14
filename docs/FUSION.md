@@ -167,6 +167,25 @@ location unless the user also grants it), it costs battery (keep scans short),
 and devices that only advertise when moving need the scan to happen while
 walking. Build it as an app-only feature; the board is not involved.
 
+## 5c. Co-moving sources: cellular energy that stays with you
+
+Raw cellular I/Q (experiments/cellular_test) gives no identity, so the lead
+it can contribute is *co-movement*: while the person walks ≥ 10 m away from
+where they started and back, a transmitter within about a metre of them
+keeps its level (±4 dB), everything else in the room falls by ≥ 6 dB and
+recovers. Accept the band as the "some movement" tolerance (a bag swinging,
+a coat pocket). Two targets and their extra signature:
+
+| Target | Co-moving plus | Lead |
+|---|---|---|
+| Tracki-type tracker in the bag | periodic strong bursts about once a minute, only while moving | 0.75 (same as the cellular row in §3) |
+| a phone recording or streaming nearby | continuous `cell-data` captures: uplink load high for minutes | 0.60; the user judges whether a companion's phone explains it |
+| a device left in the room uploading | static, high uplink load, hot/cold walk points at it | 0.60 |
+
+Reachable only on LTE B2/B25 and the low part of n41 with the ESP32-S3
+receiver; carrier-dependent. The user's own phone must be in airplane mode
+or left behind during the walk.
+
 ## 6. Where it runs
 
 | Piece | Board (standalone) | Phone (paired) | Laptop (bench) |

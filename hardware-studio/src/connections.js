@@ -1,4 +1,5 @@
-// Functional pin names, never guessed left-to-right physical connector order.
+import carrierContacts from './carrier-contacts.js';
+// Header order follows Seeed's CAD; unknown seller connector order stays explicit.
 // Anchors are normalized proxy coordinates for routing, not PCB CAD coordinates.
 const port=(id,label,signal,group,anchor=[0,0,0],rail=null)=>({id,label,signal,group,anchor,rail});
 const i2c=(prefix,group,anchor=[1,0,0])=>[
@@ -22,15 +23,64 @@ export const PORTS={
 PORTS.grove=['A','B'].flatMap((end,e)=>Array.from({length:4},(_,n)=>port(`${end}${n+1}`,`${end} contact ${n+1} · trace function`,'unknown',`Cable end ${end}`,[(n-1.5)/2,0,e?1:-1])));
 PORTS['grove-tail']=['A','wire'].flatMap((end,e)=>Array.from({length:4},(_,n)=>port(`${end}${n+1}`,`${end} ${n+1} · trace function`,'unknown',e?'Exposed conductors':'Grove contacts',[(n-1.5)/2,0,e?1:-1])));
 PORTS.jumper=[port('a','End A','unknown','Jumper',[0,0,-1]),port('b','End B','unknown','Jumper',[0,0,1])];
+// USB at the top: seven contacts on each side, mirrored through the carrier
+// socket. D6 is the bottom LEFT contact; D7 is the bottom RIGHT contact.
+export const HEADER_ROWS=[['d0','5v'],['d1','gnd'],['d2','3v3'],['d3','d10'],['d4','d9'],['d5','d8'],['d6','d7']];
+for(const [row,pair]of HEADER_ROWS.entries())for(const [side,id]of pair.entries()){
+ const p=PORTS.xiao.find(p=>p.id===id);p.anchor=[side?1:-1,-.3,(row-3)*2.54/10.5];p.group=side?'Right header · USB up':'Left header · USB up';p.net=id;
+ PORTS.expansion.push({...p,id:'h-'+id,label:p.label,group:`Exposed ${side?'J11 right':'J10 left'} · contact ${row+1}`,anchor:carrierContacts[`${side?'J11':'J10'}:${row+1}`].anchor});
+}
+PORTS.xiao.find(p=>p.id==='rf').anchor=[-.76,.15,.65];
+// These four-pin contact numbers are taken from the carrier's Eagle netlist.
+// Geometry remains an approximate routing anchor, not a crimping drawing.
+for(const prefix of ['i2c1-','i2c2-'])for(const [i,id]of ['scl','sda','vcc','gnd'].entries()){
+ const p=PORTS.expansion.find(p=>p.id===prefix+id);p.anchor=carrierContacts[`${prefix==='i2c1-'?'J1':'J4'}:${i+1}`].anchor;
+ p.group=prefix==='i2c1-'?'Grove I²C 1 · J1':'Grove I²C 2 · J4';p.label=`${id==='vcc'?'3V3':id.toUpperCase()} · contact ${i+1}`;
+ if(id==='vcc')p.rail='3.3';p.net=({sda:'d4',scl:'d5',vcc:'3v3',gnd:'gnd'})[id];
+}
+for(const p of PORTS.expansion){if(['uart-vcc','analog-vcc'].includes(p.id)){p.rail='3.3';p.label='3V3';}if(p.id==='analog-spare')p.label='NC · not connected';}
+for(const [id,contact]of Object.entries({'a0':'J5:1','analog-spare':'J5:2','analog-vcc':'J5:3','analog-gnd':'J5:4','uart-rx':'J6:1','uart-tx':'J6:2','uart-vcc':'J6:3','uart-gnd':'J6:4'}))PORTS.expansion.find(p=>p.id===id).anchor=carrierContacts[contact].anchor;
+PORTS.thermal.forEach((p,i)=>p.anchor=[.3+(i-1.5)*.18,-.4,.7]);
+for(const id of ['oled-938','oled-326','oled-az','oled-uctronics']){
+ PORTS[id]=i2c('',id==='oled-938'||id==='oled-326'?'STEMMA QT · JST-SH 4-pin':'4-pin header · verify order');
+ PORTS[id].forEach((p,i)=>{p.anchor=[-.95,-.3,(i-1.5)*.08];if(p.id==='vcc'){p.rail='3.3';p.label='VIN · 3.3 V';}});
+}
+for(let n=1;n<=4;n++){
+ PORTS['mosfet-'+n]=[
+  port('sig','SIG · white','gpio','STEMMA · JST-PH 3-pin',[-.8,.1,-.2],'3.3'),
+  port('vcc','V+ · red · 3 V motor rail','power','STEMMA · JST-PH 3-pin',[-.8,.1,0],'3.0'),
+  port('gnd','GND · black','ground','STEMMA · JST-PH 3-pin',[-.8,.1,.2],'0'),
+  port('out+','Motor + screw','motor','Screw terminal',[.8,.3,-.3]),port('out-','Motor − screw','motor','Screw terminal',[.8,.3,.3])];
+ if(n>1)PORTS['motor-'+n]=PORTS.motor;
+}
+PORTS['motor-rail']=[port('vcc','3 V regulated output · pending','power','Unselected supply',[1,.3,-.3],'3.0'),port('gnd','Common ground','ground','Unselected distribution',[1,.3,.3],'0'),port('input','Supply input · NOT wired','power','Unselected supply',[-1,0,0],'unknown')];
+export function harnesses(state){
+ const groups=new Map();
+ for(const c of activeConnections(state)){
+  // A control loom may fan out to both the GPIO header and a power distributor.
+  const key=c.bundle||c.id;if(!groups.has(key))groups.set(key,{id:c.id,name:key,type:c.type,connections:[]});groups.get(key).connections.push(c);
+ }
+ return [...groups.values()];
+}
+export function harnessFor(state,id){return harnesses(state).find(h=>h.connections.some(c=>c.id===id));}
+export function cableDescription(h){
+ if(h.connections.some(c=>c.to==='strip:rf'||c.from==='strip:rf'))return 'ESP32 U.FL snap connector → coax → flexible antenna. Strip product, cable length and connector variant are not selected.';
+ if(h.connections.some(c=>/coax/i.test(c.type)))return 'ESP32 U.FL snap connector → 150 mm coax pigtail → RP-SMA bulkhead → antenna threaded base. The large antenna does not attach directly to the tiny U.FL socket. Verify mating centre contacts.';
+ if(h.name==='Thermal harness')return 'Carrier Grove I²C socket → four-wire adapter → thermal module 4-pin socket. SDA, SCL, power and ground are separate conductors. Connection reported by you; seller-side contact order and supply still need a bench check.';
+ if(h.name==='Display cable')return 'Carrier spare Grove I²C socket → Adafruit 4528 cable → display STEMMA QT socket. Four conductors; installed QT revision required. The two carrier I²C sockets are the same bus.';
+ if(/Motor .*control/.test(h.name))return 'STEMMA JST-PH 3-pin plug at the driver fans out into white SIG at the carrier, red V+ at the separate 3 V supply and black GND at common ground. Select male or female header ends to match your carrier; power distribution is not yet sourced.';
+ if(/Motor .*leads/.test(h.name))return 'Two existing motor leads → the driver’s installed screw terminals. Clamp and strain-relieve each lead; no solder joint is needed.';
+ return 'Select a conductor below to edit either endpoint, cable length, status or continuity notes.';
+}
 export const INTERNALS={
  expansion:[
   {name:'XIAO socket',route:'14-pin socket seats the XIAO. D4/D5 join the shared I²C bus.',evidence:'Project + Seeed'},
   {name:'128 × 64 OLED',route:'SDA ← D4 / GPIO5; SCL ← D5 / GPIO6. Power is onboard.',evidence:'Phygital.ino · SSD1306'},
   {name:'User button',route:'Button signal → D1 / GPIO2; active-low input with pull-up in firmware.',evidence:'Phygital.ino'},
   {name:'Passive buzzer',route:'Drive ← A3 / D3 / GPIO4. Existing firmware uses tone().',evidence:'Phygital.ino'},
-  {name:'2 × Grove I²C',route:'Both sockets share SDA D4 and SCL D5. VCC rail must be checked on the actual board.',evidence:'Project + Seeed'},
+  {name:'2 × Grove I²C',route:'Both sockets share SDA D4 and SCL D5. Eagle v1.0 maps contact 1 SCL, 2 SDA, 3 SYS_3V3, 4 GND; confirm bench revision.',evidence:'Project + Seeed'},
   {name:'RTC + coin cell',route:'PCF8563 clock uses the I²C bus. Coin cell is RTC backup, not the main device supply.',evidence:'Seeed expansion example'},
-  {name:'microSD',route:'SPI peripheral. Exact chip-select and shared pin allocation need the carrier schematic.',evidence:'Seeed · pin audit pending'},
+  {name:'microSD',route:'D2 is SD chip select; D8 SCK, D9 MISO and D10 MOSI. Disable microSD and remove the card before using D2 for a motor channel.',evidence:'Seeed Eagle v1.0 200824'},
   {name:'Charger + battery socket',route:'1S LiPo socket and onboard charge circuit. Verify polarity and power path before adding a separate charger.',evidence:'Seeed · board revision pending'},
  ],
  xiao:[{name:'ESP32-S3',route:'2.4 GHz Wi-Fi + BLE; 3.3 V logic. D4 / GPIO5 SDA; D5 / GPIO6 SCL.',evidence:'Seeed pin map'}, {name:'USB-C + onboard charger',route:'USB data/power and 1S battery pads. Do not assume a second charger can be connected in parallel.',evidence:'Seeed battery guidance'}, {name:'U.FL radio connector',route:'RF feed for one matched 2.4 GHz antenna.',evidence:'Seeed U.FL-R-SMT1 / LNA_IN'}],
@@ -45,7 +95,9 @@ export const INTERNALS={
  driver:[{name:'DRV2605L',route:'I²C controls OUT+/OUT− for ERM/LRA. Supply, breakout pinout and motor configuration need review.',evidence:'TI + candidate breakout'}],
  charger:[{name:'BQ24074 power path',route:'USB input → charger / managed system output; BAT connects to one protected 1S pack. Breakout not selected.',evidence:'TI + project plan'}],
 };
-export const CABLE_TYPES=['Grove / 4-wire harness','JST-PH pigtail','U.FL coax / adapter','Hook-up wire','Header / jumper','Custom cable'];
+for(let n=1;n<=4;n++)INTERNALS['mosfet-'+n]=[{name:'MOSFET + flyback diode',route:'SIG controls the low-side MOSFET. V+ feeds motor positive; switched output returns motor negative to common ground. One board gives one independent motor channel.',evidence:'Adafruit PID5648'},{name:'Installed connectors',route:'JST-PH 3-pin STEMMA input and two output screws are preassembled. The 3 V power distribution is not yet selected.',evidence:'Adafruit product and CAD'}];
+for(const id of ['oled-938','oled-326'])INTERNALS[id]=[{name:'SSD1306 + QT sockets',route:'SDA and SCL connect in parallel at both QT sockets. Default 0x3D; VIN takes the carrier 3.3 V supply. Use one external 0x3D display on this bus.',evidence:'Adafruit schematic / wiring guide'}];
+export const CABLE_TYPES=['Grove / 4-wire harness','JST-PH pigtail','U.FL coax / adapter','Hook-up wire','Header / jumper','Custom cable','Grove → STEMMA QT (4528)','STEMMA 3-pin → jumper (3893/3894)','Motor leads → screw terminals'];
 export function portsFor(state,id){return PORTS[id]||state.custom?.find(p=>p.id===id)?.ports||[];}
 export function endpoint(state,ref){const [id,pin]=ref.split(':');const p=portsFor(state,id).find(p=>p.id===pin);return p?{...p,part:id,ref}:null;}
 export function endpointLabel(state,ref){const p=endpoint(state,ref);return p?`${p.group} · ${p.label}`:ref;}
@@ -72,10 +124,16 @@ export function connectionIssues(state,c){
  if(a.rail==='unknown'||b.rail==='unknown')out.push('Voltage range or breakout supply is unverified.');
  if(a.signal==='unknown'||b.signal==='unknown')out.push('Unassigned contact. Record continuity and signal purpose.');
  if(a.signal==='analog'||b.signal==='analog')out.push('Verify ADC range, protection, pin availability and calibration.');
- if([a,b].some(p=>p.part==='xiao'&&['d1','d3'].includes(p.id)))out.push('Pin already serves the onboard button or buzzer. Review that connection before reuse.');
- if([a,b].some(p=>p.part==='xiao'&&['d8','d9','d10'].includes(p.id)))out.push('SPI pins may be shared with the carrier microSD. Audit the carrier schematic.');
+ if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&['d1','d3'].includes(p.net||p.id)))out.push('Pin already serves the onboard button or buzzer. Review that connection before reuse.');
+ if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&['d8','d9','d10'].includes(p.net||p.id)))out.push('SPI pins may be shared with the carrier microSD. Audit the carrier schematic.');
+ if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&(p.net||p.id)==='d2'))out.push('D2 is microSD chip-select. Disable microSD and remove its card before motor control.');
+ if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&['d6','d7'].includes(p.net||p.id)))out.push('D6/D7 also serve Grove UART. Keep UART unused for these motor channels.');
+ const controllerNet=p=>['xiao','expansion'].includes(p?.part)?(p.net||p.id):null;
+ const selectedNets=[a,b].map(controllerNet).filter(Boolean);
+ if(selectedNets.includes('d0')&&(state.connections||[]).some(other=>other.id!==c.id&&[other.from,other.to].some(ref=>ref.startsWith('rf:'))&&[other.from,other.to].some(ref=>controllerNet(endpoint(state,ref))==='d0')))out.push('D0 is also assigned to the RF detector. Choose a different motor signal or ADC pin.');
  const conflicts=(state.connections||[]).filter(other=>other.id!==c.id&&[other.from,other.to].some(ref=>ref===c.from||ref===c.to));
  if([a,b].some(p=>p.signal==='power')&&conflicts.length)out.push('Power contact has multiple planned connections. Verify sources and the charging path.');
+ if([a,b].some(p=>p.part.startsWith('mosfet-')&&p.id==='sig')&&conflicts.some(other=>[other.from,other.to].some(ref=>{const p=endpoint(state,ref);return p?.part.startsWith('mosfet-')&&p.id==='sig'&&[c.from,c.to].includes(ref);})))out.push('Driver signal has multiple planned sources. Use one independent GPIO per driver input.');
  if(a.signal==='rf'&&conflicts.length)out.push('RF feed has more than one cable; a reviewed switch/splitter would be needed.');
  if(a.part==='battery'||b.part==='battery')out.push('Meter polarity and verify the single charging path.');
  const ai=state.instances.find(i=>i.id===a.part),bi=state.instances.find(i=>i.id===b.part);

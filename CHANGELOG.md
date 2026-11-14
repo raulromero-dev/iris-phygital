@@ -5,6 +5,50 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Raul · `main` · experiment: cellular_test (co-moving transmitters)
+
+`experiments/cellular_test/`: the esp-sdr capture path tuned to cellular
+uplink: 1842–2209 MHz through esp-sdr's 6/5 LO divider (LTE B2/B25, where
+the NYU Tracki transmitted) and 2496–2650 direct (lower n41). Labels outside
+the ISM band need LTE/5G timing (`cell-data` ≥ 0.5 ms and ≥ 1 MHz,
+`cell-ctrl` ≥ 0.5 ms narrow); shorter hits are `short/leak`, 2.4 GHz traffic
+through the unfiltered front end. Walk/log mode (`w`): ~10 captures/s, a `B`
+line per burst with peak, AGC gain index and level, an `L` line per 10 s with
+uplink load. `walk.py` runs the walk protocol with Enter-key markers and
+gives a co-moving / static / unclear verdict (±4 dB band). FUSION.md §5c
+records the idea and proposed leads. GPL-3, separate from the product.
+
+**Tested on the second XIAO ESP32-S3:** divider path tunes and captures
+(fence OK as one 128 KB block); all commands exercised. Idle room, 20 s on
+1880 and 2550 MHz: ~100 and ~170 `short/leak` hits, 2 `cell-data` each,
+uplink load ~1%. The AGC gain-index level correction is off by default (1
+dB/step gave −13…+105 dB nonsense; scale unknown). Before the label
+tightening, 2.4 GHz leakage was being called cellular.
+
+**Not tested:** any known cellular source. Next: Pixel (carrier?) airplane
+→ idle → 2-minute upload at 0.5 m and 3 m on 1880 and 2550; then the walk
+with it in a bag; then the Tracki. Antenna on the second board: confirm.
+
+## 2026-11-14 · Codex for Raul · `main` · selectable cables and purchase studies
+
+- Made 3D cable routes and keyboard-accessible connection paths open a harness
+  inspector with every connector-to-connector conductor, editing and highlights.
+  Added a two-contact mapping tool and the actual seven-per-side XIAO/carrier
+  header order, using Seeed's Eagle contact nets and pad positions.
+- Refined the photographed flat paddle antenna, hinge and RP-SMA base and showed
+  its U.FL coax adapter. Added larger-screen comparisons with Amazon/Micro Center
+  links and a solderless Grove-to-QT wiring preset. Reused Adafruit's PID938 OLED
+  and PID5648 driver STEP models with attribution and original files.
+- Added an undoable four-channel study using the owned coin motors, one installed
+  screw-terminal driver per motor, and separate D0/D2/D6/D7 control paths.
+  Explicitly left the 3 V regulator, input and distribution as unresolved hardware;
+  surfaced SD/UART sharing, address conflicts and multiple driver-signal sources.
+- Validation: 25 Node tests; production build; Blender regeneration; browser
+  checks of cable picking, conductor editing/saving, two-contact mapping, keyboard
+  paths, screen/motor addition, Undo and reload. No firmware changes or purchases.
+  Next: measure motor stall current, choose supply/distribution and verify board
+  revision, jumper gender, thermal pin order and mechanical cable clearance.
+
 ## 2026-11-14 · Codex for Raul · `main` · detailed CAD-backed workbench
 
 - Reused Seeed's XIAO ESP32-S3 STEP, Melexis's 55° MLX90640 sensor STEP and

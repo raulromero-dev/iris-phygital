@@ -1,9 +1,9 @@
 [
   {
     "id": "expansion",
-    "editablePieces": 750,
+    "editablePieces": 778,
     "drawMeshes": 8,
-    "triangles": 215244
+    "triangles": 223644
   },
   {
     "id": "xiao",
@@ -25,9 +25,9 @@
   },
   {
     "id": "rod",
-    "editablePieces": 16,
-    "drawMeshes": 4,
-    "triangles": 10348
+    "editablePieces": 46,
+    "drawMeshes": 5,
+    "triangles": 12500
   },
   {
     "id": "strip",
@@ -88,5 +88,35 @@
     "editablePieces": 4,
     "drawMeshes": 3,
     "triangles": 1668
+  },
+  {
+    "id": "oled-938",
+    "editablePieces": 29,
+    "drawMeshes": 1,
+    "triangles": 26244
+  },
+  {
+    "id": "oled-326",
+    "editablePieces": 63,
+    "drawMeshes": 8,
+    "triangles": 21632
+  },
+  {
+    "id": "oled-az",
+    "editablePieces": 39,
+    "drawMeshes": 8,
+    "triangles": 14432
+  },
+  {
+    "id": "oled-uctronics",
+    "editablePieces": 39,
+    "drawMeshes": 8,
+    "triangles": 14432
+  },
+  {
+    "id": "mosfet-5648",
+    "editablePieces": 23,
+    "drawMeshes": 1,
+    "triangles": 18826
   }
 ]

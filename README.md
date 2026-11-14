@@ -76,6 +76,7 @@ rules, for anyone (or any coding assistant) working on the code.
 | [`app/`](app/) | Android app (Kotlin, Compose): pairs with the board over Bluetooth, lists devices, hot/cold locator, runs the heat detectors on the phone ([how to run](#phone-app)) |
 | [`thermal/export_onnx.py`](thermal/export_onnx.py) | exports the heat models to ONNX for the app |
 | [`docs/flows/`](docs/flows/) | one-page explainer of every algorithm as a flow (Wi-Fi, Bluetooth, thermal, locator, fusion) with thresholds, formulas and source links; `python3 -m http.server 8787 --directory docs/flows` → localhost:8787 |
+| [`experiments/cellular_test/`](experiments/cellular_test/) | experiment: the same raw-I/Q path tuned to cellular uplink (LTE B2/B25, 5G n41) with a walk protocol to find transmitters that stay with the person (Tracki, a recording phone); GPL-3 |
 | [`experiments/esp_sdr_probe/`](experiments/esp_sdr_probe/) | experiment: the S3 radio as a crude SDR (raw I/Q via esp-sdr's dump engine) to tell Wi-Fi from Bluetooth bursts; GPL-3, separate from the product sketch |
 | [`docs/SUMMARY.md`](docs/SUMMARY.md) | the short version: each sense in plain words, what is shown vs claimed, the fusion plan, decisions |
 | [`docs/TECH_REPORT.md`](docs/TECH_REPORT.md) | tech report: how each sense is used, the formulas, the fusion model, results so far and the test plan |

@@ -179,3 +179,59 @@ antenna conflict, import validation, state round-trips, direct cable mismatches,
 reserved pins, retained inactive connections and CSV escaping. Browser QA covers
 model loading, placement/undo, cable editing/persistence, responsive layout and
 exports. No firmware or physical electrical validation is implied.
+
+### Map a real cable
+
+Click a cable route in Layout (or choose **Cables**) to inspect every conductor
+and its connector at both ends. Select a row to edit its endpoint, cable type,
+length, status or continuity notes. In **Map connections** mode, select a part
+and click one of its contact dots or a contact in **Pins & internals**, then
+select another part and contact. The Connections view provides the same workflow
+without 3D. Routes can be selected by keyboard there; cable tables are keyboard
+accessible. Changes use the existing local save, Undo, JSON and CSV exports.
+
+The header diagram shows seven contacts on each side with USB at the top. The
+carrier's exposed J10/J11 headers mirror the XIAO nets; J1/J4 share D4/GPIO5 SDA
+and D5/GPIO6 SCL, plus 3.3 V and ground. This is based on Seeed Eagle v1.0 200824,
+not proof of the photographed board revision. The antenna route shows the U.FL
+pigtail and RP-SMA mating chain. The thermal harness maps four functions; trace
+its seller-specific connector order before applying power.
+
+### Larger screen and four independent motors
+
+**Find screens & motors** contains current product links and evidence checked
+November 14, 2026. A screen preview replaces only the previous external screen
+candidate and its wires; Undo restores it. The recommended 1.3″ Adafruit PID938
+STEMMA QT display uses a 100 mm Grove-to-QT PID4528 cable on the spare carrier
+I²C socket. Its default 0x3D address differs from the integrated OLED's 0x3C and
+MLX90640's 0x33. The PID326 option also uses 0x3D, so choose one external QT screen.
+Amazon alternatives are fit studies pending header, address and revision checks.
+Manufacturer STEP is reused for PID938 and PID5648; other screen models are
+explicitly approximate. Prices are observations, not quotes or stock promises.
+
+The four-motor study reuses four owned 3 V coin motors, with four **Adafruit
+5648 preassembled MOSFET driver boards**. Motors clamp into the installed screw
+terminals. Each driver uses a STEMMA 3-pin cable (3893 male or 3894 female header
+ends, depending on the actual carrier). Proposed independent channels are:
+
+| Motor | Carrier header | XIAO GPIO | Conflict to resolve |
+|---|---|---|---|
+| 1 | J10 contact 1 / D0 | GPIO1 | Cannot also use D0 for the RF detector |
+| 2 | J10 contact 3 / D2 | GPIO3 | Disable microSD; remove its card |
+| 3 | J10 contact 7 / D6 | GPIO43 | Grove UART TX must be unused |
+| 4 | J11 contact 7 / D7 | GPIO44 | Grove UART RX must be unused |
+
+White SIG goes to the selected GPIO. Red V+ and black GND go to a separate
+regulated 3 V distribution rail; the controller shares ground. **The supply is
+not complete:** regulator SKU, input, solderless distribution terminals and
+combined startup/stall-current budget are still missing. The named supply box
+is an unconnected placeholder outside the case, not a purchasable part or a
+validated power path. Do not supply motors from a GPIO, assume the carrier rail
+can power four, or feed the 3 V motors directly from the LiPo. Check retention
+of the very fine motor leads in the screw terminals. Firmware integration and
+power measurements are still required; this app changes no firmware.
+
+The screen and four drivers are proposed within the existing interior. Bounding
+boxes test fit, while connector access, cable bends, fasteners and thermal
+isolation require physical review. Alternative Grove v1.2 vibration modules are
+linked but are not silently substituted into the four-owned-motor study.

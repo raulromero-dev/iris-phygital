@@ -6,7 +6,7 @@ const path = require('node:path');
 const occtImport = require('occt-import-js');
 (async () => {
   const occt = await occtImport();
-  for (const [id, file] of [['xiao','xiao-esp32s3.step'],['thermal-sensor','MLX90640_41_FOV_55_asm.stp']]) {
+  for (const [id, file] of [['xiao','xiao-esp32s3.step'],['thermal-sensor','MLX90640_41_FOV_55_asm.stp'],['oled-938','oled-938.step'],['mosfet-5648','mosfet-5648.step']]) {
     const result = occt.ReadStepFile(fs.readFileSync(path.join(__dirname,'vendor',file)), {
       linearUnit: 'millimeter', linearDeflectionType:'absolute_value', linearDeflection:.015, angularDeflection:.15,
     });
@@ -18,6 +18,6 @@ const occtImport = require('occt-import-js');
       for(let i=0;i<v.length;i++) { min[i%3]=Math.min(min[i%3],v[i]); max[i%3]=Math.max(max[i%3],v[i]); }
       return {name:m.name,color:m.color,min,max,triangles:m.index.array.length/3};
     });
-    console.log(id,JSON.stringify(bounds));
+    const min=[0,1,2].map(i=>Math.min(...bounds.map(b=>b.min[i]))),max=[0,1,2].map(i=>Math.max(...bounds.map(b=>b.max[i])));console.log(id,JSON.stringify({min,max,triangles:bounds.reduce((n,b)=>n+b.triangles,0)}));
   }
 })();
