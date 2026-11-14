@@ -7,6 +7,21 @@ anything the next person needs to do.
 
 
 
+## 2026-11-14 · Codex for Raul · `main` · typography and shorter public URL
+
+Replaced DM Sans/Manrope with self-hosted variable Inter for the hardware studio
+and a lighter Inter Tight Phygital wordmark. Adjusted wordmark size and spacing
+for a ChatGPT/Codex-inspired feel; retained both themes and existing interactions.
+The font licenses are bundled alongside the static app.
+
+Added `phygital-studio.vercel.app` to the existing Vercel project as a production
+domain. The requested `phygital.vercel.app` was already assigned to another
+project. The previous longer URL remains available, with public access unchanged.
+Validation: production build passes, browser checks confirm both font families
+and light/dark rendering, and the new domain and font assets respond publicly.
+No firmware changes or new runtime configuration are required.
+
+
 ## 2026-11-14 · Codex for Raul · `main` · connector metadata source placement
 
 Moved CrowPanel connector JSON into `hardware-studio/src` and updated its import

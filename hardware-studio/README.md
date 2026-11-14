@@ -1,7 +1,8 @@
 # Phygital Hardware Workbench
 
-Public app: [phygital-hardware-studio.vercel.app](https://phygital-hardware-studio.vercel.app/)
+Public app: [phygital-studio.vercel.app](https://phygital-studio.vercel.app/)
 — no login or password required.
+The previous `phygital-hardware-studio.vercel.app` address remains available.
 
 An internal planning page for the Phygital counter-surveillance prototype. It
 helps the team assemble a discreet handheld device, identify how parts connect,
@@ -44,7 +45,10 @@ static public app: visiting it does not upload local layouts or notes.
 
 ## Two views
 
-The interface uses a minimal black-and-white palette. The sun/moon button in the
+The interface uses a minimal black-and-white palette, self-hosted Inter for the
+workspace and Inter Tight for the Phygital wordmark, inspired by ChatGPT/Codex.
+These are open-source alternatives, not proprietary OpenAI brand fonts. Font
+licenses ship in `public/fonts/`. The sun/moon button in the
 header switches between light and dark mode, including the 3D scene and cable
 guides. It follows the system theme until you choose, then remembers the choice
 in this browser independently of your hardware project. The initial workspace shows

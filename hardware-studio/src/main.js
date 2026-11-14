@@ -1,10 +1,6 @@
-import '@fontsource/dm-sans/latin-400.css';
-import '@fontsource/dm-sans/latin-500.css';
-import '@fontsource/dm-sans/latin-600.css';
-import '@fontsource/manrope/latin-600.css';
-import '@fontsource/manrope/latin-700.css';
 import './style.css';
 import './theme.css';
+import './typography.css';
 import { mountThemeToggle } from './theme.js';
 import lcdGuideHtml from '../guides/lcd-cable.html?raw';
 import { mountLcdGuide } from './lcd-guide.js';
