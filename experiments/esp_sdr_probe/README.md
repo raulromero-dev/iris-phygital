@@ -67,11 +67,43 @@ Serial commands: `f <MHz>`, `r <0|1|6>`, `c`, `a <ms>`, `s`, `d`, `i`.
 - The AGC changes gain between captures, so "peak dB" is not calibrated.
   esp-sdr says the same.
 
+## First bench run (2026-11-14, second XIAO ESP32-S3, MAC 14:c1:9f:c5:0d:90)
+
+Fence: one 192 KB heap block spanned the whole aperture, so no allocator
+headers sit inside it; captures return 16,380 samples with no timeouts.
+
+20 captures/s for 12 s per frequency, 16 MS/s, hardware AGC. Guess per
+capture; bandwidth = bins more than 10x above the capture's own per-bin
+median spectrum (removes the DC line and a fixed spur near +3 MHz):
+
+| MHz | what it is | quiet | BLE-like | WiFi-like | BLE bw (median) | WiFi bw (median) | longest burst |
+|---|---|---|---|---|---|---|---|
+| 2402 | BLE adv 37 | 98 | 19 | 3 | 0.81 MHz | 4.9 MHz | 448 µs |
+| 2426 | BLE adv 38 | 108 | 7 | 5 | 0.75 MHz | 4.6 MHz | 432 µs |
+| 2480 | BLE adv 39 | 103 | 11 | 5 | 0.75 MHz | 4.2 MHz | 432 µs |
+| 2412 | Wi-Fi 1 | 103 | 9 | 7 | 0.69 MHz | 4.1 MHz | 432 µs |
+| 2437 | Wi-Fi 6 | 114 | 2 | 4 | 0.66 MHz | 7.1 MHz | 224 µs |
+| 2462 | Wi-Fi 11 | 118 | 0 | 2 | – | 7.0 MHz | 160 µs |
+
+Reading: the raw I/Q path does separate the two shapes. BLE hits are
+~0.7–0.8 MHz wide and up to ~430 µs long, matching a 1 MHz BLE advertisement
+of 0.1–0.4 ms; Wi-Fi hits are several MHz wide (the AGC flattens the rest of
+the 20 MHz) and dominate on Wi-Fi channels. BLE-like hits on Wi-Fi channels
+are plausible too: BLE data channels (phone to earbuds) hop across the band.
+
+**Caveat on the absolute rates:** the same board running `Phygital.ino` for
+60 s in the same spot heard 1 network, 1 Wi-Fi device and 1 tracker at
+−95 dBm, where the first board hears 24–41 devices and ~20 trackers. This
+board's U.FL antenna is most likely not connected. Repeat the run with the
+antenna on before comparing hit rates with the decoders.
+
+Also seen: the noise floor at 2402 MHz is ~10 dB above the others (47 vs
+36 dB), on the non-channel tuning path; 2426 and 2480 do not show it.
+
 ## Known limits of this port
 
-- Not flashed or tested yet (2026-11-14): the board was on the phone.
-  First check: the fence line says OK, `c` returns an `SDR,` line and not
-  `ERR capture_timeout` / `ERR unwritten`.
+- Runs on hardware (above). On a new core version the fence line is the
+  first thing to check: it must say OK before `c` works.
 - No DC recalibration and no forced gain: esp-sdr's versions use private PHY
   table offsets pinned to one ESP-IDF commit; the Arduino core ships a
   different PHY build, so those were left out. Expect a DC spur in the

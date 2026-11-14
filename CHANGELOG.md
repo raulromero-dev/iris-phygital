@@ -5,6 +5,18 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Codex for Raul · `main` · minimal monochrome workbench
+
+- Simplified the hardware workbench to one header, the current parts list and
+  the active Layout / Connections view. Inventory, component details, view
+  settings and the cable list now expand on demand.
+- Replaced the green palette with white surfaces, black controls and neutral
+  borders. The 3D canvas and connection diagram use monochrome presentation;
+  saved wire-color assignments and exported GLB materials remain intact.
+- Validation: existing 19 Node tests and production build; browser checks for
+  opening/closing the inspector, adding inventory parts, view settings, cable
+  editing and narrow-screen layout. No new setup or data migration required.
+
 ## 2026-11-14 · Codex for Raul · `main` · hardware assembly and connection workbench
 
 - Added the independent `hardware-studio/` folder for planning the discreet
@@ -39,9 +51,17 @@ aperture at link time, so the sketch fences it out of the heap at start-up
 and refuses to capture if the fence is incomplete. Hardware AGC only, no DC
 recalibration (those need PHY internals pinned to esp-sdr's IDF commit).
 
-**Tested:** compiles (22% flash; all PHY/ROM symbols resolve in core 3.3.11).
-**Not tested:** on the board (it was on the phone). First run: check the
-fence says OK and `c` returns an `SDR,` line.
+**Tested on a second XIAO ESP32-S3 (14:c1:9f:c5:0d:90):** fence OK as one
+192 KB heap block; captures work. Two analysis fixes from the run: the
+bandwidth is measured against the capture's own per-bin median spectrum
+(the DC line and a fixed spur near +3 MHz otherwise read as "narrow/tone"),
+and the burst trigger is window total power > 2x median (single-bin
+exceedances tripped on noise). Result: BLE-like hits ~0.75 MHz wide, up to
+430 µs, mostly on BLE adv channels; WiFi-like hits 4-7 MHz wide on Wi-Fi
+channels. Table in the experiment README. **This board hears almost nothing
+with Phygital.ino (1 device, 1 tracker in 60 s): its antenna is probably
+not connected; redo with the antenna on.** The probe is left flashed on it;
+the first board keeps Phygital.ino.
 
 ## 2026-11-13 · Aaron · `sense/radio-measure` · vendor list: Blink by Amazon (camera brand, 0.70)
 

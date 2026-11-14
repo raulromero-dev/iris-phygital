@@ -69,31 +69,39 @@ bool fenced = false, rxReady = false;
 static int8_t  iq8[2 * MAX_N];    // last capture as (I, -Q) int8, for the dump and the analysis
 static float   fftRe[256], fftIm[256];
 
-// ---- heap fence: own every byte of the aperture so the dump engine cannot
-// land on live data. Blocks are kept forever; the rest are freed.
+// ---- heap fence: own the aperture so the dump engine cannot land on live
+// data or on the allocator's own block headers. Best case: one large block
+// whose payload spans the whole aperture (no headers inside it). Otherwise
+// keep the block that contains the aperture start and capture only as many
+// samples as fit in its payload. Kept blocks are never freed.
+unsigned maxSamples = 0;   // what the fence allows
 bool fenceAperture() {
-  const int MAXB = 400;
-  static void *keep[64]; static void *drop[MAXB];
-  int nk = 0, nd = 0;
-  uint32_t covered = 0;
-  for (int i = 0; i < MAXB && covered < APERTURE_B; i++) {
-    void *p = heap_caps_malloc(4096, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-    if (!p) break;
-    uintptr_t a = (uintptr_t)p, b = a + 4096;
-    if (b > APERTURE && a < APERTURE + APERTURE_B) {
-      uintptr_t lo = max(a, (uintptr_t)APERTURE), hi = min(b, (uintptr_t)(APERTURE + APERTURE_B));
-      covered += hi - lo;
-      if (nk < 64) keep[nk++] = p; else drop[nd++] = p;
-    } else {
+  Serial.printf("heap before fence: free %u, largest block %u\n",
+                (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  static void *drop[256]; int nd = 0;
+  void *best = nullptr; uint32_t bestPrefix = 0, bestSize = 0;
+  const uint32_t sizes[] = {192 * 1024, 160 * 1024, 128 * 1024, 96 * 1024, 80 * 1024, 72 * 1024, 68 * 1024,
+                            64 * 1024, 48 * 1024, 32 * 1024, 16 * 1024, 8 * 1024, 4 * 1024};
+  for (uint32_t sz : sizes) {
+    for (int tries = 0; tries < 24 && nd < 256; tries++) {
+      void *p = heap_caps_malloc(sz, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+      if (!p) break;
+      uintptr_t a = (uintptr_t)p, b = a + sz;
+      if (a <= APERTURE && b > APERTURE) {                      // payload contains the aperture start
+        uint32_t prefix = min(b, (uintptr_t)(APERTURE + APERTURE_B)) - APERTURE;
+        if (prefix > bestPrefix) { if (best) drop[nd++] = best; best = p; bestPrefix = prefix; bestSize = sz; continue; }
+      }
       drop[nd++] = p;
     }
+    if (bestPrefix >= APERTURE_B) break;
   }
   for (int i = 0; i < nd; i++) free(drop[i]);
-  // the allocator's own headers sit between blocks, so allow a little slack
-  bool ok = covered >= APERTURE_B - 64 * 32;
-  Serial.printf("fence: %lu of %lu bytes of the aperture in %d blocks -> %s\n",
-                (unsigned long)covered, (unsigned long)APERTURE_B, nk, ok ? "OK" : "INCOMPLETE, capture disabled");
-  return ok;
+  maxSamples = min((uint32_t)MAX_N, bestPrefix / 4);
+  Serial.printf("fence: block of %lu B at 0x%08lx covers %lu of %lu aperture bytes -> %u samples %s\n",
+                (unsigned long)bestSize, (unsigned long)(uintptr_t)best, (unsigned long)bestPrefix,
+                (unsigned long)APERTURE_B, maxSamples, maxSamples >= 1024 ? "OK" : "too few, capture disabled");
+  return maxSamples >= 1024;
 }
 
 // ---- receiver setup, after esp-sdr's prepare_rx() minus gain forcing and recalibration
@@ -113,6 +121,7 @@ void prepareRx() {
 // ---- one burst into the aperture (esp-sdr capture(), hardware AGC)
 bool capture(unsigned n) {
   if (!fenced) { Serial.println("ERR fence"); return false; }
+  if (n > maxSamples) n = maxSamples;
   if (!rxReady) prepareRx();
   for (unsigned j = 0; j < n; j++) IQ[j] = MARKER;
   uint32_t owner = REG_READ(OWNER_REG);
@@ -165,43 +174,54 @@ void fft256() {   // in place, radix-2, decimation in time
 
 float rateHz() { return rateCode == 1 ? 40e6f : rateCode == 6 ? 16e6f : 80e6f; }
 
+// Spur-robust analysis. The receiver has fixed lines (DC, a strong one near
+// +3 MHz at 16 MS/s) that sit in every capture, so a raw "bins near the peak"
+// bandwidth would measure them. Instead every 256-sample window gets a
+// spectrum, the per-bin median over all windows is the baseline, and only
+// power above 10x that baseline counts as signal.
+static float spec[63][256];
 void report() {
-  const int BLK = 64;
-  int nb = lastN / BLK;
-  static float pw[MAX_N / 64];
-  for (int b = 0; b < nb; b++) {
-    float s = 0;
-    for (int j = 0; j < BLK; j++) { float i = iq8[2 * (b * BLK + j)], q = -iq8[2 * (b * BLK + j) + 1]; s += i * i + q * q; }
-    pw[b] = s / BLK;
+  const int BLK = 64, NW = 256;
+  int nw = lastN / NW; if (nw > 63) nw = 63;
+  for (int w = 0; w < nw; w++) {
+    for (int k = 0; k < NW; k++) {
+      float win = 0.5f - 0.5f * cosf(2 * M_PI * k / 255);
+      fftRe[k] = iq8[2 * (w * NW + k)] * win; fftIm[k] = -iq8[2 * (w * NW + k) + 1] * win;
+    }
+    fft256();
+    for (int k = 0; k < NW; k++) spec[w][k] = fftRe[k] * fftRe[k] + fftIm[k] * fftIm[k];
   }
-  // noise floor = 20th percentile of block powers
-  static float srt[MAX_N / 64];
-  memcpy(srt, pw, nb * sizeof(float));
-  std::sort(srt, srt + nb);
-  float floorP = max(srt[nb / 5], 1.0f), thr = floorP * 8;   // +9 dB over the floor
-  int bursts = 0, longest = 0, run = 0, bestStart = -1, bestLen = 0; float bestP = 0;
-  for (int b = 0; b <= nb; b++) {
-    bool on = b < nb && pw[b] > thr;
-    if (on) { if (!run) bursts++; run++; if (pw[b] > bestP) { bestP = pw[b]; } }
+  // baseline per bin = median over windows
+  static float base[256], col[63];
+  for (int k = 0; k < NW; k++) {
+    for (int w = 0; w < nw; w++) col[w] = spec[w][k];
+    std::sort(col, col + nw);
+    base[k] = max(col[nw / 2], 1.0f);
+  }
+  // bursts in time: a window is "on" when its total power (DC and the two bins
+  // beside it excluded) is more than 2x the median window power (+3 dB).
+  // Chance fluctuation of a 256-sample total is a few percent, so this does
+  // not trip on noise, unlike counting single bins.
+  static float tot[63], srt[63];
+  for (int w = 0; w < nw; w++) { float t = 0; for (int k = 2; k < NW - 1; k++) t += spec[w][k]; tot[w] = t; }
+  memcpy(srt, tot, nw * sizeof(float)); std::sort(srt, srt + nw);
+  float medTot = max(srt[nw / 2], 1.0f), thr = 2 * medTot;
+  int bursts = 0, longest = 0, run = 0, best = -1; float exMax = 0;
+  for (int w = 0; w <= nw; w++) {
+    bool on = w < nw && tot[w] > thr;
+    if (on) { if (!run) bursts++; run++; if (tot[w] - medTot > exMax) { exMax = tot[w] - medTot; best = w; } }
     else if (run) { if (run > longest) longest = run; run = 0; }
   }
-  // strongest 256-sample window: around the strongest block
-  int bestB = 0; for (int b = 1; b < nb; b++) if (pw[b] > pw[bestB]) bestB = b;
-  int s0 = constrain(bestB * BLK - 96, 0, (int)lastN - 256);
-  for (int k = 0; k < 256; k++) {
-    float w = 0.5f - 0.5f * cosf(2 * M_PI * k / 255);              // Hann
-    fftRe[k] = iq8[2 * (s0 + k)] * w; fftIm[k] = -iq8[2 * (s0 + k) + 1] * w;
-  }
-  fft256();
-  static float mag[256]; float peak = 0;
-  for (int k = 0; k < 256; k++) { mag[k] = fftRe[k] * fftRe[k] + fftIm[k] * fftIm[k]; if (k != 0 && mag[k] > peak) peak = mag[k]; }
-  int wide = 0; for (int k = 1; k < 256; k++) if (mag[k] > peak * 0.1f) wide++;    // bins within 10 dB of the peak
-  float binHz = rateHz() / 256, bwKhz = wide * binHz / 1e3f;
-  float usPerBlock = BLK * 1e6f / rateHz();
-  float floorDb = 10 * log10f(floorP), peakDb = 10 * log10f(max(bestP, 1.0f));
+  if (best < 0) best = 0;
+  // occupied bandwidth of the strongest window: bins above 10x baseline, contiguous span around the peak
+  int wide = 0;
+  for (int k = 1; k < NW; k++) if (spec[best][k] > 10 * base[k]) wide++;
+  float binHz = rateHz() / NW, bwKhz = wide * binHz / 1e3f;
+  float usPerWin = NW * 1e6f / rateHz();
+  float floorDb = 10 * log10f(medTot / NW), peakDb = 10 * log10f(max((medTot + exMax) / NW, 1.0f));
   const char *guess = bursts == 0 ? "quiet" : bwKhz < 400 ? "narrow/tone" : bwKhz <= 2500 ? "BLE-like" : "WiFi-like";
   Serial.printf("SDR,%u,%u,%.1f,%d,%.0f,%.1f,%.0f,%s\n", freqMhz, rateCode, floorDb, bursts,
-                longest * usPerBlock, peakDb, bwKhz, guess);
+                longest * usPerWin, peakDb, bwKhz, guess);
 }
 
 void dump() {
@@ -224,7 +244,7 @@ void handle(const char *line) {
   }
   else if (!strcmp(line, "d")) dump();
   else if (!strcmp(line, "i")) Serial.printf("INFO esp_sdr_probe S3 freq %u rate %u fence %d samples %u (%.0f us at this rate)\n",
-                                            freqMhz, rateCode, fenced, MAX_N, MAX_N * 1e6f / rateHz());
+                                            freqMhz, rateCode, fenced, maxSamples, maxSamples * 1e6f / rateHz());
   else Serial.println("ERR command (f r c a s d i)");
 }
 

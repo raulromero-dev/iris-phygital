@@ -8,17 +8,17 @@ import { activeConnections, endpoint } from './connections.js';
 import { partFor, radians } from './engine.js';
 export class AssemblyViewer {
   constructor(host,{onSelect,onMove,onDragStart,onDragEnd,onError}){
-    this.host=host;this.callbacks={onSelect,onMove,onDragStart,onDragEnd,onError};this.groups=new Map();this.cache=new Map();this.labels=new Map();this.explode=0;this.showLabels=true;this.showWires=true;this.mode='inspect';
-    this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#edf0e9');this.scene.fog=new THREE.Fog('#edf0e9',650,1300);
+    this.host=host;this.callbacks={onSelect,onMove,onDragStart,onDragEnd,onError};this.groups=new Map();this.cache=new Map();this.labels=new Map();this.explode=0;this.showLabels=false;this.showWires=true;this.mode='inspect';
+    this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#fafafa');this.scene.fog=new THREE.Fog('#fafafa',650,1300);
     this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.35;host.prepend(this.renderer.domElement);
     this.renderer.domElement.setAttribute('aria-label','Interactive 3D assembly. Drag to orbit, scroll to zoom; select parts from the component list for keyboard editing.');this.renderer.domElement.setAttribute('role','img');
     this.camera=new THREE.OrthographicCamera(-130,130,130,-130,.1,2000);this.camera.position.set(150,190,200);this.camera.zoom=1.25;
     this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.target.set(0,10,0);this.orbit.enableDamping=true;this.orbit.minZoom=.35;this.orbit.maxZoom=6;
-    this.scene.add(new THREE.HemisphereLight(0xffffff,0x778578,3));
-    const key=new THREE.DirectionalLight(0xfffaf0,4);key.position.set(-100,250,120);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-180,right:180,top:180,bottom:-180,near:1,far:600});key.shadow.bias=-.001;key.shadow.normalBias=.6;this.scene.add(key);
-    const fill=new THREE.DirectionalLight(0xd6eaf5,2);fill.position.set(150,80,-100);this.scene.add(fill);
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(2500,2500),new THREE.MeshStandardMaterial({color:'#edf0e9',roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.4;floor.receiveShadow=true;this.scene.add(floor);
-    const grid=new THREE.GridHelper(600,60,0xb9c6bc,0xd4dbd2);grid.position.y=-2.3;grid.material.transparent=true;grid.material.opacity=.5;this.scene.add(grid);
+    this.scene.add(new THREE.HemisphereLight(0xffffff,0x808080,3));
+    const key=new THREE.DirectionalLight(0xffffff,4);key.position.set(-100,250,120);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-180,right:180,top:180,bottom:-180,near:1,far:600});key.shadow.bias=-.001;key.shadow.normalBias=.6;this.scene.add(key);
+    const fill=new THREE.DirectionalLight(0xffffff,2);fill.position.set(150,80,-100);this.scene.add(fill);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(2500,2500),new THREE.MeshStandardMaterial({color:'#fafafa',roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-2.4;floor.receiveShadow=true;this.scene.add(floor);
+    const grid=new THREE.GridHelper(600,60,0xd4d4d4,0xe5e5e5);grid.position.y=-2.3;grid.material.transparent=true;grid.material.opacity=.5;this.scene.add(grid);
     this.leaders=document.createElementNS('http://www.w3.org/2000/svg','svg');this.leaders.classList.add('label-leaders');this.host.append(this.leaders);
     this.assembly=new THREE.Group();this.scene.add(this.assembly);this.enclosure=new THREE.Group();this.scene.add(this.enclosure);this.wires=new THREE.Group();this.scene.add(this.wires);
     this.transform=new TransformControls(this.camera,this.renderer.domElement);this.transform.setSize(.75);this.transform.setTranslationSnap(1);this.transform.setRotationSnap(Math.PI/12);this.scene.add(this.transform.getHelper());
@@ -29,7 +29,7 @@ export class AssemblyViewer {
       onMove(g.userData.partId,g.position.toArray(),[g.rotation.x,g.rotation.y,g.rotation.z].map(v=>v*180/Math.PI));
     });
     this.transform.addEventListener('mouseUp',()=>onDragEnd());
-    this.selection=new THREE.Box3Helper(new THREE.Box3(),0x187d67);this.selection.visible=false;this.scene.add(this.selection);
+    this.selection=new THREE.Box3Helper(new THREE.Box3(),0x171717);this.selection.visible=false;this.scene.add(this.selection);
     const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let start=[0,0];
     this.renderer.domElement.addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY];});
     this.renderer.domElement.addEventListener('pointerup',e=>{
@@ -67,8 +67,8 @@ export class AssemblyViewer {
   makeEnclosure(){
     this.disposeGroup(this.enclosure);if(!this.state.enclosureVisible)return;
     const [w,h,d]=this.state.enclosure;
-    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,h,d)),new THREE.LineDashedMaterial({color:0x83a799,dashSize:2,gapSize:1.5,transparent:true,opacity:.5}));edges.computeLineDistances();edges.position.y=h/2;this.enclosure.add(edges);
-    const tray=new THREE.Mesh(new RoundedBoxGeometry(w+3,2,d+3,4,1),new THREE.MeshStandardMaterial({color:'#b5cabe',roughness:.7,transparent:true,opacity:.4,depthWrite:false}));tray.position.y=-1;tray.receiveShadow=true;this.enclosure.add(tray);
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,h,d)),new THREE.LineDashedMaterial({color:0xa3a3a3,dashSize:2,gapSize:1.5,transparent:true,opacity:.5}));edges.computeLineDistances();edges.position.y=h/2;this.enclosure.add(edges);
+    const tray=new THREE.Mesh(new RoundedBoxGeometry(w+3,2,d+3,4,1),new THREE.MeshStandardMaterial({color:'#d4d4d4',roughness:.7,transparent:true,opacity:.4,depthWrite:false}));tray.position.y=-1;tray.receiveShadow=true;this.enclosure.add(tray);
   }
   makeWires(){
     this.disposeGroup(this.wires);if(!this.showWires||!this.state)return;

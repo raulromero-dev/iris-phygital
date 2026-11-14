@@ -66,7 +66,10 @@ def grab(ser):
     return a[0::2] + 1j * (-a[1::2]), int(us)
 
 
-def plot(ser, mhz, rate):
+def plot(ser, mhz, rate, save=None):
+    import matplotlib
+    if save:
+        matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     send(ser, f"f {mhz}")
@@ -88,7 +91,11 @@ def plot(ser, mhz, rate):
                  extent=[0, seg * nfft / fs * 1e3, fax[0], fax[-1]])
     ax[2].set(title="spectrogram", xlabel="ms", ylabel="MHz from centre")
     plt.tight_layout()
-    plt.show()
+    if save:
+        plt.savefig(save, dpi=100)
+        print(f"saved {save}")
+    else:
+        plt.show()
 
 
 def main():
@@ -97,6 +104,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sweep"); s.add_argument("--rounds", type=int, default=3)
     p = sub.add_parser("plot"); p.add_argument("--mhz", type=int, default=2426); p.add_argument("--rate", type=int, default=6, choices=[0, 1, 6])
+    p.add_argument("--save", help="write a PNG instead of opening a window")
     a = ap.parse_args()
     ser = serial.Serial(a.port, 115200, timeout=1)
     time.sleep(1.5)
@@ -107,7 +115,7 @@ def main():
     if a.cmd == "sweep":
         sweep(ser, a.rounds)
     else:
-        plot(ser, a.mhz, a.rate)
+        plot(ser, a.mhz, a.rate, a.save)
 
 
 if __name__ == "__main__":

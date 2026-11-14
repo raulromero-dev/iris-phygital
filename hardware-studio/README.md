@@ -27,6 +27,14 @@ The `.openai/hosting.json` manifest identifies the private Sites deployment.
 
 ## Two views
 
+The interface uses a minimal black-and-white palette. The initial workspace shows
+only the current assembly; **Add from inventory** expands the available parts.
+Select a part in the list or 3D view to open its inspector, and close it with ×.
+The sliders button contains labels, cable visibility, interior visibility and
+Explode. Cable records expand below the connection map. Display colors are
+monochrome; stored cable color assignments, photographs and exported Blender
+materials retain their original values.
+
 - **Layout:** select parts, add/remove optional components, orbit or use Top/Front
   views, move/rotate with handles, or edit numeric fields and **Apply placement**.
   Dimensions can be changed under Dimensions → Apply dimensions. X is width, Y
