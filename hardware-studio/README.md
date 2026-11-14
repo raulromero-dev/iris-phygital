@@ -270,3 +270,41 @@ The SPI display and Grove haptics can coexist without sharing individual GPIO
 controls. Tests also flag shared or split mux branches and conflicts when the
 legacy GPIO motor study is combined with the larger display. No firmware is
 changed and no purchase is made.
+
+### Plug-in haptics shopping and cable guide
+
+Open **Haptic motors & cables**, the motor tab in **Find screens & motors**, or
+`?guide=haptics`. The guide includes manufacturer photographs, five selectable
+cable routes and a contact table for each route. The carrier is drawn with USB
+up: J4 (upper-right Grove I²C) feeds the multiplexer input, and I2C0–I2C3 feed
+motors 1–4. J1 remains the camera connection. The diagram is a reference preset;
+the cable inspector remains the source for edited project wiring. Inspect any
+haptic cable in the 3D layout to open the guide again.
+
+**Add set & map 5 cables** reuses the existing Blender models and creates twenty
+editable conductor records. It leaves the screen choice unchanged. Cable length
+starts at the existing 200 mm planning allowance, editable per conductor in its
+cable inspector; the shopping guide's 50 mm cable is an option, not proof of fit.
+All candidate dimensions, power and enclosure checks remain visible.
+
+The **Where to buy** tab records checks from November 14, 2026, 2:34 p.m. ET:
+
+- Seeed: 105020011 at $4.90 each and 103020293 at $7.99, both marked in stock
+  (quantity four not separately confirmed). Five-pack 5 cm cables 110990036 at
+  $1.45, stock status not displayed. Total $29.04 before shipping, tax and duties.
+- Amazon: NGW marketplace motor [B0GXYPQXPJ](https://www.amazon.com/dp/B0GXYPQXPJ)
+  at $23.99 and hub [B0BWJCJ9HL](https://www.amazon.com/dp/B0BWJCJ9HL) at $39.99.
+  Photos/descriptions match the integrated Grove design, but exact original
+  Seeed SKU/authenticity is not established. Four plus hub total $135.95 before
+  tax; the hub lists one cable, motors do not list cables.
+- Micro Center Cambridge: no exact integrated Grove module found. Adafruit
+  DRV2605L SKU 008607 is driver-only and was sold out at $7.99 with Cambridge
+  selected; it does not satisfy the solder-free complete-module requirement.
+
+Stock, delivery and prices are observations, not live inventory. Recheck the
+product links before ordering. The Seeed part lists do not explicitly promise a
+cable per module, so plan five total or reuse intact existing Grove cables.
+The photo provenance files are `public/reference/grove-haptic.jpg.source.json`
+and `public/reference/grove-haptic-hub.jpg.source.json`. `src/haptic-data.js`
+contains the sourcing snapshot and route definitions; the guide-to-preset test
+guards against showing cable endpoints that differ from the actual assembly.

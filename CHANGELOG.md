@@ -5,6 +5,30 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+
+## 2026-11-14 · Codex for Raul · `main` · plug-in haptic sourcing and cable guide
+
+Added an interactive haptics guide to `hardware-studio`: manufacturer photos,
+five selectable Grove cable routes, keyed-plug illustrations and contact-level
+mapping from carrier J4 through the TCA9548A hub to four complete DRV2605L/motor
+modules. The set reuses the existing Blender assets and adds the editable cable
+preset without choosing a screen. Model loading finishes before the camera is
+fitted to the added set. The guide is available from the sidebar, parts finder,
+haptic cable inspectors and `?guide=haptics`.
+
+Added a dated supplier comparison: official Seeed parts and a short cable pack,
+Amazon NGW marketplace equivalents (original Seeed identity not verified), and
+Micro Center Cambridge's sold-out driver-only alternative. Why: Raul needs a
+complete solder-free module and a clear way to trace every plug before buying.
+
+Validation: all 31 Node tests pass, including guide/preset endpoint agreement;
+production build passes. Browser checks covered all five route selections,
+shopping cards, keyboard tabs, adding the set, and returning from a live cable
+inspector. Published privately to the existing workbench Site. Next: recheck
+stock, measure cable lengths and module heights, resolve the carrier power
+budget, and implement mux-aware motor firmware before physical assembly. Four
+modules' 3 W maximum is not approval to power them from the carrier rail.
+
 ## 2026-11-14 · Raul · `main` · cellular_test: n41 band sweep, phone band confirmed, LO check
 
 Added `W <s>` (band sweep) to `cellular_test.ino`: cycles ten 16 MHz slices
