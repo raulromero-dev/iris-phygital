@@ -154,6 +154,17 @@ uint8_t watchMac[6]; volatile bool watchOn = false;
 // (Null/QoS-Null) data frames, W_QOS: QoS data frames that carry payload
 enum { W_BEACON, W_MGMT, W_TODS, W_FROMDS, W_NODS, W_BIG, W_HT, W_AGG, W_SUB, W_NULL, W_QOS, W_KINDS };
 volatile uint32_t watchCnt[W_KINDS], watchBytes = 0;
+// Control frames around the watched device (needs FILTER,ALL). Added
+// 2026-11-14: a Wi-Fi 6 iPhone scrolling Instagram on the Pixel hotspot showed
+// only empty frames, zero data, like the TK camera. Hypothesis: its data goes
+// in 802.11ax (HE) frames the ESP32-S3 can't decode. The receipts for that
+// data are sent in older formats the board does hear, so they prove a busy
+// link even when the data itself is invisible. Appended after <bytes> on the
+// WATCH line so older parsers keep working.
+// C_BA_RX: BlockAcks addressed to it (receipts for its aggregated uploads),
+// C_ACK_RX: ACKs addressed to it, C_TX: control frames it sends (RTS, BAR, BA)
+enum { C_BA_RX, C_ACK_RX, C_TX, C_KINDS };
+volatile uint32_t watchCtl[C_KINDS];
 volatile wifi_second_chan_t parkSec = WIFI_SECOND_CHAN_NONE;   // CH,<n>,+ or - = listen 40 MHz wide
 
 // results of the last report (used by the OLED)
@@ -475,6 +486,10 @@ void handleLine(const char *line) {
     filt.filter_mask = all ? WIFI_PROMIS_FILTER_MASK_ALL
                            : WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA;
     esp_wifi_set_promiscuous_filter(&filt);
+    // Control frames also need their own subtype filter: with the main mask
+    // alone, FILTER,ALL delivered zero control frames (bench, 2026-11-13/14).
+    wifi_promiscuous_filter_t ctrl = { .filter_mask = WIFI_PROMIS_CTRL_FILTER_MASK_ALL };
+    esp_wifi_set_promiscuous_ctrl_filter(&ctrl);
     Serial.printf("FILTER -> %s\n", all ? "all" : "mgmt+data");
   } else if (!strncmp(line, "WATCH,", 6)) {
     uint8_t mac[6];
@@ -551,6 +566,16 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
   if (type == WIFI_PKT_CTRL) {                 // ACK/CTS are only 10-14 bytes: count before the length check
     rxCtrl++;
     if (len >= 1 && (p[0] & 0xF0) == 0x90) rxBlockAck++;   // subtype 9 = BlockAck
+    // receiver address at p+4 (all control frames), transmitter at p+10
+    // (RTS 0xB4, BlockAckReq 0x84, BlockAck 0x94; ACK and CTS have none)
+    if (watchOn && len >= 10) {
+      if (!memcmp(p + 4, watchMac, 6)) {
+        if (p[0] == 0x94) watchCtl[C_BA_RX]++;
+        else if (p[0] == 0xD4) watchCtl[C_ACK_RX]++;
+      }
+      if (len >= 16 && (p[0] == 0xB4 || p[0] == 0x84 || p[0] == 0x94) && !memcmp(p + 10, watchMac, 6))
+        watchCtl[C_TX]++;
+    }
     return;
   }
   if (len < 24 || ch > 14) return;
@@ -1183,15 +1208,19 @@ void linkReport() {
                                 (unsigned long)(h - lastH), (unsigned long)(h40 - lastH40),
                                 (unsigned long)(c - lastC), (unsigned long)(ba - lastBA));
     lastM = m; lastD = d; lastH = h; lastH40 = h40; lastC = c; lastBA = ba;
-    // WATCH,<beacon>,<mgmt>,<toDS>,<fromDS>,<noDS>,<>=1000 B>,<HT>,<agg>,<ampdu_sub>,<null>,<qos>,<bytes> for the last ~1 s
+    // WATCH,<beacon>,<mgmt>,<toDS>,<fromDS>,<noDS>,<>=1000 B>,<HT>,<agg>,<ampdu_sub>,<null>,<qos>,<bytes>,
+    //       <ba_rx>,<ack_rx>,<ctl_tx> for the last ~1 s (the last three only count with FILTER,ALL)
     if (watchOn) {
-      static uint32_t lastW[W_KINDS], lastWB = 0;
-      uint32_t w[W_KINDS], wb = watchBytes;
+      static uint32_t lastW[W_KINDS], lastWB = 0, lastCt[C_KINDS];
+      uint32_t w[W_KINDS], wb = watchBytes, ct[C_KINDS];
       for (int i = 0; i < W_KINDS; i++) w[i] = watchCnt[i];
+      for (int i = 0; i < C_KINDS; i++) ct[i] = watchCtl[i];
       Serial.print("WATCH");
       for (int i = 0; i < W_KINDS; i++) Serial.printf(",%lu", (unsigned long)(w[i] - lastW[i]));
-      Serial.printf(",%lu\n", (unsigned long)(wb - lastWB));
-      memcpy(lastW, w, sizeof(w)); lastWB = wb;
+      Serial.printf(",%lu", (unsigned long)(wb - lastWB));
+      for (int i = 0; i < C_KINDS; i++) Serial.printf(",%lu", (unsigned long)(ct[i] - lastCt[i]));
+      Serial.print("\n");
+      memcpy(lastW, w, sizeof(w)); lastWB = wb; memcpy(lastCt, ct, sizeof(ct));
     }
     lastStatus = now;
     if (target.has) fmtMac(mac, target.mac); else strcpy(mac, "-");

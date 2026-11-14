@@ -5,6 +5,98 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Aaron · `main` · WATCH counts control frames; FILTER,ALL fixed; finding: Wi-Fi 6 data is invisible to the board
+
+**Code (measurement only, no detection change):**
+- `FILTER,ALL` now also sets `esp_wifi_set_promiscuous_ctrl_filter(ALL)`.
+  Before, it delivered **zero** control frames (noted 2026-11-13); now
+  ~4,000–5,000/s on a busy ch 1, ~2,000 of them BlockAcks. `RADIO`'s
+  `<ctrl>`/`<blockack>` fields only now carry real numbers.
+- `WATCH` line gains three fields **after** `<bytes>` (older parsers keep
+  working): `<ba_rx>` BlockAcks addressed to the watched device, `<ack_rx>`
+  ACKs addressed to it, `<ctl_tx>` RTS/BlockAckReq/BlockAck it sends. Only
+  count with `FILTER,ALL`. `docs/PROTOCOL.md` updated.
+
+**Why:** an iPhone 16 Pro on the Pixel hotspot's 2.4 GHz side (ch 1,
+randomized address) showed **only empty frames and zero data frames**, even
+scrolling Instagram, the same signature as the TK camera streaming:
+
+| iPhone (WATCH, parked ch 1, BLE scan off) | Null/s | BlockAcks to it/s | ACKs to it/s | ctrl sent/s | data frames |
+|---|---|---|---|---|---|
+| locked, run 1 (2 min, before the fix) | 4.25 (bursts to 63) | – | – | – | 0 |
+| scrolling, run 1 (1 min, before the fix) | 24.8 (bursts to 102) | – | – | – | 0 |
+| locked, run 2 (1 min) | 16.05 | 4.83 | 8.25 | 12.47 | 0 |
+| scrolling, run 2 (1 min) | 28.98 (busiest 142) | 9.63 (busiest 53) | 15.69 | 24.19 | 0 |
+
+All the iPhone's frames were sent at pre-802.11n rates (HT = 0); the TK
+camera's empty frames were 802.11n.
+**Meaning:** BlockAcks to the iPhone prove it sends aggregated data on ch 1
+that the board cannot decode. Leading explanation: the data goes in
+**802.11ax (Wi-Fi 6, HE) frames, which the ESP32-S3 (802.11b/g/n only)
+can't demodulate**; empty frames and control receipts go in older formats and
+get through. This likely also explains the TK camera (same Pixel hotspot):
+only its empty frames were visible, while the Wi-Fi 4 Blink's video came
+through in full. It replaces the LDPC/STBC guess; not yet tested on the TK.
+**Consequences for Task 2:**
+- Byte counts are blind to any Wi-Fi 6 device on a Wi-Fi 6 network (most
+  new phones, laptops and some new cameras). BlockAcks addressed to a device
+  are a visible stand-in for its uploads.
+- Empty-frame rate alone can't separate a phone from the TK camera (24.8 vs
+  24/s). Candidate tells: randomized address (phones) vs fixed factory
+  address (cameras), and 802.11n vs older rate on the empty frames. Both
+  are scope decisions, not made.
+- The ESP32-C5 on the roadmap speaks Wi-Fi 6: a second reason for it.
+
+**Tested:** compiled and flashed; `RADIO` with `FILTER,ALL` shows control
+frames; WATCH on the iPhone gives the table above. `FILTER,DEFAULT` restores
+the old mask, which excludes control frames, so normal operation should be
+unchanged (by code; the OLED pages weren't re-checked by eye).
+**TK camera, same day** (Pixel hotspot ch 1, iWFCam live view with hand
+waving 175 s, then live view closed 87 s; WATCH + `FILTER,ALL`):
+
+| TK (per second) | Null | data decoded | ACKs to it | BlockAcks to it | ctrl it sent |
+|---|---|---|---|---|---|
+| live view | 20.75 (5–44), all 802.11n | 0 | **192** (35–384) | 6.9 (one burst of 203, else 0) | 118 (16–257) |
+| idle | 0.47 | 0 | **0.76** | 0 | 0.31 |
+
+The camera's video is on ch 1: ~190 frames/s, each acknowledged
+singly (ACK, not BlockAck) and mostly preceded by a control frame it sends
+(probably RTS), yet none decoded. Same pattern as the iPhone, so the Wi-Fi 6
+explanation now covers the TK too (likely, not proven: the board can't tell
+which format it failed to decode).
+**Receipts addressed to a device (ACK + BlockAck) worked on every device so
+far:** TK ~200/s streaming vs ~0.8/s idle (~250×), iPhone ~25/s scrolling
+vs ~13/s locked. This is the strongest Task 2 feature candidate; one camera
+and one phone, so nothing is decided. Still to check: the board's load with
+control frames on while hopping, and the Blink with the new counters.
+
+## 2026-11-14 · Aaron · `main` · finding: an idle Blink sends only tiny heartbeats on exact timers
+
+No code change. Completes the "true idle capture" left open in the entry below.
+**Test:** Blink Mini 2K+ (`3C:A0:70:2D:C3:EE`, plug-in camera), armed, live
+view closed, facing a blank wall; board parked on ch 1, BLE scan paused,
+`WATCH` on the camera, 5 min of 1 s rows (scratch script, not committed).
+**Idle result:** one **94 B** QoS data frame every **~20.5 s** and a
+**3-frame ~420 B** exchange every **30.0 s** (probably keep-alives to its
+cloud; payload encrypted, so a guess). Average 0.16 frames/s, **20 B/s**;
+traffic in 26 of 292 s; zero Null frames, zero management frames, nothing
+≥ 1000 B.
+**Same camera with motion** (30 s check just before, people moving nearby):
+clip uploads in 5–10 s bursts at up to ~1,190 frames/s / ~940 kB/s
+(~800 B average, all aggregated QoS data), silent in between.
+**Meaning for Task 2 (camera traffic rule):**
+- Three camera states, three signatures: TK streaming = steady stream of
+  28 B Null frames; Blink clip = large bursts; Blink idle = tiny periodic
+  heartbeats. One byte-rate threshold can't cover them all.
+- An idle Blink is below any sensible upload threshold; at rest only its
+  vendor prefix (0.70) flags it.
+- The exact periods are a possible feature, but seeing a 30 s period needs
+  ≥ 60 s on the camera's channel, which normal hopping doesn't give.
+- `WATCH` counts frames *sent by* the watched address only (transmitter
+  match, as `docs/PROTOCOL.md` says), so its fromDS column is always 0 for
+  a client camera; the zero downlink in the Blink captures is expected, not
+  a missed signal.
+
 ## 2026-11-14 · Raul · `main` · experiment: cellular_test (co-moving transmitters)
 
 `experiments/cellular_test/`: the esp-sdr capture path tuned to cellular
