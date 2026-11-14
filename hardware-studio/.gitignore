@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.openai/local/
+*.blend1
+.DS_Store

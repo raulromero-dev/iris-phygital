@@ -5,6 +5,22 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Raul · `main` · experiment: ESP32-S3 raw I/Q (esp-sdr) probe
+
+`experiments/esp_sdr_probe/`: a separate sketch that ports the S3 snapshot
+capture of ESPARGOS/esp-sdr (undocumented dump engine, raw I/Q into SRAM at
+`0x3fcd0000`) into Arduino, to test whether raw I/Q can tell Wi-Fi from
+Bluetooth bursts. Reports bursts, duration and occupied bandwidth per 1 ms
+capture with a BLE-like / WiFi-like guess; `view.py` sweeps or plots. GPL-3
+derived: never part of `Phygital.ino` or the app. Arduino cannot reserve the
+aperture at link time, so the sketch fences it out of the heap at start-up
+and refuses to capture if the fence is incomplete. Hardware AGC only, no DC
+recalibration (those need PHY internals pinned to esp-sdr's IDF commit).
+
+**Tested:** compiles (22% flash; all PHY/ROM symbols resolve in core 3.3.11).
+**Not tested:** on the board (it was on the phone). First run: check the
+fence says OK and `c` returns an `SDR,` line.
+
 ## 2026-11-13 · Aaron · `sense/radio-measure` · vendor list: Blink by Amazon (camera brand, 0.70)
 
 - **Detection-scope change, approved by Aaron:** `phygital/signatures.py`
