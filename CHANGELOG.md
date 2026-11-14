@@ -5,6 +5,27 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Aaron · `main` · docs: test plan revised after the Wi-Fi 6 findings (for Raul to review)
+
+`docs/TESTING.md`, Raul's plan below, edited (no scenario removed, still ten):
+- Scenarios 3, 8, 9: "should pass" → **partial**. On a Wi-Fi 6 network a
+  camera's video is invisible to the ESP32-S3 (TK camera, 2026-11-14), so it
+  is caught by its maker or placeholder address only; 8 rests on
+  uncalibrated locator levels set with the bench antenna.
+- Every run now records the network (router model, Wi-Fi generation, band,
+  channel), the antenna, our own devices' addresses, and a raw serial log
+  (logger not written yet: `survey.py` keeps only survey lines).
+- New "Repeats and calibration" section: 3–5 runs per condition, counted,
+  doubling as the labelled set for the uncalibrated thresholds (Task 3).
+- 3: three camera states (idle, motion, live view), two networks, Blink
+  added. 5: false-alarm run with phones busy on the same 2.4 GHz Wi-Fi.
+  9: phone on the cameras' Wi-Fi.
+- Consent and permission notes (1, 4, 10); 6 records how long the tag took
+  to switch to "away from owner"; 10 gets measures and a questionnaire.
+Why: the plan predates this morning's measurements. **Raul:** review,
+revert or reword anything that doesn't fit the interview notes.
+Tested: docs only.
+
 ## 2026-11-14 · Codex for Raul · `main` · battery-size display and plug-in haptics
 
 Added Waveshare 2.8-inch SKU 27579 (50.54 × 73.06 mm) and 2.4-inch SKU 18366

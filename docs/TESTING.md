@@ -13,8 +13,20 @@ situations from start to finish.
 results and known gaps). The scenarios have not yet been checked against the
 interview notes; revise them when that is done. No scenario has been run yet.
 
-**Devices we have:** Meta Ray-Ban glasses, Tracki, two spy cameras, the
-iLab's CCTV cameras, an Android phone, AirTag, Samsung SmartTag, Tile.
+**Revised by Aaron (2026-11-14), for Raul to review:** bench findings from
+the same day changed some expectations (see the 2026-11-14 entries in
+[CHANGELOG.md](../CHANGELOG.md)). The ESP32-S3 can't decode Wi-Fi 6 data:
+on the Pixel's Wi-Fi 6 hotspot the TK camera's video and an iPhone's data
+were invisible, while the Wi-Fi 4 Blink's video came through in full. So
+whether a camera is caught by its traffic depends on the network it is on,
+and scenarios 3, 8 and 9 move from "should pass" to "partial". Added: which
+network and antenna to record, camera states, a phone look-alike check,
+repeats, and consent notes.
+
+**Devices we have:** Meta Ray-Ban glasses, Tracki, two spy cameras (one is
+the TK camera, iWFCam app), a Blink Mini 2K+ (mainstream plug-in camera), the
+iLab's CCTV cameras, an Android phone (Pixel, also our test hotspot), an
+iPhone 16 Pro (phone look-alike), AirTag, Samsung SmartTag, Tile.
 
 ## Overview
 
@@ -22,28 +34,51 @@ iLab's CCTV cameras, an Android phone, AirTag, Samsung SmartTag, Tile.
 |---|---|---|---|
 | 1 | Meta glasses recording a woman in the street | Bluetooth | lead only |
 | 2 | Tracki hidden in a car | cellular (experiment) | known gap |
-| 3 | Spy camera hidden in a room | Wi-Fi, locator, thermal | should pass |
+| 3 | Spy camera hidden in a room | Wi-Fi, locator, thermal | partial (depends on the network) |
 | 4 | CCTV cameras in the iLab | Wi-Fi, thermal | partial |
 | 5 | Android phone recording a person | cellular (experiment) | known limit |
 | 6 | AirTag slipped into a bag | Bluetooth, "following you" log | should pass |
 | 7 | Person following the tester over time | Bluetooth, "following you" log, cellular | partial |
-| 8 | Spy camera in the room next door | Wi-Fi, locator | should pass |
-| 9 | Several devices at once | all | should pass |
+| 8 | Spy camera in the room next door | Wi-Fi, locator | partial (thresholds uncalibrated) |
+| 9 | Several devices at once | all | partial |
 | 10 | First-time user sweeps a rental room | whole product | should pass |
 
 Scenarios 2, 4, 5 and 7 mostly measure things the system cannot fully do yet.
-A partial fail there is the expected result and is worth recording.
+A partial fail there is the expected result and is worth recording. In 3, 8
+and 9 a camera on a Wi-Fi 6 network is caught by its maker or placeholder
+address, not by its video traffic; that is the main thing to learn there.
 
 ## For every run, write down
 
 - date, place, who tested, firmware commit and app version;
-- where each device was and what state it was in (on, off, recording, idle);
+- **the network each Wi-Fi device is on:** router or hotspot model, Wi-Fi
+  generation (4/5/6/7), band (2.4 or 5 GHz) and channel. It decides whether
+  the board can see a camera's video at all;
+- **which antenna is on the board** (bench: 8 dBi dual-band rubber duck;
+  product: the small XIAO antenna). Signal-strength results don't transfer
+  between them;
+- where each device was and what state it was in (on, off, idle, uploading
+  on motion, live view, recording);
+- **our own devices' Wi-Fi and Bluetooth addresses**, noted before the run,
+  so recordings can be labelled afterwards;
 - what the device and the app showed, with the time to the first flag;
 - pass, partial or fail against "What's expected", and anything surprising.
 
-Record with `tools/survey.py` and `thermal/thermal_host.py --log` where
-possible, so the run can be replayed later. Recordings with other people's
-addresses stay local (see the rules in [CLAUDE.md](../CLAUDE.md)).
+Record a **raw serial log** of every line the board sends, timestamped, so a
+run can be replayed through new rules later (a small logger still has to be
+written: `tools/survey.py` switches the board to survey mode and keeps only
+its own lines). Add `thermal/thermal_host.py --log` where possible.
+Recordings with other people's addresses stay local (see the rules in
+[CLAUDE.md](../CLAUDE.md)).
+
+## Repeats and calibration
+
+One run per scenario is an anecdote. Run each condition **3 to 5 times** and
+count hits, misses, false alarms and time to first flag. Recorded this way,
+the runs also become the labelled set for fitting the uncalibrated
+thresholds (`config.h`, and the constants marked "calibrate" in
+`Phygital.ino`; Task 3), so keep the raw logs
+of every run, including the failed ones.
 
 ## Scenarios
 
@@ -54,6 +89,8 @@ person who carries Phygital. Run it with the glasses recording and idle, at
 about 1, 3 and 6 m, on a street with other people's phones around.
 
 **Devices used:** Meta Ray-Ban glasses, Phygital, paired Android phone.
+
+Use team members as the filmed person (and the wearer), not strangers.
 
 **What's expected:** The glasses show up as a "smart glasses" lead (weight
 0.50) from their Bluetooth maker code. It is a lead, not an alert. Today we
@@ -77,20 +114,31 @@ same level while the car moves. This scenario measures a known gap.
 
 ### 3. Spy camera hidden in a room
 
-**Test case description:** Hide each of our two spy cameras in a room
-(shelf, charger, clock), streaming over Wi-Fi. The tester enters from the
-door and sweeps without knowing where they are.
+**Test case description:** Hide each camera in a room (shelf, charger,
+clock). The tester enters from the door and sweeps without knowing where it
+is. Run each camera in three states, because most real hidden cameras sit
+idle or upload only on motion: **idle** (armed, nothing moving), **motion**
+(someone walks in front of it), **live view** open. Run it on two networks if
+possible: a Wi-Fi 4 router and a modern Wi-Fi 6 one (e.g. the Pixel hotspot).
 
-**Devices used:** Both spy cameras, Phygital, paired Android phone.
+**Devices used:** Both spy cameras, Blink Mini 2K+, Phygital, paired Android
+phone.
 
-**What's expected:** Each camera is listed as a suspect within 60 seconds
-(the bench camera scores 0.95). The locator goes "warmer" as the tester
-approaches and never shows LOST for more than 5 seconds. Under about 30 cm
-the thermal view shows a steady warm spot.
+**What's expected:** Each camera is listed as a suspect within 60 seconds,
+but for different reasons. The TK camera scores 0.95 from its placeholder
+address in every state; its video is invisible on a Wi-Fi 6 network. The
+Blink scores 0.70 from its maker in every state, and also shows STREAMING
+NEARBY during motion uploads and live view (its video is Wi-Fi 4); idle it
+sends only ~20 B/s. The second spy camera is untested: its result tells us
+how far the maker list reaches. The locator goes "warmer" as the tester
+approaches and never shows LOST for more than 5 seconds; an idle camera
+transmits rarely, so expect it to show LOST more often. Under about 30 cm the
+thermal view shows a steady warm spot.
 
 ### 4. CCTV cameras in the iLab
 
-**Test case description:** Walk through the iLab with Phygital and pass
+**Test case description:** Ask the iLab first, since the recordings will
+hold its cameras' addresses. Walk through the iLab with Phygital and pass
 under each fixed CCTV camera. Write down each camera's model and how it
 connects (cable, 2.4 GHz or 5 GHz Wi-Fi) first.
 
@@ -105,7 +153,9 @@ tells us how much of real CCTV we miss.
 
 **Test case description:** One person films another with an Android phone.
 Run it two ways: recording to the phone only, and live-streaming over mobile
-data.
+data. Then a third, **false-alarm check:** a phone (the iPhone 16 Pro and the
+Android) on the same 2.4 GHz Wi-Fi as a camera, scrolling a feed and on a
+video call, 2 minutes each, 1 m from Phygital.
 
 **Devices used:** Android phone (T-Mobile if possible), Phygital, the
 cellular experiment board.
@@ -114,7 +164,11 @@ cellular experiment board.
 phones are skipped on purpose. A phone that only records locally is
 invisible to us. A T-Mobile phone that is streaming may show as steady
 cellular upload in the experiment; other carriers will not. This scenario
-documents a limit.
+documents a limit. In the Wi-Fi run, the phone must not be flagged. On the
+bench a busy iPhone on Wi-Fi 6 looked like the streaming TK camera by its
+empty frames (~25/s); only the count of receipts addressed to it was lower
+(~25/s vs ~200/s). This run tells us whether a traffic rule can tell phones
+from cameras.
 
 ### 6. AirTag slipped into a bag
 
@@ -126,7 +180,8 @@ places over a day. Repeat with a SmartTag and a Tile.
 phone.
 
 **What's expected:** The tag shows as "away from its owner" (0.85 for AirTag
-and SmartTag). The locator leads the tester to the bag. The app's "following
+and SmartTag). How soon a tag switches to that state is up to Apple and
+Samsung, so record the time it took instead of assuming it. The locator leads the tester to the bag. The app's "following
 you" log reaches 0.80 within the day. The tester's own paired devices are
 never flagged.
 
@@ -162,9 +217,13 @@ move the camera into the tester's room and repeat.
 
 **Devices used:** One spy camera, Phygital, paired Android phone.
 
+Record which antenna is on the board: the locator's FAR/NEAR/CLOSE levels
+were set with the 8 dBi bench antenna and are uncalibrated.
+
 **What's expected:** With the camera next door, it is listed as a suspect,
 but the locator stays at FAR or NEAR and never reaches CLOSE anywhere in the
-tester's room. The signal gets strongest at the shared wall. The tester
+tester's room. Partial is likely: a wall may cost only a few dB, so CLOSE at
+the shared wall is a real risk, and the result feeds the threshold fit. The signal gets strongest at the shared wall. The tester
 should conclude "there is a camera nearby, but not in this room". With the
 camera inside the room, the locator reaches VERY CLOSE and the thermal view
 shows the spot. The two runs must look clearly different to the tester.
@@ -179,9 +238,12 @@ Android phone. The tester has to find them one by one.
 **Devices used:** Both spy cameras, AirTag, Meta Ray-Ban glasses, Android
 phone, Phygital, paired Android phone.
 
+Put the Android phone on the same Wi-Fi as the cameras, actively in use.
+
 **What's expected:** Each device appears as its own entry, strongest lead
 first: the cameras, then the AirTag (0.85), then the glasses (0.50). The
-phone is not flagged. The tester can step the locator from one target to the
+phone is not flagged. Partial is likely while the cameras' traffic is
+invisible on Wi-Fi 6: they then rest on their addresses alone. The tester can step the locator from one target to the
 next (hold the button 0.7 s, or tap in the app), and each one leads to the
 right object without jumping to another device. No device hides another, and
 the tester finds both cameras and the AirTag within 10 minutes.
@@ -195,6 +257,11 @@ app.
 
 **Devices used:** One spy camera, one AirTag, Phygital, paired Android
 phone.
+
+Measure, per person: time to find each device and whether they found it.
+Afterwards, a short questionnaire: did they understand that a flag is a lead,
+not proof, and how did they feel about any miss. Check whether the course
+needs a consent form for outside participants.
 
 **What's expected:** At least 5 of 6 people find both devices within 10
 minutes. They understand that a flag is a lead, not proof. Nobody blames
