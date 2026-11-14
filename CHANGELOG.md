@@ -5,6 +5,25 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Raul · `main` · cellular_test: n41 band sweep, phone band confirmed, LO check
+
+Added `W <s>` (band sweep) to `cellular_test.ino`: cycles ten 16 MHz slices
+2504–2648 MHz, 15 captures each, one `F` line per slice with mean/max floor
+and max peak; `live.py` gets a "n41 band sweep 3 min" button and shows `F`
+rows. Why: the phone's uplink frequency inside n41 was unknown, so a single
+16 MHz window could simply miss it.
+
+Result (README table): a 3-minute sweep during a second WhatsApp video call
+at 0.5 m left every slice at the idle baseline. The phone (Pixel 11 Pro,
+Google Fi/T-Mobile, NR SA) reported serving cell NR-ARFCN 502110 =
+2510.55 MHz (n41) at RSRP −105 dBm, with an n25 neighbour at 1986 MHz.
+Tuning check with Bluetooth channel 39 (2480 MHz): tunings 2476/2480/2484/
+2486 put it at +4/0/−4/−6 MHz, so the direct path tunes correctly near 2480.
+
+Tested: board 14:c1:9f:c5:0d:90 over the live viewer on :8795. Next person:
+run a call while capturing 1906 MHz (n25 uplink of the neighbour cell) before
+concluding the receiver cannot hear phones; the only reachable bands remain
+B2/B25 uplink (1850–1915) and n41. GPL-3 code stays under `experiments/`.
 ## 2026-11-14 · Aaron · `main` · FILTER,ALL no longer lets in corrupted frames; RADIO counts MISC; load check
 
 **Code (measurement only):**

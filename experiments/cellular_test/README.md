@@ -40,6 +40,11 @@ So a T-Mobile phone or tracker is the realistic target; a Verizon phone on
   capture with a burst (time, bursts, length, bandwidth, peak dB, AGC gain
   index, level, label) and one `L` line every 10 s with the share of
   `cell-data` captures = **uplink load**.
+- Band sweep (`W <s>`): cycles ten 16 MHz slices across n41 (2504–2648 MHz),
+  15 captures each, and prints one `F` line per slice (captures, busy, cell,
+  mean floor, max floor, max peak). Use it when the phone's exact uplink
+  frequency is unknown: a transmitter anywhere in n41 shows as a raised
+  floor in its slice.
 - Levels are relative: hardware AGC, no calibration. The AGC gain index is
   logged raw; `g` sets a dB-per-step correction (default 0 = ignore it; 1 dB
   per step gave nonsense on the first run, so its scale is unknown).
@@ -52,7 +57,7 @@ So a T-Mobile phone or tracker is the realistic target; a Verizon phone on
 Holds the serial port and shows the log live: the last 10-second windows
 (captures, busy, cell-data, uplink load, label counts), the latest bursts,
 the raw log, and buttons/box to send commands (`s`, `S`, `f 1880`, `w 300`,
-stop). Close it before running `walk.py` (one program per port).
+`W 180` n41 band sweep, stop). `F` rows appear in the windows table. Close it before running `walk.py` (one program per port).
 
 ## The walk protocol (`walk.py`)
 
@@ -98,10 +103,30 @@ captures, `cell-data` captures, uplink load and the mean noise floor.
 
 **No change in any metric with a video call half a metre from the board**, on
 either reachable band. A phone transmitting in band at that distance would
-raise the floor by tens of dB, so the Pixel was not using band 2/25 or the
-lower part of n41 during the test (band to be read from `*#*#4636#*#*`). If
-it was on one of those bands, the opposite conclusion holds: this receiver
-cannot hear a cellular phone, and the approach is dead for phones.
+raise the floor by tens of dB.
+
+Follow-up the same day (`W 180`, the n41 band sweep: ten 16 MHz slices
+2504–2648 MHz, 15 captures each, cycled for 3 min **during a second video
+call**): every slice stayed at the idle baseline (max floor ≤ 56.4 dB vs
+≤ 55.3 idle, max peak ≤ 60.2 vs ≤ 59.4, busy 12–13/15 in both). Phone
+information (`*#*#4636#*#*`) during the call: Google Fi / T-Mobile, NR SA,
+serving cell NR-ARFCN 502110 = 2510.55 MHz (**n41**), RSRP −105 dBm (cell
+edge); neighbour at ARFCN 397230 = 1986.15 MHz (n25 downlink, uplink ≈ 1906).
+
+Tuning sanity check (is the LO really moving?): Bluetooth advertising
+channel 39 sits at exactly 2480 MHz. Tuned to 2476 / 2480 / 2484 / 2486 the
+narrowband bursts landed at +4 / 0 / −4 / −6 MHz (212 / 175 / 222 / 175
+hits), so the direct path tunes correctly at least around 2480. Lock above
+2500 is not directly proven (no known source there).
+
+Reading: the serving cell is n41, yet nothing in 2496–2656 changed with a
+video call at 0.5 m. Possible reasons, in order of likelihood: (a) NR SA at
+cell edge uses a lower band for the uplink (n25 uplink ≈ 1906 MHz or n71,
+the latter unreachable), (b) the PLL does not lock well above ~2500 MHz,
+(c) front-end rejection kills the band. Next test: a call while capturing
+1906 MHz (divider path; the 1880 window only covered 1872–1888). If that is
+also silent, this receiver cannot hear a cellular phone and the approach is
+dead for phones.
 
 Also learned: the `cell-data` labels seen in idle rooms are artifacts. A
 dumped capture showed a flat, full-span rise starting at ~0.5 ms and running

@@ -47,7 +47,7 @@ td:first-child,th:first-child{text-align:left}.hot{color:#ff5c7a;font-weight:600
 <button onclick="send()">send</button>
 <button onclick="q('s')">cellular sweep</button><button onclick="q('S')">ISM sweep</button>
 <button onclick="q('f 1880')">1880</button><button onclick="q('f 2550')">2550</button><button onclick="q('f 2426')">2426</button>
-<button onclick="q('w 300')">log 5 min</button><button onclick="q('x')">stop</button>
+<button onclick="q('w 300')">log 5 min</button><button onclick="q('W 180')">n41 band sweep 3 min</button><button onclick="q('x')">stop</button>
 <label><input type=checkbox id=raw checked style="width:auto"> raw B lines</label></header>
 <div class=row>
 <div class=card><h2>last 10 s windows (L lines) and label counts</h2><table id=sum><tr><th>t</th><th>MHz</th><th>captures</th><th>busy</th><th>cell-data</th><th>load %</th><th>floor dB</th><th>labels in window</th></tr></table></div>
@@ -72,6 +72,9 @@ async function tick(){
   if(f[0]==='L'){ const lab=Object.entries(labels).map(([k,v])=>k+' '+v).join(', '); labels={};
    const tb=document.getElementById('sum'); const tr=tb.insertRow(1);
    [t,f[2],f[3],f[4],f[5],f[6],f[7]||'',lab].forEach((v,i)=>{const c=tr.insertCell();c.textContent=v; if(i===5&&+v>=10)c.className='hot'});
+   while(tb.rows.length>13) tb.deleteRow(-1); }
+  if(f[0]==='F'){ const tb=document.getElementById('sum'); const tr=tb.insertRow(1);
+   [t,f[2],f[3],f[4],f[5],'',f[6]+' / max '+f[7],'peak '+f[8]].forEach((v,i)=>{const c=tr.insertCell();c.textContent=v; if(i===6&&+f[7]>=50)c.className='hot'});
    while(tb.rows.length>13) tb.deleteRow(-1); }
   if(raw || f[0]!=='B'){ log.textContent += t.padStart(7)+'  '+l+'\\n'; }
  }

@@ -21,6 +21,7 @@
 //   c          one capture + SDR line
 //   s          cellular sweep: 1860 1880 1900 (B2/B25) 2510 2550 2600 2640 (n41) + 2426 (BLE ref)
 //   S          ISM sweep: 2402 2412 2426 2437 2462 2480
+//   W <s>      band sweep across n41 (2504-2648 MHz in 16 MHz steps) for <s> seconds: one F line per slice
 //   w <s>      walk/log mode for <s> seconds: back-to-back captures, one B line per capture
 //              with a burst, one L line every 10 s; any serial byte stops it
 //   d          dump the last capture (esp-sdr CAP16 framing)
@@ -278,6 +279,34 @@ void walk(unsigned seconds) {
   Serial.println("WALK end");
 }
 
+// Band sweep: step across the reachable n41 range in 16 MHz slices (one capture
+// window each), ~15 captures per slice, and report each slice:
+//   F,<ms>,<MHz>,<captures>,<busy>,<cell>,<mean floor dB>,<max floor dB>,<max peak dB>
+// A phone's uplink sits somewhere inside a carrier up to 100 MHz wide, so one
+// slice rarely sees it; the floor and peak of the slice that does will jump.
+void bandSweep(unsigned seconds) {
+  const unsigned fs[] = {2504, 2520, 2536, 2552, 2568, 2584, 2600, 2616, 2632, 2648};
+  uint32_t t0 = millis();
+  Serial.printf("BANDSWEEP start %u s\n", seconds);
+  while (millis() - t0 < seconds * 1000UL) {
+    for (unsigned f : fs) {
+      if (Serial.available()) { while (Serial.available()) Serial.read(); Serial.println("BANDSWEEP stopped by host"); Serial.println("BANDSWEEP end"); return; }
+      freqMhz = f; rxReady = false;
+      unsigned caps = 0, busy = 0, cell = 0; float fsum = 0, fmax = -100, pmax = -100;
+      for (int i = 0; i < 15; i++) {
+        if (!capture(MAX_N)) break;
+        Result r = analyse();
+        caps++; fsum += r.floorDb; if (r.floorDb > fmax) fmax = r.floorDb; if (r.peakDb > pmax) pmax = r.peakDb;
+        if (r.bursts) busy++;
+        if (!strncmp(r.guess, "cell", 4)) cell++;
+      }
+      Serial.printf("F,%lu,%u,%u,%u,%u,%.1f,%.1f,%.1f\n", (unsigned long)(millis() - t0), f, caps, busy, cell, fsum / max(caps, 1u), fmax, pmax);
+      if (millis() - t0 >= seconds * 1000UL) break;
+    }
+  }
+  Serial.println("BANDSWEEP end");
+}
+
 void dump() {
   if (!lastN) { Serial.println("ERR nodata"); return; }
   uint32_t crc = esp_rom_crc32_le(0, (const uint8_t *)iq8, 2 * lastN);
@@ -298,10 +327,11 @@ void handle(const char *line) {
   else if (!strcmp(line, "s")) { const unsigned fs[] = {1860, 1880, 1900, 2510, 2550, 2600, 2640, 2426}; sweep(fs, 8); }
   else if (!strcmp(line, "S")) { const unsigned fs[] = {2402, 2412, 2426, 2437, 2462, 2480}; sweep(fs, 6); }
   else if (sscanf(line, "w %u", &v) == 1 && v >= 1 && v <= 3600) walk(v);
+  else if (sscanf(line, "W %u", &v) == 1 && v >= 1 && v <= 3600) bandSweep(v);
   else if (!strcmp(line, "d")) dump();
   else if (sscanf(line, "g %d", &iv) == 1 && iv >= 0 && iv <= 50) { gainDbX10 = iv; Serial.printf("OK gain step %.1f dB\n", iv / 10.0); }
   else if (!strcmp(line, "i")) Serial.printf("INFO cellular_test S3 freq %u rate %u fence %d samples %u gainstep %.1f\n", freqMhz, rateCode, fenced, maxSamples, gainDbX10 / 10.0);
-  else Serial.println("ERR command (f r c s S w d g i)");
+  else Serial.println("ERR command (f r c s S w W d g i)");
 }
 
 void setup() {
