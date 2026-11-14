@@ -5,6 +5,37 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Aaron · `main` · FILTER,ALL no longer lets in corrupted frames; RADIO counts MISC; load check
+
+**Code (measurement only):**
+- `FILTER,ALL` was `WIFI_PROMIS_FILTER_MASK_ALL`, which also delivers frames
+  that failed their checksum. Now management + data + control + MISC only.
+- MISC packets (transmissions the radio detected but couldn't decode, no
+  payload or addresses) are counted on their own and appended to `RADIO` as
+  `<misc>`; before, they would have been counted as data.
+`docs/PROTOCOL.md` updated.
+**Why:** an A/B load test (default filter vs `FILTER,ALL`, hopping, BLE scan
+on, quiet room) showed "data" jumping from 0.6/s to ~46/s under `ALL`. After
+the fix it is 0.2–0.3/s with MISC at 0, so the extra frames were corrupted
+ones. They were counted as data and their (possibly garbage) addresses went
+into the device and uploader tables while `FILTER,ALL` was on.
+- Earlier `FILTER,ALL` control counts (this morning's `RADIO` ~4,000–5,000/s)
+  may include some corrupted frames. Per-device receipts in `WATCH` need an
+  exact address match, so they should be little affected.
+**Load result (quiet room only):** no measurable cost of control frames:
+HELLO→INFO median 12 ms (p95 19–24, max 19–34) in both modes, 0 of 116
+commands lost, LOC ~3.9–4.1/s, Wi-Fi report every 5.01–5.02 s, `RADIO`
+cadence kept. Hopping met only 3–7 control frames/s. Parked on ch 6, the
+busiest campus channel at the time (~150 mgmt, ~10 data, ~30 control
+frames/s; ch 1 and 11 quieter, MISC 0 everywhere): again no difference,
+HELLO→INFO median 17–18 ms, p95 24, 0 of 58 lost. The heavy case
+(4,000+ control frames/s, e.g. parked next to a busy hotspot) is **not yet
+tested**; the campus 2.4 GHz band is nearly idle.
+**Tested:** compiled, flashed, A/B run twice before and after the fix, and
+twice parked on ch 6.
+**Next:** stress test parked on ch 1 with a phone streaming video on the
+hotspot, `ALL` vs default.
+
 ## 2026-11-14 · Codex for Raul · `main` · detailed LCD cable guide and manufacturer model
 
 The hardware workbench now explains the Waveshare 27579 connector chain:

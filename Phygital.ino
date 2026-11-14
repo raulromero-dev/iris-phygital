@@ -146,6 +146,11 @@ volatile uint32_t rxHT = 0, rxHT40 = 0;
 // Control frames (FILTER,ALL only): ACKs and BlockAcks reveal a busy link even
 // if its data frames don't reach the callback (diagnosing the missing camera video)
 volatile uint32_t rxCtrl = 0, rxBlockAck = 0;
+// MISC packets (FILTER,ALL only): transmissions the radio detected but could
+// not decode (no payload, no addresses). Counted apart from data since
+// 2026-11-14: before, they inflated RADIO's data count (~46/s in a quiet room).
+// May show how much undecodable (e.g. Wi-Fi 6) traffic is on the channel.
+volatile uint32_t rxMisc = 0;
 // WATCH,<mac>: frames this one device sends, by kind, for the WATCH line.
 // Added because the streaming TK camera showed ~100 frames/s but almost no
 // "upload" bytes: shows which direction flags and sizes its video really uses.
@@ -483,7 +488,11 @@ void handleLine(const char *line) {
     // FILTER,ALL also delivers control frames (and any type the default mask drops)
     wifi_promiscuous_filter_t filt;
     bool all = !strcmp(line + 7, "ALL");
-    filt.filter_mask = all ? WIFI_PROMIS_FILTER_MASK_ALL
+    // ALL = management + data + control + MISC. Not WIFI_PROMIS_FILTER_MASK_ALL:
+    // that also delivers frames with a failed checksum, whose addresses can be
+    // garbage and would leak into the device and uploader tables.
+    filt.filter_mask = all ? WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA |
+                             WIFI_PROMIS_FILTER_MASK_CTRL | WIFI_PROMIS_FILTER_MASK_MISC
                            : WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA;
     esp_wifi_set_promiscuous_filter(&filt);
     // Control frames also need their own subtype filter: with the main mask
@@ -563,6 +572,7 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
   int len     = pkt->rx_ctrl.sig_len;
   int8_t rssi = pkt->rx_ctrl.rssi;
   uint8_t ch  = pkt->rx_ctrl.channel;
+  if (type == WIFI_PKT_MISC) { rxMisc++; return; }   // no payload to read
   if (type == WIFI_PKT_CTRL) {                 // ACK/CTS are only 10-14 bytes: count before the length check
     rxCtrl++;
     if (len >= 1 && (p[0] & 0xF0) == 0x90) rxBlockAck++;   // subtype 9 = BlockAck
@@ -1199,15 +1209,17 @@ void linkReport() {
     emitLine(buf);
   }
   if (now - lastStatus >= STATUS_MS) {
-    // RADIO,<mgmt>,<data>,<ch>,<scan>,<favour>: frames heard since the last
-    // line (~1 s), current channel, and the measurement switches
-    static uint32_t lastM = 0, lastD = 0, lastH = 0, lastH40 = 0, lastC = 0, lastBA = 0;
-    uint32_t m = rxMgmt, d = rxData, h = rxHT, h40 = rxHT40, c = rxCtrl, ba = rxBlockAck;
-    if (radioLog) Serial.printf("RADIO,%lu,%lu,%d,%d,%d,%lu,%lu,%lu,%lu\n", (unsigned long)(m - lastM),
+    // RADIO,<mgmt>,<data>,<ch>,<scan>,<favour>,<ht>,<ht40>,<ctrl>,<blockack>,<misc>:
+    // frames heard since the last line (~1 s), current channel, and the
+    // measurement switches. <misc> appended 2026-11-14 (older parsers ignore it)
+    static uint32_t lastM = 0, lastD = 0, lastH = 0, lastH40 = 0, lastC = 0, lastBA = 0, lastMi = 0;
+    uint32_t m = rxMgmt, d = rxData, h = rxHT, h40 = rxHT40, c = rxCtrl, ba = rxBlockAck, mi = rxMisc;
+    if (radioLog) Serial.printf("RADIO,%lu,%lu,%d,%d,%d,%lu,%lu,%lu,%lu,%lu\n", (unsigned long)(m - lastM),
                                 (unsigned long)(d - lastD), curCh, bleScanOn, favourOn,
                                 (unsigned long)(h - lastH), (unsigned long)(h40 - lastH40),
-                                (unsigned long)(c - lastC), (unsigned long)(ba - lastBA));
-    lastM = m; lastD = d; lastH = h; lastH40 = h40; lastC = c; lastBA = ba;
+                                (unsigned long)(c - lastC), (unsigned long)(ba - lastBA),
+                                (unsigned long)(mi - lastMi));
+    lastM = m; lastD = d; lastH = h; lastH40 = h40; lastC = c; lastBA = ba; lastMi = mi;
     // WATCH,<beacon>,<mgmt>,<toDS>,<fromDS>,<noDS>,<>=1000 B>,<HT>,<agg>,<ampdu_sub>,<null>,<qos>,<bytes>,
     //       <ba_rx>,<ack_rx>,<ctl_tx> for the last ~1 s (the last three only count with FILTER,ALL)
     if (watchOn) {

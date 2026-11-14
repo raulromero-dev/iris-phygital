@@ -26,7 +26,7 @@ and reassembled on `\n`.
 | `INFO,phygital,<fw>,<thermal>,<mtu>` | answer to HELLO | |
 | `TGT,<fused>,<age>` | legacy locator line for thermal_host.py's bar | every frame |
 | `FRAME,<768 × temp>` | thermal frame in °C, row-major | every frame, **serial only** (BLE uses the thermal characteristic) |
-| `RADIO,<mgmt>,<data>,<ch>,<scan>,<favour>,<ht>,<ht40>,<ctrl>,<blockack>` | Wi-Fi frames heard in the last ~1 s (management, data), current channel, BLE scan on (1/0), channel favouring on (1/0), 802.11n frames, 40 MHz frames, control frames and BlockAcks (the last two only with `FILTER,ALL`). Measurement only | every 1 s after `RADIO,1`, **serial only** |
+| `RADIO,<mgmt>,<data>,<ch>,<scan>,<favour>,<ht>,<ht40>,<ctrl>,<blockack>,<misc>` | Wi-Fi frames heard in the last ~1 s (management, data), current channel, BLE scan on (1/0), channel favouring on (1/0), 802.11n frames, 40 MHz frames, control frames and BlockAcks, and MISC packets (transmissions the radio detected but couldn't decode; no addresses). The last three only count with `FILTER,ALL`; `<misc>` was added 2026-11-14 and older parsers can ignore it. Measurement only | every 1 s after `RADIO,1`, **serial only** |
 | `WATCH,<beacon>,<mgmt>,<toDS>,<fromDS>,<noDS>,<big>,<ht>,<agg>,<ampdu_sub>,<null>,<qos>,<bytes>,<ba_rx>,<ack_rx>,<ctl_tx>` | frames sent by the `WATCH` device in the last ~1 s: beacons, other management, data by direction, frames ≥ 1000 B, 802.11n, inside an A-MPDU (and their subframe count), empty Null/QoS-Null, QoS data with payload, total bytes. Then control frames (only with `FILTER,ALL`): BlockAcks and ACKs addressed **to** it, and RTS/BlockAckReq/BlockAck it sends. BlockAcks to a device show its aggregated uploads even when the data frames themselves can't be decoded (Wi-Fi 6). The last three fields were added 2026-11-14; older parsers can ignore them. Measurement only | every 1 s while `WATCH,<mac>` is set, **serial only** |
 | `[VENDOR] …`, `[TAG] …`, `[ADV] …`, `[DEV] …`, `--- WiFi ---`, `min … max …` | human-readable reports and survey lines | serial and BLE |
 
@@ -53,7 +53,7 @@ CH,<0-13>[,+|-]       0 = hop as usual (default), n = stay on channel n; ,+ / ,-
 SCAN,<0|1>            pause/resume the Bluetooth tracker scan (takes effect when the current 5 s round ends; phone link stays up)
 FAVOR,<0|1>           channel favouring for a Wi-Fi target off/on (default on)
 RADIO,<0|1>           RADIO line every second off/on (default off)
-FILTER,<ALL|DEFAULT>  promiscuous filter: ALL adds control frames (thousands/s on a busy channel); DEFAULT = management + data
+FILTER,<ALL|DEFAULT>  promiscuous filter: ALL adds control frames (thousands/s on a busy channel) and MISC packets, never frames with a failed checksum; DEFAULT = management + data
 WATCH,<mac>|OFF       WATCH line for one transmitter
 ```
 
