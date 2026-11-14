@@ -80,6 +80,7 @@ rules, for anyone (or any coding assistant) working on the code.
 | [`experiments/esp_sdr_probe/`](experiments/esp_sdr_probe/) | experiment: the S3 radio as a crude SDR (raw I/Q via esp-sdr's dump engine) to tell Wi-Fi from Bluetooth bursts; GPL-3, separate from the product sketch |
 | [`docs/SUMMARY.md`](docs/SUMMARY.md) | the short version: each sense in plain words, what is shown vs claimed, the fusion plan, decisions |
 | [`docs/TECH_REPORT.md`](docs/TECH_REPORT.md) | tech report: how each sense is used, the formulas, the fusion model, results so far and the test plan |
+| [`docs/TESTING.md`](docs/TESTING.md) | scenario test plan: ten real-life situations to replay with the hardware, with the devices used and what is expected ([summary](#scenario-test-plan)) |
 | [`docs/FUSION.md`](docs/FUSION.md) | sensor fusion plan: weights, entity linking, locating with any mix of senses, "following you" |
 | [`docs/HARDWARE.md`](docs/HARDWARE.md) | parts on the device and enclosure constraints, for design iterations |
 | [`phygital/`](phygital/) | laptop dashboard (sweep, device list, hot/cold finder); run `pip install -e .` then `phygital serve --source sim` for mock data |
@@ -87,6 +88,27 @@ rules, for anyone (or any coding assistant) working on the code.
 | [`tests/`](tests/) | `pytest` tests for the dashboard detectors |
 | [`docs/`](docs/) | design decisions, serial protocol, research notes, vendor list, screenshots |
 | [`data/thermal_runs/`](data/thermal_runs/) | sample recordings: thermal frames, detector output and the board's Wi-Fi reports ([description](data/thermal_runs/README.md)) |
+
+## Scenario test plan
+
+To test reliability we replay ten situations a person could actually face,
+each with the devices to use and what the system should do. The full plan is
+in [`docs/TESTING.md`](docs/TESTING.md). None has been run yet, and the
+scenarios still need checking against the interview notes.
+
+1. Meta glasses recording a woman in the street
+2. Tracki hidden in a car
+3. Spy camera hidden in a room
+4. CCTV cameras in the iLab
+5. Android phone recording a person
+6. AirTag slipped into a bag
+7. Person following the tester over time
+8. Spy camera in the room next door
+9. Several devices at once
+10. First-time user sweeps a rental room
+
+Scenarios 2, 4, 5 and 7 mostly measure known gaps (cellular trackers, cabled
+or 5 GHz cameras, phones), so a partial fail there is expected.
 
 ## Using the device
 

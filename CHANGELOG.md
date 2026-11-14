@@ -5,6 +5,29 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Raul · `main` · docs: scenario test plan
+
+`docs/TESTING.md`: ten scenarios to replay with the real hardware (Meta
+glasses in the street, Tracki in a car, spy camera in a room, iLab CCTV,
+Android phone recording, AirTag in a bag, a person following the tester,
+camera next door, several devices at once, first-time user in a rental
+room). Each has a description, the devices used and what is expected.
+README has a short section and a row in the Code table; CLAUDE.md lists the
+file.
+
+**Why:** the bench tests in TECH_REPORT.md measure one sense at a time; we
+also need whole situations replayed end to end to judge reliability.
+
+**Tested:** documentation only; no scenario has been run. The expectations
+come from the repo's current capabilities and known gaps, not yet from the
+interview notes (NotebookLM and Granola were not readable in the session
+that drafted this).
+
+**Next person:** check the scenarios against the interviews and revise;
+confirm whether the "following you" log covers glasses before running
+scenario 7; `docs/TESTING.md` needs the `!/docs/TESTING.md` line in your
+own `.git/info/exclude` if you edit the whitelist locally.
+
 ## 2026-11-14 · Aaron · `main` · WATCH counts control frames; FILTER,ALL fixed; finding: Wi-Fi 6 data is invisible to the board
 
 **Code (measurement only, no detection change):**
