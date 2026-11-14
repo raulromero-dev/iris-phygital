@@ -188,7 +188,7 @@ blender --background --python blender/crowpanel.py
 ```
 
 Its source is `blender/crowpanel-advance-28.blend`. Connector metadata from the
-manufacturer Eagle files is in `public/reference/crowpanel-ports.json`; the UI
+manufacturer Eagle files is in `src/crowpanel-ports.json`; the UI
 imports it directly so the model and selectable pins share one anchor source.
 
 The generator writes individual GLBs to `public/models/`. Blender uses Z-up;

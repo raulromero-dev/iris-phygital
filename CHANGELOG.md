@@ -7,6 +7,16 @@ anything the next person needs to do.
 
 
 
+## 2026-11-14 · Codex for Raul · `main` · connector metadata source placement
+
+Moved CrowPanel connector JSON into `hardware-studio/src` and updated its import
+and documentation. Vite reserves `public` for URL-served assets; keeping the
+shared model/connector metadata in source removes the development warning while
+preserving the same pin map and production bundle. Validation: all 34 tests and
+production build pass; public Vercel deployment updated. No layout migration is
+required, and the CrowPanel GLB is unchanged.
+
+
 ## 2026-11-14 · Codex for Raul · `main` · CrowPanel CAD, themes and public Vercel hosting
 
 Added the CrowPanel Advance 2.8″ as a separate controller candidate in

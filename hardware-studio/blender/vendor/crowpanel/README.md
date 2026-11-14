@@ -57,7 +57,7 @@ bend, plug body, insulation or assembly clearance.
   case are removed as described above.
 - The GLB contains no case, cables or implied external-antenna connection.
 
-`public/reference/crowpanel-ports.json` records normalized visual docking anchors in half-envelope units [-1,1]
+`src/crowpanel-ports.json` records normalized visual docking anchors in half-envelope units [-1,1]
 for UI selection. Pin numbers and nets are from the schematic; contact heights
 and socket centrelines are approximate drawing anchors, not precise terminal
 measurements. The notes distinguish this from manufacturer CAD dimensions.

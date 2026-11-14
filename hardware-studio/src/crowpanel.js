@@ -1,4 +1,4 @@
-import geometry from '../public/reference/crowpanel-ports.json' with { type: 'json' };
+import geometry from './crowpanel-ports.json' with { type: 'json' };
 
 // Integrated controller candidate, deliberately separate from external SPI LCDs.
 // The fit study never transfers the existing XIAO's cables or firmware silently.
