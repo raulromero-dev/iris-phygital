@@ -5,6 +5,28 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Codex for Raul · `main` · hardware assembly and connection workbench
+
+- Added the independent `hardware-studio/` folder for planning the discreet
+  enclosure, optional parts and purchase decisions without changing detection
+  firmware or rules. Includes its own setup, evidence and limitations README.
+- Created an editable Blender proxy library and a simple Layout / Connections
+  web app. Models use screenshot/repository provenance and explicitly provisional
+  dimensions; the carrier arrangement follows the supplied bench photograph.
+- Added 16 inventory entries, mounted core movement, dimension/rotation editing,
+  oriented envelope checks, custom parts/contacts, notes and decision records.
+- Mapped functional contacts, documented onboard blocks and editable conductors
+  with cable type, harness, length, status and routing notes. The 3D view and
+  connection diagram share this plan; direct electrical mismatches are flagged.
+- Added browser autosave, snapshots, undo/redo, JSON/GLB/Markdown export, CSV
+  connection lists and JSON import. Original shopping screenshots remain local;
+  only the supplied board/cable photo is included.
+- Validation: 19 Node tests pass; production build passes; browser checks cover
+  model loading, numeric placement and undo, cable editing and reload persistence.
+- Next: measure actual parts and cable lengths, meter connector order/polarity,
+  verify carrier rails and seller breakouts, and select the exact strip antenna.
+  This workbench is a planning aid, not a certified schematic or manufacturing CAD.
+
 ## 2026-11-14 · Raul · `main` · experiment: ESP32-S3 raw I/Q (esp-sdr) probe
 
 `experiments/esp_sdr_probe/`: a separate sketch that ports the S3 snapshot

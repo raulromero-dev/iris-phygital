@@ -44,17 +44,20 @@ def chips(xs,y=0):
         for dx in [-w/2,w/2]: box('Solder',(.55,.45,d*.85),(x+dx,y-.1,z),'Tin',.06)
 def build(id):
     if id=='expansion':
-        pcb(58,42,-4.2)
-        box('OLED frame',(27,2,16),(10,-1,-8),'Black'); box('OLED glass',(24,.3,12),(10,.16,-8),'Screen',.5)
-        text('PHYGITAL',(10,.36,-9),2,'Screen ink'); text('LISTEN / LOOK',(10,.36,-5.5),1.1,'Screen ink')
-        for x in [-25,-7]:
-            box('XIAO socket',(2.7,7,20),(x,.4,2),'Black',.2)
-            for z in range(-6,11,3): cylinder('Socket',.48,.15,(x,4,z),'Gold')
-        for x,z in [(25,9),(25,-10),(7,17),(-15,17)]:
-            box('Grove socket',(7,5,6),(x,-.8,z),'Ceramic',.4); box('Grove opening',(5,.2,3),(x,1.8,z),'Black',.1)
-        cylinder('Buzzer',4.3,5,(14,-.5,9),'Black'); cylinder('Buzzer opening',.9,.2,(14,2.1,9),'Tin')
-        box('D1 button',(5,2,5),(1,-1,8),'Tin'); cylinder('Button',1.65,1.5,(1,.8,8),'Black')
-        chips([(-1,-17,3,3),(21,-18,3,2)],-2.7)
+        # Layout follows the user's bench photograph: XIAO north, OLED centre,
+        # two Grove sockets per side and battery connector south. Still a proxy.
+        pcb(42,58,-4.2,'PCB charcoal')
+        box('OLED frame',(16,2,27),(0,-1,7),'Black'); box('OLED glass',(12,.3,24),(0,.16,7),'Screen',.5)
+        text('PHYGITAL',(0,.36,5),1.6,'Screen ink'); text('HEAT / WIFI',(0,.36,10),1,'Screen ink')
+        for x in [-10,10]:
+            box('XIAO socket',(2.7,7,21),(x,.4,-17),'Black',.2)
+            for z in range(-25,-6,3): cylinder('Socket',.48,.15,(x,4,z),'Gold')
+        for x,z in [(-17,0),(-17,14),(17,0),(17,14)]:
+            box('Grove socket',(7,5,8),(x,-.8,z),'Ceramic',.4); box('Grove opening',(5,.2,5),(x,1.8,z),'Black',.1)
+        box('Battery JST',(7,5,6),(-10,-.8,25),'Ceramic',.4)
+        box('D1 button',(4,2,4),(-17,-1,-21),'Tin'); cylinder('Button',1.2,1.5,(-17,.8,-21),'Black')
+        chips([(3,24,3,3),(12,24,3,3),(17,-20,3,6)],-2.7)
+        text('XIAO EXPANSION',(0,-3.3,20),1.3)
     elif id=='xiao':
         pcb(21,17.8,-2.7)
         box('ESP32 shield',(13,2,11),(1,-.8,1),'Tin'); text('ESP32-S3',(1,.24,1),1.6,'Black')
@@ -81,7 +84,7 @@ def build(id):
         cylinder('RF input',2.6,5,(-14,0,0),'Gold','x'); cylinder('Vout connector',2.6,5,(14,0,0),'Gold','x')
     elif id=='motor':
         cylinder('Motor case',5,2.8,(0,0,0),'Tin'); cylinder('Adhesive pad',4.6,.18,(0,1.5,0),'Black')
-    elif id=='jst':
+    elif id in ['jst','grove','grove-tail','jumper']:
         box('JST-PH shell',(8,5,8),(0,0,0),'Ceramic',.5)
         for x in [-1,1]: box('Contact well',(1.3,2,2),(x,0,-3.1),'Black',.1)
     elif id=='headers':
@@ -92,7 +95,7 @@ def build(id):
     elif id=='charger':
         pcb(30,25,-2.7,'Blue'); chips([(0,0,5,5),(8,-4,3,5)],-.8); box('USB',(8,4,6),(-8,0,-9),'Tin'); box('Battery jack',(7,5,5),(9,.1,9),'Ceramic'); text('BQ24074',(0,-1.8,7),1.6)
 
-ids=['expansion','xiao','thermal','battery','rod','strip','rf','motor','jst','headers','driver','charger']
+ids=['expansion','xiao','thermal','battery','rod','strip','rf','motor','jst','headers','driver','charger','grove','grove-tail','jumper']
 ROOT.joinpath('public/models').mkdir(parents=True,exist_ok=True)
 for index,id in enumerate(ids):
     bpy.ops.object.empty_add(); root=bpy.context.object; root.name=id; root['part_id']=id; root['units']='millimetres'; root['accuracy']='planning proxy; see catalog'
@@ -104,4 +107,4 @@ for index,id in enumerate(ids):
     root.location=(index%4*120,index//4*190,0)
 bpy.context.scene.unit_settings.system='METRIC'; bpy.context.scene.unit_settings.scale_length=.001
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/parts-library.blend'))
-print('Saved editable library and 12 GLB proxies.')
+print(f'Saved editable library and {len(ids)} GLB proxies.')

@@ -1,5 +1,6 @@
 import { Box3, Vector3, Matrix3, Matrix4, Euler, Quaternion } from 'three';
 import { OBB } from 'three/addons/math/OBB.js';
+import { endpoint, seedConnections, connectionIssues, activeConnections } from './connections.js';
 import { PARTS, defaultState } from './catalog.js';
 export const STORAGE_KEY='phygital.hardware-studio.v1';
 export const clone=x=>JSON.parse(JSON.stringify(x));
@@ -21,7 +22,7 @@ export function envelope(state) {
 export function mounted(a,b) {
   if(!a||!b)return false;
   const q=new Quaternion().setFromEuler(new Euler(...radians(a.rotation)));
-  const target=new Vector3(-16,8.5,0).applyQuaternion(q).add(new Vector3(...a.position));
+  const target=new Vector3(0,8.5,-17).applyQuaternion(q).add(new Vector3(...a.position));
   const sameRotation=new Quaternion().setFromEuler(new Euler(...radians(b.rotation))).angleTo(q)<.001;
   return target.distanceTo(new Vector3(...b.position))<.2&&sameRotation;
 }
@@ -34,7 +35,7 @@ export function moveInstance(state,id,position,rotation) {
   const x=state.instances.find(v=>v.id==='xiao');
   if(id==='expansion'&&state.lockCore&&x){
     const q=new Quaternion().setFromEuler(new Euler(...radians(rotation)));
-    x.position=new Vector3(-16,8.5,0).applyQuaternion(q).add(new Vector3(...position)).toArray();x.rotation=[...rotation];
+    x.position=new Vector3(0,8.5,-17).applyQuaternion(q).add(new Vector3(...position)).toArray();x.rotation=[...rotation];
   }
 }
 const gap=(a,b)=>Math.hypot(...['x','y','z'].map(k=>Math.max(0,a.min[k]-b.max[k],b.min[k]-a.max[k])));
@@ -68,6 +69,7 @@ export function checks(state) {
   if(!has('xiao'))add('warn','Controller missing','Add the XIAO ESP32-S3 for the current project architecture.',[]);
   if(!has('strip')&&!has('rod'))add('review','Wi-Fi / BLE antenna missing','Reserve a compatible antenna and its cable.',['xiao']);
   for(const p of state.custom.filter(p=>has(p.id)))add('review',`${p.short}: compatibility unreviewed`,'Custom components have no automatic pin, voltage or firmware assessment. Add evidence and a review note.',[p.id]);
+  for(const c of activeConnections(state)){const problems=connectionIssues(state,c).filter(x=>/short|crossed|rails differ|signal pin|not a valid|more than one|RF coax must/.test(x));for(const text of problems)add('warn',c.bundle||'Cable connection',text,[c.from.split(':')[0],c.to.split(':')[0]],'Wiring');}
   if(!result.some(c=>c.type==='Fit'))add('ok','No envelope collisions found','Within the modelled interior. Models are approximate; connectors, wires, fasteners, heat and tolerances are not certified.',[],'Fit');
   return result;
 }
@@ -85,10 +87,18 @@ export function validateState(v) {
   if(!v.assumptions||!num(v.assumptions.current,1,5000)||!num(v.assumptions.usable,1,100))throw Error('Invalid runtime assumptions.');
   if(!Array.isArray(v.notes)||v.notes.length>500||v.notes.some(n=>!str(n.text)||!str(n.part,100)||!str(n.at,60)))throw Error('Invalid review notes.');
   const clean=defaultState();
-  Object.assign(clean,{name:v.name,instances:v.instances.map(i=>({id:i.id,position:[...i.position],rotation:[...i.rotation],dimensions:[...i.dimensions]})),enclosure:[...v.enclosure],enclosureVisible:v.enclosureVisible!==false,lockCore:v.lockCore!==false,assumptions:{...v.assumptions},notes:v.notes.map(n=>({text:n.text,part:n.part,at:n.at})),custom:custom.map(p=>({id:p.id,name:p.name,short:p.name,dimensions:p.dimensions,owned:!!p.owned,category:'Custom',kind:'board',color:'#63879b',confidence:'estimate',dimensionNote:'User-entered dimensions; verify measured envelope and connector clearance.',interface:str(p.interface,250)?p.interface:'Unspecified',summary:'Custom component; electrical compatibility is unreviewed.',placement:'Check clearance and mounting.',electrical:'No automatic electrical assessment.',sources:[],photo:'User-created component',quantity:1,tags:['Custom']})),decisions:{}});
+  Object.assign(clean,{name:v.name,instances:v.instances.map(i=>({id:i.id,position:[...i.position],rotation:[...i.rotation],dimensions:[...i.dimensions]})),enclosure:[...v.enclosure],enclosureVisible:v.enclosureVisible!==false,lockCore:v.lockCore!==false,assumptions:{...v.assumptions},notes:v.notes.map(n=>({text:n.text,part:n.part,at:n.at})),custom:custom.map(p=>({id:p.id,name:p.name,short:p.name,dimensions:p.dimensions,owned:!!p.owned,category:'Custom',kind:'board',color:'#63879b',confidence:'estimate',dimensionNote:'User-entered dimensions; verify measured envelope and connector clearance.',interface:str(p.interface,250)?p.interface:'Unspecified',summary:'Custom component; electrical compatibility is unreviewed.',placement:'Check clearance and mounting.',electrical:'No automatic electrical assessment.',sources:[],photo:'User-created component',quantity:1,ports:Array.isArray(p.ports)?p.ports.filter(q=>/^[a-z0-9-]+$/.test(q.id)&&str(q.label,100)&&['unknown','sda','scl','power','ground','gpio','rf','motor','analog','tx','rx','usb'].includes(q.signal)).slice(0,40).map(q=>({id:q.id,label:q.label,signal:q.signal,group:'Custom contacts',anchor:[0,0,0],rail:'unknown'})):[],tags:['Custom']})),decisions:{}});
   for(const [id,value] of Object.entries(v.decisions||{}))if(ids.has(id)&&['Investigate','Hold','Approve','Skip'].includes(value))clean.decisions[id]=value;
+  clean.connections=[];
+  const connections=v.connections===undefined?seedConnections(v.preset):v.connections;
+  if(!Array.isArray(connections)||connections.length>200)throw Error('Invalid cable plan.');
+  for(const c of connections){
+    if(!str(c.id,100)||!str(c.from,150)||!str(c.to,150)||!endpoint(clean,c.from)||!endpoint(clean,c.to)||c.from===c.to||!str(c.type,100)||!str(c.bundle,100)||!num(c.length,0,5000)||!/^#[0-9a-fA-F]{6}$/.test(c.color)||!['Planned','Bench checked'].includes(c.status)||!str(c.note))throw Error('Invalid cable endpoint or specification.');
+    if(clean.connections.some(x=>x.id===c.id))throw Error('Duplicate cable ID.');
+    clean.connections.push({id:c.id,from:c.from,to:c.to,type:c.type,bundle:c.bundle,length:c.length,color:c.color,status:c.status,note:c.note});
+  }
   return clean;
 }
 export function reviewBrief(state){
-  return `# Phygital hardware review — ${state.name}\n\nPlanning models; no electrical certification. Dimensions in mm (X width, Y height, Z depth).\n\n## Assembly\n${state.instances.map(i=>`- ${partFor(state,i.id).name}: ${i.dimensions.join(' × ')}; centre ${i.position.map(n=>n.toFixed(1)).join(', ')}; rotation ${i.rotation.join(', ')}°`).join('\n')}\n\n## Checks\n${checks(state).map(c=>`- [${c.level}] ${c.title}: ${c.detail}`).join('\n')}\n\n## Purchase decisions (no orders placed)\n${Object.entries(state.decisions).map(([id,d])=>`- ${partFor(state,id)?.name||id}: ${d}`).join('\n')}\n\n## Discussion\n${state.notes.map(n=>`- ${n.at} · ${n.part}: ${n.text}`).join('\n')}\n\nPlease help assess placement, wiring, missing parts and which purchases to approve.\n`;
+  return `# Phygital hardware review — ${state.name}\n\nPlanning models; no electrical certification. Dimensions in mm (X width, Y height, Z depth).\n\n## Assembly\n${state.instances.map(i=>`- ${partFor(state,i.id).name}: ${i.dimensions.join(' × ')}; centre ${i.position.map(n=>n.toFixed(1)).join(', ')}; rotation ${i.rotation.join(', ')}°`).join('\n')}\n\n## Cable plan\n${(state.connections||[]).map(c=>`- ${c.from} → ${c.to}: ${c.type}, ${c.length} mm, ${c.status}. ${c.note}`).join('\n')}\n\n## Checks\n${checks(state).map(c=>`- [${c.level}] ${c.title}: ${c.detail}`).join('\n')}\n\n## Purchase decisions (no orders placed)\n${Object.entries(state.decisions).map(([id,d])=>`- ${partFor(state,id)?.name||id}: ${d}`).join('\n')}\n\n## Discussion\n${state.notes.map(n=>`- ${n.at} · ${n.part}: ${n.text}`).join('\n')}\n\nPlease help assess placement, wiring, missing parts and which purchases to approve.\n`;
 }

@@ -4,6 +4,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { activeConnections, endpoint } from './connections.js';
 import { partFor, radians } from './engine.js';
 export class AssemblyViewer {
   constructor(host,{onSelect,onMove,onDragStart,onDragEnd,onError}){
@@ -71,10 +72,13 @@ export class AssemblyViewer {
   }
   makeWires(){
     this.disposeGroup(this.wires);if(!this.showWires||!this.state)return;
-    const links=[['battery','expansion',0xbe8e59],['thermal','expansion',0x6699aa],['strip','xiao',0x434b42],['rod','xiao',0x434b42],['driver','motor',0xa58eb8],['driver','expansion',0x6699aa]];
-    for(const [a,b,color]of links){const ga=this.groups.get(a),gb=this.groups.get(b);if(!ga||!gb)continue;
-      const from=ga.position.clone(),to=gb.position.clone();from.y+=2;to.y+=3;const mid=from.clone().lerp(to,.5);mid.y+=7;
-      const curve=new THREE.CatmullRomCurve3([from,mid,to]);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(30)),new THREE.LineDashedMaterial({color,dashSize:1.5,gapSize:1,transparent:true,opacity:.65}));line.computeLineDistances();this.wires.add(line);
+    this.assembly.updateMatrixWorld(true);
+    for(const c of activeConnections(this.state)){
+      const a=endpoint(this.state,c.from),b=endpoint(this.state,c.to);if(!a||!b)continue;
+      const ga=this.groups.get(a.part),gb=this.groups.get(b.part);if(!ga||!gb)continue;
+      const anchor=(e,g)=>{const p=partFor(this.state,e.part);return new THREE.Vector3(...e.anchor.map((v,i)=>v*p.dimensions[i]/2)).applyMatrix4(g.matrixWorld);};
+      const from=anchor(a,ga),to=anchor(b,gb),mid=from.clone().lerp(to,.5);mid.y+=8;
+      const curve=new THREE.CatmullRomCurve3([from,mid,to]);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(30)),new THREE.LineDashedMaterial({color:c.color,dashSize:c.status==='Bench checked'?1000:2,gapSize:1,transparent:true,opacity:.8}));line.computeLineDistances();line.userData.connectionId=c.id;this.wires.add(line);
     }
   }
   setSelected(id){this.selected=id;this.transform.detach();const g=this.groups.get(id);const locked=id==='xiao'&&this.state?.lockCore&&this.groups.has('expansion');if(g&&this.mode!=='inspect'&&!this.explode&&!locked){this.transform.attach(g);this.transform.setMode(this.mode);}this.labels.forEach((l,k)=>l.classList.toggle('selected',k===id));}

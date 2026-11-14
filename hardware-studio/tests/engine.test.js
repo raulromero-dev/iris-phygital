@@ -14,7 +14,7 @@ test('separated parts and touching faces are not collisions',()=>{
  const s=defaultState();s.instances=[{id:'battery',position:[0,2.5,0],rotation:[0,0,0],dimensions:[55,5,73]},{id:'motor',position:[0,6.5,0],rotation:[0,0,0],dimensions:[10,3,10]}];assert(!checks(s).some(c=>c.title.includes('overlaps')));
 });
 test('carrier motion rotates and translates the mounted XIAO as one assembly',()=>{
- const s=defaultState();moveInstance(s,'expansion',[12,25,15],[0,90,0]);assert(mounted(s.instances.find(i=>i.id==='expansion'),s.instances.find(i=>i.id==='xiao')));const x=s.instances.find(i=>i.id==='xiao');assert(Math.abs(x.position[2]-31)<.001);const before=[...x.position];moveInstance(s,'xiao',[0,0,0],[0,0,0]);assert.deepEqual(x.position,before);
+ const s=defaultState();moveInstance(s,'expansion',[12,25,15],[0,90,0]);assert(mounted(s.instances.find(i=>i.id==='expansion'),s.instances.find(i=>i.id==='xiao')));const x=s.instances.find(i=>i.id==='xiao');assert(Math.abs(x.position[0]+5)<.001);const before=[...x.position];moveInstance(s,'xiao',[0,0,0],[0,0,0]);assert.deepEqual(x.position,before);
 });
 test('unlocked XIAO displacement is flagged',()=>{const s=defaultState();s.lockCore=false;moveInstance(s,'xiao',[0,80,0],[0,0,0]);assert(checks(s).some(c=>c.title==='XIAO is off its mount'));});
 test('motor check changes with a driver, but remains an integration review',()=>{const s=defaultState();add(s,'motor');assert(checks(s).some(c=>c.title==='Coin motor needs a driver'));add(s,'driver',[40,32,0]);assert(!checks(s).some(c=>c.title==='Coin motor needs a driver'));assert(checks(s).some(c=>c.title==='Haptic firmware & current check'));});
@@ -26,3 +26,8 @@ test('import rejects invalid geometry, unknown parts, duplicates and prototype k
  const s=defaultState();s.decisions={'__proto__':'Approve'};const cleaned=validateState(s);assert.deepEqual(cleaned.decisions,{});
 });
 test('empty assembly has a zero envelope and no runtime',()=>{const s=defaultState();s.instances=[];assert.deepEqual(envelope(s),[0,0,0]);assert.equal(runtime(s),0);});
+
+test('cable plans round-trip and reject unknown contacts, duplicate IDs and invalid lengths',()=>{
+ const s=defaultState();const round=validateState(JSON.parse(JSON.stringify(s)));assert.deepEqual(round.connections,s.connections);
+ for(const change of [s=>s.connections[0].to='thermal:missing',s=>s.connections[0].length=-1,s=>s.connections.push(s.connections[0]),s=>s.connections[0].color='red<script>']){const v=defaultState();change(v);assert.throws(()=>validateState(v));}
+});
