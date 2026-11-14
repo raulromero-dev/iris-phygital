@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultState } from '../src/catalog.js';
 import { validateState, checks } from '../src/engine.js';
-import { addScreen, addHaptics, planningIssues } from '../src/planning.js';
+import { addScreen, addHaptics, addPlugHaptics, planningIssues } from '../src/planning.js';
 import { HEADER_ROWS, PORTS, harnesses, connectionIssues, endpoint, connectionCsv } from '../src/connections.js';
 test('seven physical contacts per side preserve D6 left, D7 right and carrier net order',()=>{
  assert.equal(HEADER_ROWS.length,7);assert.deepEqual(HEADER_ROWS[6],['d6','d7']);assert.deepEqual(HEADER_ROWS[0],['d0','5v']);
@@ -30,4 +30,39 @@ test('two added QT screens are flagged for their shared 0x3D address',()=>{
 test('a second GPIO source on one motor driver remains a visible wiring conflict',()=>{
  const s=defaultState();addHaptics(s);const c={...s.connections.find(c=>c.id==='mosfet-1-sig'),id:'second-signal',from:'xiao:d8'};
  assert(connectionIssues(s,c).some(t=>t.includes('multiple planned sources')));s.connections.push(c);assert(checks(s).some(c=>c.detail.includes('multiple planned sources')));
+});
+test('battery-sized SPI screens map eight valid display contacts and leave touch and MISO unwired',()=>{
+ const s=defaultState();addScreen(s,'lcd-27579');
+ const wires=s.connections.filter(c=>c.to.startsWith('lcd-27579:'));
+ assert.equal(wires.length,8);assert.equal(PORTS['lcd-27579'].length,13);
+ assert.deepEqual(Object.fromEntries(wires.map(c=>[c.to.split(':')[1],c.from])),{vcc:'expansion:h-3v3',gnd:'expansion:h-gnd',mosi:'expansion:h-d10',sclk:'expansion:h-d8',cs:'expansion:h-d0',dc:'expansion:h-d2',rst:'expansion:h-d6',bl:'expansion:h-d7'});
+ assert(!wires.some(c=>/tp-|miso/.test(c.to)));
+ addScreen(s,'lcd-18366');assert(!s.connections.some(c=>c.to.startsWith('lcd-27579:')));assert.equal(s.connections.length,15);
+ for(const c of s.connections){assert(endpoint(s,c.from));assert(endpoint(s,c.to));}
+ assert.deepEqual(validateState(s).connections,s.connections);
+});
+test('plug-in preset replaces loose motors and creates five complete Grove cables without GPIO control',()=>{
+ const s=defaultState();addHaptics(s);addScreen(s,'lcd-27579');addPlugHaptics(s);addPlugHaptics(s);
+ assert.equal(s.instances.filter(i=>i.id.startsWith('grove-haptic-')).length,4);
+ assert(!s.instances.some(i=>/^(motor|mosfet)/.test(i.id)));assert(!s.connections.some(c=>/motor-rail|mosfet/.test(c.from+c.to)));
+ assert.equal(s.connections.length,35);
+ for(let n=0;n<4;n++){
+  const h=harnesses(s).find(h=>h.name===`Haptic ${n+1} · channel ${n}`);assert.equal(h.connections.length,4);
+  for(const pin of ['sda','scl','vcc','gnd'])assert(h.connections.some(c=>c.from===`haptic-hub:ch${n}-${pin}`&&c.to===`grove-haptic-${n+1}:${pin}`));
+ }
+ for(const c of s.connections){assert(endpoint(s,c.from));assert(endpoint(s,c.to));assert(!connectionIssues(s,c).some(t=>/multiple planned peripheral|Power rails differ|I²C data and clock are crossed/.test(t)));}
+ assert(!planningIssues(s).some(i=>i.title==='Haptic channel mapping is incomplete or shared'));
+ assert(planningIssues(s).some(i=>i.detail.includes('3 W')));assert.deepEqual(validateState(s).connections,s.connections);
+});
+test('edited haptic routes flag shared branches, split SDA/SCL and a removed hub',()=>{
+ const s=defaultState();addPlugHaptics(s);
+ const hasIssue=()=>planningIssues(s).some(i=>i.title==='Haptic channel mapping is incomplete or shared');
+ s.connections.find(c=>c.to==='grove-haptic-2:sda').from='haptic-hub:ch0-sda';assert(hasIssue());
+ s.connections.find(c=>c.to==='grove-haptic-2:scl').from='haptic-hub:ch0-scl';assert(hasIssue());
+ s.instances=s.instances.filter(i=>i.id!=='haptic-hub');assert(hasIssue());
+});
+test('SPI screen plus legacy GPIO motors surfaces pin conflicts; plug-in replacement resolves them',()=>{
+ const s=defaultState();addHaptics(s);addScreen(s,'lcd-27579');
+ const c=s.connections.find(c=>c.to==='lcd-27579:cs');assert(connectionIssues(s,c).some(t=>t.includes('multiple planned peripheral')));
+ addPlugHaptics(s);assert(!connectionIssues(s,c).some(t=>t.includes('multiple planned peripheral')));
 });

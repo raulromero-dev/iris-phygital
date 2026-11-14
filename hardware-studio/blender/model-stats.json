@@ -118,5 +118,29 @@
     "editablePieces": 23,
     "drawMeshes": 1,
     "triangles": 18826
+  },
+  {
+    "id": "lcd-27579",
+    "editablePieces": 80,
+    "drawMeshes": 7,
+    "triangles": 23824
+  },
+  {
+    "id": "lcd-18366",
+    "editablePieces": 70,
+    "drawMeshes": 7,
+    "triangles": 20824
+  },
+  {
+    "id": "grove-haptic",
+    "editablePieces": 84,
+    "drawMeshes": 5,
+    "triangles": 25872
+  },
+  {
+    "id": "grove-mux",
+    "editablePieces": 186,
+    "drawMeshes": 5,
+    "triangles": 59248
   }
 ]

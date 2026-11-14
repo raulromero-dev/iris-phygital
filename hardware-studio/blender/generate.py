@@ -346,9 +346,72 @@ def expansion_from_eagle():
     text('XIAO EXPANSION',(0,-2.65,25.8),1)
 
 
+def grove_haptic_from_eagle():
+    # Use board-level origins from Seeed's native CAD; distant panel test
+    # fixtures are deliberately excluded. Body heights remain planning proxies.
+    doc=ET.parse(ROOT/'blender/vendor/grove-haptic.brd').getroot()
+    pcb(40,20,-3,'Blue',holes=False)
+    for e in doc.findall('.//board/elements/element'):
+        x,z=float(e.get('x')),-float(e.get('y'))
+        if abs(x)>20.3 or abs(z)>10.5: continue
+        name=e.get('name')
+        if name=='J1':
+            before=set(bpy.data.objects)
+            connector('Grove I2C socket',(0,0,0),w=10,d=7,h=5)
+            for o in set(bpy.data.objects)-before:
+                # Rotate the stock socket to match Eagle R90, then translate.
+                v=o.location.copy();o.location=(-v.y+x,v.x-z,v.z);o.rotation_euler.z+=math.pi/2
+        elif name=='M1':
+            cylinder('Pre-attached haptic motor',5.6,3.5,(x,-.65,z),'Tin')
+            cylinder('Motor cap',5.1,.15,(x,1.15,z),'Black')
+            for dz in [-2,2]:box('Factory motor terminal',(2,.3,.8),(x-5.2,-2.1,z+dz),'Tin',.05)
+        elif name=='U1':chip(x,-1.9,z,3,3,5)
+        elif name=='C9':box('Tantalum capacitor',(3.5,2.2,2.8),(x,-1.3,z),'Black',.2)
+        elif name.startswith(('C','R')):passive(x,-2.1,z)
+    text('GROVE HAPTIC',(1,-2.35,7.5),1.1)
+    text('0x5A',(-1,-2.35,-8),.9)
+
+
+def spi_screen(id):
+    # Manufacturer face dimensions are exact; depth, rear components and
+    # connector packages are explicitly provisional until a sample is measured.
+    w,d,aw,ad=(50.54,73.06,43.20,57.60) if id=='lcd-27579' else (43.3,70.5,36.72,48.96)
+    pcb(w,d,-1.6,'Blue',holes=False)
+    box('LCD metal frame',(w-1,1.2,d-9),(0,.1,-2),'Tin',.4)
+    box('Black display bezel',(w-.8,.8,d-9),(0,1.1,-2),'Black',.35)
+    box('Active display area',(aw,.08,ad),(0,1.56,-2),'Screen',.1)
+    text('PHYGITAL',(0,1.62,-9),3)
+    text('SCAN',(0,1.62,7),1.8)
+    for n in range(7):box('Screen preview trace',(.6,.03,4+n%3*2),((n-3)*2,1.62,0),'Ceramic',.05)
+    # A visible flexible tail and shrouded connector distinguish it from OLEDs.
+    box('LCD flexible tail',(18,.15,8),(0,-2.4,d/2-7),'Kapton',.1)
+    connector('Display cable socket',(0,-.9,d/2-3.5),pins=13 if id=='lcd-27579' else 8,pitch=1 if id=='lcd-27579' else 2,w=16 if id=='lcd-27579' else 19,d=5,h=4)
+    chip(0,-3.15,0,5,5,6)
+    for x in [-12,-8,8,12]:passive(x,-2.55,10)
+
+
+def grove_mux_proxy():
+    # No manufacturer mechanical CAD was located. Keep the provisional board
+    # separate from the Eagle-derived haptic module and label it in the catalog.
+    pcb(82,22,-3,'Blue')
+    connector('Upstream Grove',(-34,0,0),w=10,d=7,h=5)
+    for n in range(8):
+        x=-20+(n%4)*16;z=-6 if n<4 else 6
+        connector(f'Grove channel {n}',(x,0,z),w=10,d=6,h=5)
+        text(f'CH{n}',(x,2.6,z),1)
+    chip(-29,-1.9,0,4,5,8)
+    text('0x70',(-29,-2.35,8),1)
+
+
 def build(id):
     if id=='expansion':
         expansion_from_eagle()
+    elif id=='grove-haptic':
+        grove_haptic_from_eagle()
+    elif id=='grove-mux':
+        grove_mux_proxy()
+    elif id in ['lcd-27579','lcd-18366']:
+        spi_screen(id)
     elif id=='xiao':
         imported_cad('xiao', rotate=True)
     elif id=='thermal':
@@ -483,7 +546,7 @@ def build(id):
         text('BQ24074',(0,-2.05,9),1.3)
 
 
-ids=['expansion','xiao','thermal','battery','rod','strip','rf','motor','jst','headers','driver','charger','grove','grove-tail','jumper','oled-938','oled-326','oled-az','oled-uctronics','mosfet-5648']
+ids=['expansion','xiao','thermal','battery','rod','strip','rf','motor','jst','headers','driver','charger','grove','grove-tail','jumper','oled-938','oled-326','oled-az','oled-uctronics','mosfet-5648','lcd-27579','lcd-18366','grove-haptic','grove-mux']
 ROOT.joinpath('public/models').mkdir(parents=True,exist_ok=True)
 stats=json.loads((ROOT/'blender/model-stats.json').read_text()) if requested else []
 stats=[s for s in stats if s['id'] not in requested]

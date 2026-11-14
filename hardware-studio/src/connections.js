@@ -1,4 +1,5 @@
 import carrierContacts from './carrier-contacts.js';
+import { PLUG_MOTOR_IDS } from './options.js';
 // Header order follows Seeed's CAD; unknown seller connector order stays explicit.
 // Anchors are normalized proxy coordinates for routing, not PCB CAD coordinates.
 const port=(id,label,signal,group,anchor=[0,0,0],rail=null)=>({id,label,signal,group,anchor,rail});
@@ -54,6 +55,16 @@ for(let n=1;n<=4;n++){
  if(n>1)PORTS['motor-'+n]=PORTS.motor;
 }
 PORTS['motor-rail']=[port('vcc','3 V regulated output · pending','power','Unselected supply',[1,.3,-.3],'3.0'),port('gnd','Common ground','ground','Unselected distribution',[1,.3,.3],'0'),port('input','Supply input · NOT wired','power','Unselected supply',[-1,0,0],'unknown')];
+// Keep every physical socket's contacts distinct: mux downstream data nets are
+// isolated branches, while VCC/GND are common and are not switched by the hub.
+const grovePorts=(prefix,group,anchor)=>['scl','sda','vcc','gnd'].map((id,i)=>port(prefix+id,`${id==='vcc'?'3V3':id.toUpperCase()} · contact ${i+1}`,id==='vcc'?'power':id==='gnd'?'ground':id,group,[anchor[0]+(i-1.5)*.045,anchor[1],anchor[2]],id==='vcc'?'3.3':id==='gnd'?'0':null));
+for(const id of PLUG_MOTOR_IDS)PORTS[id]=grovePorts('','Grove · 0x5A',[-.6,.2,0]);
+PORTS['haptic-hub']=[...grovePorts('up-','Upstream · 0x70',[-.82,.2,0]),...Array.from({length:8},(_,n)=>grovePorts('ch'+n+'-',`Channel ${n} · isolated I²C`,[-.5+(n%4)*.43,.2,n<4?-.65:.65])).flat()];
+for(const id of ['lcd-27579','lcd-18366']){
+ const labels=id==='lcd-27579'?['VCC','GND','MISO · unavailable','MOSI','SCLK','LCD_CS','LCD_DC','LCD_RST','LCD_BL','TP_SDA · not mapped','TP_SCL · not mapped','TP_INT · not mapped','TP_RST · not mapped']:['VCC','GND','DIN','CLK','CS','DC','RST','BL'];
+ const pins=id==='lcd-27579'?['vcc','gnd','miso','mosi','sclk','cs','dc','rst','bl','tp-sda','tp-scl','tp-int','tp-rst']:['vcc','gnd','mosi','sclk','cs','dc','rst','bl'];
+ PORTS[id]=pins.map((pin,n)=>port(pin,labels[n],pin==='vcc'?'power':pin==='gnd'?'ground':pin==='miso'?'unknown':pin==='tp-sda'?'sda':pin==='tp-scl'?'scl':'gpio',id==='lcd-27579'?'13-pin display connector · verify orientation':'PH2.0 8-pin display connector',[(n-(pins.length-1)/2)*.06,-.55,.85],pin==='vcc'?'3.3':pin==='gnd'?'0':null));
+}
 export function harnesses(state){
  const groups=new Map();
  for(const c of activeConnections(state)){
@@ -64,6 +75,9 @@ export function harnesses(state){
 }
 export function harnessFor(state,id){return harnesses(state).find(h=>h.connections.some(c=>c.id===id));}
 export function cableDescription(h){
+ if(h.name==='Haptic hub uplink')return 'Carrier spare Grove I²C socket → standard four-wire Grove cable → TCA9548A hub upstream socket. Power and ground are shared by all branches; supply capacity still needs review.';
+ if(/^Haptic [1-4]/.test(h.name))return 'TCA9548A channel socket → standard four-wire Grove cable → complete Grove Haptic Motor module. The driver and motor are already assembled. Select this channel alone to address its 0x5A motor independently.';
+ if(/LCD display cable/.test(h.name))return 'Carrier exposed headers → eight display conductors in the Waveshare cable → LCD connector. Click a row for the exact pin assignment. Match connector labels and jumper gender. This map powers and controls the display only; optional touch is not connected.';
  if(h.connections.some(c=>c.to==='strip:rf'||c.from==='strip:rf'))return 'ESP32 U.FL snap connector → coax → flexible antenna. Strip product, cable length and connector variant are not selected.';
  if(h.connections.some(c=>/coax/i.test(c.type)))return 'ESP32 U.FL snap connector → 150 mm coax pigtail → RP-SMA bulkhead → antenna threaded base. The large antenna does not attach directly to the tiny U.FL socket. Verify mating centre contacts.';
  if(h.name==='Thermal harness')return 'Carrier Grove I²C socket → four-wire adapter → thermal module 4-pin socket. SDA, SCL, power and ground are separate conductors. Connection reported by you; seller-side contact order and supply still need a bench check.';
@@ -97,7 +111,10 @@ export const INTERNALS={
 };
 for(let n=1;n<=4;n++)INTERNALS['mosfet-'+n]=[{name:'MOSFET + flyback diode',route:'SIG controls the low-side MOSFET. V+ feeds motor positive; switched output returns motor negative to common ground. One board gives one independent motor channel.',evidence:'Adafruit PID5648'},{name:'Installed connectors',route:'JST-PH 3-pin STEMMA input and two output screws are preassembled. The 3 V power distribution is not yet selected.',evidence:'Adafruit product and CAD'}];
 for(const id of ['oled-938','oled-326'])INTERNALS[id]=[{name:'SSD1306 + QT sockets',route:'SDA and SCL connect in parallel at both QT sockets. Default 0x3D; VIN takes the carrier 3.3 V supply. Use one external 0x3D display on this bus.',evidence:'Adafruit schematic / wiring guide'}];
-export const CABLE_TYPES=['Grove / 4-wire harness','JST-PH pigtail','U.FL coax / adapter','Hook-up wire','Header / jumper','Custom cable','Grove → STEMMA QT (4528)','STEMMA 3-pin → jumper (3893/3894)','Motor leads → screw terminals'];
+for(const id of PLUG_MOTOR_IDS)INTERNALS[id]=[{name:'DRV2605L → attached motor',route:'Grove SDA/SCL control the onboard driver at 0x5A; its outputs already connect to the motor. No loose motor wiring is required. Grove VCC/GND feed the assembled module.',evidence:'Seeed Grove Haptic Motor v0.9 Eagle CAD and wiki'}];
+INTERNALS['haptic-hub']=[{name:'TCA9548A channel switch',route:'Upstream SDA/SCL → selected CH0–CH7 data branch. Use one branch at a time for identical 0x5A motors. Power and ground stay common; switching channels does not remove motor power.',evidence:'Seeed 103020293 schematic and wiki'}];
+for(const id of ['lcd-27579','lcd-18366'])INTERNALS[id]=[{name:'SPI display controller',route:'MOSI + SCLK transfer pixels; CS selects the display, DC selects command/data, RST resets it and BL controls backlight. 3.3 V supply and logic are paired in this plan. The 2.8-inch touch controller has separate, currently unmapped contacts.',evidence:'Waveshare manufacturer interface tables'}];
+export const CABLE_TYPES=['Grove / 4-wire harness','JST-PH pigtail','U.FL coax / adapter','Hook-up wire','Header / jumper','Custom cable','Grove → STEMMA QT (4528)','STEMMA 3-pin → jumper (3893/3894)','Motor leads → screw terminals','Waveshare 13-pin display cable','PH2.0 8-pin display cable'];
 export function portsFor(state,id){return PORTS[id]||state.custom?.find(p=>p.id===id)?.ports||[];}
 export function endpoint(state,ref){const [id,pin]=ref.split(':');const p=portsFor(state,id).find(p=>p.id===pin);return p?{...p,part:id,ref}:null;}
 export function endpointLabel(state,ref){const p=endpoint(state,ref);return p?`${p.group} · ${p.label}`:ref;}
@@ -126,10 +143,14 @@ export function connectionIssues(state,c){
  if(a.signal==='analog'||b.signal==='analog')out.push('Verify ADC range, protection, pin availability and calibration.');
  if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&['d1','d3'].includes(p.net||p.id)))out.push('Pin already serves the onboard button or buzzer. Review that connection before reuse.');
  if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&['d8','d9','d10'].includes(p.net||p.id)))out.push('SPI pins may be shared with the carrier microSD. Audit the carrier schematic.');
- if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&(p.net||p.id)==='d2'))out.push('D2 is microSD chip-select. Disable microSD and remove its card before motor control.');
- if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&['d6','d7'].includes(p.net||p.id)))out.push('D6/D7 also serve Grove UART. Keep UART unused for these motor channels.');
+ if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&(p.net||p.id)==='d2'))out.push('D2 is microSD chip-select. Disable microSD and remove its card before reassigning this pin.');
+ if([a,b].some(p=>['xiao','expansion'].includes(p.part)&&['d6','d7'].includes(p.net||p.id)))out.push('D6/D7 also serve Grove UART. Keep UART unused when reassigning these pins.');
  const controllerNet=p=>['xiao','expansion'].includes(p?.part)?(p.net||p.id):null;
  const selectedNets=[a,b].map(controllerNet).filter(Boolean);
+ for(const net of selectedNets.filter(n=>['d0','d2','d6','d7'].includes(n))){
+  const others=(state.connections||[]).filter(other=>other.id!==c.id&&[other.from,other.to].some(ref=>controllerNet(endpoint(state,ref))===net));
+  if(others.length)out.push(`${net.toUpperCase()} has multiple planned peripheral assignments. Use a separate pin for each control input.`);
+ }
  if(selectedNets.includes('d0')&&(state.connections||[]).some(other=>other.id!==c.id&&[other.from,other.to].some(ref=>ref.startsWith('rf:'))&&[other.from,other.to].some(ref=>controllerNet(endpoint(state,ref))==='d0')))out.push('D0 is also assigned to the RF detector. Choose a different motor signal or ADC pin.');
  const conflicts=(state.connections||[]).filter(other=>other.id!==c.id&&[other.from,other.to].some(ref=>ref===c.from||ref===c.to));
  if([a,b].some(p=>p.signal==='power')&&conflicts.length)out.push('Power contact has multiple planned connections. Verify sources and the charging path.');

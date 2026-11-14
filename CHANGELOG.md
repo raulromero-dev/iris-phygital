@@ -5,6 +5,28 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-14 · Codex for Raul · `main` · battery-size display and plug-in haptics
+
+Added Waveshare 2.8-inch SKU 27579 (50.54 × 73.06 mm) and 2.4-inch SKU 18366
+screen options with eight-conductor SPI plans. Replaced the primary raw-motor
+study with four assembled Seeed Grove Haptic Motor 105020011 modules, a Grove
+TCA9548A 103020293 hub and five individually inspectable Grove cables. This
+matches Raul’s battery-size-screen and no-motor-soldering request while retaining
+older inventory and saved studies. UI stays monochrome and keeps smaller OLEDs
+behind a disclosure. Reused Seeed Eagle motor-board placement data and added
+four editable Blender models, source attribution and README guidance.
+
+Validation: 29 Node tests pass, including SPI mapping, fixed-address mux branch
+separation, edited-route errors, legacy GPIO conflicts and state round-trips.
+Production build passes. Browser checked screen/motor addition, all five Grove
+bundles, contact inspection, conductor editing/Undo and loaded 3D models.
+
+Next: measure module depths, hub dimensions and cable clearance; resolve the
+combined supply budget (four haptics can require up to 3 W). Implement channel
+selection at 100 kHz, display firmware and optional touch separately. Proposed
+SPI pins require microSD disabled/card removed and UART unused. No firmware,
+detection scope or purchases changed. Private workbench publication uses Sites.
+
 ## 2026-11-14 · Raul · `main` · docs: scenario test plan
 
 `docs/TESTING.md`: ten scenarios to replay with the real hardware (Meta

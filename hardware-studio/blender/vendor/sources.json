@@ -49,5 +49,16 @@
     "sha256": "017a0f65723c619ee361de6ca0c2c8308b1381b427f533429b995aa1c27a3aca",
     "usedFor": "mosfet-5648.glb",
     "changes": "Original STEP unchanged. Tessellated at 0.015 mm / 0.15 rad, centered and rotated from Z-up to browser Y-up; bodies retained; OLED glass assigned a dark presentation material. Proportions preserved in editable planning envelope."
+  },
+  {
+    "file": "grove-haptic.brd",
+    "author": "Seeed Studio",
+    "source": "https://files.seeedstudio.com/wiki/Grove-Haptic_Motor/res/Grove_Haptic_Motor_v0.9_Eagle.zip",
+    "page": "https://wiki.seeedstudio.com/Grove-Haptic_Motor/",
+    "originalName": "Grove - Haptic Motor v0.9.brd",
+    "usedFor": "grove-haptic.glb",
+    "changes": "Original Eagle file unchanged. Reuses component origins; excludes panel fixtures. Custom approximate PCB outline, motor, connector and package bodies/heights. Not a manufacturer 3D model.",
+    "sha256": "f10f681103245db22838aefb46d999be1aa74ef03a750a43966ddd50160c9588",
+    "retrieved": "2026-11-14"
   }
 ]

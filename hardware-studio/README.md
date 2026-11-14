@@ -84,7 +84,7 @@ restores the visible routes. Snapshots are limited to the most recent 20.
 ## Evidence and limits
 
 The catalogue includes the eight supplied shopping screenshots, the new board
-and cable photograph, and `../docs/HARDWARE.md`. It contains 16 entries: the
+and cable photograph, and `../docs/HARDWARE.md`. Its original inventory contains 16 entries: the
 controller/carrier, thermal camera, battery, bench antenna, RF detector, motor,
 JST cables, headers, starter kit, three photographed cable types, and three
 candidates (strip antenna, haptic driver, charger). Pack sizes are listing claims;
@@ -197,41 +197,53 @@ not proof of the photographed board revision. The antenna route shows the U.FL
 pigtail and RP-SMA mating chain. The thermal harness maps four functions; trace
 its seller-specific connector order before applying power.
 
-### Larger screen and four independent motors
+### Battery-size screen and four plug-in motors
 
-**Find screens & motors** contains current product links and evidence checked
-November 14, 2026. A screen preview replaces only the previous external screen
-candidate and its wires; Undo restores it. The recommended 1.3″ Adafruit PID938
-STEMMA QT display uses a 100 mm Grove-to-QT PID4528 cable on the spare carrier
-I²C socket. Its default 0x3D address differs from the integrated OLED's 0x3C and
-MLX90640's 0x33. The PID326 option also uses 0x3D, so choose one external QT screen.
-Amazon alternatives are fit studies pending header, address and revision checks.
-Manufacturer STEP is reused for PID938 and PID5648; other screen models are
-explicitly approximate. Prices are observations, not quotes or stock promises.
+**Find screens & motors** recommends these exact products (manufacturer sources
+checked November 14, 2026):
 
-The four-motor study reuses four owned 3 V coin motors, with four **Adafruit
-5648 preassembled MOSFET driver boards**. Motors clamp into the installed screw
-terminals. Each driver uses a STEMMA 3-pin cable (3893 male or 3894 female header
-ends, depending on the actual carrier). Proposed independent channels are:
+| Part | Footprint / connection | Role |
+| --- | --- | --- |
+| [Waveshare 2.8inch Capacitive Touch LCD, SKU 27579](https://www.waveshare.com/product/2.8inch-capacitive-touch-lcd.htm) | 50.54 × 73.06 mm; SPI display, separate I²C touch | Closest match to the battery’s inferred 55 × 73 mm footprint |
+| [Waveshare 2.4inch LCD Module, SKU 18366](https://www.waveshare.com/product/2.4inch-lcd-module.htm) | 43.30 × 70.50 mm; SPI, included PH2.0 8-pin 20 cm cable | Slightly smaller alternative |
+| [4 × Seeed Grove Haptic Motor, SKU 105020011](https://www.seeedstudio.com/Grove-Haptic-Motor-p-2546.html) | Attached motor + DRV2605L + installed Grove connector | Four complete plug-in haptic modules; no motor-lead soldering |
+| [1 × Grove 8 Channel I²C Hub, TCA9548A, SKU 103020293](https://www.seeedstudio.com/Grove-8-Channel-I2C-Hub-TCA9548A-p-4398.html) | One upstream and eight downstream Grove sockets | Separates the four identical 0x5A motor addresses |
 
-| Motor | Carrier header | XIAO GPIO | Conflict to resolve |
-|---|---|---|---|
-| 1 | J10 contact 1 / D0 | GPIO1 | Cannot also use D0 for the RF detector |
-| 2 | J10 contact 3 / D2 | GPIO3 | Disable microSD; remove its card |
-| 3 | J10 contact 7 / D6 | GPIO43 | Grove UART TX must be unused |
-| 4 | J11 contact 7 / D7 | GPIO44 | Grove UART RX must be unused |
+The display preset maps **eight conductors**: 3V3 → VCC, GND → GND, D10/GPIO9 →
+MOSI (DIN on 18366), D8/GPIO7 → SCLK (CLK), D0/GPIO1 → CS, D2/GPIO3 → DC,
+D6/GPIO43 → reset, D7/GPIO44 → backlight. Disable microSD and remove its card
+before repurposing D2; keep UART unused. Match cable-end gender to the exposed
+carrier headers. The 27579 MISO is unavailable and stays unwired. Touch contacts
+are present for manual planning but not connected by the preset; V1 CST328 and
+V2 CST3530 require different software. Both displays use 3.3 V supply and logic
+in this plan. Depth is a provisional **8 mm allowance**, not a verified thickness.
+The default placement needs a lid-clearance review; enclosure dimensions are
+never silently expanded. The smaller Amazon/Micro Center OLED comparisons remain
+under a disclosure, including the manufacturer CAD-based Adafruit 938 option.
 
-White SIG goes to the selected GPIO. Red V+ and black GND go to a separate
-regulated 3 V distribution rail; the controller shares ground. **The supply is
-not complete:** regulator SKU, input, solderless distribution terminals and
-combined startup/stall-current budget are still missing. The named supply box
-is an unconnected placeholder outside the case, not a purchasable part or a
-validated power path. Do not supply motors from a GPIO, assume the carrier rail
-can power four, or feed the 3 V motors directly from the LiPo. Check retention
-of the very fine motor leads in the screw terminals. Firmware integration and
-power measurements are still required; this app changes no firmware.
+The haptic preset uses **five standard four-wire Grove cables**: carrier spare
+I²C socket → hub upstream; hub channels 0–3 → motors 1–4. Each cable maps contact
+1 SCL/yellow, 2 SDA/white, 3 VCC/red, 4 GND/black. Use existing Grove cables if
+length and continuity match. All four motor modules have address **0x5A**, so a
+passive splitter cannot substitute for the **0x70 TCA9548A**. Firmware must select
+one channel at a time and use the module’s documented **100 kHz** bus speed.
+Disable haptic branches before restoring the thermal camera’s faster I²C clock.
+The motors can play different effects; this is a connection plan, not firmware
+implementation or a claim of synchronized playback.
 
-The screen and four drivers are proposed within the existing interior. Bounding
-boxes test fit, while connector access, cable bends, fasteners and thermal
-isolation require physical review. Alternative Grove v1.2 vibration modules are
-linked but are not silently substituted into the four-owned-motor study.
+**Power and fit remain unresolved.** Manufacturer maximum power is 750 mW per
+haptic module: up to 3 W combined, about 0.91 A at 3.3 V before the controller,
+display and camera. The carrier rail is not approved for this combined load.
+The hub switches data, not power; an appropriately reviewed supply path is still
+required. The hub starts outside the case, with a provisional 82 × 22 × 10 mm
+envelope. Haptic boards use Seeed Eagle component origins; 42 × 24 × 10 mm is a
+planning envelope around the nominal 40 × 20 mm PCB with tabs. Measure height,
+connector protrusions and cable bends before approving enclosure fit.
+
+Adding the new plug-in preset replaces the old loose-motor assembly instances
+and wires, preserving inventory and notes; Undo restores the earlier study.
+Existing saved projects retain the legacy Adafruit MOSFET/screw-terminal option.
+The SPI display and Grove haptics can coexist without sharing individual GPIO
+controls. Tests also flag shared or split mux branches and conflicts when the
+legacy GPIO motor study is combined with the larger display. No firmware is
+changed and no purchase is made.

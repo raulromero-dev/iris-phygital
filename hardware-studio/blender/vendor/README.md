@@ -63,3 +63,26 @@ part dimensions, connector order and installed lead lengths still need checking.
 - Carrier external J10/J11 contacts follow the Eagle pads. `src/carrier-contacts.js`
   retains net names and normalized XY pad coordinates for connection anchors;
   height is approximate. Seller thermal connector order remains unverified.
+
+### Grove plug-in haptics and larger displays
+
+`grove-haptic.brd` is Seeed Studio’s unchanged Grove Haptic Motor v0.9 Eagle
+board from the [manufacturer resource ZIP](https://files.seeedstudio.com/wiki/Grove-Haptic_Motor/res/Grove_Haptic_Motor_v0.9_Eagle.zip).
+The file’s embedded license text names Creative Commons Attribution 4.0 and
+links to [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); preserve
+Seeed attribution and the linked share-alike terms for the derived haptic asset.
+The generator reuses J1, U1, M1 and passive origins within the actual PCB, excluding
+panel tooling. Body shapes, heights and the simplified board outline are new
+planning geometry. Source hashes and exact retrieval URLs are in `sources.json`.
+
+No matching manufacturer 3D model was located for Waveshare 27579/18366 or the
+Grove TCA9548A hub. Their Blender proxies use the display’s published width,
+length and active area, and the hub’s documented connector count. Display depth,
+hub dimensions, package bodies and connector positions remain explicitly
+provisional in the catalog. They are not fabrication models.
+
+Rebuild only these additions without retessellating the existing library:
+
+```sh
+blender --background --python blender/generate.py -- lcd-27579 lcd-18366 grove-haptic grove-mux
+```
