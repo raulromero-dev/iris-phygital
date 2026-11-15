@@ -3,7 +3,9 @@
 Status 2026-11-14: **proposal + mock, nothing built in the app or firmware.**
 Mock: `phygital/web/map.html` (open the file in a browser, or
 `python3 -m http.server 8790 --directory phygital/web` → `localhost:8790/map.html`).
-All thresholds below are UNCALIBRATED proposals for Aaron to approve or change.
+The display thresholds below (6 dB, 0.8 m, 2.5 m) were approved by Aaron on
+2026-11-15 as **starting values**. They are still UNCALIBRATED and are to be
+fitted on real walks, like `config.h`.
 
 ## The question
 
@@ -86,8 +88,8 @@ Accuracy we have to live with:
    "Estimated distance" uses FUSION.md §4.1 (P0 = −45 dBm Wi-Fi, −55 dBm
    Bluetooth, n = 2.5), so a weak coin-cell tag isn't mistaken for "next door"
    the way one fixed dBm level would. The 6 dB, 0.8 m and 2.5 m numbers are
-   proposals (display thresholds, not suspect rules) and need fitting like every
-   other number in `config.h`. The test-plan scenario 8 run (camera next door)
+   display thresholds, not suspect rules. Aaron approved them as starting values
+   on 2026-11-15, and they need fitting like every other number in `config.h`. The test-plan scenario 8 run (camera next door)
    is the check for the wall sentence.
    **Only fine readings name a place.** In the mock's simulation (assumed
    scatter: σ ≈ 2.5–3.5 dB for `LOC`, ≈ 6 dB for a Wi-Fi `DEV` last-frame value),

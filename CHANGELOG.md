@@ -5,6 +5,15 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-15 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map thresholds approved as starting values
+
+Aaron approved the room map's display thresholds as starting values: 6 dB for
+"about the same", 0.8 m for "by the wall" and 2.5 m for "weak there too".
+`docs/MAP.md` and the comment in `phygital/web/map.html` now say so. The
+numbers are unchanged and still UNCALIBRATED, to be fitted on real walks.
+**Why:** the earlier entry left them open for his decision.
+**Tested:** documentation and comment only. No behaviour changed.
+
 ## 2026-11-14 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map proposal + clickable mock
 
 **Docs/mock only, no firmware or app changes.**
