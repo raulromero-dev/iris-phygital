@@ -55,9 +55,12 @@ in this browser independently of your hardware project. The initial workspace sh
 only the current assembly; **Add from inventory** expands the available parts.
 Select a part in the list or 3D view to open its inspector, and close it with ×.
 The sliders button contains labels, cable visibility, interior visibility and
-Explode. Cable records expand below the connection map. Display colors are
-monochrome; stored cable color assignments, photographs and exported Blender
-materials retain their original values.
+Explode. Cable records expand below the connection map. Components default to
+their CAD/photo-based material colors, with deeper blue Grove boards and a dark
+unpowered LCD face. **Color / Mono** compares appearances without changing the
+layout. The interface and planned cables remain neutral. Source Blender/GLB
+assets are unchanged; exported assemblies include the preview material colors.
+Colors are visual approximations under studio lighting, not calibrated samples.
 
 - **Layout:** select parts, add/remove optional components, orbit or use Top/Front
   views, move/rotate with handles, or edit numeric fields and **Apply placement**.

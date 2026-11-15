@@ -7,6 +7,21 @@ anything the next person needs to do.
 
 
 
+## 2026-11-14 · Codex for Raul · `main` · reference component colors
+
+Enabled CAD/photo-based component colors in the hardware studio, with a
+Color / Mono comparison switch and the existing neutral interface. Darkened
+Grove board soldermask to match the reference photos more closely and replaced
+the Waveshare CAD's generic gray glass/bezel with a dark unpowered appearance.
+Why: distinguish physical materials while planning the assembly. Source CAD and
+GLB files remain unchanged; exported layouts include the preview materials.
+
+Validation: production build and diff checks pass; local browser checks covered
+Color / Mono, both themes, and the darker blue revision without console errors.
+Raul approved the local experiment for main. No firmware, wiring or saved-layout
+migration is required. Material colors remain visual approximations.
+
+
 ## 2026-11-14 · Codex for Raul · `main` · typography and shorter public URL
 
 Replaced DM Sans/Manrope with self-hosted variable Inter for the hardware studio

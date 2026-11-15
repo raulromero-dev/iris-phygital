@@ -73,7 +73,25 @@ export class AssemblyViewer {
     if(this.cache.has(part.id))return this.cache.get(part.id);
     const promise=(async()=>{
       if(part.id.startsWith('custom-')||part.id==='motor-rail')return new THREE.Mesh(new RoundedBoxGeometry(...part.dimensions,2,.5),new THREE.MeshStandardMaterial({color:part.color,roughness:.5}));
-      try{const gltf=await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${part.modelId||part.id}.glb?detail=4`);const group=gltf.scene;const box=new THREE.Box3().setFromObject(group);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());group.position.sub(center);const normalized=new THREE.Group();normalized.add(group);const ratios=part.dimensions.map((d,i)=>d/[size.x,size.y,size.z][i]);if(['xiao','oled-938','lcd-27579','crowpanel-advance-28'].includes(part.id)||part.modelId==='mosfet-5648')normalized.scale.setScalar(Math.min(...ratios));else normalized.scale.set(...ratios);return normalized;}
+      try{const gltf=await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/${part.modelId||part.id}.glb?detail=4`);const group=gltf.scene;
+      // Photo-based preview materials; keep the supplied GLBs untouched.
+      group.traverse(object=>{
+        if(!object.isMesh)return;
+        const referenceMaterial=material=>{
+          // Grove soldermask is a deeper blue in the product photos.
+          // Compensate for the bright studio lights without dimming other parts.
+          if(/^Blue(?:\.\d+)?$/.test(material.name)){
+            const pcb=material.clone();pcb.color.set('#124567');pcb.roughness=.55;return pcb;
+          }
+          // The Waveshare CAD uses mid-gray for its unpowered glass and bezel.
+          if(part.id==='lcd-27579'&&material.name==='CAD 0.149,0.149,0.149'){
+            const glass=material.clone();glass.color.set('#14191e');glass.roughness=.24;return glass;
+          }
+          return material;
+        };
+        object.material=Array.isArray(object.material)?object.material.map(referenceMaterial):referenceMaterial(object.material);
+      });
+      const box=new THREE.Box3().setFromObject(group);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());group.position.sub(center);const normalized=new THREE.Group();normalized.add(group);const ratios=part.dimensions.map((d,i)=>d/[size.x,size.y,size.z][i]);if(['xiao','oled-938','lcd-27579','crowpanel-advance-28'].includes(part.id)||part.modelId==='mosfet-5648')normalized.scale.setScalar(Math.min(...ratios));else normalized.scale.set(...ratios);return normalized;}
       catch(error){this.callbacks.onError(`Could not load ${part.short}; showing a dimension box.`);return new THREE.Mesh(new THREE.BoxGeometry(...part.dimensions),new THREE.MeshStandardMaterial({color:part.color}));}
     })();this.cache.set(part.id,promise);return promise;
   }
