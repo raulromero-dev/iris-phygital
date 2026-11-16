@@ -205,6 +205,44 @@ dry run without hardware: `tools/bridge.py --replay … --tcp 8799`, then
 Record which antenna was on the board. Repeat 1 with the camera on the other
 side of a wall (scenario 8) to check the "other side of that wall" sentence.
 
+## First measurement: studio, 2026-11-16
+
+One run with `tools/spot_walk.py` in the MDE studio. Target: the TK mini spy
+camera (weight 95; heard at −62 to −68 dBm before the walk), streaming. Five
+spots, 8 s turn each, board held out in front. Spot names are anonymised here
+(two were classmates' desks). The raw file stays local in `data/surveys/`.
+
+| Spot | Strongest of turn | Median | Weakest | Readings | Coarse `DEV` |
+|---|---|---|---|---|---|
+| whiteboard ("board") | **−49** | −52 | −57 | 31 | −54, −50 |
+| door | −52 | −56 | −62 | 32 | −59, −53 |
+| desk A | −55 | −58 | −61 | 32 | −59 |
+| desk B | −57 | −60 | −61 | 31 | −62 |
+| crit desk | **−59** | −61 | −64 | 32 | −56, −60 |
+
+| Test | Result |
+|---|---|
+| Spot-to-spot spread (strongest of each turn) | **10 dB**, above the 6 dB "about the same" value |
+| Same, using medians | 9 dB, same order of spots |
+| Coarse `DEV` alone | strongest at the same spot (whiteboard) in this run |
+| Body shadow (chest turn, 16 s) | **8 dB** (−58 … −66) |
+| Holding still, 8 s | 3 dB (−64 … −67) |
+
+What it says:
+- **The map can tell sides apart, at least here.** 10 dB between strongest and
+  weakest spot. The spots fall in the same order whether we use the strongest
+  reading of each turn or the median, so the ranking isn't one lucky reading.
+- **Keep "turn once at each spot".** Turning changed the reading by 4–10 dB at
+  each spot and 8 dB in the chest test, against 3 dB when holding still. The
+  still test (strongest −64) also came out 5 dB below that spot's turn, so
+  facing one way would have under-read it. The body blocks less than the
+  10–20 dB we assumed from published figures, but still more than the noise.
+- **Coarse `DEV` values agreed this time**, unlike the simulation (which assumed
+  ±6 dB scatter). One run isn't enough to relax the "≥ 3 fine readings" rule.
+- **Limits:** one run, one device, a large open studio rather than a hotel room,
+  and 5 spots. Still to add: where the camera actually was, the distance from
+  each spot to it, and which antenna was on the board.
+
 ## Privacy
 
 Spot readings include third-party addresses; they stay on the phone, are

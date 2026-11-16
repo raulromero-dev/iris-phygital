@@ -5,6 +5,25 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · first spot-walk measurement (studio)
+
+First real run of `tools/spot_walk.py`: the TK mini spy camera, streaming, in
+the studio, 5 spots, board on `/dev/cu.usbmodem3101`. Results are in
+`docs/MAP.md`, section "First measurement" (spot names anonymised).
+- **Spot-to-spot spread: 10 dB** (strongest of each turn; 9 dB with medians,
+  same order). That's above the 6 dB "about the same" value, so the map can
+  tell sides apart here.
+- **Body shadow: 8 dB** (chest turn) against 3 dB of noise holding still.
+  Keep "turn once at each spot".
+- The coarse `DEV` values pointed to the same strongest spot in this run.
+  The "≥ 3 fine readings" rule stays until more runs agree.
+**Why:** the two measurements MAP.md asked for before building the app screen.
+**Tested:** this is the test. One run, one device, an open studio rather than
+a hotel room. The raw file stays local (`data/surveys/`, ignored).
+**Next:** record where the camera was, the distance from each spot, and the
+antenna. Repeat in a smaller room, and with the camera behind a wall
+(test plan scenario 8).
+
 ## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · photo-hint values approved as starting values
 
 Aaron approved the photo-hint values as starting values: objects are named and
