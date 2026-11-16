@@ -42,6 +42,117 @@ readings only, it gives "rough so far". No board was used.
 you control (MAP.md, "Before building"): the spread from spot to spot, and how
 much the body blocks the signal.
 
+
+## 2026-11-14 · Codex for Raul · `main` · reference component colors
+
+Enabled CAD/photo-based component colors in the hardware studio, with a
+Color / Mono comparison switch and the existing neutral interface. Darkened
+Grove board soldermask to match the reference photos more closely and replaced
+the Waveshare CAD's generic gray glass/bezel with a dark unpowered appearance.
+Why: distinguish physical materials while planning the assembly. Source CAD and
+GLB files remain unchanged; exported layouts include the preview materials.
+
+Validation: production build and diff checks pass; local browser checks covered
+Color / Mono, both themes, and the darker blue revision without console errors.
+Raul approved the local experiment for main. No firmware, wiring or saved-layout
+migration is required. Material colors remain visual approximations.
+
+
+## 2026-11-14 · Codex for Raul · `main` · typography and shorter public URL
+
+Replaced DM Sans/Manrope with self-hosted variable Inter for the hardware studio
+and a lighter Inter Tight Phygital wordmark. Adjusted wordmark size and spacing
+for a ChatGPT/Codex-inspired feel; retained both themes and existing interactions.
+The font licenses are bundled alongside the static app.
+
+Added `phygital-studio.vercel.app` to the existing Vercel project as a production
+domain. The requested `phygital.vercel.app` was already assigned to another
+project. The previous longer URL remains available, with public access unchanged.
+Validation: production build passes, browser checks confirm both font families
+and light/dark rendering, and the new domain and font assets respond publicly.
+No firmware changes or new runtime configuration are required.
+
+
+## 2026-11-14 · Codex for Raul · `main` · connector metadata source placement
+
+Moved CrowPanel connector JSON into `hardware-studio/src` and updated its import
+and documentation. Vite reserves `public` for URL-served assets; keeping the
+shared model/connector metadata in source removes the development warning while
+preserving the same pin map and production bundle. Validation: all 34 tests and
+production build pass; public Vercel deployment updated. No layout migration is
+required, and the CrowPanel GLB is unchanged.
+
+
+## 2026-11-14 · Codex for Raul · `main` · CrowPanel CAD, themes and public Vercel hosting
+
+Added the CrowPanel Advance 2.8″ as a separate controller candidate in
+`hardware-studio`. Reused Elecrow mechanical CAD and Espressif ESP32-S3-WROOM-1
+geometry through Blender, excluding the optional acrylic case and replacing the
+coarse overlapping module placeholder. Screen/rear inspection views and sixteen
+selectable connector contacts share the schematic-derived anchor data. Existing
+XIAO parts and cables remain intact when comparing this board. Why: compare an
+integrated screen/controller and plan its real connectors before ordering.
+
+Added persistent light/dark themes across the workspace, 3D scene and both cable
+guides. Published to https://phygital-hardware-studio.vercel.app with Vercel
+Authentication and Password Protection disabled at Raul's explicit request.
+Vercel builds only this app; Blender source and private Sites metadata are
+excluded from deployment. The older Sites deployment is unchanged.
+
+Validation: 34 Node tests pass; production builds pass locally and on Vercel.
+Browser QA covered both themes, saved theme after reload, both model faces,
+contact selection, saving/inspecting/undoing a CrowPanel-to-camera conductor,
+and the public production app with no console errors. Anonymous HTTP requests
+returned the app/assets without login; deployed GLB hash matches the local file.
+Next: export/import JSON to migrate browser-local layouts to the new domain.
+Measure the delivered board and cable clearances; CrowPanel requires a firmware
+port and reviewed power/cable design. Small model components and docking anchors
+are illustrative; no haptic motors or external antenna socket are implied.
+
+
+## 2026-11-14 · Codex for Raul · `main` · plug-in haptic sourcing and cable guide
+
+Added an interactive haptics guide to `hardware-studio`: manufacturer photos,
+five selectable Grove cable routes, keyed-plug illustrations and contact-level
+mapping from carrier J4 through the TCA9548A hub to four complete DRV2605L/motor
+modules. The set reuses the existing Blender assets and adds the editable cable
+preset without choosing a screen. Model loading finishes before the camera is
+fitted to the added set. The guide is available from the sidebar, parts finder,
+haptic cable inspectors and `?guide=haptics`.
+
+Added a dated supplier comparison: official Seeed parts and a short cable pack,
+Amazon NGW marketplace equivalents (original Seeed identity not verified), and
+Micro Center Cambridge's sold-out driver-only alternative. Why: Raul needs a
+complete solder-free module and a clear way to trace every plug before buying.
+
+Validation: all 31 Node tests pass, including guide/preset endpoint agreement;
+production build passes. Browser checks covered all five route selections,
+shopping cards, keyboard tabs, adding the set, and returning from a live cable
+inspector. Published privately to the existing workbench Site. Next: recheck
+stock, measure cable lengths and module heights, resolve the carrier power
+budget, and implement mux-aware motor firmware before physical assembly. Four
+modules' 3 W maximum is not approval to power them from the carrier rail.
+
+## 2026-11-14 · Raul · `main` · cellular_test: n41 band sweep, phone band confirmed, LO check
+
+Added `W <s>` (band sweep) to `cellular_test.ino`: cycles ten 16 MHz slices
+2504–2648 MHz, 15 captures each, one `F` line per slice with mean/max floor
+and max peak; `live.py` gets a "n41 band sweep 3 min" button and shows `F`
+rows. Why: the phone's uplink frequency inside n41 was unknown, so a single
+16 MHz window could simply miss it.
+
+Result (README table): a 3-minute sweep during a second WhatsApp video call
+at 0.5 m left every slice at the idle baseline. The phone (Pixel 11 Pro,
+Google Fi/T-Mobile, NR SA) reported serving cell NR-ARFCN 502110 =
+2510.55 MHz (n41) at RSRP −105 dBm, with an n25 neighbour at 1986 MHz.
+Tuning check with Bluetooth channel 39 (2480 MHz): tunings 2476/2480/2484/
+2486 put it at +4/0/−4/−6 MHz, so the direct path tunes correctly near 2480.
+
+Tested: board 14:c1:9f:c5:0d:90 over the live viewer on :8795. Next person:
+run a call while capturing 1906 MHz (n25 uplink of the neighbour cell) before
+concluding the receiver cannot hear phones; the only reachable bands remain
+B2/B25 uplink (1850–1915) and n41. GPL-3 code stays under `experiments/`.
+
 ## 2026-11-14 · Aaron · `main` · FILTER,ALL no longer lets in corrupted frames; RADIO counts MISC; load check
 
 **Code (measurement only):**

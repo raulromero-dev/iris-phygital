@@ -15,6 +15,12 @@ export function addScreen(s,id){
   for(const [pin,header]of [['vcc','3v3'],['gnd','gnd'],['mosi','d10'],['sclk','d8'],['cs','d0'],['dc','d2'],['rst','d6'],['bl','d7']])connect(s,{id:id+'-'+pin,from:'expansion:h-'+header,to:id+':'+pin,type:id==='lcd-27579'?'Waveshare 13-pin display cable':'PH2.0 8-pin display cable',bundle:screen.short+' display cable',length:200,color:pin==='vcc'?'#bd3030':pin==='gnd'?'#333333':'#777777',note:'Proposed 3.3 V display-only wiring. Match the labelled cable contacts, not wire colors. D2 requires microSD disabled/card removed; D6/D7 require UART unused. For 27579: included GH1.25 harness female leads → eight 2.54 mm male-to-male jumpers → carrier outer female sockets. Confirm connector orientation, actual length and supply capacity. Touch and MISO are not connected.'});
  }else if(screen.ready)for(const [pin,color]of [['sda','#3679bd'],['scl','#c2a81f'],['vcc','#bd3030'],['gnd','#333333']])connect(s,{id:id+'-'+pin,from:'expansion:i2c2-'+pin,to:id+':'+pin,type:'Grove → STEMMA QT (4528)',bundle:'Display cable',length:100,color,note:'Adafruit 4528: Grove I²C → JST-SH 4-pin STEMMA QT. Black GND, red V+, blue SDA, yellow SCL. Current QT display revision, default 0x3D. Confirm actual connector orientation.'});
 }
+// A second controller is an architectural alternative, not an SPI peripheral.
+// Preserve every existing part and conductor while comparing its physical fit.
+export function addCrowPanel(s){
+ const p=PARTS['crowpanel-advance-28'];
+ add(s,p.id,[...p.initialPosition]);s.decisions[p.id]??='Investigate';
+}
 export function addPlugHaptics(s){
  // Explicitly replacing the legacy loose-motor study is undoable in the UI.
  // Inventory and notes remain intact; only its assembly instances/wires go away.
@@ -44,6 +50,7 @@ export function addHaptics(s){
 export function planningIssues(s){
  const has=id=>s.instances.some(i=>i.id===id),out=[];
  const screens=SCREENS.filter(p=>has(p.id));
+ if(has('crowpanel-advance-28'))out.push({title:'CrowPanel is a separate controller study',detail:'Built-in ESP32-S3 and PCB antenna; no haptic motor or external antenna socket is included. Existing XIAO connections are unchanged. Use J7 I²C GPIO15/16 for a reviewed thermal/haptic harness; verify HY2.0 mating, pin order, power and shared-bus firmware before replacing the current controller.',ids:['crowpanel-advance-28']});
  if(screens.filter(p=>p.address==='0x3D').length>1)out.push({title:'External screens share 0x3D',detail:'Use one of these displays on the shared I²C bus, or add a reviewed multiplexer.',ids:screens.map(p=>p.id)});
  for(const p of screens.filter(p=>!p.ready))out.push({title:`${p.short}: pinout and address pending`,detail:'Fit comparison only. Confirm installed header, pin order and actual I²C address; 0x3C would conflict with the onboard display.',ids:[p.id]});
  if(DRIVER_IDS.some(has))out.push({title:'Motor power design is incomplete',detail:'Four independent driver channels are planned, but the 3 V regulator, input, solderless distribution and combined stall-current budget are unresolved. The supply box remains outside the enclosure. Do not connect it to the battery or GPIO power.',ids:['motor-rail',...DRIVER_IDS]});

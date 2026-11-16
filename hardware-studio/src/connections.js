@@ -1,3 +1,4 @@
+import { CROWPANEL_PORTS, CROWPANEL_INTERNALS } from './crowpanel.js';
 import carrierContacts from './carrier-contacts.js';
 import { PLUG_MOTOR_IDS } from './options.js';
 // Header order follows Seeed's CAD; unknown seller connector order stays explicit.
@@ -21,6 +22,7 @@ export const PORTS={
  jst:['A','B'].flatMap((end,e)=>[1,2].map((pin,n)=>port(`${end}${pin}`,`${end} contact ${pin} · meter continuity`,'unknown',`Cable end ${end}`,[n*.6-.3,0,e?1:-1]))),
  headers:Array.from({length:40},(_,n)=>port('p'+(n+1),`Pin ${n+1}`,'unknown','Unassigned header',[n/19.5-1,0,0])),
 };
+PORTS['crowpanel-advance-28']=CROWPANEL_PORTS;
 PORTS.grove=['A','B'].flatMap((end,e)=>Array.from({length:4},(_,n)=>port(`${end}${n+1}`,`${end} contact ${n+1} · trace function`,'unknown',`Cable end ${end}`,[(n-1.5)/2,0,e?1:-1])));
 PORTS['grove-tail']=['A','wire'].flatMap((end,e)=>Array.from({length:4},(_,n)=>port(`${end}${n+1}`,`${end} ${n+1} · trace function`,'unknown',e?'Exposed conductors':'Grove contacts',[(n-1.5)/2,0,e?1:-1])));
 PORTS.jumper=[port('a','End A','unknown','Jumper',[0,0,-1]),port('b','End B','unknown','Jumper',[0,0,1])];
@@ -113,12 +115,13 @@ export const INTERNALS={
  driver:[{name:'DRV2605L',route:'I²C controls OUT+/OUT− for ERM/LRA. Supply, breakout pinout and motor configuration need review.',evidence:'TI + candidate breakout'}],
  charger:[{name:'BQ24074 power path',route:'USB input → charger / managed system output; BAT connects to one protected 1S pack. Breakout not selected.',evidence:'TI + project plan'}],
 };
+INTERNALS['crowpanel-advance-28']=CROWPANEL_INTERNALS;
 for(let n=1;n<=4;n++)INTERNALS['mosfet-'+n]=[{name:'MOSFET + flyback diode',route:'SIG controls the low-side MOSFET. V+ feeds motor positive; switched output returns motor negative to common ground. One board gives one independent motor channel.',evidence:'Adafruit PID5648'},{name:'Installed connectors',route:'JST-PH 3-pin STEMMA input and two output screws are preassembled. The 3 V power distribution is not yet selected.',evidence:'Adafruit product and CAD'}];
 for(const id of ['oled-938','oled-326'])INTERNALS[id]=[{name:'SSD1306 + QT sockets',route:'SDA and SCL connect in parallel at both QT sockets. Default 0x3D; VIN takes the carrier 3.3 V supply. Use one external 0x3D display on this bus.',evidence:'Adafruit schematic / wiring guide'}];
 for(const id of PLUG_MOTOR_IDS)INTERNALS[id]=[{name:'DRV2605L → attached motor',route:'Grove SDA/SCL control the onboard driver at 0x5A; its outputs already connect to the motor. No loose motor wiring is required. Grove VCC/GND feed the assembled module.',evidence:'Seeed Grove Haptic Motor v0.9 Eagle CAD and wiki'}];
 INTERNALS['haptic-hub']=[{name:'TCA9548A channel switch',route:'Upstream SDA/SCL → selected CH0–CH7 data branch. Use one branch at a time for identical 0x5A motors. Power and ground stay common; switching channels does not remove motor power.',evidence:'Seeed 103020293 schematic and wiki'}];
 for(const id of ['lcd-27579','lcd-18366'])INTERNALS[id]=[{name:'SPI display controller',route:'MOSI + SCLK transfer pixels; CS selects the display, DC selects command/data, RST resets it and BL controls backlight. 3.3 V supply and logic are paired in this plan. The 2.8-inch touch controller has separate, currently unmapped contacts.',evidence:'Waveshare manufacturer interface tables'}];
-export const CABLE_TYPES=['Grove / 4-wire harness','JST-PH pigtail','U.FL coax / adapter','Hook-up wire','Header / jumper','Custom cable','Grove → STEMMA QT (4528)','STEMMA 3-pin → jumper (3893/3894)','Motor leads → screw terminals','Waveshare 13-pin display cable','PH2.0 8-pin display cable'];
+export const CABLE_TYPES=['HY2.0 4-pin harness · verify mating','Grove / 4-wire harness','JST-PH pigtail','U.FL coax / adapter','Hook-up wire','Header / jumper','Custom cable','Grove → STEMMA QT (4528)','STEMMA 3-pin → jumper (3893/3894)','Motor leads → screw terminals','Waveshare 13-pin display cable','PH2.0 8-pin display cable'];
 export function portsFor(state,id){return PORTS[id]||state.custom?.find(p=>p.id===id)?.ports||[];}
 export function endpoint(state,ref){const [id,pin]=ref.split(':');const p=portsFor(state,id).find(p=>p.id===pin);return p?{...p,part:id,ref}:null;}
 export function endpointLabel(state,ref){const p=endpoint(state,ref);return p?`${p.group} · ${p.label}`:ref;}

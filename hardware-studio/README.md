@@ -1,5 +1,9 @@
 # Phygital Hardware Workbench
 
+Public app: [phygital-studio.vercel.app](https://phygital-studio.vercel.app/)
+— no login or password required.
+The previous `phygital-hardware-studio.vercel.app` address remains available.
+
 An internal planning page for the Phygital counter-surveillance prototype. It
 helps the team assemble a discreet handheld device, identify how parts connect,
 and decide what to measure, fit or purchase next. The project focuses on reducing
@@ -23,17 +27,40 @@ npm run dev -- --port 5178
 Open http://localhost:5178. `npm run build` creates a static `dist/` site;
 `npm run preview -- --port 5178` serves that build. Fonts, models and the reference
 photo are bundled locally. No API key, account integration or backend is needed.
-The `.openai/hosting.json` manifest identifies the private Sites deployment.
+Vercel hosts the public workbench without login or password protection. The
+`.openai/hosting.json` manifest identifies the older private Sites deployment;
+Vercel excludes that manifest, Blender source files and Git metadata from uploads.
+
+To deploy from this directory with an authenticated Vercel CLI:
+
+```sh
+vercel link --project phygital-hardware-studio --scope raul-and-yakera
+npm test
+vercel --prod
+```
+
+`vercel.json` builds only this app. In Vercel project settings, both Vercel
+Authentication and Password Protection are disabled, as requested. This is a
+static public app: visiting it does not upload local layouts or notes.
 
 ## Two views
 
-The interface uses a minimal black-and-white palette. The initial workspace shows
+The interface uses a minimal black-and-white palette, self-hosted Inter for the
+workspace and Inter Tight for the Phygital wordmark, inspired by ChatGPT/Codex.
+These are open-source alternatives, not proprietary OpenAI brand fonts. Font
+licenses ship in `public/fonts/`. The sun/moon button in the
+header switches between light and dark mode, including the 3D scene and cable
+guides. It follows the system theme until you choose, then remembers the choice
+in this browser independently of your hardware project. The initial workspace shows
 only the current assembly; **Add from inventory** expands the available parts.
 Select a part in the list or 3D view to open its inspector, and close it with ×.
 The sliders button contains labels, cable visibility, interior visibility and
-Explode. Cable records expand below the connection map. Display colors are
-monochrome; stored cable color assignments, photographs and exported Blender
-materials retain their original values.
+Explode. Cable records expand below the connection map. Components default to
+their CAD/photo-based material colors, with deeper blue Grove boards and a dark
+unpowered LCD face. **Color / Mono** compares appearances without changing the
+layout. The interface and planned cables remain neutral. Source Blender/GLB
+assets are unchanged; exported assemblies include the preview material colors.
+Colors are visual approximations under studio lighting, not calibrated samples.
 
 - **Layout:** select parts, add/remove optional components, orbit or use Top/Front
   views, move/rotate with handles, or edit numeric fields and **Apply placement**.
@@ -57,6 +84,26 @@ Purchase decisions (Investigate/Hold/Approve/Skip) are local records; nothing is
 ordered or sent. Custom components can have custom contacts added from Pins &
 internals. Individual kit modules should be inventoried this way; the starter kit
 is not a single assemblable component.
+
+## CrowPanel Advance 2.8″ candidate
+
+Use **Find screens & motors → Preview CrowPanel**, or search the inventory for
+CrowPanel. This is an integrated ESP32-S3 display/controller; adding it keeps
+existing XIAO parts and cables intact for comparison. Use **Screen** and **Rear
+connectors** in its inspector for close views. **Pins & internals** exposes the
+I²C, UART and battery contacts for editable cable planning.
+
+The model reuses Elecrow's official STEP assembly through Blender, excluding the
+optional acrylic housing. The bare PCB is 81 × 54 mm; the model envelope is
+81 × 54.37 × 15.92 mm, including component protrusions. Published case dimensions
+are a different envelope. Check the purchased revision and reserve plug/bend
+clearance. See `blender/vendor/crowpanel/` for provenance and reconstruction notes.
+
+The board includes an ESP32-S3-WROOM-1 with a PCB antenna and a capacitive screen.
+It **does not include haptic motors** or a U.FL antenna socket. Phygital's current
+firmware is configured for the XIAO/carrier and needs porting. The thermal camera
+and haptic bus need reviewed cables, pin order and current capacity; the planner
+does not auto-wire or certify this replacement controller.
 
 ## Save, share, discuss
 
@@ -139,6 +186,17 @@ with Blender installed on PATH (tested in Blender 5.2.2):
 ```sh
 npm run models
 ```
+
+The CrowPanel uses a separate reproducible importer and editable Blender file:
+
+```sh
+node blender/convert-crowpanel.cjs
+blender --background --python blender/crowpanel.py
+```
+
+Its source is `blender/crowpanel-advance-28.blend`. Connector metadata from the
+manufacturer Eagle files is in `src/crowpanel-ports.json`; the UI
+imports it directly so the model and selectable pins share one anchor source.
 
 The generator writes individual GLBs to `public/models/`. Blender uses Z-up;
 export converts to browser Y-up. The browser normalizes each model into its
@@ -270,3 +328,41 @@ The SPI display and Grove haptics can coexist without sharing individual GPIO
 controls. Tests also flag shared or split mux branches and conflicts when the
 legacy GPIO motor study is combined with the larger display. No firmware is
 changed and no purchase is made.
+
+### Plug-in haptics shopping and cable guide
+
+Open **Haptic motors & cables**, the motor tab in **Find screens & motors**, or
+`?guide=haptics`. The guide includes manufacturer photographs, five selectable
+cable routes and a contact table for each route. The carrier is drawn with USB
+up: J4 (upper-right Grove I²C) feeds the multiplexer input, and I2C0–I2C3 feed
+motors 1–4. J1 remains the camera connection. The diagram is a reference preset;
+the cable inspector remains the source for edited project wiring. Inspect any
+haptic cable in the 3D layout to open the guide again.
+
+**Add set & map 5 cables** reuses the existing Blender models and creates twenty
+editable conductor records. It leaves the screen choice unchanged. Cable length
+starts at the existing 200 mm planning allowance, editable per conductor in its
+cable inspector; the shopping guide's 50 mm cable is an option, not proof of fit.
+All candidate dimensions, power and enclosure checks remain visible.
+
+The **Where to buy** tab records checks from November 14, 2026, 2:34 p.m. ET:
+
+- Seeed: 105020011 at $4.90 each and 103020293 at $7.99, both marked in stock
+  (quantity four not separately confirmed). Five-pack 5 cm cables 110990036 at
+  $1.45, stock status not displayed. Total $29.04 before shipping, tax and duties.
+- Amazon: NGW marketplace motor [B0GXYPQXPJ](https://www.amazon.com/dp/B0GXYPQXPJ)
+  at $23.99 and hub [B0BWJCJ9HL](https://www.amazon.com/dp/B0BWJCJ9HL) at $39.99.
+  Photos/descriptions match the integrated Grove design, but exact original
+  Seeed SKU/authenticity is not established. Four plus hub total $135.95 before
+  tax; the hub lists one cable, motors do not list cables.
+- Micro Center Cambridge: no exact integrated Grove module found. Adafruit
+  DRV2605L SKU 008607 is driver-only and was sold out at $7.99 with Cambridge
+  selected; it does not satisfy the solder-free complete-module requirement.
+
+Stock, delivery and prices are observations, not live inventory. Recheck the
+product links before ordering. The Seeed part lists do not explicitly promise a
+cable per module, so plan five total or reuse intact existing Grove cables.
+The photo provenance files are `public/reference/grove-haptic.jpg.source.json`
+and `public/reference/grove-haptic-hub.jpg.source.json`. `src/haptic-data.js`
+contains the sourcing snapshot and route definitions; the guide-to-preset test
+guards against showing cable endpoints that differ from the actual assembly.
