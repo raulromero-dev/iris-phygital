@@ -5,6 +5,18 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · app map tab compiles; build tools on Aaron's Mac
+
+- `./gradlew assembleDebug` succeeds with no compiler errors or warnings (APK
+  ~28 MB). It was built on Aaron's Mac, which now has Temurin JDK 17.0.21
+  (`~/Library/Java/JavaVirtualMachines`, checksum verified against Adoptium)
+  and the Android SDK (`~/Library/Android/sdk`: cmdline-tools, platform 35,
+  build-tools 35.0.0, platform-tools). Aaron accepted the Android SDK
+  licenses. There's no Homebrew on this Mac, so build with
+  `JAVA_HOME=$(/usr/libexec/java_home -v 17) ANDROID_HOME=~/Library/Android/sdk`.
+- `.gitignore`: `.gradle/` (the build's local cache).
+**Tested:** compiled only. Not yet run on a phone.
+
 ## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · app: room-map walk with the phone (map tab), NOT YET COMPILED
 
 **App only. No firmware, protocol or detection changes.**

@@ -2,3 +2,5 @@ build/
 .DS_Store
 # Survey and spot-walk recordings hold other people's device addresses: local only
 data/surveys/
+# Gradle cache of the Android app build
+.gradle/
