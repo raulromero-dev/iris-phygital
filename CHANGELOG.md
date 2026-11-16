@@ -5,6 +5,29 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · spot walk: camera distances, turn shapes, paced turns
+
+- `docs/MAP.md` "First measurement" now records where the camera was (nearest
+  the whiteboard: ~4.5 m, door ~8 m, desk A ~10.5 m) and the antenna (8 dBi
+  bench). **The strongest spot was the nearest, in distance order.**
+- Signal fell off slowly (n ≈ 1.1–1.6 in the open studio, not the assumed 2.5),
+  so the app's distance estimate read ~1.5 m for a camera ~4.5 m away. The
+  "maybe next door" sentence would rarely fire with this antenna. Noted only;
+  no threshold changed.
+- Per-second turn shapes: a clear peak near the camera, flat at the far desks;
+  one turn ended still rising (stopped facing the camera, so it read low).
+- `tools/spot_walk.py`: turns are paced (terminal bell and "quarter k/4" every
+  quarter; start and end facing the same wall). It prints each turn's
+  per-second shape and flags "peak in the last second" or "little change
+  while turning" against the still test's noise.
+- MAP.md proposal: the phone's game rotation vector sensor measures and paces
+  the turn in the app (vibrate every 90°, ask for a full 360°) and labels each
+  reading with a heading, giving a bearing arrow per spot.
+**Why:** Aaron noticed the turns weren't consistent and asked whether the phone
+could help.
+**Tested:** dry run against `bridge.py --replay`: cues, per-second shapes and
+flags print, and the summary still works. Not yet re-run with the board.
+
 ## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · first spot-walk measurement (studio)
 
 First real run of `tools/spot_walk.py`: the TK mini spy camera, streaming, in

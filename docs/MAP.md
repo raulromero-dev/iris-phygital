@@ -239,9 +239,74 @@ What it says:
   10–20 dB we assumed from published figures, but still more than the noise.
 - **Coarse `DEV` values agreed this time**, unlike the simulation (which assumed
   ±6 dB scatter). One run isn't enough to relax the "≥ 3 fine readings" rule.
-- **Limits:** one run, one device, a large open studio rather than a hotel room,
-  and 5 spots. Still to add: where the camera actually was, the distance from
-  each spot to it, and which antenna was on the board.
+- **Limits:** one run, one device, a large open studio rather than a hotel
+  room, and 5 spots.
+
+**Where the camera was (Aaron, same day).** The camera was nearest the
+whiteboard, between it and the door. Distances in steps (about 0.75 m each):
+whiteboard 6 (~4.5 m), door 11 (~8 m), desk A 14 (~10.5 m); desk B and the crit
+desk were farther. The antenna was the **8 dBi bench antenna**.
+- **The strongest spot was the nearest one, and the order matches distance**
+  (whiteboard > door > desk A). So the map would have pointed the right way.
+- **Signal fell off more slowly with distance than we assumed.** About 3 dB
+  from 4.5 to 8 m and 6 dB from 4.5 to 10.5 m gives a path-loss exponent of
+  n ≈ 1.1–1.6, not the 2.5 in FUSION.md. That's plausible in an open studio
+  with line of sight. With n ≈ 1.6 and −49 dBm at 4.5 m, the camera would read
+  about −39 dBm at 1 m with this antenna, against the −45 dBm we assumed.
+- **What this means for the "weak there too" sentence.** The app estimates
+  distance from P0 = −45 dBm and n = 2.5. Here that put the camera at ~1.5 m
+  when it was ~4.5 m away. It errs toward "in this room", so with the bench
+  antenna the "maybe next door" sentence would rarely fire. Re-check with the
+  small antenna and the scenario 8 wall test before changing anything (a
+  threshold change needs Aaron's OK).
+
+**The turns were uneven.** Aaron noticed afterwards that the turns may not
+have covered the same "field of view". Readings for each second of each turn:
+
+| Spot | Per second (dBm) | Reading |
+|---|---|---|
+| whiteboard | −53 −54 −51 −50 −49 −49 −52 −55 | one clear peak mid-turn: a full sweep |
+| door | −61 −60 −58 −56 −55 −54 −54 −52 −53 | rising until the end: the turn ended near the camera's direction |
+| desk A | −57 −60 −58 −59 −58 −56 −58 −59 | almost flat |
+| desk B | −61 −61 −58 −58 −59 −59 −60 −60 | almost flat |
+| crit desk | −61 −60 −59 −60 −59 −62 −64 −62 | small dip near the end |
+
+- Near the camera, turning matters (5–9 dB). At the far desks it hardly does
+  (3–5 dB, close to the 3 dB of noise). Far away, the signal arrives from many
+  directions at once after bouncing around a big room.
+- LOC is smoothed over about 1 s, so a turn that stops just as you face the
+  camera reads a little low (the door spot). Turns should end where they
+  started.
+- `tools/spot_walk.py` now paces turns: start facing the same wall, a quarter
+  turn at each beep, end facing that wall again. It prints each turn's
+  per-second shape and flags "peak in the last second" or "little change
+  while turning".
+
+### The phone can check the turn (proposal)
+
+The phone is already in the user's hand, so the app can do what the beeps only
+approximate:
+- **Measure the turn.** Use Android's *game rotation vector* sensor (gyroscope
+  + accelerometer, no compass, no permission). It tracks how far you have
+  turned to within a few degrees over 10 s, and isn't thrown off by steel or
+  electronics the way the compass is. The app counts degrees: "keep turning…
+  270°… done". If the user stops short, it asks for one more turn.
+- **Pace it.** A short vibration every 90°, plus "slower" if the turn is faster
+  than ~45°/s. The 1 s smoothing needs about 2 s per quarter turn.
+- **Label each reading with a direction.** Every `LOC` reading gets the heading
+  it was taken at. The spot's value is still the strongest reading, but the
+  direction of that reading gives a **bearing arrow** at each spot for free:
+  option (c) without asking for a separate turn-in-place step. Near the source
+  (whiteboard: one clear peak) the arrow is meaningful. Where the turn is flat
+  (far desks) the app hides it.
+- **How to hold it.** Hold the phone and the board together in one hand,
+  facing the same way, with the board's antenna a few centimetres above the
+  phone. The phone is metal and would shadow the antenna if it were between
+  them.
+- **For the next bench run,** before the app exists: a phone sensor-logging
+  app with remote access (e.g. phyphox) could stream the phone's rotation to
+  the laptop over Wi-Fi, so `spot_walk.py` could record heading next to `LOC`.
+  The phone and laptop use the network; the board still only listens.
 
 ## Privacy
 

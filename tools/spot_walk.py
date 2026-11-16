@@ -113,14 +113,50 @@ def dev_values(rows):
     return out
 
 
-def record(board: Board, seconds: float, what: str) -> tuple[float, float]:
+def record(board: Board, seconds: float, what: str, turn: bool = True) -> tuple[float, float]:
+    """Record one window. For turns, beep and say which quarter to face.
+
+    Pacing added after the first studio run (2026-11-16): turns were uneven,
+    and one spot's readings were still rising when time ran out (the turn
+    ended facing the camera). With LOC smoothed over about 1 s, a peak in the
+    last second reads low. So the turn is split into 4 even quarters, each
+    started by a terminal bell, so you can listen instead of watching.
+    """
     input(f"  Ready? {what}. Press Enter to start ({seconds:.0f} s).")
     t0 = time.time()
-    for k in range(int(seconds), 0, -1):
-        print(f"\r  recording… {k:2d} s ", end="", flush=True)
-        time.sleep(1)
-    print("\r  done.              ")
+    quarter = seconds / 4
+    k = 0
+    while (left := seconds - (time.time() - t0)) > 0:
+        if turn and k < 4 and time.time() - t0 >= k * quarter:
+            k += 1
+            print("\a", end="")                   # terminal bell = start the next quarter turn
+        cue = f"  ↻ quarter {k}/4" if turn else ""
+        print(f"\r  recording… {left:4.1f} s{cue}   ", end="", flush=True)
+        time.sleep(0.1)
+    print("\r  done.                              ")
     return t0, time.time()
+
+
+def profile(rows, mac, t0):
+    """Mean fused RSSI for each second of a window: shows the shape of the turn."""
+    secs: dict[int, list[int]] = {}
+    for t, l in rows:
+        f = l.split(",")
+        if f[0] == "LOC" and len(f) >= 6 and f[1].upper() == mac.upper() and f[4] != "-":
+            secs.setdefault(int(t - t0), []).append(int(f[4]))
+    return [round(statistics.mean(secs[s])) for s in sorted(secs)]
+
+
+def shape_note(prof, noise_db):
+    """Flag turns whose readings may under-read the spot."""
+    if len(prof) < 3:
+        return "too few readings"
+    notes = []
+    if prof.index(max(prof)) == len(prof) - 1:
+        notes.append("peak in the last second: the turn may have stopped facing the source (reads low)")
+    if noise_db is not None and max(prof) - min(prof) <= noise_db + 1:
+        notes.append("little change while turning: far away, or only part of a turn")
+    return "; ".join(notes) or "ok"
 
 
 def describe(vals, lost):
@@ -159,23 +195,26 @@ def main():
 
     spots, tests = [], {}
     print("\nCommands: Enter = next spot · b = body test (chest turn) · s = still test · q = finish")
+    print("Turns: start facing the same wall every time (e.g. the door), turn clockwise,")
+    print("a quarter turn at each beep, and end facing that wall again. Same board height each time.")
     try:
         while True:
             cmd = input(f"\n[{len(spots)} spots] spot name, or b / s / q: ").strip()
             if cmd.lower() == "q":
                 break
             if cmd.lower() == "b":
-                w = record(board, a.body_s, "Board against your chest, turn a full circle slowly")
+                w = record(board, a.body_s, "Board against your chest, full circle, a quarter at each beep")
                 tests["body"] = w
             elif cmd.lower() == "s":
-                w = record(board, a.spot_s, "Hold the board out in front and keep still")
+                w = record(board, a.spot_s, "Hold the board out in front and keep still", turn=False)
                 tests["still"] = w
             else:
                 name = cmd or f"spot {len(spots) + 1}"
-                w = record(board, a.spot_s, f"At '{name}': board out in front, turn slowly once")
+                w = record(board, a.spot_s, f"At '{name}': board out in front, a quarter turn at each beep")
                 spots.append((name, w))
             v, lost = loc_values(board.since(*w), mac)
             print("  " + describe(v, lost))
+            print("  per second: " + " ".join(str(p) for p in profile(board.since(*w), mac, w[0])))
     except (KeyboardInterrupt, EOFError):
         print()
     finally:
@@ -186,11 +225,18 @@ def main():
     print("\n=== Spot walk summary ===")
     print(f"target {mac}")
     rows = []
+    # noise floor from the still test (1-s means), used to judge each turn's shape
+    noise = None
+    if "still" in tests:
+        sp = profile(board.since(*tests["still"]), mac, tests["still"][0])
+        noise = max(sp) - min(sp) if sp else None
     for name, (t0, t1) in spots:
         v, lost = loc_values(board.since(t0, t1), mac)
         coarse = dev_values(board.since(t0, t1)).get(mac, [])
         rows.append((name, v, lost, coarse))
+        prof = profile(board.since(t0, t1), mac, t0)
         print(f"  {name:<18} fine: {describe(v, lost):<44} coarse DEV: {coarse or '—'}")
+        print(f"  {'':<18} per second: {' '.join(str(p) for p in prof)}   turn: {shape_note(prof, noise)}")
     heard = [(n, max(v)) for n, v, _, _ in rows if v]
     if len(heard) >= 2:
         best, worst = max(heard, key=lambda x: x[1]), min(heard, key=lambda x: x[1])
