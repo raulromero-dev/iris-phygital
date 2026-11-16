@@ -249,7 +249,7 @@ const SAME_DB = 6;          // strongest − weakest below this: "about the same
 const EDGE_M = 0.8;         // a spot this close to a wall counts as "by the wall"
 const FAR_M = 2.5;          // estimated distance at the strongest spot above this: "weak there too"
 const REACH_M = 1.5;        // shade only this close to a measured spot
-// PROPOSAL (2026-11-16, not yet approved): objects from the photo within this
+// Approved by Aaron 2026-11-16 as a starting value (UNCALIBRATED): objects from the photo within this
 // distance of the strongest spot are named and circled. Wording only: it never
 // changes a device's weight or what counts as a suspect.
 const NEAR_OBJ_M = 1.3;
@@ -309,7 +309,7 @@ function analyse(i) {
   const nf = nearestFurniture(best.x, best.y);
   const near = nf && nf.d < 1.0 ? `the ${nf.f.label}` : `the ${WALLS[w.wall]}`;
   // Step 2: name the photo's likely hiding places close to the strongest spot,
-  // nearest first, at most 3 so the sentence stays readable. Only for Wi-Fi
+  // nearest first, at most 3 so the sentence stays readable (cap approved 2026-11-16). Only for Wi-Fi
   // (camera-type) leads: the disguises Gemini flags are camera disguises, and a
   // tracker is a coin-sized tag that hides in bags or under furniture instead.
   // Smoke detectors are on the ceiling; distance is measured on the floor plan.

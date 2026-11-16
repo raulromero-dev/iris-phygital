@@ -148,8 +148,8 @@ calls, no key): `phygital/web/map.html`.
 - **The objects never change a device's weight or what counts as a suspect.**
   They only choose the wording and what to ring. Using them as a lead would
   change detection scope, which needs Aaron's approval first.
-- **Needs Aaron's OK:** the 1.3 m distance and the 3-object cap (display
-  only, UNCALIBRATED).
+- The 1.3 m distance and the 3-object cap were approved by Aaron on
+  2026-11-16 as **starting values** (display only, still UNCALIBRATED).
 
 **Building it for real.** The Gemini API key can't ship inside the APK. For
 the studio prototype, keep it in `local.properties` (not committed) and read it

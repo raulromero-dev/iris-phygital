@@ -5,6 +5,15 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · photo-hint values approved as starting values
+
+Aaron approved the photo-hint values as starting values: objects are named and
+ringed within 1.3 m of the strongest spot, at most 3 of them. `docs/MAP.md` and
+the comments in `phygital/web/map.html` now say so. The values are unchanged
+and still UNCALIBRATED (display only; no weights or suspect rules involved).
+**Why:** the previous entry left them open for his decision.
+**Tested:** documentation and comments only. No behaviour changed.
+
 ## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map mock starts from one photo (Gemini Flash, saved answer)
 
 **Mock and docs only. No app, firmware or detection changes, and no network calls.**
