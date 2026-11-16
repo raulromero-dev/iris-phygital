@@ -308,6 +308,61 @@ approximate:
   the laptop over Wi-Fi, so `spot_walk.py` could record heading next to `LOC`.
   The phone and laptop use the network; the board still only listens.
 
+## In the app: walk with the phone (written 2026-11-16, not yet built)
+
+A **map** tab in the Android app (between *locate* and *heat*). Code:
+`app/.../Walk.kt` (state and rules, same as the web mock), `Motion.kt` (phone
+sensors), `MapScreen.kt` (UI). It uses only existing lines (`LOC`, `DEV`,
+`STATUS`) and the existing `TARGET` command. **No firmware or protocol change.**
+
+**How a walk goes**
+1. Pair the board, open *map*, pick the lead (this sends `TARGET`, so its
+   readings are fine). Set the rough room size and your step length.
+2. Tap where you are on the sketch, face the far wall (the top of the sketch),
+   and press *start*. That direction becomes "up".
+3. Walk. **The accelerometer counts steps and the rotation sensor gives the
+   walking direction**, so a dot follows you on the sketch with an error circle
+   that grows as you walk (0.3 m plus 15% of the distance; proposal). Step
+   counting drifts, so a tap on the sketch always moves the dot to where you
+   really are.
+4. *Measure here*: turn once. The rotation sensor counts the degrees. The phone
+   vibrates every 90°, says "slower" above 70°/s, and finishes after 360° (at
+   least 6 s; 25 s at most; *stop here* keeps what was measured). Without a
+   rotation sensor it falls back to a timed 8 s turn and tapped spots.
+5. Each spot keeps every `LOC` reading with the phone's heading at that moment,
+   plus the `DEV` values of the other leads. The map, shading and sentence
+   follow the same rules as the mock (6 dB, 0.8 m, 2.5 m, ≥ 3 fine readings).
+   Spots are named by number and wall ("far / near / left / right wall")
+   because there is no photo or furniture in this version.
+6. **Bearing arrow**: when a turn went ≥ 300° and changed the reading by ≥ 5 dB
+   (1-second means), the spot shows an arrow toward the heading of its
+   strongest reading, looked up 1 s earlier because `LOC` is smoothed with τ = 1 s.
+7. *Save walk* writes the whole walk as JSON on the phone (readings, headings,
+   turns, step-counted vs tapped positions). Get it with
+   `adb pull /sdcard/Android/data/app.phygital/files/walks/`. It holds other
+   people's addresses (the `DEV` values), so it stays local like `data/surveys/`.
+
+**Sensors (no permissions needed).** Heading comes from the *game rotation
+vector* (gyroscope + accelerometer, no compass), so steel and electronics
+don't bend it. Its "north" is arbitrary, which is why the walk starts by
+facing the far wall. "Forward" is the top edge of the phone when held flat,
+and out of the back when held upright, blended by tilt. Steps come from our
+own accelerometer peak detector (1.2 m/s² above gravity, ≥ 300 ms apart), not
+Android's step detector, which needs the activity-recognition permission and
+reports late. The phone vibrates at each quarter turn (`VIBRATE`, a normal
+permission with no prompt).
+
+**Hold the phone and the board together, facing the same way,** with the
+board's antenna a few centimetres above the phone (the phone is metal).
+
+**New values (proposals, UNCALIBRATED, display and guidance only):** 360° per
+turn, 6 s minimum, 25 s maximum, 70°/s "slower", arrow at ≥ 5 dB and ≥ 300°,
+1 s lag, step length 0.7 m, error 0.3 m + 15% of distance walked. None of these
+changes what counts as a suspect.
+
+**Not in this version:** the room photo and Gemini sketch (needs an API key),
+furniture labels, saving several rooms.
+
 ## Privacy
 
 Spot readings include third-party addresses; they stay on the phone, are

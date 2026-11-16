@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <!-- debug bridge: TCP to the laptop (the emulator has no Bluetooth) -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- room map: a short buzz every quarter of a turn (normal permission, no prompt) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- USB-C cable to the board (phone as USB host) -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />

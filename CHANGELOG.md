@@ -5,6 +5,44 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · app: room-map walk with the phone (map tab), NOT YET COMPILED
+
+**App only. No firmware, protocol or detection changes.**
+- New **map** tab (`MapScreen.kt`):
+  - pick a lead (sends the existing `TARGET`);
+  - set the rough room size and step length;
+  - tap where you are, face the far wall, press *start*, then walk;
+  - *measure here* at each spot and turn once;
+  - read the shaded sketch, the bearing arrows and one calm sentence;
+  - *find* goes to the locate tab, and *save walk* writes a JSON log on the
+    phone.
+- `Walk.kt`: walk state and rules. The same 6 dB / 0.8 m / 2.5 m / ≥ 3-fine
+  rules as the mock. Spots are called `WalkSpot` because `Spot` is the thermal
+  hotspot class in `Thermal.kt`. The JSON log holds every reading with its
+  heading.
+- `Motion.kt`: the **game rotation vector** (gyroscope, no compass) gives the
+  heading, the turn progress and the bearing arrows. An **accelerometer peak
+  detector** counts steps and moves a "you" dot with a growing error circle;
+  a tap always corrects it. No permissions.
+- `State.kt`: every `LOC` line and each `DEV` batch is also passed to `Walk`.
+  The `loc` StateFlow drops repeated equal values, and a turn needs every
+  reading.
+- `MainActivity.kt`: the map tab, haptic tick every 90° (`VIBRATE` added to
+  the manifest), saving the walk.
+- `docs/MAP.md`: new "In the app" section. CLAUDE.md layout updated.
+**Why:** Aaron wants to do the walk with the phone, using its accelerometer and
+direction sensors to help the mapping and keep turns even.
+**Needs Aaron's OK:** the new guidance values (MAP.md: 360° turn, 6–25 s,
+70°/s, arrow at ≥ 5 dB and ≥ 300°, 0.7 m step, error 0.3 m + 15%). They're
+display and guidance only.
+**Tested:** **not compiled.** This Mac has no JDK or Android SDK. Checked by
+reading: the name clash with `Thermal.kt` was fixed, no other top-level
+duplicates, and the heading sign checked by hand for a phone held flat and
+upright (clockwise positive, up = the far wall).
+**Next person:** build with `./gradlew assembleDebug` on a machine with JDK 17
+and the Android SDK, fix any compile errors, install on a real phone (the
+emulator has no gyroscope walk), and do a walk with the spy camera.
+
 ## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · spot walk: camera distances, turn shapes, paced turns
 
 - `docs/MAP.md` "First measurement" now records where the camera was (nearest

@@ -36,7 +36,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only, in `.gitignore`)
 - `tools/spot_walk.py`: the two room-map measurements in docs/MAP.md (spot-to-spot spread, body shadow); same `data/surveys/` folder
 - `tools/bridge.py`: serial ↔ TCP relay so the app in the emulator reaches the board (`--replay` fakes a board)
-- `app/`: Android app (Kotlin + Compose, minSdk 26). `Link.kt` BLE + bridge transports, `State.kt` line parser, `Thermal.kt` R rule port + ONNX models, `Screens.kt` UI. `assets/spire.onnx` is gitignored (no license): debug only
+- `app/`: Android app (Kotlin + Compose, minSdk 26). `Link.kt` BLE + bridge transports, `State.kt` line parser, `Thermal.kt` R rule port + ONNX models, `Screens.kt` UI. Room map: `Walk.kt` (walk state and rules), `Motion.kt` (steps + heading from the phone's sensors), `MapScreen.kt` (map tab). `assets/spire.onnx` is gitignored (no license): debug only
 - `thermal/export_onnx.py`: exports ADGFNet-Lite and SPIRE to the app's assets (run after `fetch_models.sh`)
 - `docs/PROTOCOL.md` section A: the board's text protocol (DEV/LOC/STATUS lines, TARGET/PAGE/SOUND/THERM/DET commands); keep `Phygital.ino`, `State.kt` and `bridge.py` in step with it
 - `docs/FUSION.md`: fusion plan and proposed weights (not fitted); `docs/HARDWARE.md`: parts and enclosure constraints
