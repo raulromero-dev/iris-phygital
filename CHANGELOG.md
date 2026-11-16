@@ -5,6 +5,40 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map mock starts from one photo (Gemini Flash, saved answer)
+
+**Mock and docs only. No app, firmware or detection changes, and no network calls.**
+- `phygital/web/map.html` now begins with the room photo:
+  1. "take photo" (an illustration drawn from the same made-up room stands in
+     for the photo).
+  2. A consent notice: only the photo goes to Google; no addresses, readings
+     or location. The choice is "send and sketch" or "draw it myself".
+  3. "Gemini's answer", saved in the file, has the same shape we would ask
+     the real API for: room size, furniture on a 0–1 grid, objects with
+     `box_2d` and a `hiding_spot` flag. It becomes a draft sketch that you can
+     drag to fix. The armchair is about 1 m wrong on purpose.
+  4. The walk works as before.
+  5. Results (step 2): for Wi-Fi (camera-type) leads that point into the
+     room, it names up to 3 flagged objects within 1.3 m of the strongest spot
+     and rings them on the photo. For trackers it says to check bags and
+     under or behind furniture instead.
+  "Draw it myself" gives an empty room and a palette of furniture to drag in.
+  New team toggle: show Gemini's saved answer as JSON.
+- `docs/MAP.md`: a new "From one photo" section covers the steps, the response
+  shape, the wording rules, the API key (in `local.properties` for the
+  prototype, a server for a release) and the privacy of the photo.
+**Why:** Aaron's idea. One photo replaces drawing the room, the hardest step
+for a non-expert, and lets the result point at objects instead of only furniture.
+**Needs Aaron's OK:** the 1.3 m distance and the 3-object cap (display only,
+UNCALIBRATED). The objects never change weights or what counts as a suspect.
+**Tested:** in the browser at desktop and 375 px width. Checked the photo →
+consent → sketch flow, dragging the armchair back into place, and the "draw it
+myself" palette. With the v2 toggle on, the replayed walk gives: desk camera →
+"the plant, the USB charger and the desk lamp" ringed on the photo; AirTag →
+the tracker sentence with no photo; next-door camera → "maybe not in this room".
+An earlier version said the AirTag was near "the smoke detector, a common place
+to hide a camera"; fixed by limiting the objects to Wi-Fi leads.
+
 ## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · tools/spot_walk.py for the room-map measurements
 
 - `tools/spot_walk.py` guides the two measurements in `docs/MAP.md`

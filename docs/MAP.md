@@ -1,6 +1,6 @@
 # Room map: showing where a lead is
 
-Status 2026-11-14: **proposal + mock, nothing built in the app or firmware.**
+Status 2026-11-16: **proposal + mock (now starting from one room photo), nothing built in the app or firmware.**
 Mock: `phygital/web/map.html` (open the file in a browser, or
 `python3 -m http.server 8790 --directory phygital/web` → `localhost:8790/map.html`).
 The display thresholds below (6 dB, 0.8 m, 2.5 m) were approved by Aaron on
@@ -58,9 +58,11 @@ Accuracy we have to live with:
 
 ## Recommendation: (b) spots on a sketch, with a slow turn at each spot
 
-1. **Sketch.** "Draw your room": a rectangle with draggable corners, plus
-   optional labels from a small palette (bed, desk, TV, door, window, mirror).
-   Labels are what the result sentence points at.
+1. **Sketch.** One photo of the room, sketched by Gemini Flash (see
+   "From one photo" below), which the user corrects by dragging. Or, without
+   the photo, "draw it yourself": a rectangle plus labels from a small palette
+   (bed, desk, TV, nightstand, armchair, wardrobe). Labels are what the result
+   sentence points at.
 2. **Stand and turn.** The user walks to a spot, taps where they are, and
    turns once slowly (~8 s) holding the board out in front. The app keeps the
    **maximum** reading of the turn per device: the max is the direction the body
@@ -107,9 +109,58 @@ Bearing from (c) can be added later as an arrow on each spot once the body
 shadow is measured; ARCore (a) is a possible v3 for teams with a supported
 phone, reusing the same per-spot storage.
 
+### From one photo (Gemini Flash), added 2026-11-16
+
+Aaron's idea: one photo per room replaces drawing the room, which is the
+hardest step for a non-expert. Mocked with a saved example answer (no network
+calls, no key): `phygital/web/map.html`.
+
+**Step 1: photo → editable sketch.**
+1. The user takes one wide photo from the doorway or a corner.
+2. Before anything is sent: "This photo goes to Google (Gemini) to sketch the
+   room. Nothing else is sent: no device addresses, readings or location."
+   Two choices: *send and sketch* or *draw it myself*.
+3. The app sends **only the photo** and asks for structured output:
+   - `room`: rough width and depth in metres;
+   - `furniture[]`: label plus a top-down rectangle on a 0–1 grid;
+   - `objects[]`: label, `box_2d` in the photo (`[ymin, xmin, ymax, xmax]`,
+     0–1000, Gemini's box format), a 0–1 floor position, and `hiding_spot`
+     (a common camera disguise: clock, smoke detector, USB charger, lamp,
+     plant, picture frame, speaker…).
+4. The app draws the sketch as a **draft**: "Draft from your photo. Drag
+   anything that's wrong." The photo shows Gemini's boxes, so the user can
+   compare. The mock's saved answer puts the half-visible armchair ~1 m wrong
+   on purpose. Gemini sees only what is in frame, guesses distances, and can
+   invent objects.
+
+**Step 2: name and circle likely hiding places in the result.**
+- Only when the verdict points into the room ("look near…") and only for
+  **Wi-Fi (camera-type) leads**. The flagged objects are camera disguises.
+  For a Bluetooth tracker it says instead: "Trackers are small: check bags,
+  pockets, and under and behind furniture there."
+- Up to 3 flagged objects within **1.3 m** of the strongest spot, nearest
+  first: "In your photo, close by: the plant, the USB charger and the desk
+  lamp. These are common places to hide a camera, so check them first." The
+  result shows the photo with those objects ringed.
+- If none is near: "Nothing in your photo there looks like a usual hiding
+  place: check under and behind things." (The AirTag under the bed is the
+  mock's example of something no photo shows.)
+- **The objects never change a device's weight or what counts as a suspect.**
+  They only choose the wording and what to ring. Using them as a lead would
+  change detection scope, which needs Aaron's approval first.
+- **Needs Aaron's OK:** the 1.3 m distance and the 3-object cap (display
+  only, UNCALIBRATED).
+
+**Building it for real.** The Gemini API key can't ship inside the APK. For
+the studio prototype, keep it in `local.properties` (not committed) and read it
+via `BuildConfig`. A release would need a small server holding the key. The
+radio readings still decide *where*; Gemini only shapes the sketch and the
+wording. With no data connection or no consent, use "draw it yourself".
+
 ### Data flow
 
 ```
+phone ── one photo ──(consent)──▶ Gemini Flash ──▶ draft sketch + objects ──▶ user drags fixes
 board ── LOC (target, 4/s), DEV batch (5 s), STATUS ──▶ AppState (State.kt, unchanged)
 phone ── tap "I'm here" ──▶ capture window 8 s ──▶ Spot{x, y, t, readings[mac]}
          heading sensor (optional, v2: bearing of the max)
@@ -158,3 +209,8 @@ side of a wall (scenario 8) to check the "other side of that wall" sentence.
 
 Spot readings include third-party addresses; they stay on the phone, are
 never uploaded, and are deleted with the sweep (same rule as FUSION.md §5b).
+
+The room photo is the **one thing that leaves the phone**, and only after the
+user agrees. It can show the user's belongings, documents or other people.
+Send the photo alone (no addresses, readings or location), keep it on the
+phone only for the current sweep, and always offer "draw it myself".
