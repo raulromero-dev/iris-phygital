@@ -33,7 +33,8 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `vendor_prefixes.h`: generated; regenerate with `python tools/gen_vendor_header.py` after editing `data/vendor_prefixes.csv`, never by hand
 - `thermal/`: laptop side ([thermal/README.md](thermal/README.md)); `thermal/vendor/` and `thermal/runs/` stay local
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
-- `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only)
+- `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only, in `.gitignore`)
+- `tools/spot_walk.py`: the two room-map measurements in docs/MAP.md (spot-to-spot spread, body shadow); same `data/surveys/` folder
 - `tools/bridge.py`: serial ↔ TCP relay so the app in the emulator reaches the board (`--replay` fakes a board)
 - `app/`: Android app (Kotlin + Compose, minSdk 26). `Link.kt` BLE + bridge transports, `State.kt` line parser, `Thermal.kt` R rule port + ONNX models, `Screens.kt` UI. `assets/spire.onnx` is gitignored (no license): debug only
 - `thermal/export_onnx.py`: exports ADGFNet-Lite and SPIRE to the app's assets (run after `fetch_models.sh`)

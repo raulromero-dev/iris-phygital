@@ -136,9 +136,16 @@ suspect.
 
 ## Before building: two measurements (≈15 min, a room you control)
 
+`tools/spot_walk.py` guides both and prints the numbers (board on USB:
+`.venv/bin/python tools/spot_walk.py --port /dev/cu.usbmodem1101 --label studio`;
+dry run without hardware: `tools/bridge.py --replay … --tcp 8799`, then
+`--port socket://localhost:8799`). Raw lines go to `data/surveys/` (local only).
+
 1. **Spot-to-spot spread.** Camera hidden in the room, 5–6 spots spread out,
-   ~8 s each, board held out in front. Record the median `LOC` fused value per
-   spot. If the room's spread is under ~6 dB, the map can't tell sides apart.
+   ~8 s each, board held out in front, turning slowly once. Each spot's value
+   is the strongest `LOC` fused reading of its turn, as the app would do. If
+   the room's spread is under ~6 dB, the map can't tell sides apart. The script
+   also records the coarse `DEV` values to check whether they point the same way.
 2. **Body shadow.** At one spot, a slow full turn with the board against the
    chest: max − min of `LOC` fused. If it is small (< 5 dB), the turn can be
    dropped from the instructions; if it is 10–20 dB, the max-of-turn step is

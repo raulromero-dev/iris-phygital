@@ -5,6 +5,34 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · tools/spot_walk.py for the room-map measurements
+
+- `tools/spot_walk.py` guides the two measurements in `docs/MAP.md`
+  ("Before building"):
+  - You pick the hidden device from the board's `DEV` list, and it becomes the
+    locator target.
+  - At each spot you turn slowly once (8 s). A chest turn (16 s) measures how
+    much the body blocks the signal. An optional still test measures the noise
+    at one spot.
+  - It prints the spot-to-spot spread, compares it with the approved 6 dB
+    value, says whether the coarse `DEV` values point to the same spot, and
+    gives the body shadow.
+  - It sends only `HELLO` and `TARGET`, and puts `TARGET,AUTO` back at the end.
+  - It takes `socket://host:port` as well as a serial port, so it can be tried
+    against `tools/bridge.py --replay` without hardware.
+- `.gitignore` now lists `data/surveys/`. The folder was described as local
+  only but wasn't actually ignored (the exclude-file whitelist in CLAUDE.md is
+  out of date), so recordings with other people's addresses could have been
+  committed.
+- MAP.md step 1 now uses the strongest reading of each turn, matching the
+  app design, instead of the median.
+**Why:** Aaron is in studio with the board; measuring before building the app
+screen decides whether the map is worth it in a real room.
+**Tested:** dry run against `bridge.py --replay` (fake board). It listed the
+candidates, followed the picked target, recorded 2 spots plus the body and
+still tests, printed the summary and saved the CSV. The dry-run file was
+deleted. Not yet run with the real board.
+
 ## 2026-11-15 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map thresholds approved as starting values
 
 Aaron approved the room map's display thresholds as starting values: 6 dB for
