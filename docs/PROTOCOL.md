@@ -46,7 +46,8 @@ PAGE,<0-3>            OLED page: 0 heat, 1 wifi, 2 locator, 3 trackers
 SOUND,<0|1>           buzzer on/off
 THERM,<0|1>           stream thermal frames over BLE
 SURVEY,<0|1>          survey mode ([ADV]/[DEV] lines for tools/survey.py)
-DET,<r>,<a>,<s>,<x>,<y>,<dC>   thermal detector result from the laptop or phone
+DET,<r>,<a>,<s>,<x>,<y>,<dC>,<heat>   heat detector result from the laptop or phone: heat 0 none, 1 lead, 2 strong;
+                                   r/a/s are the methods inside it (debug). Old hosts omit <heat>; the board then uses 2 of 3
 
 # radio measurement (laptop only; never sent in normal use; defaults restore normal behaviour)
 CH,<0-13>[,+|-]       0 = hop as usual (default), n = stay on channel n; ,+ / ,- = listen 40 MHz wide (secondary above/below)

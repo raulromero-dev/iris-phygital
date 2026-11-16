@@ -65,7 +65,7 @@ Limits: a tag next to its owner advertises differently and is down-weighted; the
 
 ## Thermal: a small warm spot that stays put
 
-The MLX90640 gives 32×24 temperatures at 4 Hz in chess mode (two interleaved half-frames 0.25 s apart, so about 2 full frames/s). The board sends every frame to the laptop (USB) or the phone (BLE); three detectors run there side by side and answer `DET,r,a,s,x,y,dC`. The board draws the spot, shows the flags, and chirps when 2 of 3 agree. On the board itself only a coarse hotspot count exists: pixels more than 4 °C above the scene median.
+The MLX90640 gives 32×24 temperatures at 8 Hz in chess mode (two interleaved half-frames 0.125 s apart, so 4 full frames/s; measured 3.93). The board sends every frame to the laptop (USB) or the phone (BLE), where **one heat detector** runs. It averages the frames of the last 1 s (the 8 Hz readout adds ~1.4× pixel noise; a 4-frame mean brings it below the old level and blurs anything that moves), runs three methods on the smoothed frame, applies persistence to each, and votes: 0 nothing, 1 *lead* (one method holds a spot), 2 *strong* (two or more agree on it). It answers `DET,r,a,s,x,y,dC,heat`; the board draws the spot and chirps once for a lead, twice for strong. On the board itself only a coarse hotspot count exists: pixels more than 4 °C above the scene median.
 
 **R, the rule** (ours; ported to Kotlin and verified identical to the Python on a recording). For a frame T:
 
@@ -79,7 +79,9 @@ The MLX90640 gives 32×24 temperatures at 4 Hz in chess mode (two interleaved ha
 
 **Chess-mode filter** (all detectors): anything that moved between the two half-frames leaves a checkerboard. Over the 5×5 window around the spot, split pixels by parity of (x + y); the spot is an artifact if the two means differ by more than 1.5 °C.
 
-**Persistence** (all detectors): a spot counts once it has been seen within 1.5 px in at least 4 of the last 6 frames. A camera stays put; hands and reflections move.
+**Persistence** (each method): a spot counts once it has been seen within 1.5 px in two thirds of the frames of the last 1.5 s, at least two (4 of 6 at 4 fps). Time-based, so a sensor-rate change does not change behaviour; confirms in about 1 s. A camera stays put; hands and reflections move.
+
+**Effect of the 1 s smoothing** on the 382-frame close-up recording (2 fps, so a 2-frame mean): R held the camera in 45 frames instead of 19 at the same spot, A in 16 instead of 0; the heat verdict fired in 16 % of frames; the camera-free recording still gave zero.
 
 **A, ADGFNet-Lite** (0.12 M parameters, MIT, IRSTD-1K weights). Input: the frame scaled to 0–1 between its 1st percentile and its maximum (span at least 0.5 °C), then (u · 255 − 87.47) / 39.72, upsampled ×8 bilinearly to 256×192. Output: sigmoid probability map, max-pooled back to 32×24; blobs where p ≥ 0.5, spot at the blob's maximum. On the phone the upsampling and pooling live inside the ONNX graph.
 

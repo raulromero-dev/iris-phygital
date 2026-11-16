@@ -66,7 +66,7 @@
     <div class="arrow">→</div>
     <div class="step"><span class="k">board</span><h3>Bluetooth scan</h3><p>Passive, 50% duty. Classifies advertisements with AirGuard's rules.</p><p class="detail">leads: tracker type, owner state, RSSI</p><div class="src"><a href="#ble">flow ↓</a></div></div>
     <div class="arrow">→</div>
-    <div class="step"><span class="k">board → host</span><h3>Thermal camera</h3><p>MLX90640 32×24 at ~2 fps, streamed to the laptop or phone, where three detectors run.</p><p class="detail">leads: persistent warm spot, bearing</p><div class="src"><a href="#heat">flow ↓</a></div></div>
+    <div class="step"><span class="k">board → host</span><h3>Thermal camera</h3><p>MLX90640 32×24 at 4 fps, streamed to the laptop or phone, where one heat detector runs (three methods inside).</p><p class="detail">leads: persistent warm spot, bearing</p><div class="src"><a href="#heat">flow ↓</a></div></div>
     <div class="arrow">→</div>
     <div class="step hot"><span class="k">board today · phone next</span><h3>One entity per device</h3><p>Rank candidates by strongest lead (board). Noisy-OR of the best lead per source, entity linking (phone, planned).</p><div class="src"><a href="#fusion">flow ↓</a></div></div>
     <div class="arrow">→</div>
@@ -117,9 +117,9 @@
 <!-- ======================= THERMAL ======================= -->
 <section id="heat" class="heat">
   <h2>Thermal <span class="tag" style="background:var(--heat)">a small warm spot that stays put</span></h2>
-  <p class="lead">Powered electronics run a few degrees above the room. The camera streams every frame; three detectors run on the laptop or the phone and answer <code>DET,r,a,s,x,y,dC</code>, which the board draws and chirps on when 2 of 3 agree.</p>
+  <p class="lead">Powered electronics run a few degrees above the room. The camera streams every frame; <strong>one heat detector</strong> runs on the laptop or the phone: a 1 s rolling mean, three methods (R, A, S) on the smoothed frame, persistence per method, then a vote. It answers <code>DET,r,a,s,x,y,dC,heat</code> with heat 0 none, 1 lead (one method), 2 strong (two or more agree); the board chirps once or twice.</p>
   <div class="flow">
-    <div class="step"><span class="k">board</span><h3>Read a frame</h3><p>MLX90640, 32×24, chess mode 4 Hz → ~2 full frames/s. Optional: without it the other senses keep running.</p><p class="detail">on board only: pixels &gt; median + 4 °C counted as HOTSPOT</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">readThermal(), analyzeThermal()</a></div></div>
+    <div class="step"><span class="k">board</span><h3>Read a frame</h3><p>MLX90640, 32×24, chess mode 8 Hz → 4 full frames/s (noise ×1.4, removed by the host's 1 s mean). Optional: without it the other senses keep running.</p><p class="detail">on board only: pixels &gt; median + 4 °C counted as HOTSPOT</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">readThermal(), analyzeThermal()</a></div></div>
     <div class="arrow">→</div>
     <div class="step"><span class="k">link</span><h3>Stream it</h3><p>USB: one <code>FRAME,…</code> line of 768 temperatures. BLE: int16 chunks sized to the MTU.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/docs/PROTOCOL.md">PROTOCOL.md</a></div></div>
     <div class="arrow">→</div>
@@ -129,9 +129,9 @@
     <div class="arrow">→</div>
     <div class="step"><span class="k">S · model</span><h3>SPIRE</h3><p>0.29 M params, no license (research only; debug-only in the app, never shipped). 3-channel ImageNet norm, ×16, heatmap at ¼, 3×3 NMS, peaks ≥ 0.35, best 8.</p><div class="src"><a href="https://github.com/NIRIXIANG/SPIRE-IRSTD">SPIRE-IRSTD</a></div></div>
     <div class="arrow">→</div>
-    <div class="step"><span class="k">filters</span><h3>Keep what is real</h3><p>Chess artifact: 5×5 parity split, drop if |mean a − mean b| &gt; 1.5 °C (motion between half-frames). Persistence: within 1.5 px in 4 of the last 6 frames.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/thermal/thermal_host.py">chess_artifact(), Persistence</a></div></div>
+    <div class="step"><span class="k">filters</span><h3>Keep what is real</h3><p>Smoothing first: mean of the frames of the last 1 s. Chess artifact: 5×5 parity split, drop if |mean a − mean b| &gt; 1.5 °C (motion between half-frames). Persistence: within 1.5 px in two thirds of the frames of the last 1.5 s (4 of 6 at 4 fps).</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/thermal/thermal_host.py">chess_artifact(), Persistence</a></div></div>
     <div class="arrow">→</div>
-    <div class="step out"><span class="k">back to board</span><h3>DET line</h3><p>Circle on the spot, flags R/A/S, +dC; double chirp when 2 of 3 agree. App: heat tab, same flags.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">handleLine(), drawThermal()</a></div></div>
+    <div class="step out"><span class="k">back to board</span><h3>DET line</h3><p>Circle on the spot, +dC, flags R/A/S for debugging; one chirp on a heat lead, two when strong. App: heat tab shows the one verdict, R/A/S only in debug.</p><div class="src"><a href="https://github.com/raulromero-dev/phygital/blob/main/Phygital.ino">handleLine(), drawThermal()</a></div></div>
   </div>
   <div class="formula"><strong>Local contrast (step ⑤), after Chen et al. 2014:</strong> <code>T(x,y) − max<sub>k∈8 blocks</sub> mean(block<sub>k</sub>) ≥ 2 °C</code>. Both models were trained on tiny distant targets; at 20–30 cm the camera is a 6×6 block and only R held it (19 frames). A close-range rule for blocks is open.</div>
 </section>

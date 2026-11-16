@@ -9,7 +9,8 @@ data class Status(
     val page: Int, val sound: Boolean, val thermal: Boolean, val wifiAlert: Boolean, val tagAlert: Boolean,
     val devTotal: Int, val cands: Int, val mode: String, val mac: String, val name: String,
 )
-data class Det(val r: Boolean, val a: Boolean, val s: Boolean?, val x: Int, val y: Int, val dc: Float, val at: Long)
+// heat: the one thermal verdict (0 nothing, 1 lead = one method holds a spot, 2 strong = two or more agree); r/a/s are its internals
+data class Det(val r: Boolean, val a: Boolean, val s: Boolean?, val x: Int, val y: Int, val dc: Float, val at: Long, val heat: Int)
 
 enum class LinkState { OFF, SEARCHING, CONNECTED }
 

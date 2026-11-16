@@ -22,9 +22,9 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 | MAC vendor prefix rules (IEEE MA-L/MA-M/MA-S) | names the maker of each transmitter; camera/tracker/glasses makers and placeholder addresses are leads | `data/vendor_prefixes.csv` → `vendor_prefixes.h` |
 | Traffic and RSSI | streaming uploads near you, camera-like network names, the hot/cold locator for a known camera | `wifiReport()`, LOCATOR page |
 | ESP32 Bluetooth LE, passive scan (NimBLE) | recognises tracker advertisements and their owner state (rules from AirGuard) | `classifyTag()`, TRACKERS page |
-| MLX90640 thermal camera (32×24, 4 Hz chess mode) | warm spots from powered electronics; corroborates cameras, including SD-card ones with no radio | HEAT page, `FRAME` serial lines |
-| Laptop over USB serial, Python 3 + PyTorch | runs the thermal detectors and sends `DET` lines back to the board | `thermal/thermal_host.py` |
-| Thermal detectors | R: local-contrast rule (ours). A: ADGFNet-Lite (MIT). S: SPIRE (no license, research only, never committed) | `thermal/`, weights via `thermal/fetch_models.sh` |
+| MLX90640 thermal camera (32×24, 8 Hz chess mode = 4 frames/s) | warm spots from powered electronics; corroborates cameras, including SD-card ones with no radio | HEAT page, `FRAME` serial lines |
+| Laptop over USB serial, Python 3 + PyTorch (or the phone) | runs the heat detector and sends `DET,…,heat` lines back to the board | `thermal/thermal_host.py` `HeatDetector`, `app/…/Thermal.kt` `HeatDetector` |
+| Heat detector | one verdict (0 none, 1 lead, 2 strong): 1 s frame mean → three methods → persistence (2/3 of 1.5 s) → vote. Methods: R local-contrast rule (ours), A ADGFNet-Lite (MIT), S SPIRE (no license, research only, never committed) | `thermal/`, weights via `thermal/fetch_models.sh` |
 | Not yet built | cellular uplink energy (AD8317 + LTE antenna, or RTL-SDR on the bench), lens reflection, Bluetooth smart-glasses rules | see README |
 
 ## Layout
@@ -35,7 +35,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
 - `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only)
 - `tools/bridge.py`: serial ↔ TCP relay so the app in the emulator reaches the board (`--replay` fakes a board)
-- `app/`: Android app (Kotlin + Compose, minSdk 26). `Link.kt` BLE + bridge transports, `State.kt` line parser, `Thermal.kt` R rule port + ONNX models, `Screens.kt` UI. `assets/spire.onnx` is gitignored (no license): debug only
+- `app/`: Android app (Kotlin + Compose, minSdk 26). `Link.kt` BLE + bridge transports, `State.kt` line parser, `Thermal.kt` heat detector (R rule port + ONNX models, same smoothing/persistence as the host), `Screens.kt` UI. `assets/spire.onnx` is gitignored (no license): debug only
 - `thermal/export_onnx.py`: exports ADGFNet-Lite and SPIRE to the app's assets (run after `fetch_models.sh`)
 - `docs/PROTOCOL.md` section A: the board's text protocol (DEV/LOC/STATUS lines, TARGET/PAGE/SOUND/THERM/DET commands); keep `Phygital.ino`, `State.kt` and `bridge.py` in step with it
 - `docs/FUSION.md`: fusion plan and proposed weights (not fitted); `docs/HARDWARE.md`: parts and enclosure constraints

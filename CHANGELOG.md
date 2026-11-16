@@ -97,6 +97,45 @@ stock, measure cable lengths and module heights, resolve the carrier power
 budget, and implement mux-aware motor firmware before physical assembly. Four
 modules' 3 W maximum is not approval to power them from the carrier rail.
 
+## 2026-11-16 · Raul · `main` · heat: one detector (R, A, S inside), 8 Hz sensor, 1 s smoothing, time-based persistence
+
+**What changed.** Heat is now one detector with one verdict instead of three
+separate detector flags.
+- `Phygital.ino`: MLX90640 at 8 Hz chess mode (4 full frames/s, measured
+  3.93). `DET` accepts an optional 7th field `heat` (0 none, 1 lead, 2
+  strong); without it the old 2-of-3 rule applies. Thermal page: one chirp on
+  a lead, two when strong (before: double chirp at 2 of 3 only, which a
+  release build without S almost never reached).
+- `thermal/thermal_host.py`: `HeatDetector` = `Smoother` (mean of the last
+  1 s of frames) → R/A/S on the smoothed frame → `Persistence` per method
+  (now time-based: two thirds of the frames of the last 1.5 s, at least two
+  = 4 of 6 at 4 fps, 2 of 3 at 2 fps) → vote. Prints `HEAT` / `HEAT strong`,
+  sends `DET,r,a,s,x,y,dC,heat`, logs a `heat` column.
+- `app/…/Thermal.kt`: same `Smoother`, `Persistence` and vote, class renamed
+  `HeatDetector`; `Det.heat`. Heat tab shows one "heat" flag (R/A/S dots
+  only in debug); home card and "something's here" use the verdict.
+- Docs: README, thermal/README, TECH_REPORT, SUMMARY, FUSION weights table,
+  flows page, PROTOCOL `DET`, CLAUDE.md.
+
+**Why.** Raul asked for the detection optimisations and for the three
+algorithms to be presented as one. Smoothing recovers the noise the faster
+sensor adds and holds a still camera longer; time-based persistence makes
+the confirmation ~1 s instead of 2 and survives rate changes.
+
+**Tested.** Replay of the 382-frame close-up (2 fps): R holds the camera 45
+frames (was 19) at the same spot, A 16 (was 0), heat verdict in 16 % of
+frames, 1 strong; the 79-frame camera-free recording still 0. Board on
+`/dev/cu.usbmodem2101` re-flashed: 3.93 fps over USB; host ran live against
+it; emulator build installed, heat tab checked against `bridge.py --replay`.
+
+**Decision to confirm.** "One method holding a persisted spot = lead" is
+the starting definition of a heat detection (FUSION.md weight 0.35; strong
+0.55). Change `votes` in both `HeatDetector`s if we want two.
+
+**Not in this commit.** A room-map tab built to docs/MAP.md option (b) was
+prototyped and parked locally; Aaron owns mapping
+(`claude/great-bartik-0e7a3b`). Nothing map-related is on main.
+
 ## 2026-11-14 · Raul · `main` · cellular_test: n41 band sweep, phone band confirmed, LO check
 
 Added `W <s>` (band sweep) to `cellular_test.ino`: cycles ten 16 MHz slices

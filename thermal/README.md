@@ -1,16 +1,21 @@
 # Thermal camera detectors (laptop side)
 
-`thermal_host.py` reads the `FRAME` lines that `Phygital.ino` prints, runs three
-detectors on each 32x24 frame, shows them in a live window and sends a `DET`
-line back to the board (circle on the OLED, double chirp when 2 of 3 agree).
+`thermal_host.py` reads the `FRAME` lines that `Phygital.ino` prints (4 per
+second) and runs the **heat detector** (`HeatDetector`): a 1 s rolling mean of
+the frames, then three methods on the smoothed frame, each with its own
+persistence, then a vote: 0 nothing, 1 lead (one method holds a spot), 2 strong
+(two or more agree). It shows them in a live window and sends
+`DET,r,a,s,x,y,dC,heat` back to the board (circle on the OLED, one chirp for a
+lead, two for strong). `--only R` etc. picks the methods.
 
-| Flag | Detector | Source | License |
+| Flag | Method | Source | License |
 |---|---|---|---|
 | R | Rule: small spot warmer than the 8 blocks around it (local contrast), not on the frame edge, not a chess-mode motion artifact | ours | |
 | A | ADGFNet-Lite, IRSTD-1K weights (0.12M params) | github.com/kuaileBenbi/ADGFNet | MIT |
 | S | SPIRE, SIRST4 weights (0.29M params) | github.com/NIRIXIANG/SPIRE-IRSTD | none: research use only |
 
-A spot counts once it stays within 1.5 px for 4 of the last 6 frames. Both
+A spot counts once it stays within 1.5 px in two thirds of the frames of the
+last 1.5 s (4 of 6 at 4 fps, 2 of 3 on the older 2 fps recordings). Both
 models were trained on long-range infrared images (drones, ships) and miss a
 camera held at 20-30 cm, where it covers ~6x6 pixels; R catches it some of the
 time. First live test (2026-11-03): R held the TK camera at 30.3 C vs a 25.1 C

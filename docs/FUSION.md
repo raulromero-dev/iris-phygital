@@ -11,7 +11,7 @@ starting estimate to be fitted on labelled bench recordings; none is final.
 |---|---|---|---|---|
 | Wi-Fi sniffer | transmitter address, maker (vendor prefix), frames/bytes per 5 s, RSSI, network names | maker and placeholder addresses; streaming behaviour; motion test (traffic rises when you move) | RSSI hot/cold | 5 GHz invisible; randomised addresses skipped; makers shared with plugs and bulbs |
 | Bluetooth scan | advertisement contents, RSSI, owner state | tracker type exactly (AirTag, SmartTag, Find Hub, Tile…), glasses makers (lead) | RSSI hot/cold | addresses rotate; tags near their owner go quiet; cellular trackers may not advertise |
-| Thermal camera | 32×24 temperatures, 2 frames/s | "a small warm thing is here" (R rule, A/S models) | bearing within its 55° view; size grows as you approach | anything warm (chargers, people); needs 2 min warm-up; no identity |
+| Thermal camera | 32×24 temperatures, 4 frames/s, 1 s smoothing | "a small warm thing is here" (R rule, A/S models) | bearing within its 55° view; size grows as you approach | anything warm (chargers, people); needs 2 min warm-up; no identity |
 | Later: cellular detector, lens finder | burst energy on uplink bands; lens glint | "a cellular device reports from here"; "a lens is here" | RSSI / bearing | see docs/HARDWARE.md |
 
 Each observation is a **lead with a weight (0–1)**, never a verdict. The
@@ -63,8 +63,8 @@ Proposed starting weights (per source, before fitting):
 | Bluetooth | tracker **near** its owner | 0.20 |
 | Bluetooth | glasses maker (Meta/Luxottica/Snap) | 0.55 |
 | Bluetooth | name contains "tracki" | 0.50 |
-| Thermal | R rule spot persistent (4 of 6 frames) | 0.35 |
-| Thermal | R + A agree (2 of 3 detectors) | 0.55 |
+| Thermal | heat **lead**: one method (R, A or S) holds a persisted spot | 0.35 |
+| Thermal | heat **strong**: two or more methods agree on it | 0.55 |
 | Thermal | spot linked to a radio entity at close range (§2.3) | +0.60 as its own lead |
 | Later: cellular | periodic uplink bursts (~1/min) while moving | 0.75 |
 | Later: lens | lens glint confirmed from two angles | 0.80 |

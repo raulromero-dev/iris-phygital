@@ -53,7 +53,7 @@ heard in 100% of five-second windows while on and never while off. Its address,
 | Target | Technology | Status (2026-11-06) |
 |---|---|---|
 | Hidden WiFi cameras | ESP32-S3 WiFi radio listening passively: who transmits, how much, how strongly; maker from the address (vendor prefix rules); signal strength for the hot/cold locator | on the board; found the bench camera. A Panasonic 4K camera was missed (maker not in the list) |
-| Cameras with no radio (SD card) | MLX90640 thermal camera; three detectors run on a laptop over USB: a local-contrast rule and two trained small-target models (ADGFNet-Lite, SPIRE) | working on the laptop; only the rule caught the camera at close range so far |
+| Cameras with no radio (SD card) | MLX90640 thermal camera; one heat detector on the laptop or phone, with a local-contrast rule and two trained small-target models (ADGFNet-Lite, SPIRE) voting inside it | working on laptop and phone; with 1 s smoothing the rule holds the close-range camera 45 of 382 frames, ADGFNet 16 |
 | Bluetooth trackers (AirTag, SmartTag, Tile, Find Hub tags) | ESP32-S3 Bluetooth radio, passive scan; tracker type and owner state from the broadcast (AirGuard's rules) | on the board, not yet tested with a real tag |
 | Pairing with a phone | the same Bluetooth radio as a small server; the Android app shows devices, drives the locator and runs the heat models | verified: board link over BLE from a laptop (MTU 517, 1.9 fps thermal, commands) and the app on a Pixel 11 Pro paired over BLE with the real board; USB-C cable mode built, not yet tried |
 | Cellular GPS trackers (Tracki) | WiFi and Bluetooth only catch their side radios; the cellular signal itself needs a separate detector (AD8317 and an LTE antenna) or the RTL-SDR on the bench | not built |
@@ -117,7 +117,7 @@ next page and **one press** turns the sound on or off.
 
 | Page | Shows | Sound |
 |---|---|---|
-| HEAT | thermal image, hottest spot, laptop detector flags (R/A/S) | double chirp when 2 of 3 detectors agree |
+| HEAT | thermal image, hottest spot, heat verdict from the host (R/A/S flags underneath) | one chirp on a heat lead, two when strong |
 | WIFI | devices heard and the makers matched by the vendor rules (`!` = suspect) | none |
 | LOCATOR | hot/cold for one target device, using its Wi-Fi and/or Bluetooth signal (strongest wins). AUTO follows the top suspect; **hold the button 0.7 s** to step through the candidates; the app can pick any | clicks faster as you get closer |
 | TRACKERS | Bluetooth trackers heard in the last minute (`!` = away from its owner) | clicks faster as you get closer to the strongest tracker |
@@ -175,18 +175,23 @@ In the emulator: home → debug on → debug tab → bridge → connect.
 
 ## Heat-based detection
 
-The board streams each 32×24 thermal frame (about 2 per second) to a laptop,
-which runs three detectors side by side so we can compare them on the same
-frames. Results go back to the board: a circle on the suspected spot, the
-detector flags under the image, and a double chirp when 2 of 3 agree.
+The board streams each 32×24 thermal frame (4 per second; the sensor runs at
+8 Hz chess mode) to the laptop or the phone, which runs **one heat detector**.
+Inside it, the frames of the last second are averaged, three methods look at
+the smoothed frame, each keeps only spots that persist, and they vote: one
+method holding a spot is a *lead*, two or more agreeing is *strong*. That
+verdict goes back to the board (`DET,…,heat`): a circle on the spot, one chirp
+for a lead, two for strong. The three methods stay visible for debugging:
 
-| Flag | Detector | What it is | Source | License |
+| Method | Name | What it is | Source | License |
 |---|---|---|---|---|
 | R | Rule check | Hand-written: a spot warmer than all 8 blocks around it (local contrast), not on the frame edge, not a motion smear from the sensor's interleaved readout | ours | |
 | A | ADGFNet-Lite (code released Jul 2026; paper under review) | Trained model, 0.12M parameters, IRSTD-1K weights; combines learned layers with fixed local-contrast and edge checks | [kuaileBenbi/ADGFNet](https://github.com/kuaileBenbi/ADGFNet) | MIT |
 | S | SPIRE (arXiv Apr 2026; ECCV 2026 per the authors' citation) | Trained model, 0.29M parameters, SIRST4 weights; outputs the centre point of each small hot spot | [NIRIXIANG/SPIRE-IRSTD](https://github.com/NIRIXIANG/SPIRE-IRSTD) | none: research use only |
 
-All three count a spot only once it stays in place for 4 of the last 6 frames.
+Each method counts a spot only once it stays in place for two thirds of the
+frames of the last 1.5 s (4 of 6 at 4 fps), so a hand passing through never
+triggers; smoothing first removes the pixel noise the 8 Hz readout adds.
 Both models come from infrared small-target detection and were trained on
 long-range images of drones and ships, not on indoor 32×24 frames. They are
 downloaded by [`thermal/fetch_models.sh`](thermal/fetch_models.sh) rather than

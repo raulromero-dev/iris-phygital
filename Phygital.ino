@@ -100,7 +100,7 @@ volatile bool thermalOk = false;
 const int W = 32, H = 24, N = W * H;
 float frame[N], scratch[N];      // loop's copy of the latest frame (analysis, OLED, FRAME line)
 // The camera is read in its own task (thermalTask): the library busy-waits on
-// the sensor's data-ready bit, ~500 ms per frame at 4 Hz chess, and while that
+// the sensor's data-ready bit, ~250 ms per frame at 8 Hz chess, and while that
 // ran in loop() it held everything else (OLED, LOC, commands) to 2 Hz. The task
 // reads into its own buffer and publishes here; loop() copies when frameSeq moves.
 float thermShared[N];
@@ -114,11 +114,12 @@ const uint8_t PATTERN[5] = {0b0000, 0b1000, 0b1001, 0b1101, 0b1111};
 // ======================= Laptop detectors =======================
 // thermal/thermal_host.py reads the FRAME lines, runs three camera detectors
 // (R rule, A ADGFNet-Lite, S SPIRE) and answers one line per frame:
-//   DET,<r>,<a>,<s>,<x>,<y>,<dC>   r/a/s = 1 if that detector holds a spot
+//   DET,<r>,<a>,<s>,<x>,<y>,<dC>[,<heat>]   one heat verdict (0 none, 1 lead, 2 strong);
+//                                   r/a/s = the three methods inside it (debug)
 // Shown on the thermal page; without the laptop the sketch works as before.
-const bool     BEEP_HOST    = true;   // chirp on the thermal page when 2 of 3 agree
+const bool     BEEP_HOST    = true;   // thermal page: single chirp on a heat lead, double when strong
 const uint32_t HOST_TIMEOUT = 3000;   // ignore results older than this
-struct HostDet { bool r, a, s; int x, y; float dc; uint32_t at; };
+struct HostDet { bool r, a, s; int x, y; float dc; uint32_t at; int heat; };   // heat: the one verdict (0/1/2)
 volatile HostDet host = {};
 
 // ======================= Wi-Fi data =============================
@@ -441,9 +442,13 @@ const char *proximityLabel(float r) {
 void handleLine(const char *line) {
   int r, a, s, x, y; float dc;
   char buf[96];
-  if (sscanf(line, "DET,%d,%d,%d,%d,%d,%f", &r, &a, &s, &x, &y, &dc) == 6) {
+  int heat = -1;
+  int nf = sscanf(line, "DET,%d,%d,%d,%d,%d,%f,%d", &r, &a, &s, &x, &y, &dc, &heat);
+  if (nf >= 6) {
     host.r = r; host.a = a; host.s = s;
     host.x = x; host.y = y; host.dc = dc;
+    // the host sends one verdict; an old host without it gets the old 2-of-3 rule
+    host.heat = nf == 7 ? constrain(heat, 0, 2) : ((r + a + s) >= 2 ? 2 : 0);
     host.at = millis();
   } else if (!strncmp(line, "SURVEY,", 7)) {
     survey = line[7] == '1';
@@ -531,7 +536,7 @@ void readHost() {
 }
 
 bool hostFresh() { return host.at && millis() - host.at < HOST_TIMEOUT; }
-int  hostVotes() { return hostFresh() ? host.r + host.a + host.s : 0; }
+int  hostVotes() { return hostFresh() ? host.heat : 0; }   // 0 none, 1 lead, 2 strong
 
 // ======================= Vendor check ===========================
 // Index of the longest matching prefix in VENDOR_PREFIXES (sorted longest
@@ -977,7 +982,7 @@ void bleReport() {
 
 // ======================= Locator buzzer =========================
 // Clicks faster as the signal gets stronger (only on the locator page).
-// On the thermal page: double chirp while 2 of 3 laptop detectors agree.
+// On the thermal page: single chirp on a heat lead, double chirp while it is strong.
 // On the trackers page: clicks faster as the strongest tracker gets closer.
 void beepTask(void *) {
   while (true) {
@@ -991,6 +996,9 @@ void beepTask(void *) {
       vTaskDelay(pdMS_TO_TICKS(90));
       tone(BUZZER_PIN, 3200, 30);
       vTaskDelay(pdMS_TO_TICKS(600));
+    } else if (BEEP_HOST && page == 0 && hostVotes() == 1) {
+      tone(BUZZER_PIN, 3200, 30);
+      vTaskDelay(pdMS_TO_TICKS(1200));
     } else if (BEEP_LOCATOR && page == 2 && seen) {
       tone(BUZZER_PIN, 2500, 15);
       int interval = map(constrain((int)r, RSSI_FAR, RSSI_CLOSE), RSSI_FAR, RSSI_CLOSE, 1000, 80);
@@ -1414,7 +1422,7 @@ bool startThermal() {
   if (!mlx.begin(MLX90640_I2CADDR_DEFAULT, &Wire)) return false;
   mlx.setMode(MLX90640_CHESS);
   mlx.setResolution(MLX90640_ADC_18BIT);
-  mlx.setRefreshRate(MLX90640_4_HZ);
+  mlx.setRefreshRate(MLX90640_8_HZ);   // 8 Hz chess = 4 full frames/s; noise x1.4, the host averages 1 s of frames
   Serial.println("MLX90640 found.");
   return true;
 }
@@ -1430,7 +1438,7 @@ int readFrame(float *out) {
     while (true) {   // bit 3 of 0x8000: a new half-frame is ready
       if (mlx.MLX90640_I2CRead(0, 0x8000, 1, &status) != 0) return -1;
       if (status & 0x0008) break;
-      if (millis() - t0 > 1000) return -2;   // 4 Hz sensor: 250 ms is normal
+      if (millis() - t0 > 1000) return -2;   // 8 Hz sensor: 125 ms per half-frame is normal
       vTaskDelay(pdMS_TO_TICKS(10));
     }
     int err = mlx.MLX90640_GetFrameData(0, raw);   // finds it ready, reads it, clears the bit
@@ -1456,7 +1464,7 @@ void thermalTask(void *) {
       thermalOk = true;
       fails = 0;
     }
-    if (readFrame(buf) == 0) {      // ~500 ms per frame, mostly asleep
+    if (readFrame(buf) == 0) {      // ~250 ms per frame, mostly asleep
       fails = 0;
       portENTER_CRITICAL(&thermMux);
       memcpy(thermShared, buf, sizeof(buf));

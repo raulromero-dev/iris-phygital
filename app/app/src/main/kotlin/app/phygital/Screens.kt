@@ -74,7 +74,7 @@ fun HomeScreen(onPair: () -> Unit, onStop: () -> Unit) {
     val cands by AppState.cands.collectAsStateWithLifecycle()
     val det by AppState.det.collectAsStateWithLifecycle()
     val debug by AppState.debug.collectAsStateWithLifecycle()
-    val alert = st?.wifiAlert == true || st?.tagAlert == true || det?.r == true
+    val alert = st?.wifiAlert == true || st?.tagAlert == true || (det?.heat ?: 0) >= 1
 
     Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("phygital", style = MaterialTheme.typography.displayLarge)
@@ -93,7 +93,7 @@ fun HomeScreen(onPair: () -> Unit, onStop: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Stat("wifi", cands.count { it.radio == 'W' && it.weight >= 30 }, st?.wifiAlert == true)
                     Stat("tags", cands.count { it.radio == 'B' && it.weight >= 30 }, st?.tagAlert == true)
-                    Stat("heat", listOfNotNull(det?.r, det?.a, det?.s).count { it }, det?.r == true, st?.thermal == false)
+                    Stat("heat", if ((det?.heat ?: 0) >= 1) 1 else 0, (det?.heat ?: 0) >= 1, st?.thermal == false)
                 }
             }
         }
@@ -229,7 +229,9 @@ fun HeatScreen() {
                     drawCircle(Color.White, cw * 2.5f, Offset((d.x + 0.5f) * cw, (d.y + 0.5f) * ch), style = Stroke(3f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Flag("R", det?.r); Flag("A", det?.a); if (debug) Flag("S", det?.s)
+                // one verdict for the user; the three methods behind it only in debug
+                Flag(if ((det?.heat ?: 0) >= 2) "heat · strong" else "heat", (det?.heat ?: 0) >= 1)
+                if (debug) { Flag("R", det?.r); Flag("A", det?.a); Flag("S", det?.s) }
                 Spacer(Modifier.weight(1f))
                 Text("${"%.1f".format(lo)}°  ${"%.1f".format(hi)}°", style = MaterialTheme.typography.labelSmall)
             }

@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class MainActivity : ComponentActivity(), LinkListener {
     private var link: Link? = null
-    private lateinit var thermal: ThermalPipeline
+    private lateinit var thermal: HeatDetector
     private val worker = Executors.newSingleThreadExecutor()
     private val busy = AtomicBoolean(false)
     private var frames = 0
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity(), LinkListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        thermal = ThermalPipeline(this)
+        thermal = HeatDetector(this)
         // for scripted runs: adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true
         intent?.let {
             if (it.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { AppState.transport.value = "usb"; pair() }
@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         if (!busy.compareAndSet(false, true)) return   // still on the previous frame: skip
         worker.execute {
             try {
-                val d = thermal.process(frame, AppState.debug.value && AppState.runSpire.value)
+                val d = thermal.process(System.currentTimeMillis(), frame, AppState.debug.value && AppState.runSpire.value)
                 AppState.det.value = d
                 link?.send(d.line())
             } catch (_: Exception) {

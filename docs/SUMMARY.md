@@ -9,7 +9,7 @@ No single sense covers every device: a camera that records to an SD card has no 
 |---|---|---|---|
 | Wi-Fi sniffer | who transmits on 2.4 GHz, their maker, how much they send | 5 GHz cameras, devices that are silent, randomised phone addresses (skipped on purpose) | Wi-Fi cameras; the Wi-Fi side of trackers |
 | Bluetooth scan | what a tag advertises: family, owner state | anything that does not advertise; who owns a tag | AirTag, SmartTag, Find Hub tags, Tile, Chipolo, Pebblebee; glasses makers as a lead |
-| Thermal camera | warm electronics, 55° view, 2 frames/s | cold devices, anything behind glass, identity | cameras with no radio; corroboration for the others |
+| Thermal camera | warm electronics, 55° view, 4 frames/s | cold devices, anything behind glass, identity | cameras with no radio; corroboration for the others |
 | Planned: cellular, lens glint | cellular bursts; a lens reflection | | Tracki-type GPS trackers; any lens |
 
 Everything listens. The device never joins a network, connects to a tag or transmits on cellular bands.
@@ -64,7 +64,7 @@ A 32×24 thermal camera (MLX90640) takes about two pictures a second. The board 
 | **A, ADGFNet-Lite** | a small neural network (0.12 M parameters, MIT license), trained on infrared images of distant drones and ships | The picture is rescaled to 0–1, enlarged 8×, run through the network; the output probability map is folded back to 32×24 and thresholded at 0.5. Runs on the phone from a 0.5 MB ONNX file. |
 | **S, SPIRE** | a small network (0.29 M parameters, no license: internal testing only, never shipped) | Three-channel input, enlarged 16×; returns a heatmap at quarter size; peaks above 0.35 that are local maxima become spots. |
 
-Two filters apply to all three: a *chess* filter (the sensor reads two interleaved half-frames 0.25 s apart; anything that moved between them leaves a checkerboard and is dropped) and *persistence* (a spot counts only if seen within 1.5 px in 4 of the last 6 frames: cameras stay put, hands do not). The board chirps when 2 of 3 detectors agree.
+The three are methods inside one *heat* detector. It first averages the frames of the last second (the sensor now runs at 8 Hz chess mode, 4 full frames/s), then two filters apply to every method: a *chess* filter (the sensor reads two interleaved half-frames; anything that moved between them leaves a checkerboard and is dropped) and *persistence* (a spot counts only if seen within 1.5 px in two thirds of the frames of the last 1.5 s: cameras stay put, hands do not). The verdict is one number: a lead when one method holds a spot, strong when two or more agree. The board chirps once for a lead, twice for strong.
 
 ## Sensor fusion
 

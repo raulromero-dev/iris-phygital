@@ -11,11 +11,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-// The thermal detectors of thermal/thermal_host.py, on the phone:
+// The HEAT detector of thermal/thermal_host.py, on the phone. One detector to the rest of the
+// app; inside it three methods look at the same smoothed frame and vote:
 //   R  rule (ported line for line)
 //   A  ADGFNet-Lite, MIT, from assets/adgf.onnx
 //   S  SPIRE, no license: debug builds only, from assets/spire.onnx if present
-// Same thresholds, same persistence (4 of the last 6 frames within 1.5 px).
+// heat = 1 (lead) when one method holds a persisted spot, 2 (strong) when two or more agree.
+// Same thresholds, same 1 s smoothing and time-based persistence (two thirds of the frames in 1.5 s).
 
 const val W = 32
 const val H = 24
@@ -166,33 +168,55 @@ fun spireSpots(t: FloatArray, hm: FloatArray, pooled: FloatArray, thresh: Float 
     }
 }
 
-// A spot counts once it is seen within `radius` px in `need` of the last `window` frames.
-class Persistence(private val need: Int = 4, private val window: Int = 6, private val radius: Float = 1.5f) {
-    private val hist = ArrayDeque<List<Spot>>()
-    fun filter(spots: List<Spot>): List<Spot> {
-        hist.addLast(spots); if (hist.size > window) hist.removeFirst()
-        return spots.filter { s -> hist.count { fr -> fr.any { o -> hypot(s.x - o.x, s.y - o.y) <= radius } } >= need }
+// Rolling mean of the frames of the last `seconds` (4 frames at the sensor's 4 fps): halves the
+// pixel noise the 8 Hz rate adds and blurs moving things away; a camera does not move.
+class Smoother(private val seconds: Float = 1f) {
+    private val hist = ArrayDeque<Pair<Long, FloatArray>>()
+    fun push(atMs: Long, t: FloatArray): FloatArray {
+        hist.addLast(atMs to t)
+        while (hist.isNotEmpty() && atMs - hist.first().first > seconds * 1000) hist.removeFirst()
+        if (hist.size < 2) return t
+        val out = FloatArray(t.size)
+        for ((_, f) in hist) for (i in out.indices) out[i] += f[i]
+        for (i in out.indices) out[i] /= hist.size
+        return out
     }
 }
 
-// Runs the detectors on one frame and builds the DET line for the board.
-class ThermalPipeline(ctx: Context) {
+// A spot counts once it is seen within `radius` px in two thirds of the frames of the last
+// `window` seconds, at least two: 4 of 6 at 4 fps, 2 of 3 at 2 fps (thermal_host.py Persistence).
+class Persistence(private val window: Float = 1.5f, private val share: Float = 2f / 3, private val radius: Float = 1.5f) {
+    private val hist = ArrayDeque<Pair<Long, List<Spot>>>()
+    fun filter(atMs: Long, spots: List<Spot>): List<Spot> {
+        hist.addLast(atMs to spots)
+        while (hist.isNotEmpty() && atMs - hist.first().first > window * 1000) hist.removeFirst()
+        val need = max(2, kotlin.math.ceil(hist.size * share).toInt())
+        return spots.filter { s -> hist.count { (_, fr) -> fr.any { o -> hypot(s.x - o.x, s.y - o.y) <= radius } } >= need }
+    }
+}
+
+// The heat detector: smooth, run the methods, persist, vote; builds the DET line for the board.
+class HeatDetector(ctx: Context) {
     private val rule = RuleDetector()
     private val adgf: OnnxDetector? = runCatching { OnnxDetector(ctx, "adgf.onnx") }.getOrNull()
     private val spire: OnnxDetector? = runCatching { OnnxDetector(ctx, "spire.onnx") }.getOrNull()
     private val pr = Persistence(); private val pa = Persistence(); private val ps = Persistence()
+    private val smooth = Smoother()
     val hasSpire get() = spire != null
 
-    fun process(t: FloatArray, runSpire: Boolean): Det {
+    fun process(atMs: Long, raw: FloatArray, runSpire: Boolean): Det {
+        val t = smooth.push(atMs, raw)
         fun clean(spots: List<Spot>) = spots.filter { !chessArtifact(t, it.x, it.y) }
         val unit = toUnit(t)
-        val r = pr.filter(clean(rule.detect(t)))
-        val a = adgf?.let { pa.filter(clean(adgfSpots(t, it.run(unit)[0]))) } ?: emptyList()
-        val s = if (runSpire) spire?.let { d -> val o = d.run(unit); ps.filter(clean(spireSpots(t, o[0], o[1]))) } else null
+        val r = pr.filter(atMs, clean(rule.detect(t)))
+        val a = adgf?.let { pa.filter(atMs, clean(adgfSpots(t, it.run(unit)[0]))) } ?: emptyList()
+        val s = if (runSpire) spire?.let { d -> val o = d.run(unit); ps.filter(atMs, clean(spireSpots(t, o[0], o[1]))) } else null
         val best = r.firstOrNull() ?: a.firstOrNull() ?: s?.firstOrNull()
+        val votes = listOf(r.isNotEmpty(), a.isNotEmpty(), s?.isNotEmpty() == true).count { it }
         return Det(r.isNotEmpty(), a.isNotEmpty(), s?.isNotEmpty(), best?.x?.roundToInt() ?: -1,
-            best?.y?.roundToInt() ?: -1, best?.delta ?: 0f, System.currentTimeMillis())
+            best?.y?.roundToInt() ?: -1, best?.delta ?: 0f, System.currentTimeMillis(), votes.coerceAtMost(2))
     }
 }
 
-fun Det.line() = "DET,${if (r) 1 else 0},${if (a) 1 else 0},${if (s == true) 1 else 0},$x,$y,${"%.1f".format(dc)}"
+// DET,r,a,s,x,y,dC,heat: the three internals stay for the board's debug line; heat is the verdict it acts on.
+fun Det.line() = "DET,${if (r) 1 else 0},${if (a) 1 else 0},${if (s == true) 1 else 0},$x,$y,${"%.1f".format(dc)},$heat"

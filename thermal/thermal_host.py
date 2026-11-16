@@ -216,22 +216,73 @@ class SpireDetector:
         return spots
 
 
+class Smoother:
+    """Rolling mean of the frames seen in the last `seconds` (1 s = 4 frames at
+    the sensor's 8 Hz chess rate, 2 frames on the older 2 fps recordings).
+    Halves the pixel noise the faster rate adds and blurs moving things
+    away; a camera does not move."""
+
+    def __init__(self, seconds: float = 1.0):
+        self.seconds = seconds
+        self.hist: deque[tuple[float, np.ndarray]] = deque()
+
+    def __call__(self, ts: float, t: np.ndarray) -> np.ndarray:
+        self.hist.append((ts, t))
+        while self.hist and ts - self.hist[0][0] > self.seconds + 1e-6:
+            self.hist.popleft()
+        return np.mean([f for _, f in self.hist], axis=0) if len(self.hist) > 1 else t
+
+
 class Persistence:
-    """A spot counts once it is seen within `radius` px in `need` of the last
-    `window` frames (rule T3: a camera stays put, people and reflections move)."""
+    """A spot counts once it is seen within `radius` px in two thirds of the
+    frames of the last `window` seconds, at least two (rule T3: a camera stays
+    put, people and reflections move). Time-based so the sensor rate can
+    change: 4 of 6 frames at 4 fps, 2 of 3 at 2 fps; confirms in ~1 s."""
 
-    def __init__(self, need: int = 4, window: int = 6, radius: float = 1.5):
-        self.need, self.radius = need, radius
-        self.hist: deque[list[Spot]] = deque(maxlen=window)
+    def __init__(self, window: float = 1.5, share: float = 2 / 3, radius: float = 1.5):
+        self.window, self.share, self.radius = window, share, radius
+        self.hist: deque[tuple[float, list[Spot]]] = deque()
 
-    def __call__(self, spots: list[Spot]) -> list[Spot]:
-        self.hist.append(spots)
+    def __call__(self, ts: float, spots: list[Spot]) -> list[Spot]:
+        self.hist.append((ts, spots))
+        while self.hist and ts - self.hist[0][0] > self.window + 1e-6:
+            self.hist.popleft()
+        need = max(2, int(np.ceil(len(self.hist) * self.share)))
         keep = []
         for s in spots:
-            n = sum(any(np.hypot(s.x - o.x, s.y - o.y) <= self.radius for o in fr) for fr in self.hist)
-            if n >= self.need:
+            n = sum(any(np.hypot(s.x - o.x, s.y - o.y) <= self.radius for o in fr) for _, fr in self.hist)
+            if n >= need:
                 keep.append(s)
         return keep
+
+
+class HeatDetector:
+    """THE thermal detector, as the rest of the system sees it. Inside, three
+    methods (R rule, A ADGFNet-Lite, S SPIRE) look at the same smoothed frame;
+    each keeps a spot only once it persists. Verdict: 0 nothing, 1 lead (one
+    method holds a spot), 2 strong (two or more agree on it). The methods'
+    flags stay in the DET line for debugging; the board acts on the verdict."""
+
+    def __init__(self, methods: list):
+        self.methods = methods
+        self.keep = {d.name: Persistence() for d in methods}
+        self.smooth = Smoother()
+
+    def __call__(self, ts: float, raw: np.ndarray):
+        t = self.smooth(ts, raw)
+        best: dict[str, Spot | None] = {}
+        raw_spots: list[Spot] = []
+        for d in self.methods:
+            cand = [z for z in d(t) if not chess_artifact(t, z.x, z.y)]
+            raw_spots += cand
+            s = self.keep[d.name](ts, cand)
+            best[d.name] = max(s, key=lambda z: z.delta) if s else None
+        spots = [s for s in best.values() if s]
+        # the spot most methods agree on, else the strongest
+        top = max(spots, key=lambda s: (sum(np.hypot(s.x - o.x, s.y - o.y) <= 1.5 for o in spots), s.delta),
+                  default=None)
+        heat = min(2, len(spots))
+        return t, best, top, heat, raw_spots
 
 
 # ---------------------------------------------------------------- frame sources
@@ -317,54 +368,48 @@ def main(argv=None):
     view = Viewer() if a.show else None
 
     dets = [d() for d in (RuleDetector, AdgfDetector, SpireDetector) if d.name in a.only]
-    keep = {d.name: Persistence() for d in dets}
+    heat = HeatDetector(dets)
     frames = live(a.port, a.echo, a.board_log) if a.port else replay(Path(a.replay).expanduser())
     log = csv.writer(open(a.log, "w", newline="")) if a.log else None
     if log:
-        log.writerow(["t_s"] + [f"{d.name}_{k}" for d in dets for k in ("hit", "x", "y", "score", "dC")])
+        log.writerow(["t_s", "heat"] + [f"{d.name}_{k}" for d in dets for k in ("hit", "x", "y", "score", "dC")])
     frames_out = csv.writer(open(a.frames, "w", newline="")) if a.frames else None
     if frames_out:
         frames_out.writerow(["t_s", "label"] + [f"p{i}" for i in range(W * H)])
     hits = {d.name: 0 for d in dets}
     where: dict[str, list] = {d.name: [] for d in dets}
     n = 0
+    leads = 0
 
-    for ts, t, ser in frames:
+    for ts, raw_t, ser in frames:
         n += 1
-        if frames_out:
-            frames_out.writerow([f"{ts:.2f}", "live"] + [f"{v:.1f}" for v in t.ravel()])
-        best: dict[str, Spot | None] = {}
-        raw: list[Spot] = []
-        for d in dets:
-            cand = [z for z in d(t) if not chess_artifact(t, z.x, z.y)]
-            raw += cand
-            s = keep[d.name](cand)
-            best[d.name] = max(s, key=lambda z: z.delta) if s else None
-            if best[d.name]:
-                hits[d.name] += 1
-                where[d.name].append((round(best[d.name].x), round(best[d.name].y)))
-        # report the spot that most detectors agree on, else the strongest
-        spots = [s for s in best.values() if s]
-        top = max(spots, key=lambda s: (sum(np.hypot(s.x - o.x, s.y - o.y) <= 1.5 for o in spots), s.delta),
-                  default=None)
+        if frames_out:   # raw frames are what we record; smoothing is re-done on replay
+            frames_out.writerow([f"{ts:.2f}", "live"] + [f"{v:.1f}" for v in raw_t.ravel()])
+        t, best, top, level, raw = heat(ts, raw_t)
+        for name, s in best.items():
+            if s:
+                hits[name] += 1
+                where[name].append((round(s.x), round(s.y)))
+        leads += level >= 1
         flags = " ".join(f"{k}{'+' if v else '-'}" for k, v in best.items())
         loc = f"({top.x:.0f},{top.y:.0f}) +{top.delta:.1f}C" if top else ""
-        print(f"{ts:7.1f}s  max {t.max():.1f}C  {flags}  {loc}")
+        word = ("", "HEAT", "HEAT strong")[level]
+        print(f"{ts:7.1f}s  max {t.max():.1f}C  {word:11s} [{flags}]  {loc}")
         if view and not view.update(t, best, top, raw):
             break
         if ser:
             r, aa, ss = (int(bool(best.get(k))) for k in "RAS")
             x, y, dc = (round(top.x), round(top.y), top.delta) if top else (-1, -1, 0.0)
-            ser.write(f"DET,{r},{aa},{ss},{x},{y},{dc:.1f}\n".encode())
+            ser.write(f"DET,{r},{aa},{ss},{x},{y},{dc:.1f},{level}\n".encode())
         if log:
-            row = [f"{ts:.2f}"]
+            row = [f"{ts:.2f}", level]
             for d in dets:
                 s = best[d.name]
                 row += [1, f"{s.x:.1f}", f"{s.y:.1f}", f"{s.score:.2f}", f"{s.delta:.1f}"] if s else [0, "", "", "", ""]
             log.writerow(row)
 
     if n:
-        print(f"\n{n} frames")
+        print(f"\n{n} frames, heat in {leads / n:.0%}")
         for k, c in hits.items():
             common = max(set(where[k]), key=where[k].count) if where[k] else None
             print(f"  {k}: spot in {c / n:.0%} of frames" + (f", most often at {common}" if common else ""))
