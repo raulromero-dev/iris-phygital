@@ -205,9 +205,11 @@ experiment may show a signal that stays level as the tester moves, which is
 the only sign of the phone. This scenario tells us if "the same signal keeps
 turning up" works for a person and not only for a tag.
 
-Check first: the "following you" log is specified for trackers and is still
-a planned app feature ([FUSION.md](FUSION.md)), so the glasses may not be
-tracked across places yet.
+Check first: the "following you" log is still a plan (board `SEEN` lines +
+app history, [FUSION.md](FUSION.md) §5b, 2026-11-18). It only keeps devices
+with a fixed address, so the glasses are raised only if their Bluetooth or
+Wi-Fi address stays the same between places; check that in a survey first
+(`tools/survey.py`). If it rotates, they are missed like the phone.
 
 ### 8. Spy camera in the room next door
 

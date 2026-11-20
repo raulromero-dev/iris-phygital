@@ -115,57 +115,153 @@ Fusion adds:
 - **Following you** (trackers): if the same Bluetooth key/entity is seen in
   two places ≥ 50 m apart or across ≥ 2 sweeps 10 min apart, add a lead of
   0.70 ("it moves with you"), the AirGuard/DULT logic. Needs the phone's
-  location or a sweep counter in the app.
+  location; the board + phone plan is §5b.
 - Address rotation: keep Apple entities by status byte + RSSI continuity for
   up to 15 min after an address change (SmartTag rotates every 15 min).
 
-## 5b. Using the phone's Bluetooth history: what follows you
+## 5b. What follows you: board + phone plan
 
-The strongest signal that something is a *threat* rather than a neighbour's
-gadget is that it keeps turning up wherever the user goes. The phone is the
-right place to detect this, because it is always with the user and knows
-roughly where it is.
+Status 2026-11-18: **plan, nothing built**. It replaces the earlier
+phone-only version of this section. All numbers are proposals; see "Open
+decisions" at the end, which the team settles before any code.
 
-What Android gives us:
+The strongest sign that something is a *threat* rather than a neighbour's
+gadget is that it keeps turning up wherever the user goes. Neither half can
+do this alone: the board hears Wi-Fi and decodes tracker formats but has no
+location, storage or notifications; the phone has GPS, storage and a screen
+but cannot sniff Wi-Fi and Android keeps no history of unpaired devices. So
+the **board is the sensor** and the **app holds the history and the rule**.
 
-- **Bonded (paired) devices** (`BluetoothAdapter.bondedDevices`): the user's
-  own earbuds, watch, car, speaker. These are an **allow-list**: never flag
-  them, and use their presence to tell "the user is in their car" apart from
-  "the user is in a rental".
-- **Nothing else**: Android keeps no history of unpaired devices it has
-  heard. The app has to build that log itself.
+```
+board (passive scan, Wi-Fi sniffer)          phone app (foreground service)
+  SEEN lines every 5 s  ───────── BLE ──────▶  + time + current place id
+  PLACE line every 5 s  ───────── BLE ──────▶  place tracker (GPS / Wi-Fi set)
+                                               sighting log (SQLite, 14 days)
+                        ◀──────── BLE ───────  follower rule → banner, vibration,
+  TARGET,<mac> (locator homes in on it)        notification, map, CSV export
+```
 
-The log (local only, never uploaded):
+### Board (small change)
 
-1. A background scan every 5–10 min (foreground service while a sweep is
-   active, WorkManager otherwise), 10 s each, passive.
-2. For each advertiser keep a **stable key**, not the rotating address: the
-   Find My public-key prefix (changes daily when away), the SmartTag aging
-   counter, a Find Hub frame's EID, or for everything else a hash of
-   (company ID, service UUIDs, name, payload shape).
-3. Store (key, kind, RSSI, time, place). Place = coarse location rounded to
-   ~100 m, or just a counter of "place changes" from the phone's activity
-   recognition / Wi-Fi SSID changes if the user declines location.
-4. Delete entries older than 14 days.
+1. **`SEEN` lines** (docs/PROTOCOL.md, planned): one per device heard in the
+   last 5 s with RSSI ≥ −85 dBm, sent with the existing 5 s report. Today's
+   `DEV` lines only carry the top candidates; the rule needs everything that
+   could be following. Included:
+   - Bluetooth trackers in AWAY or UNKNOWN state (NEAR = with its owner,
+     excluded as in the table below).
+   - Bluetooth advertisers with a public or static random address (top two
+     address bits `11`). Resolvable private addresses (phones, most
+     earbuds) are skipped: they change every ~15 min, so time and place
+     would never add up, and they are the user's and passers-by's phones.
+   - Wi-Fi transmitters with a globally assigned address (locally
+     administered bit clear), the same filter the board already uses.
+   - At most 40 lines per batch, strongest first, so the BLE link and
+     the locator stream are not crowded out.
+2. **`PLACE` line** (planned): the BSSIDs of the 8 strongest access points
+   heard in the last 5 s. The app uses it to tell places apart indoors,
+   where GPS is off by 10–50 m. Access point BSSIDs are fixed
+   infrastructure, not people's devices.
+3. Nothing else changes on the board: the scan stays passive, no network
+   is joined. Tracker memory (`TAG_TIMEOUT` 60 s) stays as it is; the app
+   holds the long history.
 
-The "following you" score (added to the entity's leads, §3):
+**Key** (what counts as "the same device"): the address for now. That
+covers fixed-address devices and AirTags away from their owner (one address
+per day). Linking SmartTags (new address every 15 min) and Find Hub tags
+across rotations is phase 5; until then they show as several short-lived
+devices and will rarely reach the time threshold.
+
+### App
+
+1. **Foreground service** while a "follow check" is running: keeps the BLE
+   link to the board and location updates alive with the screen off.
+   Needs `ACCESS_FINE_LOCATION` (today only declared up to SDK 30),
+   `FOREGROUND_SERVICE_LOCATION` + `_CONNECTED_DEVICE`, `POST_NOTIFICATIONS`.
+   Location is asked for only when the user starts a follow check.
+2. **Place tracker**: the app keeps a list of the user's places. A new place
+   starts when (a) GPS with accuracy ≤ D/2 is ≥ D from every known place, or
+   (b) GPS is poor (indoors) and the `PLACE` set overlaps the current
+   place's set by < 30 % (Jaccard). Returning near a known place reuses its
+   id. D = the "spots apart" setting.
+3. **Sighting log** (SQLite from the Android framework, no new library):
+   one row per key per minute: key, radio, kind, name, best RSSI, place id,
+   lat/lon. ~40 devices × 60 rows/h is small. Rows older than 14 days are
+   deleted. Never uploaded.
+4. **Rule**, per key, over the current follow check:
+   - *time with me* = sum of 5 s batches it was in, gaps ≤ 60 s bridged;
+   - *spots* = distinct place ids it was seen at;
+   - follower when time ≥ T **and** spots ≥ N.
+5. **Exclusions**: the phone's paired devices (`bondedDevices`, matched by
+   address, so only fixed-address ones), anything the user marks "this is
+   mine", tags in NEAR state.
+6. **Screens** (new FOLLOW tab in `Screens.kt`):
+   - list sorted by time with me: name/kind, RSSI, time, spots; a "watch by
+     name" field highlights a device (default `SHADOW-BEACON`);
+   - settings: T, N, D, with presets *Normal* and *Demo*;
+   - on a new follower: banner + vibration + notification, worded as a
+     lead ("seen with you at 3 places over 12 min"), not a verdict; the
+     app sends `TARGET,<mac>` so the board's locator homes in on it;
+   - map: the user's path and pins where the flagged device was seen,
+     drawn on a canvas in local metres (no map tiles, no API key;
+     osmdroid later if tiles are wanted);
+   - CSV export of the log through the share sheet (`FileProvider`).
+
+### Lead weight
 
 | Pattern | Lead |
 |---|---|
-| seen in ≥ 3 distinct places ≥ 500 m apart within 24 h, not bonded | 0.80 |
-| seen in 2 places, or ≥ 3 h of continuous presence while the phone moved | 0.55 |
-| seen only at home / one place | 0.00 (a neighbour's device) |
-| a bonded device, or a tag whose near-owner bit is set | excluded |
+| follower rule met (T and N, Normal preset) | 0.80 |
+| seen at 2 places, or ≥ T while the user moved | 0.55 |
+| seen at one place only | 0.00 (a neighbour's device) |
+| paired with the phone, marked "mine", or a tag in NEAR state | excluded |
 
-This is the AirGuard / Apple "unwanted tracker" logic, extended to **any**
-Bluetooth device, not only trackers: a camera or a Tracki that moves with the
-user's bag would also show up. The hidden-device sweep then starts with a
-ranked list of "these were with you at your last three places" before any
-sensor has been pointed at anything. Caveats: it needs scan permission in the
-background (Android 12+: `BLUETOOTH_SCAN` with `neverForLocation` means no
-location unless the user also grants it), it costs battery (keep scans short),
-and devices that only advertise when moving need the scan to happen while
-walking. Build it as an app-only feature; the board is not involved.
+Added to the entity's leads (§3). A camera or a Tracki carried in the bag
+would show up too, not only trackers, as long as it advertises with a
+fixed address.
+
+### Test beacon
+
+A second XIAO ESP32-S3 running `tools/shadow_beacon/` (planned) that
+advertises as `SHADOW-BEACON` with a static random address, name in the
+advertisement itself (the board's scan is passive and never asks for scan
+responses). This board transmits Bluetooth only; it is test equipment, not
+part of Phygital, so the "listen only" rule is unaffected. A phone running
+nRF Connect's advertiser works too.
+
+### Phases
+
+1. Board: `SEEN` + `PLACE`; `tools/bridge.py --replay` fakes them;
+   `State.kt` parses them. Protocol doc updated.
+2. App: foreground service, place tracker, sighting log, rule, FOLLOW list.
+3. App: alerts, `TARGET` hand-off, map, CSV, settings with presets.
+4. Beacon sketch; walk tests: the demo walk (below) and TESTING.md
+   scenarios 6 and 7.
+5. Rotation linking for SmartTag / Find Hub (FUSION §5, address rotation).
+
+**Demo walk:** start a follow check with the Demo preset; a teammate carries
+the beacon 3–10 m behind for 2+ min through three rooms or corridors ≥ 30 m
+apart. Expected: beacon flagged; a second beacon left in the first room
+(control) not flagged.
+
+### Limits
+
+- Phones (including a human follower's) and most earbuds rotate their
+  address and are skipped on purpose; this does not find a person, only
+  what they carry with a fixed address. Test 7 expects this.
+- Devices that advertise only when moving, or rarely, need the board to
+  be running while walking; tags near their owner go quiet.
+- 2.4 GHz Wi-Fi only (the board's radio); 5 GHz cameras are not seen.
+
+### Open decisions (team, before code)
+
+1. **Thresholds.** The earlier version of this section proposed ≥ 3 places
+   ≥ 500 m apart within 24 h. This plan proposes Normal = T 10 min,
+   N 3 spots, D 200 m, and Demo = 2 min, 3 spots, 30 m. Which do we use?
+2. **Scope.** Trackers + fixed-address Bluetooth + Wi-Fi as above, or
+   trackers only at first?
+3. **Lead weight** 0.80 for a met rule (proposed, not fitted).
+4. **Locator hand-off**: should a new follower take over the locator
+   target automatically, or only when the user taps it?
 
 ## 5c. Co-moving sources: cellular energy that stays with you
 
@@ -194,7 +290,7 @@ or left behind during the walk.
 | thermal A/S models | no | yes (ONNX, `Thermal.kt`) | yes |
 | entity linking + noisy-OR | simplified: rank by max lead (today's `candidatesReport`) | yes (next) | yes (`engine.py`) |
 | locator fusion | both radios, strongest-wins (today) | trend + distance space (next) | – |
-| following-you logic | no | yes (needs location permission) | – |
+| following-you logic (planned, §5b) | sends SEEN/PLACE lines | log, places, rule, alerts (needs location) | – |
 
 The board sends everything the phone needs (DEV/LOC/STATUS/TAG lines +
 thermal stream, docs/PROTOCOL.md), so the phone can hold the full model while

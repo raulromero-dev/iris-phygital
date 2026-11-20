@@ -481,6 +481,25 @@ are drawn with the same calls as the existing toast; not photographed.
 `HeatDetector`, add his `Motion`/`Walk` lines; the map tab would go next to
 Sweep's tool cards).
 
+## 2026-11-18 · Aaron · `main` · plan: follower detection with the phone (docs only)
+
+**Docs:** `docs/FUSION.md` §5b rewritten as a board + phone plan for "what
+follows you": the board sends a `SEEN` line per device heard (RSSI ≥ −85,
+fixed addresses and trackers not near their owner) and a `PLACE` line (top 8
+access points); the app adds time and location, keeps a 14-day local log,
+applies "seen ≥ T min at ≥ N places ≥ D m apart", alerts, hands the device
+to the locator, draws a map and exports CSV. Both lines are listed in
+`docs/PROTOCOL.md` as **planned, not built**. TESTING.md scenario 7 note
+updated.
+**Why:** the board has no GPS, storage or notifications and the phone can't
+sniff Wi-Fi or decode trackers as the board does, so neither can do it alone.
+Indoors GPS is too coarse for the demo's 30 m spacing, hence the Wi-Fi
+`PLACE` fingerprint.
+**Tested:** nothing to test; no code changed.
+**Next:** the team settles the open decisions at the end of FUSION §5b
+(thresholds: 10 min / 3 places / 200 m vs the earlier 500 m / 24 h; scope;
+lead weight; automatic locator hand-off) before phase 1 starts.
+
 ## 2026-11-14 · Codex for Raul · `main` · reference component colors
 
 Enabled CAD/photo-based component colors in the hardware studio, with a
