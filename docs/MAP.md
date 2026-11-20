@@ -1,6 +1,15 @@
 # Room map: showing where a lead is
 
-Status 2026-11-16: **proposal + mock (now starting from one room photo), nothing built in the app or firmware.**
+Status 2026-11-20: **built in the app, not yet tested on a real walk.** The walk
+(`Walk.kt`, `Motion.kt`, `MapScreen.kt`) compiles and was merged into the
+Draft v1 UI on 2026-11-19 (opened from the **Room map** card on Sweep). It has
+only run on the emulator through the bridge; the next step is a real walk with
+a phone, the board and a camera. No firmware or protocol change.
+One bench spot walk so far (2026-11-16, below). First walk with the app
+(2026-11-20, TK camera): it pointed near the camera but not at it; the walk
+wasn't saved, so there are no numbers. Next: FXP70 in a stand-in mount,
+`spot_walk.py` at 1 / 3 / 6 m for its P0 and n, then an app walk with live view
+open and *Save walk*.
 Mock: `phygital/web/map.html` (open the file in a browser, or
 `python3 -m http.server 8790 --directory phygital/web` → `localhost:8790/map.html`).
 The display thresholds below (6 dB, 0.8 m, 2.5 m) were approved by Aaron on
@@ -39,9 +48,16 @@ Accuracy we have to live with:
 - **Signal across a room.** With n ≈ 2.5, going from 1 m to 4 m costs
   ~15 dB. Against ±5 dB per reading, that is enough to say *which part of the
   room*, not *which object*.
-- **Antenna.** All numbers so far used the 8 dBi bench antenna; the small one
-  reads a few dB weaker (HARDWARE.md). A map built from **differences between
-  spots** cancels that offset; absolute labels (CLOSE/NEAR) don't.
+- **Antenna.** All numbers up to 2026-11-16 used the 8 dBi bench antenna. The
+  device antenna is now the **Taoglas FXP70** flexible patch (2026-11-20,
+  HARDWARE.md #3): ~1 dBi peak on plastic, so expect readings ~7–10 dB weaker
+  (estimate) and possibly a flatter turn profile (weaker bearing arrows). A map
+  built from **differences between spots** cancels a constant offset; absolute
+  labels (CLOSE/NEAR) and the P0 used for "estimated distance" don't. With a
+  weaker antenna, P0 = −45 dBm would place cameras **farther** than they are, so
+  "maybe next door" would fire too often (the bench antenna had the opposite
+  problem). Measure the FXP70's 1 m reading and n before changing P0 (needs
+  Aaron's OK).
 
 ## Three options
 
@@ -257,7 +273,7 @@ desk were farther. The antenna was the **8 dBi bench antenna**.
   distance from P0 = −45 dBm and n = 2.5. Here that put the camera at ~1.5 m
   when it was ~4.5 m away. It errs toward "in this room", so with the bench
   antenna the "maybe next door" sentence would rarely fire. Re-check with the
-  small antenna and the scenario 8 wall test before changing anything (a
+  device antenna (now the FXP70, in a fixed stand-in mount) and the scenario 8 wall test before changing anything (a
   threshold change needs Aaron's OK).
 
 **The turns were uneven.** Aaron noticed afterwards that the turns may not
@@ -308,15 +324,16 @@ approximate:
   the laptop over Wi-Fi, so `spot_walk.py` could record heading next to `LOC`.
   The phone and laptop use the network; the board still only listens.
 
-## In the app: walk with the phone (written 2026-11-16, not yet built)
+## In the app: walk with the phone (written 2026-11-16, built; not yet walked)
 
-A **map** tab in the Android app (between *locate* and *heat*). Code:
+Opened from the **Room map** card on the Sweep tab (it was a *map* tab until
+the 2026-11-19 Draft v1 merge). Code:
 `app/.../Walk.kt` (state and rules, same as the web mock), `Motion.kt` (phone
 sensors), `MapScreen.kt` (UI). It uses only existing lines (`LOC`, `DEV`,
 `STATUS`) and the existing `TARGET` command. **No firmware or protocol change.**
 
 **How a walk goes**
-1. Pair the board, open *map*, pick the lead (this sends `TARGET`, so its
+1. Pair the board, open *Room map*, pick the lead (this sends `TARGET`, so its
    readings are fine). Set the rough room size and your step length.
 2. Tap where you are on the sketch, face the far wall (the top of the sketch),
    and press *start*. That direction becomes "up".

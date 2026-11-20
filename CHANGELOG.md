@@ -5,6 +5,30 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-20 · Aaron · `main` · docs: Taoglas FXP70 antenna; room map status (built, first walk)
+
+**Docs only:**
+- `docs/HARDWARE.md` #3: the device antenna is now the **Taoglas
+  FXP70.07.0053A** flexible 2.4 GHz patch (IPEX). Datasheet Rev F: tuned for a
+  plastic mount (2 mm ABS: ~64 % efficiency, 1.1 dBi peak; free space ~31 %,
+  −1.9 dBi). It is currently taped to the back of the expansion board; the
+  entry asks for a repeatable stand-in mount (plastic card, 5–10 mm spacer)
+  until the enclosure exists. All RSSI numbers before today used the 8 dBi
+  bench antenna.
+- `docs/MAP.md`: status now says the walk is built in the app (merged into
+  Draft v1 on 2026-11-19, opened from the Room map card on Sweep) and records
+  the first app walk (TK camera, pointed near but not at it, not saved).
+  The antenna note explains that with a weaker antenna P0 = −45 dBm places
+  cameras farther than they are, so "maybe next door" would fire too often.
+**Why:** the antenna change moves every absolute RSSI value the map and the
+locator labels rely on; the old status line said nothing was built.
+**Tested:** nothing to test. Also today: app rebuilt and installed on the
+OnePlus test phone, board flashed from `main` with `PSRAM=opi`.
+**Next:** mount the FXP70 on a stand-in, run `tools/spot_walk.py` at 1 / 3 / 6 m
+from the TK (live view open) for its P0 and n; P0 changes need Aaron's OK.
+Open idea (not started): add the last-frame age to `LOC` so the map ignores
+held readings from bursty or idle cameras (Blink).
+
 ## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · app map tab compiles; build tools on Aaron's Mac
 
 - `./gradlew assembleDebug` succeeds with no compiler errors or warnings (APK
