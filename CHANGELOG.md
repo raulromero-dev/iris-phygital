@@ -7,6 +7,78 @@ anything the next person needs to do.
 
 
 
+## 2026-11-19 · Raul · main · app redesigned after the Figma "Draft v1" screens; companion (device) screen; board shows the app link
+
+**App** (`app/`), keeping every working piece (BLE / USB / bridge transports,
+`HeatDetector`, the DET line, debug tab) under the new design
+([Figma: ID + UI Development → Inspiration: Screen+App](https://www.figma.com/design/rUijuXiOjS0ACWTTL6JNNC/Phygital?node-id=795-3272)
+and the "UI Iteration" page, Draft v1 core screens + components):
+- `Theme.kt`: navy ink, ember alerts, leaf "connected", warm-to-cool gradient
+  `Backdrop`, frosted `Glass` cards; sans typography replaces the cursive.
+- `Icons.kt`: 27 Lucide-style line icons drawn on a 24-unit grid (no icon font).
+- `Ui.kt`: `GlassCard`, `Eyebrow`, `StatusChip`, `Chip`, `Segmented`,
+  `RiskBadge` (`riskOf`: HIGH ≥ 70, MEDIUM 50–69, LOW 30–49 rule weight),
+  `PillButton`, `RowItem`, `Toggle`.
+- `Screens.kt`: **Sweep** (room name, companion chip, signal radar, ranked
+  list with badges, Locate + Heat tool cards, 4-step sweep guide), **Locate**
+  and **Heat** as sub-screens of Sweep (back arrow / system back), **Log**,
+  **Help** (Call 911 + four support lines through the dialer), **Profile**
+  with the companion-device card, **Welcome** on first launch, **Debug** kept.
+- `Log.kt`: on-phone detection history (`log.jsonl` + `sweeps.txt` in
+  `filesDir`), CSV export through the share sheet.
+- `State.kt`: parses `INFO` into `Info(fw, thermal, mtu)`, keeps `lastLineAt`,
+  `room`, `sweepStep`; feeds the log on every DEV batch.
+- `MainActivity.kt`: tabs Sweep / Log / Help / Profile (+ Debug), sub-screen
+  state, one sweep per connected session, dial and export intents,
+  SharedPreferences for the welcome flag and room name. Scripted launches
+  (`--es transport …`) skip the welcome screen.
+
+**The companion's own screen, reflected both ways:**
+- Profile → companion card shows the link state, transport, "synced n s ago",
+  model, firmware (`INFO`), sensors, MTU, and the page the board's OLED is on
+  (from `STATUS`); tapping a page sends `PAGE,n`. *Find device* sends the new
+  `PING`; *Discreet mode* is `SOUND,0`.
+- `Phygital.ino`: `PING` command (toast `APP: HERE` + a 2.6 kHz chirp unless
+  sound is off; prints `PING -> …`), toasts `APP LINKED` / `APP OFF` on phone
+  connect/disconnect, and `drawLinkGlyph()` (a 6×9 phone outline) in the
+  top-right of every page while the app is connected (bottom-right on HEAT;
+  the HOTSPOT box is 50 px wide now to make room). The LOCATOR title no
+  longer says ` +app`; the glyph replaces it on every page.
+- `docs/PROTOCOL.md` (`PING`), README (Using the device, Phone app), CLAUDE.md.
+
+**Why:** the team's Figma design matured (Draft v1), and the industrial
+design keeps a screen on the sensor itself, so the app and the device had to
+speak the same language: the app shows what the device's standalone screen
+shows and can drive it, and the device shows that the app is there.
+
+**Decisions to confirm (Raul / Aaron / Lily):**
+- Risk badge bands 70 / 50 / 30 on the existing rule weight (30 = the board's
+  suspect threshold; 70 = known camera or a tracker away from its owner).
+- A device is logged once per sweep (connected session) at weight ≥ 30; a
+  strong heat verdict once per minute. Change in `Log.kt`.
+- The radar spreads signal angles evenly; only the distance (RSSI) carries
+  meaning, and the legend says so. If that still reads as direction, a list
+  or rings-only layout is a small change in `Radar()`.
+- Not built from the design: accounts / log-in, "disguised app icon",
+  "trusted contact", IR glint (phone camera), battery % (no battery sense on
+  the board). The design's brand name "LARp" is not used; the app still says
+  Phygital.
+- The room map stays with Aaron (`claude/great-bartik-0e7a3b`); the Sweep
+  card uses the Inspiration frame's radar instead of a map.
+
+**Tested:** `./gradlew assembleDebug` clean; emulator (`phygital` AVD) against
+`tools/bridge.py --replay …camera_closeup/frames.csv`: every tab and both
+sub-screens screenshotted; the replay's TK camera and AirTag log as HIGH,
+export button enabled, dialer intent not tried in the emulator. Board on
+`/dev/cu.usbmodem101` reflashed; `HELLO` → `INFO,phygital,0.3,1,23` and
+`PING` → `PING -> toast APP: HERE` over serial. The OLED glyph and toasts
+are drawn with the same calls as the existing toast; not photographed.
+**Next person:** on a real phone over BLE check the companion card's
+"synced" age and the page chips; Aaron's map branch touches
+`MainActivity.kt` and `CLAUDE.md`, both will conflict on merge (keep
+`HeatDetector`, add his `Motion`/`Walk` lines; the map tab would go next to
+Sweep's tool cards).
+
 ## 2026-11-14 · Codex for Raul · `main` · reference component colors
 
 Enabled CAD/photo-based component colors in the hardware studio, with a

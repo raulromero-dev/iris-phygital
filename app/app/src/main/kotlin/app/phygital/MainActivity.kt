@@ -1,23 +1,36 @@
 package app.phygital
 
 import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -29,6 +42,7 @@ class MainActivity : ComponentActivity(), LinkListener {
     private val busy = AtomicBoolean(false)
     private var frames = 0
     private var fpsAt = System.currentTimeMillis()
+    private val prefs by lazy { getSharedPreferences("phygital", MODE_PRIVATE) }
 
     private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.all { it }) startLink()
@@ -37,39 +51,46 @@ class MainActivity : ComponentActivity(), LinkListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         thermal = HeatDetector(this)
+        Log.init(this)
+        AppState.room.value = prefs.getString("room", "This room") ?: "This room"
+        var scripted = false
         // for scripted runs: adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true
         intent?.let {
-            if (it.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { AppState.transport.value = "usb"; pair() }
-            if (it.hasExtra("debug")) AppState.debug.value = it.getBooleanExtra("debug", false)
-            it.getStringExtra("transport")?.let { t -> AppState.transport.value = t }
+            if (it.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { AppState.transport.value = "usb"; pair(); scripted = true }
+            if (it.hasExtra("debug")) { AppState.debug.value = it.getBooleanExtra("debug", false); scripted = true }
+            it.getStringExtra("transport")?.let { t -> AppState.transport.value = t; scripted = true }
             it.getStringExtra("bridge")?.let { h -> AppState.bridgeHost.value = h }
             if (it.getBooleanExtra("autoconnect", false)) pair()
         }
         setContent {
             PhygitalTheme {
+                var welcomed by remember { mutableStateOf(scripted || prefs.getBoolean("welcomed", false)) }
+                if (!welcomed) {
+                    WelcomeScreen { prefs.edit().putBoolean("welcomed", true).apply(); welcomed = true }
+                    return@PhygitalTheme
+                }
                 val debug by AppState.debug.collectAsStateWithLifecycle()
                 var tab by remember { mutableIntStateOf(0) }
-                val tabs = listOf("home", "around", "locate", "heat") + if (debug) listOf("debug") else emptyList()
+                var sub by remember { mutableStateOf<String?>(null) }   // "heat" or "locate", opened from Sweep
+                val tabs = listOf("Sweep" to Ic.SWEEP, "Log" to Ic.LOG, "Help" to Ic.HELP, "Profile" to Ic.PROFILE) +
+                    if (debug) listOf("Debug" to Ic.INFO) else emptyList()
                 if (tab >= tabs.size) tab = 0
-                Scaffold(containerColor = Paper, bottomBar = {
-                    NavigationBar(containerColor = Paper) {
-                        tabs.forEachIndexed { i, name ->
-                            NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = {},
-                                label = { Text(name) }, alwaysShowLabel = true,
-                                colors = NavigationBarItemDefaults.colors(selectedTextColor = Ink, indicatorColor = Line, unselectedTextColor = Faint))
-                        }
-                    }
-                }) { pad ->
-                    androidx.compose.foundation.layout.Box(Modifier.padding(pad)) {
-                        when (tabs[tab]) {
-                            "home" -> HomeScreen(onPair = { pair() }, onStop = { stop() })
-                            "around" -> DevicesScreen(onPick = { c ->
-                                link?.send(if (c == null) "TARGET,AUTO" else "TARGET,${c.mac}")
-                                if (c != null) tab = 2
-                            })
-                            "locate" -> LocateScreen(onSound = { link?.send("SOUND,${if (it) 1 else 0}") })
-                            "heat" -> HeatScreen()
-                            "debug" -> DebugScreen(onConnect = { pair() }, onSend = { link?.send(it) })
+                BackHandler(enabled = sub != null) { sub = null }
+                Scaffold(containerColor = Mist, bottomBar = { TabBar(tabs, tab) { tab = it; sub = null } }) { pad ->
+                    Box(Modifier.padding(pad)) {
+                        when (tabs[tab].first) {
+                            "Sweep" -> when (sub) {
+                                "heat" -> HeatScreen(onBack = { sub = null })
+                                "locate" -> LocateScreen(onBack = { sub = null }, onSound = { link?.send("SOUND,${if (it) 1 else 0}") },
+                                    onAuto = { link?.send("TARGET,AUTO") })
+                                else -> SweepScreen(onPair = { pair() }, onCompanion = { tab = 3 },
+                                    onPick = { c -> link?.send("TARGET,${c.mac}"); sub = "locate" }, onOpen = { sub = it }, onRoom = ::setRoom)
+                            }
+                            "Log" -> LogScreen(onExport = ::export)
+                            "Help" -> HelpScreen(onDial = ::dial)
+                            "Profile" -> ProfileScreen(onPair = { pair() }, onStop = { stop() }, onSend = { link?.send(it) },
+                                onClearLog = { Log.clear() }, onRoom = ::setRoom)
+                            "Debug" -> DebugScreen(onConnect = { pair() }, onSend = { link?.send(it) })
                         }
                     }
                 }
@@ -77,7 +98,22 @@ class MainActivity : ComponentActivity(), LinkListener {
         }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    private fun setRoom(r: String) { AppState.room.value = r; prefs.edit().putString("room", r).apply() }
+
+    // Opens the dialer with the number filled in; the user still presses call.
+    private fun dial(number: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) }
+    }
+
+    // Evidence export: the CSV goes to whatever the user picks in the share sheet (mail, notes, files).
+    private fun export() {
+        val i = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "Phygital evidence log")
+            .putExtra(Intent.EXTRA_TEXT, Log.csv())
+        runCatching { startActivity(Intent.createChooser(i, "Export evidence report")) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { AppState.transport.value = "usb"; pair() }
     }
@@ -105,7 +141,11 @@ class MainActivity : ComponentActivity(), LinkListener {
 
     private fun stop() { link?.disconnect(); link = null }
 
-    override fun onState(s: LinkState) { AppState.link.value = s }
+    // A connected session is one sweep in the log.
+    override fun onState(s: LinkState) {
+        if (s == LinkState.CONNECTED && AppState.link.value != LinkState.CONNECTED) Log.startSweep()
+        AppState.link.value = s
+    }
 
     override fun onLine(line: String) { AppState.onLine(line) }
 
@@ -121,6 +161,7 @@ class MainActivity : ComponentActivity(), LinkListener {
             try {
                 val d = thermal.process(System.currentTimeMillis(), frame, AppState.debug.value && AppState.runSpire.value)
                 AppState.det.value = d
+                Log.noteHeat(d, AppState.room.value)
                 link?.send(d.line())
             } catch (_: Exception) {
             } finally { busy.set(false) }
@@ -128,4 +169,23 @@ class MainActivity : ComponentActivity(), LinkListener {
     }
 
     override fun onDestroy() { stop(); worker.shutdown(); super.onDestroy() }
+}
+
+// Bottom tab bar as in the Figma component sheet: icon in a soft pill when selected, label under it.
+@Composable
+fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Paper.copy(alpha = 0.92f)).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        tabs.forEachIndexed { i, (name, ic) ->
+            val on = i == selected
+            Column(Modifier.weight(1f).clickable { onSelect(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(Modifier.background(if (on) Color(0xFFE6EDF7) else Color.Transparent, Pill).padding(horizontal = 18.dp, vertical = 5.dp)) {
+                    Ico(ic, if (on) Navy else Faint, 22.dp)
+                }
+                Text(name, fontSize = 11.sp, color = if (on) Navy else Faint)
+            }
+        }
+    }
 }

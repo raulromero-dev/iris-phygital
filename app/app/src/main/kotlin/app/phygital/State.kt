@@ -11,6 +11,8 @@ data class Status(
 )
 // heat: the one thermal verdict (0 nothing, 1 lead = one method holds a spot, 2 strong = two or more agree); r/a/s are its internals
 data class Det(val r: Boolean, val a: Boolean, val s: Boolean?, val x: Int, val y: Int, val dc: Float, val at: Long, val heat: Int)
+// INFO,phygital,<fw>,<thermal>,<mtu>: the companion's answer to HELLO
+data class Info(val fw: String, val thermal: Boolean, val mtu: Int)
 
 enum class LinkState { OFF, SEARCHING, CONNECTED }
 
@@ -27,13 +29,18 @@ object AppState {
     val det = MutableStateFlow<Det?>(null)
     val lines = MutableStateFlow<List<String>>(emptyList())
     val info = MutableStateFlow("")
+    val device = MutableStateFlow<Info?>(null)
     val fps = MutableStateFlow(0f)
+    val lastLineAt = MutableStateFlow(0L)             // when the companion last said anything ("synced 2 s ago")
+    val room = MutableStateFlow("This room")          // the user's name for where they are; goes into the log
+    val sweepStep = MutableStateFlow(0)               // sweep guide position (manual: tap "next")
 
     private val pending = ArrayList<Cand>()
     private var lastBatch = 0L
 
     fun onLine(line: String) {
         lines.value = (lines.value + line).takeLast(60)
+        lastLineAt.value = System.currentTimeMillis()
         val f = line.split(',')
         when (f[0]) {
             "DEV" -> if (f.size >= 7) {
@@ -44,7 +51,7 @@ object AppState {
                 // DEV lines come in a batch every 5 s, STATUS every 1 s: publish a batch
                 // when one has arrived, and drop the list if the board stops sending them
                 val now = System.currentTimeMillis()
-                if (pending.isNotEmpty()) { cands.value = pending.toList(); pending.clear(); lastBatch = now }
+                if (pending.isNotEmpty()) { cands.value = pending.toList(); pending.clear(); lastBatch = now; Log.note(cands.value, room.value) }
                 else if (now - lastBatch > 15000) cands.value = emptyList()
                 status.value = Status(f[1].toInt(), f[2] == "1", f[3] == "1", f[4] == "1", f[5] == "1",
                     f[6].toInt(), f[7].toInt(), f[8], f[9], f.drop(10).joinToString(","))
@@ -52,12 +59,12 @@ object AppState {
             "LOC" -> if (f.size >= 6) {
                 loc.value = Loc(f[1], f[2].toIntOrNull(), f[3].toIntOrNull(), f[4].toIntOrNull(), f[5])
             }
-            "INFO" -> info.value = line
+            "INFO" -> { info.value = line; if (f.size >= 5) device.value = Info(f[2], f[3] == "1", f[4].toIntOrNull() ?: 0) }
         }
     }
 
     fun clear() {
-        cands.value = emptyList(); loc.value = null; status.value = null; frame.value = null; det.value = null
+        cands.value = emptyList(); loc.value = null; status.value = null; frame.value = null; det.value = null; device.value = null
         pending.clear()
     }
 }

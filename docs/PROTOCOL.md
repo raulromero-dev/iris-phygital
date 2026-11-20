@@ -39,6 +39,7 @@ is complete when 768 pixels of one `seq` have arrived. Sent only after
 
 ```
 HELLO                 reply INFO
+PING                  "find device": toast APP: HERE on the OLED and a chirp (unless SOUND,0)
 TARGET,<mac>          locator follows this device (Wi-Fi or Bluetooth address)
 TARGET,AUTO           follow the top-ranked suspect (default)
 TARGET,NONE           no target

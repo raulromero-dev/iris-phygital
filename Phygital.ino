@@ -307,6 +307,15 @@ void buttonTask(void *) {
   }
 }
 
+// A small phone glyph in a corner of every page while the app is connected, so the
+// standalone screen shows the same "companion linked" state the app shows for it.
+void drawLinkGlyph(int x, int y) {
+  if (!phoneConnected) return;
+  oled.drawFrame(x, y, 6, 9);
+  oled.drawPixel(x + 2, y + 7);
+  oled.drawPixel(x + 3, y + 7);
+}
+
 // Draws the toast (if recent) and sends the frame to the OLED.
 void finishScreen() {
   if (toastAt && millis() - toastAt < TOAST_MS) {
@@ -514,6 +523,12 @@ void handleLine(const char *line) {
   } else if (!strncmp(line, "HELLO", 5)) {
     snprintf(buf, sizeof(buf), "INFO,phygital,%s,%d,%d", FW_VERSION, thermalOk, bleMtu);
     emitLine(buf);
+  } else if (!strncmp(line, "PING", 4)) {
+    // the app's "Find device": a toast on the board's own screen and, unless the
+    // user chose silence (discreet mode = SOUND,0), a short chirp
+    showToast("APP: HERE");
+    if (soundOn) tone(BUZZER_PIN, 2600, 120);
+    Serial.println("PING -> toast APP: HERE");
   }
 }
 
@@ -827,9 +842,11 @@ class TagScan : public BLEAdvertisedDeviceCallbacks {
 
 // ---- phone link: one service, text lines each way plus a thermal stream
 class LinkServer : public BLEServerCallbacks {
-  void onConnect(BLEServer *) override { phoneConnected = true; Serial.println("PHONE connected"); }
+  // the standalone screen says when the app joins or leaves (toast, as for the button)
+  void onConnect(BLEServer *) override { phoneConnected = true; showToast("APP LINKED"); Serial.println("PHONE connected"); }
   void onDisconnect(BLEServer *) override {
     phoneConnected = false; thermStream = false; bleMtu = 23;
+    showToast("APP OFF");
     Serial.println("PHONE disconnected");
     BLEDevice::startAdvertising();                   // advertising stops on connect; resume
   }
@@ -1278,6 +1295,7 @@ void drawThermal() {
     oled.drawStr(0, 52, "Wi-Fi + Bluetooth running.");
     if (wifiAlert || tagAlert)
       oled.drawStr(0, 62, wifiAlert && tagAlert ? "WIFI+TAG ALERT" : wifiAlert ? "WIFI ALERT" : "TAG ALERT");
+    drawLinkGlyph(121, 1);
     finishScreen();
     return;
   }
@@ -1302,11 +1320,12 @@ void drawThermal() {
   snprintf(buf, sizeof(buf), "med %.1fC", tMed); oled.drawStr(68, 31, buf);
   snprintf(buf, sizeof(buf), "min %.1fC", tMin); oled.drawStr(68, 42, buf);
   if (hotCount > 0) {
-    oled.drawBox(68, 48, 58, 14);
+    oled.drawBox(68, 48, 50, 14);   // 50 wide: leaves room for the link glyph at 121
     oled.setDrawColor(0);
-    oled.drawStr(74, 59, "HOTSPOT");
+    oled.drawStr(72, 59, "HOTSPOT");
     oled.setDrawColor(1);
   }
+  drawLinkGlyph(121, 51);
 
   // laptop detectors: circle on the spot, R/A/S flags under the image
   if (hostFresh()) {
@@ -1343,6 +1362,7 @@ void drawWiFi() {
              v.name, shown[i].rssi);
     oled.drawStr(0, 19 + i * 9, buf);
   }
+  drawLinkGlyph(121, 1);
   finishScreen();
 }
 
@@ -1353,8 +1373,9 @@ void drawLocator() {
 
   oled.clearBuffer();
   oled.setFont(u8g2_font_6x10_tr);
-  snprintf(buf, sizeof(buf), "LOCATOR  %s%s", MODE_NAMES[target.mode], phoneConnected ? " +app" : "");
+  snprintf(buf, sizeof(buf), "LOCATOR  %s", MODE_NAMES[target.mode]);
   oled.drawStr(0, 9, buf);
+  drawLinkGlyph(121, 1);   // was " +app" in the title; the glyph is the same on every page now
   oled.setFont(u8g2_font_5x7_tr);
 
   if (!target.has) {
@@ -1411,6 +1432,7 @@ void drawTrackers() {
              TAG_NAMES[list[i].kind], STATE_NAMES[list[i].state], list[i].rssi);
     oled.drawStr(0, 19 + i * 9, buf);
   }
+  drawLinkGlyph(121, 1);
   finishScreen();
 }
 

@@ -125,9 +125,12 @@ next page and **one press** turns the sound on or off.
 The HEAT page shows `WIFI ALERT`, `TAG ALERT` or `WIFI+TAG` when the other
 pages have found something.
 
-The device works alone or paired with the phone app. Paired, the app shows
-the same information with more room, picks the locator target, and runs the
-heat detectors itself (no laptop needed).
+The device works alone or paired with the phone app. Paired, every page shows
+a small phone glyph in the top-right corner (bottom-right on HEAT), a toast
+says `APP LINKED` / `APP OFF` when the link changes, and the app's *Find
+device* makes the board chirp and show `APP: HERE`. The app shows the same
+information with more room, mirrors and switches the board's page, picks the
+locator target, and runs the heat detectors itself (no laptop needed).
 
 The thermal camera is optional. Without it the board starts on the WIFI page,
 the HEAT page says the camera is missing, and Wi-Fi, Bluetooth and the locator
@@ -136,12 +139,36 @@ in (or comes back after a loose cable) without a restart.
 
 ## Phone app
 
-[`app/`](app/) is a small Android app (white, lo-fi, cursive headings, as
-little text as possible) with four screens: **home** (paired? anything found?), **around**
-(the devices the board hears, ranked; tap one to locate it), **locate**
-(big number, warmer/colder, bar) and **heat** (the thermal image with the
-detector flags). A **debug** switch on the home screen adds a fifth screen:
-raw lines, a command box, the transport choice, and the S model.
+[`app/`](app/) is an Android app after the Figma "UI Iteration · Draft v1"
+screens (navy on a warm-to-cool gradient, frosted cards, calm wording) with
+four tabs:
+
+- **Sweep**: the room (tap the title to name it), a *Companion* chip with the
+  link state, a radar of the signals the board hears (distance from the
+  centre follows RSSI; the angle is spread evenly and means nothing, the board
+  has no bearing), the ranked list with HIGH / MEDIUM / LOW badges (rule
+  weight 70+ / 50–69 / 30–49), two companion tools, **Locate** (ring gauge,
+  warmer/colder, clicks on/off) and **Heat** (the thermal image with the one
+  heat verdict), and a four-step sweep guide (tap *next*).
+- **Log**: detection history, kept on the phone only (`filesDir/log.jsonl`):
+  a connected session is one sweep; a device is logged once per sweep the
+  first time it is heard at weight ≥ 30, a strong heat verdict once a minute.
+  24 h / 7 days / 30 days / all, counts, a 7-day bar, rows with badges, and
+  *Export evidence report* (CSV through the share sheet).
+- **Help**: *Call 911* and four support lines (opens the dialer; the user
+  presses call), with a note that calls show in the phone's history.
+- **Profile**: the **companion device** card, the app's view of the board's
+  standalone screen: Connected / Searching / Not connected, transport and
+  "synced n s ago", model, firmware (from `INFO`), sensors, link; the page
+  the board's own screen is on (HEAT / WIFI / LOCATOR / TRACKERS, tap to
+  switch = `PAGE,n`), *Find device* (`PING`: toast + chirp on the board) and
+  *Unpair*. Below it: *Discreet mode* (= `SOUND,0`, the board stays silent),
+  room name, data & privacy (clear the log), and the **Debug** switch that
+  adds a fifth tab (raw lines, a command box, the transport choice, the S
+  model).
+
+A first-launch welcome screen explains the app and that the log never leaves
+the phone. There is no account: the design's log-in screen is not built.
 
 Three ways to connect:
 
@@ -171,7 +198,7 @@ Build and run (first build downloads Gradle and the Android libraries):
     $ANDROID_HOME/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
     .venv/bin/python tools/bridge.py --port /dev/cu.usbmodem1101   # or --replay <frames.csv>
 
-In the emulator: home → debug on → debug tab → bridge → connect.
+In the emulator: Profile → Debug on → Debug tab → bridge → connect.
 
 ## Heat-based detection
 

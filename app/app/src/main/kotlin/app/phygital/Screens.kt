@@ -18,13 +18,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,163 +37,337 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
-// As little text as possible: a number, a word, a bar.
+// Screens after the Figma "UI Iteration · Draft v1" set (2026-11-19): Sweep, Log, Help,
+// Profile (with the companion device), plus Heat and Locate opened from Sweep and the
+// debug screen. Calm wording: a lead is "something to look at", never a verdict.
 
-@Composable
-fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .border(1.dp, Line, RoundedCornerShape(16.dp))
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .padding(16.dp)
-    ) { content() }
-}
-
-@Composable
-fun Dot(color: Color, size: Int = 10) = Box(Modifier.size(size.dp).background(color, CircleShape))
+val PAGE_NAMES = listOf("HEAT", "WIFI", "LOCATOR", "TRACKERS")   // the companion's own screen, PAGE,<0-3>
 
 @Composable
-fun Bar(pct: Float, color: Color = Ink) {
-    Box(Modifier.fillMaxWidth().height(10.dp).border(1.dp, Line, RoundedCornerShape(5.dp))) {
-        Box(Modifier.fillMaxWidth(pct.coerceIn(0.02f, 1f)).height(10.dp).background(color, RoundedCornerShape(5.dp)))
+private fun Page(alert: Boolean = false, content: @Composable () -> Unit) {
+    Backdrop(alert) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
     }
 }
 
-fun rssiPct(r: Int) = (r + 90) / 60f   // -90 empty .. -30 full, as on the board
-
-// ---------------------------------------------------------------- home
 @Composable
-fun HomeScreen(onPair: () -> Unit, onStop: () -> Unit) {
+private fun Header(eyebrow: String, title: String, eyebrowColor: Color = Slate, onTitle: (() -> Unit)? = null,
+                   right: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Eyebrow(eyebrow, eyebrowColor)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = if (onTitle != null) Modifier.clickable(onClick = onTitle) else Modifier) {
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                if (onTitle != null) Ico(Ic.EDIT, Faint, 16.dp)
+            }
+        }
+        right()
+    }
+}
+
+@Composable
+private fun SubHeader(title: String, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(40.dp).background(Glass, CircleShape).border(1.dp, GlassEdge, CircleShape).clickable(onClick = onBack),
+            contentAlignment = Alignment.Center) { Ico(Ic.BACK, Navy, 20.dp) }
+        Text(title, style = MaterialTheme.typography.headlineMedium)
+    }
+}
+
+@Composable
+fun RenameDialog(current: String, onDone: (String?) -> Unit) {
+    var v by remember { mutableStateOf(current) }
+    AlertDialog(onDismissRequest = { onDone(null) }, containerColor = Paper,
+        title = { Text("Where are you?", style = MaterialTheme.typography.titleLarge) },
+        text = { OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("Room") }, modifier = Modifier.fillMaxWidth()) },
+        confirmButton = { TextButton(onClick = { onDone(v.trim().ifBlank { "This room" }) }) { Text("Save", color = Navy) } },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Cancel", color = Slate) } })
+}
+
+// ---------------------------------------------------------------- welcome
+@Composable
+fun WelcomeScreen(onContinue: () -> Unit) {
+    Backdrop {
+        Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val p = Path(); val c = center; val r = size.minDimension / 2
+                    p.moveTo(c.x, c.y - r); p.lineTo(c.x + r, c.y); p.lineTo(c.x, c.y + r); p.lineTo(c.x - r, c.y); p.close()
+                    drawPath(p, Navy, style = Stroke(2.5f * density))
+                }
+                Text("phygital", fontSize = 26.sp, color = Navy, fontWeight = FontWeight.Medium)
+            }
+            Spacer(Modifier.weight(1f))
+            GlassCard(pad = 22) {
+                Text("Feel safe in any room again.", style = MaterialTheme.typography.headlineMedium)
+                Spacer(Modifier.height(8.dp))
+                Text("Quietly check for hidden cameras and trackers with your phone and a pocket-sized companion. Nothing joins a network.",
+                    style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(18.dp))
+                PillButton("Continue", onContinue, Modifier.fillMaxWidth(), trailing = Ic.ARROW)
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Ico(Ic.LOCK, Slate, 14.dp)
+                    Text("Your log stays on this phone unless you choose to export it.", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+// ---------------------------------------------------------------- sweep
+private val GUIDE = listOf(
+    Triple("Start in the middle", "Hold the companion at chest height and give it a few seconds to listen.", "Stand in each corner"),
+    Triple("Stand in each corner of the room", "Turn slowly in place at each one. A signal that moves toward the centre is getting closer.", "Walk along each wall"),
+    Triple("Walk slowly along each wall", "Watch for a signal that grows as you pass clocks, chargers, smoke detectors and vents.", "Check warm spots"),
+    Triple("Check warm spots", "Open Heat and point the camera at anything that could hide a lens. Powered electronics glow.", "Done: read the log"),
+)
+
+@Composable
+fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> Unit, onOpen: (String) -> Unit, onRoom: (String) -> Unit) {
     val link by AppState.link.collectAsStateWithLifecycle()
     val st by AppState.status.collectAsStateWithLifecycle()
-    val cands by AppState.cands.collectAsStateWithLifecycle()
+    val all by AppState.cands.collectAsStateWithLifecycle()
     val det by AppState.det.collectAsStateWithLifecycle()
     val debug by AppState.debug.collectAsStateWithLifecycle()
-    val alert = st?.wifiAlert == true || st?.tagAlert == true || (det?.heat ?: 0) >= 1
+    val room by AppState.room.collectAsStateWithLifecycle()
+    val step by AppState.sweepStep.collectAsStateWithLifecycle()
+    var rename by remember { mutableStateOf(false) }
+    val connected = link == LinkState.CONNECTED
+    val cands = (if (debug) all else all.filter { it.weight >= Log.SUSPECT }).sortedWith(compareByDescending<Cand> { it.weight }.thenByDescending { it.rssi })
+    val heat = det?.heat ?: 0
+    val alert = st?.wifiAlert == true || st?.tagAlert == true || heat >= 1
+    val signals = all.count { it.weight >= Log.SUSPECT }
 
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("phygital", style = MaterialTheme.typography.displayLarge)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Dot(when (link) { LinkState.CONNECTED -> Mint; LinkState.SEARCHING -> Soft; else -> Line })
-            Text(when (link) { LinkState.CONNECTED -> "paired"; LinkState.SEARCHING -> "looking…"; else -> "not paired" },
-                style = MaterialTheme.typography.labelSmall)
-            Spacer(Modifier.weight(1f))
-            if (link == LinkState.OFF) OutlinedButton(onClick = onPair) { Text("pair") }
-            else OutlinedButton(onClick = onStop) { Text("stop") }
+    if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
+    Page(alert) {
+        Header(
+            eyebrow = when (link) { LinkState.CONNECTED -> "● Scanning Wi-Fi + BLE${if (st?.thermal == true) " + heat" else ""}"; LinkState.SEARCHING -> "● Looking for the companion…"; else -> "○ Companion not connected" },
+            eyebrowColor = when (link) { LinkState.CONNECTED -> Sky; LinkState.SEARCHING -> Amber; else -> Slate },
+            title = room, onTitle = { rename = true },
+        ) {
+            StatusChip(when (link) { LinkState.CONNECTED -> "Companion"; LinkState.SEARCHING -> "Searching"; else -> "Pair" },
+                when (link) { LinkState.CONNECTED -> Leaf; LinkState.SEARCHING -> Amber; else -> Faint },
+                onClick = { if (link == LinkState.OFF) onPair() else onCompanion() }) {
+                Ico(Ic.DEVICE, Navy, 14.dp)
+            }
         }
-        Card {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(if (alert) "something's here" else if (link == LinkState.CONNECTED) "looks quiet" else "—",
-                    style = MaterialTheme.typography.titleLarge, color = if (alert) Alert else Ink)
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Stat("wifi", cands.count { it.radio == 'W' && it.weight >= 30 }, st?.wifiAlert == true)
-                    Stat("tags", cands.count { it.radio == 'B' && it.weight >= 30 }, st?.tagAlert == true)
-                    Stat("heat", if ((det?.heat ?: 0) >= 1) 1 else 0, (det?.heat ?: 0) >= 1, st?.thermal == false)
+
+        // What the companion hears, as a radar: closeness, not direction.
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("Signals around you")
+                Spacer(Modifier.weight(1f))
+                Ico(Ic.WIFI, if (st?.wifiAlert == true) Ember else Slate, 14.dp); Spacer(Modifier.width(4.dp))
+                Ico(Ic.BT, if (st?.tagAlert == true) Ember else Slate, 14.dp); Spacer(Modifier.width(6.dp))
+                Text(if (!connected) "—" else if (signals == 1) "1 signal nearby" else "$signals signals nearby",
+                    style = MaterialTheme.typography.bodySmall, color = if (alert) Ember else Slate, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(when { !connected -> "Pair the companion to start"; alert -> "Something is here"; else -> "Looks quiet so far" },
+                style = MaterialTheme.typography.titleLarge, color = if (alert) Ember else Navy)
+            Text(when { !connected -> "It listens for Wi-Fi, Bluetooth trackers and warm electronics without joining anything."
+                alert -> "A place to look, not proof. Tap a signal to locate it." ; else -> "Keep sweeping: corners, walls, then warm spots." },
+                style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            Radar(cands.take(8), alert, connected)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(9.dp).background(Paper, CircleShape).border(1.5.dp, Navy, CircleShape)); Text("you", style = MaterialTheme.typography.labelMedium)
+                Dot(Ember, 7); Text("strong lead", style = MaterialTheme.typography.labelMedium)
+                Dot(Amber, 7); Text("lead", style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.weight(1f))
+                Text("nearer the centre = stronger", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+
+        if (cands.isNotEmpty()) GlassCard(pad = 12) {
+            cands.forEachIndexed { i, c ->
+                if (i > 0) Divider()
+                val lead = c.weight >= Log.SUSPECT
+                RowItem(if (c.radio == 'W') Ic.WIFI else Ic.BT, c.name,
+                    "${if (c.radio == 'W') "Wi-Fi" else "Bluetooth"} · ${c.rssi} dBm${if (c.age > 10) " · ${c.age} s ago" else ""}",
+                    onClick = { onPick(c) }, titleColor = if (lead) Navy else Faint,
+                    iconBg = if (lead && c.weight >= 70) Color(0xFFFFE0D9) else Color(0xFFE6EDF7), iconTint = if (lead && c.weight >= 70) Ember else Navy) {
+                    if (lead) RiskBadge(riskOf(c.weight)) else Text("${c.weight}", style = MaterialTheme.typography.labelMedium)
+                    Spacer(Modifier.width(8.dp)); Chevron()
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("debug", style = MaterialTheme.typography.labelSmall)
-            Spacer(Modifier.width(8.dp))
-            Switch(checked = debug, onCheckedChange = { AppState.debug.value = it })
-        }
-    }
-}
 
-@Composable
-fun Stat(label: String, n: Int, hot: Boolean, missing: Boolean = false) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (missing) "·" else "$n", fontSize = 30.sp, color = if (hot) Alert else Ink, fontFamily = FontFamily.Cursive)
-        Text(label, style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-// ---------------------------------------------------------------- devices
-@Composable
-fun DevicesScreen(onPick: (Cand?) -> Unit) {
-    val all by AppState.cands.collectAsStateWithLifecycle()
-    val st by AppState.status.collectAsStateWithLifecycle()
-    val debug by AppState.debug.collectAsStateWithLifecycle()
-    // below the suspect threshold (30: generic chips, tags next to their owner) only in debug
-    val cands = if (debug) all else all.filter { it.weight >= 30 }
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("around you", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.weight(1f))
-            if (st?.mode == "fixed") OutlinedButton(onClick = { onPick(null) }) { Text("auto") }
+        // The two companion tools, as in the design's IR glint / Thermal cards
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ToolCard(Ic.LOCATE, "Locate", if (st?.mac != null && st?.mac != "-" && st?.name?.isNotBlank() == true) st!!.name else "Hot / cold for one device",
+                Modifier.weight(1f), enabled = connected) { onOpen("locate") }
+            ToolCard(Ic.THERMO, "Heat", when { st?.thermal == false -> "No camera on the companion"; heat >= 2 -> "Warm spot · strong"; heat == 1 -> "Warm spot"; else -> "See warm electronics" },
+                Modifier.weight(1f), enabled = connected, hot = heat >= 1) { onOpen("heat") }
         }
-        if (cands.isEmpty()) Text("nothing yet", style = MaterialTheme.typography.labelSmall)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(cands, key = { it.mac + it.radio }) { c ->
-                val selected = st?.mac == c.mac
-                Box(Modifier.clickable { onPick(c) }) {
-                    Card(Modifier.then(if (selected) Modifier.border(2.dp, Ink, RoundedCornerShape(16.dp)) else Modifier)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(if (c.radio == 'W') "wifi" else "bt", style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.border(1.dp, Line, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
-                                Text(c.name, style = MaterialTheme.typography.bodyMedium, color = if (c.weight >= 30) Ink else Faint)
-                                Spacer(Modifier.weight(1f))
-                                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    repeat(5) { i -> Dot(if (c.weight > i * 20) Ink else Line, 7) }
-                                }
-                            }
-                            Bar(rssiPct(c.rssi), if (c.weight >= 30) Ink else Soft)
-                        }
-                    }
+
+        // Sweep guide: one step at a time; "next" advances (no sensors drive it here)
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("Sweep guide"); Spacer(Modifier.weight(1f))
+                Text("Step ${step + 1} of ${GUIDE.size}", style = MaterialTheme.typography.labelMedium)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                repeat(GUIDE.size) { i -> Box(Modifier.weight(1f).height(3.dp).background(if (i <= step) Navy else Line, Pill)) }
+            }
+            Spacer(Modifier.height(14.dp))
+            val (title, body, next) = GUIDE[step]
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(28.dp).background(Navy, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("${step + 1}", color = Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(4.dp))
+                    Text(body, style = MaterialTheme.typography.bodySmall)
                 }
             }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().clickable { AppState.sweepStep.value = (step + 1) % GUIDE.size }, verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("Next"); Spacer(Modifier.width(10.dp))
+                Text(next, style = MaterialTheme.typography.bodySmall, color = Navy, modifier = Modifier.weight(1f))
+                Ico(Ic.ARROW, Navy, 16.dp)
+            }
         }
+        Spacer(Modifier.height(4.dp))
     }
 }
 
-// ---------------------------------------------------------------- locate
 @Composable
-fun LocateScreen(onSound: (Boolean) -> Unit) {
+private fun ToolCard(ic: Ic, title: String, sub: String, modifier: Modifier, enabled: Boolean, hot: Boolean = false, onClick: () -> Unit) {
+    Column(modifier.background(Glass, CardShape).border(1.dp, GlassEdge, CardShape).clickable(enabled = enabled, onClick = onClick).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconCircle(ic, if (hot) Ember else Navy, Paper, 36)
+            Spacer(Modifier.weight(1f))
+            Text("COMPANION", fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Slate,
+                modifier = Modifier.background(Color(0xFFE6EDF7), Pill).padding(horizontal = 8.dp, vertical = 3.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = if (enabled) Navy else Faint, modifier = Modifier.weight(1f))
+            Ico(Ic.ARROW, if (enabled) Navy else Faint, 16.dp)
+        }
+        Text(sub, style = MaterialTheme.typography.labelMedium, color = if (hot) Ember else Faint, maxLines = 2)
+    }
+}
+
+// Dark disc, rings, a facing cone and the "you" arrow; each signal is a dot whose
+// distance from the centre follows its RSSI. Angles are spread evenly and mean nothing:
+// the board has no bearing. Strong leads are ember, leads amber, the rest grey.
+@Composable
+fun Radar(cands: List<Cand>, alert: Boolean, live: Boolean) {
+    Canvas(Modifier.fillMaxWidth().aspectRatio(1.25f)) {
+        val c = center; val r = size.minDimension / 2 * 0.95f
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF5A4745), Color(0xFF2E2626)), c, r), r, c)
+        val cone = Path().apply {
+            moveTo(c.x, c.y); lineTo(c.x + r * cos(Math.toRadians(-120.0)).toFloat(), c.y + r * sin(Math.toRadians(-120.0)).toFloat())
+            arcTo(androidx.compose.ui.geometry.Rect(c.x - r, c.y - r, c.x + r, c.y + r), -120f, 60f, false); close()
+        }
+        drawPath(cone, Paper.copy(alpha = 0.16f))
+        for (k in 1..3) drawCircle(Paper.copy(alpha = if (k == 3) 0.6f else 0.35f), r * k / 3, c, style = Stroke(1.2f * density))
+        for (i in 0 until 12) {
+            val a = Math.toRadians(i * 30.0); drawLine(Paper.copy(alpha = 0.14f), c, Offset(c.x + r * cos(a).toFloat(), c.y + r * sin(a).toFloat()), density)
+        }
+        if (alert) drawCircle(Brush.radialGradient(listOf(Ember.copy(alpha = 0.45f), Color.Transparent), c, r), r, c)
+        val n = cands.size
+        cands.forEachIndexed { i, d ->
+            val a = Math.toRadians(-90.0 + 360.0 * i / n + (if (n > 1) 17.0 else 0.0))
+            val dist = r * (0.18f + 0.76f * (1f - rssiPct(d.rssi)))
+            val p = Offset(c.x + dist * cos(a).toFloat(), c.y + dist * sin(a).toFloat())
+            val col = when { d.weight >= 70 -> Ember; d.weight >= Log.SUSPECT -> Amber; else -> Color(0xFFBFC7D5) }
+            if (d.weight >= 70) drawCircle(col.copy(alpha = 0.3f), 11 * density, p)
+            drawCircle(col, (if (d.weight >= Log.SUSPECT) 5.5f else 4f) * density, p)
+        }
+        val s = 13 * density
+        val arrow = Path().apply { moveTo(c.x, c.y - s * 1.4f); lineTo(c.x + s, c.y + s); lineTo(c.x, c.y + s * 0.45f); lineTo(c.x - s, c.y + s); close() }
+        drawPath(arrow, if (live) Paper else Paper.copy(alpha = 0.4f))
+    }
+}
+
+// ---------------------------------------------------------------- locate (from sweep)
+@Composable
+fun LocateScreen(onBack: () -> Unit, onSound: (Boolean) -> Unit, onAuto: () -> Unit) {
     val loc by AppState.loc.collectAsStateWithLifecycle()
     val st by AppState.status.collectAsStateWithLifecycle()
     var hist by remember { mutableStateOf(listOf<Int>()) }
     val fused = loc?.fused
     if (fused != null && (hist.lastOrNull() != fused)) hist = (hist + fused).takeLast(8)
     val trend = if (hist.size >= 6) hist.takeLast(3).average() - hist.dropLast(3).takeLast(3).average() else 0.0
+    val close = fused != null && fused > -55
+    val hasTarget = st?.mac?.isNotBlank() == true && st?.mac != "-"
 
-    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(st?.name?.ifBlank { null } ?: "pick a device", style = MaterialTheme.typography.titleLarge)
-        Text(st?.mode ?: "", style = MaterialTheme.typography.labelSmall)
-        Spacer(Modifier.height(10.dp))
-        Text(if (fused != null) "$fused" else "…", fontSize = 96.sp, fontFamily = FontFamily.Cursive,
-            color = if (fused != null && fused > -55) Alert else Ink)
-        Text(when {
-            fused == null -> if (st?.mac?.isNotBlank() == true && st?.mac != "-") "lost" else ""
-            trend > 1.5 -> "warmer ↑"
-            trend < -1.5 -> "colder ↓"
-            else -> loc?.label?.lowercase() ?: ""
-        }, style = MaterialTheme.typography.titleMedium, color = if (trend > 1.5) Alert else Ink)
-        Bar(fused?.let { rssiPct(it) } ?: 0f, if (fused != null && fused > -55) Alert else Ink)
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Text("wifi ${loc?.wifi ?: "–"}", style = MaterialTheme.typography.labelSmall)
-            Text("bt ${loc?.ble ?: "–"}", style = MaterialTheme.typography.labelSmall)
+    Page(close) {
+        SubHeader("Locate", onBack)
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("Companion · ${st?.mode ?: "auto"} target"); Spacer(Modifier.weight(1f))
+                if (st?.mode == "fixed") Chip("Auto", false, onAuto)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(st?.name?.ifBlank { null } ?: if (hasTarget) "Device" else "Pick a signal on Sweep", style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(230.dp)) {
+                    val r = size.minDimension / 2 - 10 * density
+                    val pct = fused?.let { rssiPct(it) } ?: 0f
+                    drawCircle(Brush.radialGradient(listOf((if (close) Ember else Sky).copy(alpha = 0.25f * pct + 0.05f), Color.Transparent), center, r), r, center)
+                    drawCircle(Line, r, center, style = Stroke(10 * density))
+                    drawArc(if (close) Ember else Navy, -90f, 360f * pct, false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r),
+                        style = Stroke(10 * density, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (fused != null) "$fused" else "…", fontSize = 64.sp, fontWeight = FontWeight.SemiBold, color = if (close) Ember else Navy)
+                    Text("dBm", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(when {
+                fused == null -> if (hasTarget) "Not heard for 5 s: move around slowly" else ""
+                trend > 1.5 -> "Warmer ↑"
+                trend < -1.5 -> "Colder ↓"
+                else -> loc?.label?.lowercase()?.replaceFirstChar { it.uppercase() } ?: ""
+            }, style = MaterialTheme.typography.titleMedium, color = if (trend > 1.5 || close) Ember else Navy, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Chip("Wi-Fi ${loc?.wifi ?: "–"}", false, {}, Ic.WIFI)
+                Chip("Bluetooth ${loc?.ble ?: "–"}", false, {}, Ic.BT)
+            }
         }
-        Spacer(Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("sound", style = MaterialTheme.typography.labelSmall)
-            Spacer(Modifier.width(8.dp))
-            Switch(checked = st?.sound ?: true, onCheckedChange = onSound)
+        GlassCard(pad = 12) {
+            RowItem(Ic.SOUND, "Companion clicks", "Faster as you get closer. Off keeps it silent.") {
+                Toggle(st?.sound ?: true, onSound, enabled = st != null)
+            }
         }
+        Text("Strongest of the two radios. A number above −55 means you are within arm's reach.", style = MaterialTheme.typography.labelMedium)
     }
 }
 
-// ---------------------------------------------------------------- heat
+// ---------------------------------------------------------------- heat (from sweep)
 private val STOPS = listOf(
     0f to Color(0xFF1B0C41), 0.25f to Color(0xFF781C6D), 0.5f to Color(0xFFCF4446),
     0.75f to Color(0xFFF99E1B), 1f to Color(0xFFFCFFA4),
@@ -207,45 +384,288 @@ fun heat(v: Float): Color {
 }
 
 @Composable
-fun HeatScreen() {
+fun HeatScreen(onBack: () -> Unit) {
     val frame by AppState.frame.collectAsStateWithLifecycle()
     val det by AppState.det.collectAsStateWithLifecycle()
     val st by AppState.status.collectAsStateWithLifecycle()
     val debug by AppState.debug.collectAsStateWithLifecycle()
     val fps by AppState.fps.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("heat", style = MaterialTheme.typography.titleLarge)
-        val f = frame
-        if (f == null) {
-            Text(if (st?.thermal == false) "no camera" else "…", style = MaterialTheme.typography.labelSmall)
-        } else {
-            val lo = f.min(); val hi = f.max(); val span = maxOf(hi - lo, 0.5f)
-            Canvas(Modifier.fillMaxWidth().aspectRatio(W / H.toFloat()).border(1.dp, Line, RoundedCornerShape(12.dp))) {
-                val cw = size.width / W; val ch = size.height / H
-                for (y in 0 until H) for (x in 0 until W)
-                    drawRect(heat((f[y * W + x] - lo) / span), Offset(x * cw, y * ch), Size(cw + 1, ch + 1))
-                val d = det
-                if (d != null && d.x >= 0 && System.currentTimeMillis() - d.at < 3000)
-                    drawCircle(Color.White, cw * 2.5f, Offset((d.x + 0.5f) * cw, (d.y + 0.5f) * ch), style = Stroke(3f))
+    val level = det?.heat ?: 0
+    Page(level >= 1) {
+        SubHeader("Heat", onBack)
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("Companion · thermal"); Spacer(Modifier.weight(1f))
+                Text(when (level) { 2 -> "Warm spot · strong"; 1 -> "Warm spot"; else -> if (frame == null) "" else "Nothing warm" },
+                    style = MaterialTheme.typography.bodySmall, color = if (level >= 1) Ember else Slate, fontWeight = FontWeight.SemiBold)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                // one verdict for the user; the three methods behind it only in debug
-                Flag(if ((det?.heat ?: 0) >= 2) "heat · strong" else "heat", (det?.heat ?: 0) >= 1)
-                if (debug) { Flag("R", det?.r); Flag("A", det?.a); Flag("S", det?.s) }
-                Spacer(Modifier.weight(1f))
-                Text("${"%.1f".format(lo)}°  ${"%.1f".format(hi)}°", style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(10.dp))
+            val f = frame
+            if (f == null) {
+                Text(if (st?.thermal == false) "No camera on the companion" else "Waiting for frames…", style = MaterialTheme.typography.bodySmall)
+            } else {
+                val lo = f.min(); val hi = f.max(); val span = maxOf(hi - lo, 0.5f)
+                Canvas(Modifier.fillMaxWidth().aspectRatio(W / H.toFloat()).background(Color.Black, RoundedCornerShape(14.dp))) {
+                    val cw = size.width / W; val ch = size.height / H
+                    for (y in 0 until H) for (x in 0 until W)
+                        drawRect(heat((f[y * W + x] - lo) / span), Offset(x * cw, y * ch), Size(cw + 1, ch + 1))
+                    val d = det
+                    if (d != null && d.x >= 0 && System.currentTimeMillis() - d.at < 3000)
+                        drawCircle(Color.White, cw * 2.5f, Offset((d.x + 0.5f) * cw, (d.y + 0.5f) * ch), style = Stroke(3f))
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (det?.x != null && det!!.x >= 0) Text("+${"%.1f".format(det!!.dc)} °C above its surroundings", style = MaterialTheme.typography.bodySmall, color = Navy)
+                    Spacer(Modifier.weight(1f))
+                    Text("${"%.1f".format(lo)}° – ${"%.1f".format(hi)}°", style = MaterialTheme.typography.labelMedium)
+                }
+                if (debug) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Flag("R", det?.r); Flag("A", det?.a); Flag("S", det?.s)
+                    Text("${"%.1f".format(fps)} fps", style = MaterialTheme.typography.labelMedium)
+                }
             }
-            if (det?.x != null && det!!.x >= 0) Text("+${"%.1f".format(det!!.dc)}°", style = MaterialTheme.typography.titleMedium)
-            if (debug) Text("${"%.1f".format(fps)} fps", style = MaterialTheme.typography.labelSmall)
         }
+        Text("Powered electronics are a little warmer than the wall around them. A warm spot is a place to look, not proof.",
+            style = MaterialTheme.typography.labelMedium)
     }
 }
 
 @Composable
 fun Flag(name: String, on: Boolean?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Dot(if (on == true) Alert else if (on == null) Line else Mint)
-        Text(name, style = MaterialTheme.typography.labelSmall)
+        Dot(if (on == true) Ember else if (on == null) Line else Leaf)
+        Text(name, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+// ---------------------------------------------------------------- log
+private val WINDOWS = listOf("24 h" to 1L, "7 days" to 7L, "30 days" to 30L, "All" to 0L)
+
+@Composable
+fun LogScreen(onExport: () -> Unit) {
+    val all by Log.entries.collectAsStateWithLifecycle()
+    val sweeps by Log.sweeps.collectAsStateWithLifecycle()
+    var win by remember { mutableStateOf(1) }
+    val now = System.currentTimeMillis()
+    val days = WINDOWS[win].second
+    val since = if (days == 0L) 0L else now - days * 86_400_000L
+    val entries = all.filter { it.at >= since }.sortedByDescending { it.at }
+    val nSweeps = sweeps.count { it >= since }
+    val flagged = entries.map { it.mac + it.kind }.toSet().size
+    val high = entries.count { it.risk == Risk.HIGH }
+    val dayFmt = SimpleDateFormat("EEE, MMM d", Locale.US); val timeFmt = SimpleDateFormat("h:mm a", Locale.US)
+
+    Page {
+        Header("Detection history", "Log") {
+            Box(Modifier.size(40.dp).background(Glass, CircleShape).border(1.dp, GlassEdge, CircleShape), contentAlignment = Alignment.Center) { Ico(Ic.CALENDAR, Navy, 18.dp) }
+        }
+        Segmented(WINDOWS.map { it.first }, win) { win = it }
+        GlassCard {
+            Row {
+                BigStat(nSweeps, "Sweeps", Modifier.weight(1f)); BigStat(flagged, "Devices flagged", Modifier.weight(1.3f)); BigStat(high, "High risk", Modifier.weight(1f), Ember)
+            }
+            Spacer(Modifier.height(14.dp))
+            WeekBars(all)
+        }
+        if (entries.isEmpty()) GlassCard {
+            Text(if (all.isEmpty()) "No sweeps yet" else "Nothing in this window", style = MaterialTheme.typography.titleMedium)
+            Text("Pair the companion and walk the room. Anything it flags is listed here, on this phone only.", style = MaterialTheme.typography.bodySmall)
+        }
+        entries.groupBy { dayFmt.format(Date(it.at)) }.forEach { (day, list) ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Eyebrow(day)
+                GlassCard(pad = 12) {
+                    list.forEachIndexed { i, e ->
+                        if (i > 0) Divider()
+                        RowItem(when (e.kind) { "wifi" -> Ic.CAMERA; "ble" -> Ic.BT; else -> Ic.THERMO },
+                            "${e.name} · ${when (e.kind) { "wifi" -> "Wi-Fi"; "ble" -> "BLE"; else -> "Heat" }}",
+                            "${e.room} · ${timeFmt.format(Date(e.at))}${if (e.kind != "heat") " · ${e.rssi} dBm" else ""}") {
+                            RiskBadge(e.risk); Spacer(Modifier.width(8.dp)); Chevron()
+                        }
+                    }
+                }
+            }
+        }
+        PillButton("Export evidence report", onExport, Modifier.fillMaxWidth(), icon = Ic.DOWNLOAD, enabled = all.isNotEmpty())
+        Text("A CSV with timestamps, rooms, addresses and signal readings, to support a protective order or police report.",
+            style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun BigStat(n: Int, label: String, modifier: Modifier, color: Color = Navy) {
+    Column(modifier) {
+        Text("$n", fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = color)
+        Text(label, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+// Entries per day for the last seven days, today on the right
+@Composable
+private fun WeekBars(all: List<Entry>) {
+    val cal = Calendar.getInstance()
+    val days = (6 downTo 0).map { back ->
+        val c = cal.clone() as Calendar; c.add(Calendar.DAY_OF_YEAR, -back)
+        c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0)
+        val start = c.timeInMillis
+        SimpleDateFormat("EEEEE", Locale.US).format(c.time) to all.count { it.at >= start && it.at < start + 86_400_000L }
+    }
+    val max = maxOf(1, days.maxOf { it.second })
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+        days.forEachIndexed { i, (d, n) ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height((6 + 30f * n / max).dp).background(if (n == 0) Line else if (i == 6) Navy else Color(0xFFB7C3D6), RoundedCornerShape(5.dp)))
+                Spacer(Modifier.height(6.dp))
+                Text(d, style = MaterialTheme.typography.labelMedium, color = if (i == 6) Navy else Faint)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- help
+private val LINES = listOf(
+    Triple("National Domestic Violence Hotline", "24/7 · or text START to 88788", "1-800-799-7233"),
+    Triple("VictimConnect Resource Center", "Stalking & crime victim support", "1-855-484-2846"),
+    Triple("SafeLink · Massachusetts", "Statewide DV hotline · 24/7", "1-877-785-2020"),
+    Triple("RAINN Sexual Assault Hotline", "24/7 · Confidential", "1-800-656-4673"),
+)
+
+@Composable
+fun HelpScreen(onDial: (String) -> Unit) {
+    Page {
+        Header("You are not alone", "Help")
+        GlassCard(fill = Paper.copy(alpha = 0.92f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconCircle(Ic.ALERT, Color(0xFFFFE0D9), Ember)
+                Column(Modifier.weight(1f)) {
+                    Text("In immediate danger?", style = MaterialTheme.typography.titleMedium)
+                    Text("Call emergency services now. Say your address first if you can.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            PillButton("Call 911", { onDial("911") }, Modifier.fillMaxWidth(), color = Ember, icon = Ic.PHONE)
+        }
+        GlassCard {
+            Row { Eyebrow("Support lines"); Spacer(Modifier.weight(1f)); Text("Free · Confidential", style = MaterialTheme.typography.labelMedium) }
+            Spacer(Modifier.height(4.dp))
+            LINES.forEachIndexed { i, (name, sub, number) ->
+                if (i > 0) Divider()
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(sub, style = MaterialTheme.typography.labelMedium)
+                        Spacer(Modifier.height(3.dp))
+                        Text(number, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    }
+                    Box(Modifier.size(44.dp).background(Navy, CircleShape).clickable { onDial(number) }, contentAlignment = Alignment.Center) { Ico(Ic.PHONE, Paper, 18.dp) }
+                }
+            }
+        }
+        GlassCard(fill = Color(0xB3E6EDF7)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ico(Ic.INFO, Slate, 18.dp)
+                Text("Calls show up in your phone's call history. Clear it if someone else might check your phone.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- profile + companion device
+@Composable
+fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Unit, onClearLog: () -> Unit, onRoom: (String) -> Unit) {
+    val link by AppState.link.collectAsStateWithLifecycle()
+    val st by AppState.status.collectAsStateWithLifecycle()
+    val dev by AppState.device.collectAsStateWithLifecycle()
+    val transport by AppState.transport.collectAsStateWithLifecycle()
+    val debug by AppState.debug.collectAsStateWithLifecycle()
+    val room by AppState.room.collectAsStateWithLifecycle()
+    val lastAt by AppState.lastLineAt.collectAsStateWithLifecycle()
+    val entries by Log.entries.collectAsStateWithLifecycle()
+    var rename by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val connected = link == LinkState.CONNECTED
+    val transportName = when (transport) { "usb" -> "USB-C cable"; "bridge" -> "Laptop bridge"; else -> "Bluetooth" }
+
+    if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
+    if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false }, containerColor = Paper,
+        title = { Text("Clear the log?", style = MaterialTheme.typography.titleLarge) },
+        text = { Text("Every sweep and reading on this phone is deleted. This cannot be undone.", style = MaterialTheme.typography.bodySmall) },
+        confirmButton = { TextButton(onClick = { onClearLog(); confirmClear = false }) { Text("Clear", color = Ember) } },
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Keep", color = Slate) } })
+
+    Page {
+        Header("Settings", "Profile")
+
+        // The companion's "connected screen": its state, and its own screen mirrored
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Eyebrow("Companion device"); Spacer(Modifier.weight(1f))
+                StatusChip(when (link) { LinkState.CONNECTED -> "Connected"; LinkState.SEARCHING -> "Searching…"; else -> "Not connected" },
+                    when (link) { LinkState.CONNECTED -> Leaf; LinkState.SEARCHING -> Amber; else -> Faint })
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconCircle(Ic.DEVICE, Navy, Paper, 44)
+                Column(Modifier.weight(1f)) {
+                    Text("Phygital companion", style = MaterialTheme.typography.titleMedium)
+                    Text(if (connected) "$transportName · synced ${ago(lastAt)}" else if (lastAt > 0) "Last seen ${ago(lastAt)}" else "Pair to start a sweep",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Row { Spec("Model", "XIAO ESP32-S3 · Rev A", Modifier.weight(1f)); Spec("Firmware", dev?.fw?.let { "v$it" } ?: "—", Modifier.weight(1f)) }
+            Spacer(Modifier.height(10.dp))
+            Row {
+                Spec("Sensors", if (st == null) "Wi-Fi · BLE · Thermal" else "Wi-Fi · BLE" + if (st?.thermal == true) " · Thermal" else " · no camera", Modifier.weight(1f))
+                Spec("Link", if (connected) transportName + (dev?.mtu?.takeIf { transport == "ble" }?.let { " · MTU $it" } ?: "") else "—", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(16.dp))
+            Eyebrow("Its own screen")
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PAGE_NAMES.forEachIndexed { i, n ->
+                    Chip(n.lowercase().replaceFirstChar { it.uppercase() }, st?.page == i, { onSend("PAGE,$i") }, enabled = connected)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(if (connected) "The page the companion shows when used on its own. Tap to switch it; two quick presses on its button do the same."
+                else "The companion works alone: four pages on its screen, one button.", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (connected) {
+                    PillButton("Find device", { onSend("PING") }, Modifier.weight(1f), filled = false, icon = Ic.VIBRATE)
+                    PillButton("Unpair", onStop, Modifier.weight(1f), filled = false, icon = Ic.LINK)
+                } else PillButton(if (link == LinkState.SEARCHING) "Searching…" else "Pair companion", onPair, Modifier.fillMaxWidth(), icon = Ic.DEVICE, enabled = link == LinkState.OFF)
+            }
+        }
+
+        GlassCard(pad = 12) {
+            RowItem(Ic.VIBRATE, "Discreet mode", "Companion stays silent: no chirps or clicks") {
+                Toggle(st?.sound == false, { onSend("SOUND,${if (it) 0 else 1}") }, enabled = connected)
+            }
+            Divider()
+            RowItem(Ic.PIN, "Room", room, onClick = { rename = true }) { Chevron() }
+            Divider()
+            RowItem(Ic.SHIELD, "Data & privacy", "${entries.size} readings, stored only on this phone", onClick = { if (entries.isNotEmpty()) confirmClear = true }) {
+                Text(if (entries.isEmpty()) "" else "Clear", style = MaterialTheme.typography.bodySmall, color = Ember, fontWeight = FontWeight.SemiBold)
+            }
+            Divider()
+            RowItem(Ic.INFO, "Debug", "Raw lines, transport, the S model (internal)") {
+                Toggle(debug, { AppState.debug.value = it })
+            }
+        }
+        Text("Nothing here joins a network. The companion only listens; a lead is a place to look, not proof.",
+            style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun Spec(label: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -258,28 +678,27 @@ fun DebugScreen(onConnect: () -> Unit, onSend: (String) -> Unit) {
     val runSpire by AppState.runSpire.collectAsStateWithLifecycle()
     val info by AppState.info.collectAsStateWithLifecycle()
     var cmd by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("debug", style = MaterialTheme.typography.titleLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("ble", "usb", "bridge").forEach { t ->
-                OutlinedButton(onClick = { AppState.transport.value = t },
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (transport == t) Ink else Line)) { Text(t) }
+    Backdrop {
+        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Header("Internal", "Debug")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf("ble", "usb", "bridge").forEach { t -> Chip(t, transport == t, { AppState.transport.value = t }) }
+                OutlinedButton(onClick = onConnect) { Text("connect", color = Navy) }
             }
-            OutlinedButton(onClick = onConnect) { Text("connect") }
-        }
-        if (transport == "bridge") OutlinedTextField(host, { AppState.bridgeHost.value = it }, label = { Text("laptop host:port") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("S model (internal only)", style = MaterialTheme.typography.labelSmall)
-            Spacer(Modifier.width(8.dp)); Switch(checked = runSpire, onCheckedChange = { AppState.runSpire.value = it })
-        }
-        Text(info, style = MaterialTheme.typography.labelSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(cmd, { cmd = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("command") })
-            OutlinedButton(onClick = { if (cmd.isNotBlank()) { onSend(cmd.trim()); cmd = "" } }) { Text("send") }
-        }
-        LazyColumn(Modifier.weight(1f).border(1.dp, Line, RoundedCornerShape(12.dp)).padding(8.dp), reverseLayout = true) {
-            items(lines.asReversed()) { Text(it, fontSize = 11.sp, color = Faint, fontFamily = FontFamily.Monospace) }
+            if (transport == "bridge") OutlinedTextField(host, { AppState.bridgeHost.value = it }, label = { Text("laptop host:port") },
+                modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("S model (internal only)", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.width(8.dp)); Toggle(runSpire, { AppState.runSpire.value = it })
+            }
+            Text(info, style = MaterialTheme.typography.labelMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(cmd, { cmd = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("command") })
+                OutlinedButton(onClick = { if (cmd.isNotBlank()) { onSend(cmd.trim()); cmd = "" } }) { Text("send", color = Navy) }
+            }
+            LazyColumn(Modifier.weight(1f).background(Glass, RoundedCornerShape(14.dp)).border(1.dp, GlassEdge, RoundedCornerShape(14.dp)).padding(8.dp), reverseLayout = true) {
+                items(lines.asReversed()) { Text(it, fontSize = 11.sp, color = Slate, fontFamily = FontFamily.Monospace) }
+            }
         }
     }
 }

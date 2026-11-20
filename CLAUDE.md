@@ -35,9 +35,9 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
 - `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only)
 - `tools/bridge.py`: serial ↔ TCP relay so the app in the emulator reaches the board (`--replay` fakes a board)
-- `app/`: Android app (Kotlin + Compose, minSdk 26). `Link.kt` BLE + bridge transports, `State.kt` line parser, `Thermal.kt` heat detector (R rule port + ONNX models, same smoothing/persistence as the host), `Screens.kt` UI. `assets/spire.onnx` is gitignored (no license): debug only
+- `app/`: Android app (Kotlin + Compose, minSdk 26), screens after the Figma "UI Iteration · Draft v1" set: Sweep / Log / Help / Profile (+ Debug). `Link.kt` BLE + bridge transports, `UsbLink.kt` cable, `State.kt` line parser, `Thermal.kt` heat detector (R rule port + ONNX models, same smoothing/persistence as the host), `Log.kt` on-phone detection history + CSV export, `Screens.kt` UI, `Ui.kt`/`Icons.kt`/`Theme.kt` components, line icons and palette. `assets/spire.onnx` is gitignored (no license): debug only
 - `thermal/export_onnx.py`: exports ADGFNet-Lite and SPIRE to the app's assets (run after `fetch_models.sh`)
-- `docs/PROTOCOL.md` section A: the board's text protocol (DEV/LOC/STATUS lines, TARGET/PAGE/SOUND/THERM/DET commands); keep `Phygital.ino`, `State.kt` and `bridge.py` in step with it
+- `docs/PROTOCOL.md` section A: the board's text protocol (DEV/LOC/STATUS/INFO lines, TARGET/PAGE/SOUND/THERM/DET/PING commands); keep `Phygital.ino`, `State.kt` and `bridge.py` in step with it
 - `docs/FUSION.md`: fusion plan and proposed weights (not fitted); `docs/HARDWARE.md`: parts and enclosure constraints
 - `docs/flows/index.html`: static explainer page of the algorithms (serve with `python3 -m http.server 8787 --directory docs/flows`); update it when a threshold, weight or step changes
 - `docs/VENDORS.md`: vendor list grouped by company
@@ -70,7 +70,7 @@ CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/
 
 ## Device behaviour
 
-- Pages: HEAT → WIFI → LOCATOR → TRACKERS. Two quick presses (450 ms) = next page, one press = sound on/off, hold 0.7 s on LOCATOR = next target.
+- Pages: HEAT → WIFI → LOCATOR → TRACKERS. Two quick presses (450 ms) = next page, one press = sound on/off, hold 0.7 s on LOCATOR = next target. While the app is connected every page shows a phone glyph (`drawLinkGlyph`), link changes toast `APP LINKED` / `APP OFF`, and `PING` toasts `APP: HERE` + chirps.
 - Locator target: any Wi-Fi or Bluetooth address (`noteTargetRssi()` from both radios, fused = strongest fresh RSSI). AUTO = top candidate by weight; candidates = Wi-Fi vendor matches + Bluetooth trackers (`candidatesReport()`), sent as DEV lines.
 - Serial lines: `FRAME,...` (768 temps), `TGT,rssi,age`, `[VENDOR]`, `[TARGET]`, `[TAG]`, and in survey mode `[ADV]`/`[DEV]`; reports every 5 s. The laptop sends `DET,r,a,s,x,y,dC` and `SURVEY,1|0`.
 - The thermal camera is optional: never block or halt on it; the sketch retries every 5 s (probe the I2C address before `mlx.begin()`, which leaks on every call).
