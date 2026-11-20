@@ -5,6 +5,23 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-20 · Aaron · `main` · FXP70 distance curve: ~−51 dBm at 1 m, n ≈ 1.2 (docs only)
+
+**Docs:** `docs/MAP.md` new section "Second measurement: FXP70 distance curve"
+(table, fit, what it means for the map; status line updated);
+`docs/HARDWARE.md` #3 gets the curve in one line.
+**Test:** board fixed, FXP70 on the shell wall, TK camera in live view moved
+to 1, 2, ~3 and 5–6 m (clear path) and to 2 and ~3 m behind a column; 30 s of
+`LOC` per point. Clear path: −52, −53, −56, −61 dBm. Column: −55, −57.
+**Why it matters:** the app's distance estimate uses P0 = −45 dBm, n = 2.5;
+this room gives ~−51 dBm and n ≈ 1.2 (the 2026-11-16 bench-antenna run gave
+1.1–1.6). Only ~9 dB across the whole room after the first metre, so the map
+can point clearly only when a spot is within ~1 m of the camera; the column
+cost ~1–2 dB. A run where live view had dropped (55 of 115 lost) was left out.
+**Not changed:** P0, n and the 6 dB value; they wait for the wall test
+(scenario 8: no hard wall in this room) and Aaron's OK.
+**Next:** wall test in a room with a real wall; an app walk with *Save walk*.
+
 ## 2026-11-20 · Aaron · `main` · antenna A/B: FXP70 on the shell wall beats taped on the board by ~11 dB
 
 **Docs only:** `docs/HARDWARE.md` #3 records the test and the mount (the FXP70

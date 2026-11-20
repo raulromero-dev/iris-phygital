@@ -7,9 +7,10 @@ only run on the emulator through the bridge; the next step is a real walk with
 a phone, the board and a camera. No firmware or protocol change.
 One bench spot walk so far (2026-11-16, below). First walk with the app
 (2026-11-20, TK camera): it pointed near the camera but not at it; the walk
-wasn't saved, so there are no numbers. Next: FXP70 in a stand-in mount,
-`spot_walk.py` at 1 / 3 / 6 m for its P0 and n, then an app walk with live view
-open and *Save walk*.
+wasn't saved, so there are no numbers. FXP70 distance curve measured the same
+day (section below): ~−51 dBm at 1 m, n ≈ 1.2. Next: the wall test (scenario 8,
+needs a room with a real wall), then an app walk with live view open and
+*Save walk*.
 Mock: `phygital/web/map.html` (open the file in a browser, or
 `python3 -m http.server 8790 --directory phygital/web` → `localhost:8790/map.html`).
 The display thresholds below (6 dB, 0.8 m, 2.5 m) were approved by Aaron on
@@ -323,6 +324,52 @@ approximate:
   app with remote access (e.g. phyphox) could stream the phone's rotation to
   the laptop over Wi-Fi, so `spot_walk.py` could record heading next to `LOC`.
   The phone and laptop use the network; the board still only listens.
+
+## Second measurement: FXP70 distance curve, 2026-11-20
+
+**Setup.** Board fixed on a desk in the studio, **Taoglas FXP70 on the inside
+wall of the printed shell** (HARDWARE.md #3). TK spy camera in iWFCam live view,
+moved to each distance; locator locked on it (`TARGET`), 30 s of `LOC` per point
+(~114 lines, scratch script, not committed). Distances are rough (paced by eye).
+One camera, one room, one run per point.
+
+| Distance | Path | Median (dBm) | SD (dB) | Fresh / lost |
+|---|---|---|---|---|
+| right beside it | clear | −28 | 1.7 | 79 / 35 (camera reconnecting) |
+| 1 m | clear | −52 | 3.1 | 113 / 1 |
+| 2 m | clear | −53 | 1.8 | 114 / 0 |
+| ~3 m | clear | −56 | 1.4 | 114 / 0 |
+| 5–6 m (near the room's wall) | clear | −61 | 1.2 | 114 / 0 |
+| 2 m | column between | −55 | 0.8 | 74 / 40 |
+| ~3 m | column between | −57 | 1.0 | 113 / 0 |
+
+Left out: a first ~3 m clear run (−61, 55 of 115 lost) where live view had
+dropped; the rerun above had none lost. Earlier the same day, with the camera
+idle (live view closed), the board heard nothing from it at all.
+
+What it says:
+- **Fit, 1–5.5 m clear:** about **−51 dBm at 1 m, n ≈ 1.2**, against the
+  P0 = −45 dBm and n = 2.5 the app uses (FUSION.md §4.1). The 2026-11-16 bench
+  antenna run gave n ≈ 1.1–1.6: indoors, past 1 m, reflections keep the level
+  nearly flat.
+- **Almost all the change is in the first metre:** ~24 dB from beside the camera
+  to 1 m, then only ~9 dB from 1 m to 5.5 m across the whole room.
+- **What the app's estimate would say today:** −52 → ~1.9 m (real 1 m), −56 →
+  ~2.8 m (real ~3 m), −61 → ~4.4 m (real 5–6 m). Within about a metre inside
+  this room; the slope, not the offset, is the problem.
+- **The column cost ~1–2 dB**, inside the noise; at ~3 m the camera's exact spot
+  mattered more than the column.
+- **For the map:** spots 2–3 m apart will often differ by only 3–5 dB, under the
+  6 dB "about the same everywhere" value. The map points clearly only when one
+  spot gets within ~1 m of the camera; otherwise it should say it can't tell,
+  which it already does. The hot/cold and heat view remain the tools for the
+  last metre.
+- **"Maybe next door" is not validated.** With a curve this flat, a camera
+  across a large room and one behind a wall could read alike. No hard wall in
+  this room, so the wall test (TESTING.md scenario 8) is still open.
+
+**Not changed:** P0, n and the 6 dB value stay as they are until the wall test
+(and ideally a second room) is done; any change needs Aaron's OK.
 
 ## In the app: walk with the phone (written 2026-11-16, built; not yet walked)
 
