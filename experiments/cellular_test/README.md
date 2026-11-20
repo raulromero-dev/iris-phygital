@@ -66,6 +66,14 @@ three-step test is on the page: baseline round, phone next to the antenna
 on a video call, walk away. Thresholds are display values, UNCALIBRATED.
 Holds the port: one program per board.
 
+**Guided test** (top of the page): press **1** with the phone in airplane
+mode, wait two rounds (~2.5 min, the page says when), take the phone out of
+airplane mode, put it next to the antenna on a video call or a large
+upload, press **2**, wait two rounds. The results table then shows every
+slice's uplink load, busy share and noise floor, airplane vs active, and
+names the slice that rose (≥ 15 points of load or ≥ 25 of busy,
+UNCALIBRATED). *Reset* starts over.
+
 ## Live viewer (`live.py`)
 
     .venv/bin/python experiments/cellular_test/live.py --port /dev/cu.usbmodem2101 --http 8795

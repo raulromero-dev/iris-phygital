@@ -51,6 +51,13 @@ SER = None
 T0 = time.time()
 STOP = threading.Event()
 WANT = {"mode": "idle", "mhz": None}
+# Guided test: phase "baseline" (phone in airplane mode) then "active" (phone transmitting),
+# each GUIDE_ROUNDS full rounds; per slice we keep every L line's load/busy/floor and average them.
+GUIDE_ROUNDS = 2
+GUIDE = {"phase": None, "rounds": 0, "done": {"baseline": False, "active": False},
+         "acc": {"baseline": {}, "active": {}}, "results": None}
+RISE_LOAD = 15.0   # points of uplink load a slice must gain to count as "rose"   UNCALIBRATED
+RISE_BUSY = 25.0   # points of busy share                                          UNCALIBRATED
 
 
 def push_line(t, l):
@@ -90,6 +97,9 @@ def reader():
                     r.update(caps=caps, busy=busy, cell=wide, load=100.0 * wide / caps, busypct=100.0 * busy / caps,
                              floor=float(f[7]), updated=t)
                     r["hist"] = (r["hist"] + [round(100.0 * wide / caps)])[-12:]
+                    ph = GUIDE["phase"]
+                    if ph:
+                        GUIDE["acc"][ph].setdefault(mhz, []).append((100.0 * wide / caps, 100.0 * busy / caps, float(f[7])))
 
 
 def wait_for(prefix, timeout):
@@ -124,20 +134,55 @@ def verdict():
     return "Quiet on every reachable band so far."
 
 
+def guide_results():
+    rows = []
+    for mhz, band in SLICES:
+        b = GUIDE["acc"]["baseline"].get(mhz, []); a = GUIDE["acc"]["active"].get(mhz, [])
+        if not b or not a:
+            continue
+        bl = sum(x[0] for x in b) / len(b); al = sum(x[0] for x in a) / len(a)
+        bb = sum(x[1] for x in b) / len(b); ab = sum(x[1] for x in a) / len(a)
+        bf = sum(x[2] for x in b) / len(b); af = sum(x[2] for x in a) / len(a)
+        rose = mhz != 2426 and (al - bl >= RISE_LOAD or ab - bb >= RISE_BUSY)
+        rows.append({"mhz": mhz, "band": band, "bl": bl, "al": al, "bb": bb, "ab": ab, "bf": bf, "af": af, "rose": rose})
+    hot = [r for r in rows if r["rose"]]
+    if not rows:
+        text = "Not enough data: run both steps first."
+    elif hot:
+        best = max(hot, key=lambda r: (r["al"] - r["bl"], r["ab"] - r["bb"]))
+        others = ", ".join(f"{r['mhz']}" for r in hot if r is not best)
+        text = (f"The phone showed at {best['mhz']} MHz ({best['band']}): uplink load {best['bl']:.0f} % → {best['al']:.0f} %, "
+                f"busy {best['bb']:.0f} % → {best['ab']:.0f} %." + (f" Also rose: {others} MHz." if others else ""))
+    else:
+        text = ("No slice rose beyond the noise. Either the phone is not on a band this receiver reaches "
+                "(B2/B25, n41: T-Mobile), or it was not transmitting much. Try a video call next to the antenna.")
+    GUIDE["results"] = {"rows": rows, "text": text}
+
+
 def controller():
     """Runs the board according to WANT: scan loop, single-slice watch, or idle."""
     while not STOP.is_set():
         mode = WANT["mode"]
         if mode == "scan":
             STATE["round"] += 1
+            complete = True
             for mhz, band in SLICES:
                 if WANT["mode"] != "scan" or STOP.is_set():
+                    complete = False
                     break
                 STATE["current"] = mhz; STATE["mode"] = "scan"
                 send(f"f {mhz}"); wait_for("OK freq", 2)
                 send(f"w {DWELL_S}")
                 wait_for("WALK end", DWELL_S + 6)
                 STATE["verdict"] = verdict()
+            ph = GUIDE["phase"]
+            if ph and complete:
+                GUIDE["rounds"] += 1
+                if GUIDE["rounds"] >= GUIDE_ROUNDS:
+                    GUIDE["done"][ph] = True; GUIDE["phase"] = None; WANT["mode"] = "idle"
+                    say(f"guided test: {ph} done")
+                    if GUIDE["done"]["baseline"] and GUIDE["done"]["active"]:
+                        guide_results()
             continue
         if mode == "watch":
             mhz = WANT["mhz"]
@@ -180,6 +225,16 @@ details summary{cursor:pointer;color:var(--slate)}
 <main>
 <div class="eyebrow" id="stat">connecting…</div>
 <h1>Cellular test</h1>
+<div class="card" id="guide">
+  <div class="eyebrow">Guided test · two runs, then the difference</div>
+  <div class="row" style="margin-top:8px">
+    <button class="primary" id="b1" onclick="post('guide_baseline')">1 · Baseline: phone in airplane mode</button>
+    <button class="primary" id="b2" onclick="post('guide_active')">2 · Phone active next to the antenna</button>
+    <button onclick="post('guide_reset')">Reset</button>
+  </div>
+  <div class="sub" id="gstat" style="margin-top:10px">Put your phone in airplane mode, then press 1. Each run is two full rounds, about two and a half minutes; the page tells you when it is done.</div>
+  <div id="gres"></div>
+</div>
 <div class="card">
   <div class="eyebrow">Verdict</div>
   <div class="verdict" id="verdict">Not scanning.</div>
@@ -219,6 +274,17 @@ async function tick(){
   const r=await fetch('/state?since='+since); const j=await r.json(); since=j.seq;
   document.getElementById('stat').textContent=j.port+' · '+(j.age<4?'live':'quiet '+j.age.toFixed(0)+' s')+(j.mode==='scan'?' · scanning, round '+j.round:j.mode==='watch'?' · watching '+j.current+' MHz':' · idle');
   const v=document.getElementById('verdict'); v.textContent=j.verdict; v.className='verdict'+(j.verdict.startsWith('Phone-like')?' hot':'');
+  const g=j.guide, gs=document.getElementById('gstat');
+  if(g.phase){gs.textContent=(g.phase==='baseline'?'Run 1 (airplane mode)':'Run 2 (phone active)')+' running: round '+(g.rounds+1)+' of '+g.target+', listening at '+(j.current||'…')+' MHz. '+(g.phase==='baseline'?'Keep the phone in airplane mode.':'Keep the call or upload going next to the antenna.')}
+  else if(g.done.baseline&&g.done.active){gs.textContent='Both runs done. Results below. Reset to start over.'}
+  else if(g.done.baseline){gs.textContent='Run 1 done. Take the phone out of airplane mode, put it next to the antenna, start a video call or a large upload, then press 2.'}
+  else {gs.textContent='Put your phone in airplane mode, then press 1. Each run is two full rounds, about two and a half minutes; the page tells you when it is done.'}
+  document.getElementById('b1').disabled=!!g.phase; document.getElementById('b2').disabled=!!g.phase||!g.done.baseline;
+  const gr=document.getElementById('gres');
+  if(g.results){let h='<div class="verdict'+(/^The phone showed/.test(g.results.text)?' hot':'')+'" style="margin-top:12px">'+g.results.text+'</div>';
+    h+='<table style="margin-top:10px"><tr><th>MHz</th><th>band</th><th>load: airplane → active</th><th>busy: airplane → active</th><th>floor dB: airplane → active</th></tr>';
+    for(const r of g.results.rows){h+=`<tr class="${r.rose?'hot':''}"><td${r.rose?' class="hot"':''}>${r.mhz}</td><td>${r.band}</td><td${r.rose?' class="hot"':''}>${r.bl.toFixed(0)} % → ${r.al.toFixed(0)} %</td><td>${r.bb.toFixed(0)} % → ${r.ab.toFixed(0)} %</td><td>${r.bf.toFixed(1)} → ${r.af.toFixed(1)}</td></tr>`}
+    gr.innerHTML=h+'</table>'} else gr.innerHTML='';
   document.getElementById('now').textContent=j.current?('Listening at '+j.current+' MHz now.'):'';
   const bars=document.getElementById('bars'); let h='';
   for(const s of j.slices){
@@ -248,7 +314,9 @@ class H(BaseHTTPRequestHandler):
                 last = LINES[-1][1] if LINES else 0
                 body = json.dumps({"seq": seq, "port": PORT, "age": time.time() - T0 - last, "mode": STATE["mode"],
                                    "current": STATE["current"], "round": STATE["round"], "verdict": STATE["verdict"],
-                                   "slices": [RES[m] for m, _ in SLICES], "events": list(EVENTS), "lines": new}).encode()
+                                   "slices": [RES[m] for m, _ in SLICES], "events": list(EVENTS), "lines": new,
+                                   "guide": {"phase": GUIDE["phase"], "rounds": GUIDE["rounds"], "target": GUIDE_ROUNDS,
+                                             "done": GUIDE["done"], "results": GUIDE["results"]}}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)
         else:
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers(); self.wfile.write(PAGE.encode())
@@ -260,6 +328,15 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             req = {}
         mode = req.get("mode")
+        if mode in ("guide_baseline", "guide_active"):
+            ph = mode.split("_")[1]
+            GUIDE["phase"] = ph; GUIDE["rounds"] = 0; GUIDE["acc"][ph] = {}; GUIDE["done"][ph] = False; GUIDE["results"] = None
+            WANT.update(mode="scan"); say(f"guided test: {ph} started")
+            stop_board(); self.send_response(204); self.end_headers(); return
+        if mode == "guide_reset":
+            GUIDE.update(phase=None, rounds=0, done={"baseline": False, "active": False}, acc={"baseline": {}, "active": {}}, results=None)
+            WANT.update(mode="idle"); say("guided test: reset")
+            stop_board(); self.send_response(204); self.end_headers(); return
         if mode == "scan":
             WANT.update(mode="scan"); say("scan all bands")
         elif mode == "watch":

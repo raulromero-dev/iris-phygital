@@ -220,6 +220,10 @@ much the body blocks the signal.
   the three-step test (baseline, phone on a video call next to the antenna,
   walk away) written on the page. Colour thresholds: load ≥ 20 % phone-like,
   busy ≥ 40 % activity, UNCALIBRATED display values for the experiment.
+- **Guided test** on the page: 1 · baseline with the phone in airplane mode,
+  2 · phone active next to the antenna, each two full rounds; then a table of
+  every slice, airplane vs active (load, busy, floor), and one sentence naming
+  the slice that rose (≥ 15 load points or ≥ 25 busy points, UNCALIBRATED).
 - README of the experiment updated. The first board keeps the Phygital
   firmware (touch screen, Bluetooth link).
 **Tested:** flashed; `f 1890` + `w 4` → `L,4023,1890,42,5,0,0,28.5` (42
