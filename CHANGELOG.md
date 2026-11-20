@@ -5,6 +5,30 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-20 · Aaron · `main` · antenna A/B: FXP70 on the shell wall beats taped on the board by ~11 dB
+
+**Docs only:** `docs/HARDWARE.md` #3 records the test and the mount (the FXP70
+now sits on the inside wall of the printed shell).
+**Test:** TK spy camera in iWFCam live view ~3 m from the board, board
+unmoved, locator locked on the TK (`TARGET`), 30 s of `LOC` per position
+(scratch script, not committed):
+
+| FXP70 position | median | SD | range | fresh / lost |
+|---|---|---|---|---|
+| inside the shell wall | −57 dBm | 1.0 dB | −59…−55 | 113 / 0 |
+| taped on the back of the expansion board | −68 dBm | 0.9 dB | −70…−67 | 113 / 0 |
+
+Right next to the camera: −28 dBm. An idle TK was not heard at all until live
+view was opened.
+**Why it matters:** ~11 dB is about a body's worth of loss; on the board, a
+camera at 6 m or behind a wall would fall toward the edge of what the board
+hears. Moving the antenna also shifts and turns it, so the exact gap depends
+on the mount; the direction is clear. Against the 8 dBi bench antenna the
+FXP70 on the wall reads roughly 8–11 dB weaker.
+**Next:** a 1 m reading on the wall mount to check the P0 = −45 dBm used by
+"estimated distance" (changing it needs Aaron's OK); then an app walk with
+*Save walk*.
+
 ## 2026-11-20 · Aaron · `main` · docs: Taoglas FXP70 antenna; room map status (built, first walk)
 
 **Docs only:**
