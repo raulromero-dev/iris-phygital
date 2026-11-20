@@ -206,6 +206,21 @@ you control (MAP.md, "Before building"): the spread from spot to spot, and how
 much the body blocks the signal.
 
 
+## 2026-11-20 · Raul · main · first Bluetooth test on real hardware: Pixel 11 Pro ↔ board, both ways
+
+- No code change. The app (build of 13:3x, shorter copy) installed on Raul's
+  Pixel 11 Pro over adb; Sweep → Pair → Android's Bluetooth permission → the
+  app found the board by its link-service UUID and connected: green companion
+  chip on the phone, "App linked" toast on the device. Profile showed
+  "Bluetooth · synced … ago" and Firmware v0.3 (the `INFO` reply), and *Find
+  device* made the board chirp and show "App: here" (`PING`). So lines flow
+  board → phone and commands phone → board over BLE, as designed in
+  docs/PROTOCOL.md section A. Until today the BLE path had only been exercised
+  through the USB bridge.
+- For a fully remote session the board still needs its own power: a LiPo in
+  the expansion board's socket, or a USB power bank. The laptop bridge is not
+  involved over Bluetooth.
+
 ## 2026-11-20 · Raul · main · device: colour inversion on (the "old colours" were the panel's)
 
 - `tft_ui.h`: `invertDisplay(true)` after the panel init, `0x21` in the 2 s
