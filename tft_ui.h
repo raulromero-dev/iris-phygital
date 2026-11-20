@@ -173,6 +173,7 @@ void icoBt(int x, int y, uint16_t c) {
   cv.drawLine(x + 8, y + 16, x + 13, y + 12, c); cv.drawLine(x + 13, y + 12, x + 3, y + 4, c);
 }
 void icoWifi(int x, int y, uint16_t c) { cv.drawCircleHelper(x + 8, y + 12, 9, 0x3, c); cv.drawCircleHelper(x + 8, y + 12, 5, 0x3, c); cv.fillCircle(x + 8, y + 12, 1, c); }
+void chevron(int x, int y, uint16_t c) { cv.drawLine(x, y, x + 4, y + 4, c); cv.drawLine(x + 4, y + 4, x, y + 8, c); cv.drawLine(x + 1, y, x + 5, y + 4, c); cv.drawLine(x + 5, y + 4, x + 1, y + 8, c); }
 void iconCircle(int cx, int cy, uint16_t bg, char kind, uint16_t fg) {
   cv.fillCircle(cx, cy, 13, bg);
   if (kind == 'W') icoWifi(cx - 8, cy - 8, fg); else icoBt(cx - 8, cy - 8, fg);
@@ -361,8 +362,9 @@ void renderSweep() {
     small(50, y + 5, c.name, lead ? C_NAVY : C_FAINT, 112);
     snprintf(buf, sizeof(buf), "%s - %d dBm", c.radio == 'W' ? "Wi-Fi" : "Bluetooth", c.rssi);
     small(50, y + 17, buf, C_FAINT, 112);
-    if (lead) badge(TW - 20, y + 5, c.weight);
-    else { snprintf(buf, sizeof(buf), "%d", c.weight); small(TW - 20 - strlen(buf) * 6, y + 10, buf, C_FAINT); }
+    if (lead) badge(TW - 34, y + 5, c.weight);
+    else { snprintf(buf, sizeof(buf), "%d", c.weight); small(TW - 34 - strlen(buf) * 6, y + 10, buf, C_FAINT); }
+    chevron(TW - 26, y + 10, C_FAINT);
   }
 }
 
@@ -442,7 +444,8 @@ void renderTrackers() {
     small(50, y + 6, TAG_NAMES[t.kind], sus ? C_NAVY : C_FAINT, 112);
     snprintf(buf, sizeof(buf), "%s - %d dBm - %lus ago", STATE_NAMES[t.state], t.rssi, (unsigned long)((millis() - t.lastSeen) / 1000));
     small(50, y + 18, buf, C_FAINT, 112);
-    badge(TW - 20, y + 7, tagWeight(t));
+    badge(TW - 34, y + 7, tagWeight(t));
+    chevron(TW - 26, y + 11, C_FAINT);
   }
 }
 

@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MainActivity : ComponentActivity(), LinkListener {
     private var link: Link? = null
     private lateinit var thermal: HeatDetector
+    private lateinit var motion: Motion          // room map: steps + heading (Motion.kt)
     private val worker = Executors.newSingleThreadExecutor()
     private val busy = AtomicBoolean(false)
     private var frames = 0
@@ -51,6 +52,8 @@ class MainActivity : ComponentActivity(), LinkListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         thermal = HeatDetector(this)
+        motion = Motion(this)
+        Walk.onQuarter = { buzz() }               // a tick every 90° of a room-map turn
         Log.init(this)
         AppState.room.value = prefs.getString("room", "This room") ?: "This room"
         var scripted = false
@@ -71,7 +74,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                 }
                 val debug by AppState.debug.collectAsStateWithLifecycle()
                 var tab by remember { mutableIntStateOf(0) }
-                var sub by remember { mutableStateOf<String?>(null) }   // "heat" or "locate", opened from Sweep
+                var sub by remember { mutableStateOf<String?>(null) }   // "heat", "locate" or "map", opened from Sweep
                 val tabs = listOf("Sweep" to Ic.SWEEP, "Log" to Ic.LOG, "Help" to Ic.HELP, "Profile" to Ic.PROFILE) +
                     if (debug) listOf("Debug" to Ic.INFO) else emptyList()
                 if (tab >= tabs.size) tab = 0
@@ -83,6 +86,9 @@ class MainActivity : ComponentActivity(), LinkListener {
                                 "heat" -> HeatScreen(onBack = { sub = null })
                                 "locate" -> LocateScreen(onBack = { sub = null }, onSound = { link?.send("SOUND,${if (it) 1 else 0}") },
                                     onAuto = { link?.send("TARGET,AUTO") })
+                                "map" -> MapScreen(onBack = { sub = null }, onTarget = { mac -> link?.send("TARGET,$mac") },
+                                    onFind = { sub = "locate" }, onSave = { saveWalk() },
+                                    motionStart = { motion.start() }, motionStop = { motion.stop() })
                                 else -> SweepScreen(onPair = { pair() }, onCompanion = { tab = 3 },
                                     onPick = { c -> link?.send("TARGET,${c.mac}"); sub = "locate" }, onOpen = { sub = it }, onRoom = ::setRoom)
                             }
@@ -140,6 +146,25 @@ class MainActivity : ComponentActivity(), LinkListener {
     }
 
     private fun stop() { link?.disconnect(); link = null }
+
+    // Short vibration: the room-map turn's "next quarter" cue, felt without looking at the screen.
+    private fun buzz() {
+        val v = if (Build.VERSION.SDK_INT >= 31) getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+                else getSystemService(android.os.Vibrator::class.java)
+        v?.vibrate(android.os.VibrationEffect.createOneShot(40, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    // The walk log stays on the phone (it holds other people's addresses); fetch it with
+    // adb pull /sdcard/Android/data/app.phygital/files/walks/
+    private fun saveWalk(): String? = try {
+        val dir = getExternalFilesDir("walks") ?: filesDir
+        val f = java.io.File(dir, "walk_${java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())}.json")
+        f.writeText(Walk.toJson())
+        android.widget.Toast.makeText(this, "saved ${f.name}", android.widget.Toast.LENGTH_SHORT).show()
+        f.absolutePath
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(this, "couldn't save: ${e.message}", android.widget.Toast.LENGTH_LONG).show(); null
+    }
 
     // A connected session is one sweep in the log.
     override fun onState(s: LinkState) {

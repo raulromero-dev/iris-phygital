@@ -51,13 +51,22 @@ object AppState {
                 // DEV lines come in a batch every 5 s, STATUS every 1 s: publish a batch
                 // when one has arrived, and drop the list if the board stops sending them
                 val now = System.currentTimeMillis()
-                if (pending.isNotEmpty()) { cands.value = pending.toList(); pending.clear(); lastBatch = now; Log.note(cands.value, room.value) }
+                if (pending.isNotEmpty()) {
+                    cands.value = pending.toList()
+                    Walk.onDevBatch(pending)          // room map: coarse readings during a turn (Walk.kt)
+                    Log.note(cands.value, room.value) // detection history (Log.kt)
+                    pending.clear(); lastBatch = now
+                }
                 else if (now - lastBatch > 15000) cands.value = emptyList()
                 status.value = Status(f[1].toInt(), f[2] == "1", f[3] == "1", f[4] == "1", f[5] == "1",
                     f[6].toInt(), f[7].toInt(), f[8], f[9], f.drop(10).joinToString(","))
             }
             "LOC" -> if (f.size >= 6) {
-                loc.value = Loc(f[1], f[2].toIntOrNull(), f[3].toIntOrNull(), f[4].toIntOrNull(), f[5])
+                val l = Loc(f[1], f[2].toIntOrNull(), f[3].toIntOrNull(), f[4].toIntOrNull(), f[5])
+                loc.value = l
+                // every LOC line, even one equal to the last (the StateFlow above drops repeats):
+                // the room-map turn needs each reading with the phone's heading at that moment
+                Walk.onLoc(System.currentTimeMillis(), l)
             }
             "INFO" -> { info.value = line; if (f.size >= 5) device.value = Info(f[2], f[3] == "1", f[4].toIntOrNull() ?: 0) }
         }

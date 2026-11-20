@@ -216,6 +216,19 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
             }
         }
 
+        // Room map (Aaron's walk, docs/MAP.md): the design's ROOM MAP card, opened full screen
+        GlassCard(pad = 14) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.clickable(enabled = connected) { onOpen("map") }) {
+                IconCircle(Ic.PIN, Navy, Paper, 40, square = true)
+                Column(Modifier.weight(1f)) {
+                    Text("Room map", style = MaterialTheme.typography.titleMedium, color = if (connected) Navy else Faint)
+                    Text("Walk the room, turn at a few spots, see where a lead is strongest", style = MaterialTheme.typography.labelMedium)
+                }
+                Ico(Ic.CHEVRON, if (connected) Navy else Faint, 18.dp)
+            }
+        }
+
         // The two companion tools, as in the design's IR glint / Thermal cards
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ToolCard(Ic.LOCATE, "Locate", if (st?.mac != null && st?.mac != "-" && st?.name?.isNotBlank() == true) st!!.name else "Hot / cold for one device",
@@ -456,9 +469,7 @@ fun LogScreen(onExport: () -> Unit) {
     val dayFmt = SimpleDateFormat("EEE, MMM d", Locale.US); val timeFmt = SimpleDateFormat("h:mm a", Locale.US)
 
     Page {
-        Header("Detection history", "Log") {
-            Box(Modifier.size(40.dp).background(Glass, CircleShape).border(1.dp, GlassEdge, CircleShape), contentAlignment = Alignment.Center) { Ico(Ic.CALENDAR, Navy, 18.dp) }
-        }
+        Header("Detection history", "Log")   // the design's calendar button is not built: no date picker yet
         Segmented(WINDOWS.map { it.first }, win) { win = it }
         GlassCard {
             Row {
@@ -480,7 +491,7 @@ fun LogScreen(onExport: () -> Unit) {
                         RowItem(when (e.kind) { "wifi" -> Ic.CAMERA; "ble" -> Ic.BT; else -> Ic.THERMO },
                             "${e.name} · ${when (e.kind) { "wifi" -> "Wi-Fi"; "ble" -> "BLE"; else -> "Heat" }}",
                             "${e.room} · ${timeFmt.format(Date(e.at))}${if (e.kind != "heat") " · ${e.rssi} dBm" else ""}") {
-                            RiskBadge(e.risk); Spacer(Modifier.width(8.dp)); Chevron()
+                            RiskBadge(e.risk)   // rows open nothing yet, so no chevron
                         }
                     }
                 }

@@ -5,7 +5,232 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · app map tab compiles; build tools on Aaron's Mac
 
+- `./gradlew assembleDebug` succeeds with no compiler errors or warnings (APK
+  ~28 MB). It was built on Aaron's Mac, which now has Temurin JDK 17.0.21
+  (`~/Library/Java/JavaVirtualMachines`, checksum verified against Adoptium)
+  and the Android SDK (`~/Library/Android/sdk`: cmdline-tools, platform 35,
+  build-tools 35.0.0, platform-tools). Aaron accepted the Android SDK
+  licenses. There's no Homebrew on this Mac, so build with
+  `JAVA_HOME=$(/usr/libexec/java_home -v 17) ANDROID_HOME=~/Library/Android/sdk`.
+- `.gitignore`: `.gradle/` (the build's local cache).
+**Tested:** compiled only. Not yet run on a phone.
+
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · app: room-map walk with the phone (map tab), NOT YET COMPILED
+
+**App only. No firmware, protocol or detection changes.**
+- New **map** tab (`MapScreen.kt`):
+  - pick a lead (sends the existing `TARGET`);
+  - set the rough room size and step length;
+  - tap where you are, face the far wall, press *start*, then walk;
+  - *measure here* at each spot and turn once;
+  - read the shaded sketch, the bearing arrows and one calm sentence;
+  - *find* goes to the locate tab, and *save walk* writes a JSON log on the
+    phone.
+- `Walk.kt`: walk state and rules. The same 6 dB / 0.8 m / 2.5 m / ≥ 3-fine
+  rules as the mock. Spots are called `WalkSpot` because `Spot` is the thermal
+  hotspot class in `Thermal.kt`. The JSON log holds every reading with its
+  heading.
+- `Motion.kt`: the **game rotation vector** (gyroscope, no compass) gives the
+  heading, the turn progress and the bearing arrows. An **accelerometer peak
+  detector** counts steps and moves a "you" dot with a growing error circle;
+  a tap always corrects it. No permissions.
+- `State.kt`: every `LOC` line and each `DEV` batch is also passed to `Walk`.
+  The `loc` StateFlow drops repeated equal values, and a turn needs every
+  reading.
+- `MainActivity.kt`: the map tab, haptic tick every 90° (`VIBRATE` added to
+  the manifest), saving the walk.
+- `docs/MAP.md`: new "In the app" section. CLAUDE.md layout updated.
+**Why:** Aaron wants to do the walk with the phone, using its accelerometer and
+direction sensors to help the mapping and keep turns even.
+**Needs Aaron's OK:** the new guidance values (MAP.md: 360° turn, 6–25 s,
+70°/s, arrow at ≥ 5 dB and ≥ 300°, 0.7 m step, error 0.3 m + 15%). They're
+display and guidance only.
+**Tested:** **not compiled.** This Mac has no JDK or Android SDK. Checked by
+reading: the name clash with `Thermal.kt` was fixed, no other top-level
+duplicates, and the heading sign checked by hand for a phone held flat and
+upright (clockwise positive, up = the far wall).
+**Next person:** build with `./gradlew assembleDebug` on a machine with JDK 17
+and the Android SDK, fix any compile errors, install on a real phone (the
+emulator has no gyroscope walk), and do a walk with the spy camera.
+
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · spot walk: camera distances, turn shapes, paced turns
+
+- `docs/MAP.md` "First measurement" now records where the camera was (nearest
+  the whiteboard: ~4.5 m, door ~8 m, desk A ~10.5 m) and the antenna (8 dBi
+  bench). **The strongest spot was the nearest, in distance order.**
+- Signal fell off slowly (n ≈ 1.1–1.6 in the open studio, not the assumed 2.5),
+  so the app's distance estimate read ~1.5 m for a camera ~4.5 m away. The
+  "maybe next door" sentence would rarely fire with this antenna. Noted only;
+  no threshold changed.
+- Per-second turn shapes: a clear peak near the camera, flat at the far desks;
+  one turn ended still rising (stopped facing the camera, so it read low).
+- `tools/spot_walk.py`: turns are paced (terminal bell and "quarter k/4" every
+  quarter; start and end facing the same wall). It prints each turn's
+  per-second shape and flags "peak in the last second" or "little change
+  while turning" against the still test's noise.
+- MAP.md proposal: the phone's game rotation vector sensor measures and paces
+  the turn in the app (vibrate every 90°, ask for a full 360°) and labels each
+  reading with a heading, giving a bearing arrow per spot.
+**Why:** Aaron noticed the turns weren't consistent and asked whether the phone
+could help.
+**Tested:** dry run against `bridge.py --replay`: cues, per-second shapes and
+flags print, and the summary still works. Not yet re-run with the board.
+
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · first spot-walk measurement (studio)
+
+First real run of `tools/spot_walk.py`: the TK mini spy camera, streaming, in
+the studio, 5 spots, board on `/dev/cu.usbmodem3101`. Results are in
+`docs/MAP.md`, section "First measurement" (spot names anonymised).
+- **Spot-to-spot spread: 10 dB** (strongest of each turn; 9 dB with medians,
+  same order). That's above the 6 dB "about the same" value, so the map can
+  tell sides apart here.
+- **Body shadow: 8 dB** (chest turn) against 3 dB of noise holding still.
+  Keep "turn once at each spot".
+- The coarse `DEV` values pointed to the same strongest spot in this run.
+  The "≥ 3 fine readings" rule stays until more runs agree.
+**Why:** the two measurements MAP.md asked for before building the app screen.
+**Tested:** this is the test. One run, one device, an open studio rather than
+a hotel room. The raw file stays local (`data/surveys/`, ignored).
+**Next:** record where the camera was, the distance from each spot, and the
+antenna. Repeat in a smaller room, and with the camera behind a wall
+(test plan scenario 8).
+
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · photo-hint values approved as starting values
+
+Aaron approved the photo-hint values as starting values: objects are named and
+ringed within 1.3 m of the strongest spot, at most 3 of them. `docs/MAP.md` and
+the comments in `phygital/web/map.html` now say so. The values are unchanged
+and still UNCALIBRATED (display only; no weights or suspect rules involved).
+**Why:** the previous entry left them open for his decision.
+**Tested:** documentation and comments only. No behaviour changed.
+
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map mock starts from one photo (Gemini Flash, saved answer)
+
+**Mock and docs only. No app, firmware or detection changes, and no network calls.**
+- `phygital/web/map.html` now begins with the room photo:
+  1. "take photo" (an illustration drawn from the same made-up room stands in
+     for the photo).
+  2. A consent notice: only the photo goes to Google; no addresses, readings
+     or location. The choice is "send and sketch" or "draw it myself".
+  3. "Gemini's answer", saved in the file, has the same shape we would ask
+     the real API for: room size, furniture on a 0–1 grid, objects with
+     `box_2d` and a `hiding_spot` flag. It becomes a draft sketch that you can
+     drag to fix. The armchair is about 1 m wrong on purpose.
+  4. The walk works as before.
+  5. Results (step 2): for Wi-Fi (camera-type) leads that point into the
+     room, it names up to 3 flagged objects within 1.3 m of the strongest spot
+     and rings them on the photo. For trackers it says to check bags and
+     under or behind furniture instead.
+  "Draw it myself" gives an empty room and a palette of furniture to drag in.
+  New team toggle: show Gemini's saved answer as JSON.
+- `docs/MAP.md`: a new "From one photo" section covers the steps, the response
+  shape, the wording rules, the API key (in `local.properties` for the
+  prototype, a server for a release) and the privacy of the photo.
+**Why:** Aaron's idea. One photo replaces drawing the room, the hardest step
+for a non-expert, and lets the result point at objects instead of only furniture.
+**Needs Aaron's OK:** the 1.3 m distance and the 3-object cap (display only,
+UNCALIBRATED). The objects never change weights or what counts as a suspect.
+**Tested:** in the browser at desktop and 375 px width. Checked the photo →
+consent → sketch flow, dragging the armchair back into place, and the "draw it
+myself" palette. With the v2 toggle on, the replayed walk gives: desk camera →
+"the plant, the USB charger and the desk lamp" ringed on the photo; AirTag →
+the tracker sentence with no photo; next-door camera → "maybe not in this room".
+An earlier version said the AirTag was near "the smoke detector, a common place
+to hide a camera"; fixed by limiting the objects to Wi-Fi leads.
+
+## 2026-11-16 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · tools/spot_walk.py for the room-map measurements
+
+- `tools/spot_walk.py` guides the two measurements in `docs/MAP.md`
+  ("Before building"):
+  - You pick the hidden device from the board's `DEV` list, and it becomes the
+    locator target.
+  - At each spot you turn slowly once (8 s). A chest turn (16 s) measures how
+    much the body blocks the signal. An optional still test measures the noise
+    at one spot.
+  - It prints the spot-to-spot spread, compares it with the approved 6 dB
+    value, says whether the coarse `DEV` values point to the same spot, and
+    gives the body shadow.
+  - It sends only `HELLO` and `TARGET`, and puts `TARGET,AUTO` back at the end.
+  - It takes `socket://host:port` as well as a serial port, so it can be tried
+    against `tools/bridge.py --replay` without hardware.
+- `.gitignore` now lists `data/surveys/`. The folder was described as local
+  only but wasn't actually ignored (the exclude-file whitelist in CLAUDE.md is
+  out of date), so recordings with other people's addresses could have been
+  committed.
+- MAP.md step 1 now uses the strongest reading of each turn, matching the
+  app design, instead of the median.
+**Why:** Aaron is in studio with the board; measuring before building the app
+screen decides whether the map is worth it in a real room.
+**Tested:** dry run against `bridge.py --replay` (fake board). It listed the
+candidates, followed the picked target, recorded 2 spots plus the body and
+still tests, printed the summary and saved the CSV. The dry-run file was
+deleted. Not yet run with the real board.
+
+## 2026-11-15 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map thresholds approved as starting values
+
+Aaron approved the room map's display thresholds as starting values: 6 dB for
+"about the same", 0.8 m for "by the wall" and 2.5 m for "weak there too".
+`docs/MAP.md` and the comment in `phygital/web/map.html` now say so. The
+numbers are unchanged and still UNCALIBRATED, to be fitted on real walks.
+**Why:** the earlier entry left them open for his decision.
+**Tested:** documentation and comment only. No behaviour changed.
+
+## 2026-11-14 · Aaron (Claude session) · `claude/great-bartik-0e7a3b` · room map proposal + clickable mock
+
+**Docs/mock only, no firmware or app changes.**
+- `docs/MAP.md`: how the app could show *where* a lead is in a room. It
+  compares three options: (a) a heat trail from phone dead reckoning, (b) spots
+  tapped on a room sketch, (c) turning in place to use the body as a shield. It
+  recommends (b) with a slow turn at each spot. v1 needs no new protocol lines
+  (`LOC` + `DEV` + `STATUS`). An optional v2 `MARK`/`SPOT` pair is described,
+  but not built.
+- `phygital/web/map.html`: static, phone-sized mock in the app's style. Every
+  reading is simulated (log-distance, n = 2.5, plus noise) from three devices:
+  a camera in the desk, an AirTag under the bed, and a camera next door. The
+  page has a "replay a walk" button, a truth overlay and a v2 toggle. Open the
+  file directly, or run `python3 -m http.server 8790 --directory phygital/web`.
+**Why:** Aaron wants to explore mapping camera locations. The mock showed
+that coarse `DEV` readings (Wi-Fi = last frame) can point to the wrong side of
+the room, so the proposal only names a place from ≥ 3 fine (`LOC`) readings.
+**Needs Aaron's decision:** the display thresholds in MAP.md (6 dB "about the
+same", 0.8 m "by the wall", 2.5 m "weak there too") are UNCALIBRATED proposals.
+They aren't suspect rules, but they decide what the user is told.
+**Tested:** in the browser at desktop and 375 px width. The replayed walk gives
+"look near the desk" (camera with v2 readings), "look near the bed" (AirTag) and
+"maybe not in this room" (next-door camera, once it is followed). With coarse
+readings only, it gives "rough so far". No board was used.
+**Next:** before building `MapScreen` in `app/`, take two measurements in a room
+you control (MAP.md, "Before building"): the spread from spot to spot, and how
+much the body blocks the signal.
+
+
+## 2026-11-19 · Raul · main · merge Aaron's room map (`claude/great-bartik-0e7a3b`) into the new UI; trim what is not ready
+
+- Merged Aaron's branch (docs/MAP.md, `phygital/web/map.html`, `tools/spot_walk.py`,
+  `Walk.kt`, `Motion.kt`, `MapScreen.kt`, VIBRATE permission, `.gitignore`).
+  Conflicts in `MainActivity.kt`, `State.kt` and `CLAUDE.md` resolved by hand:
+  the new Sweep / Log / Help / Profile shell stays, Aaron's `Motion`, `buzz()`
+  and `saveWalk()` are added, `State.kt` feeds both the log and `Walk`.
+- `MapScreen.kt` rewritten in the Draft v1 look while keeping Aaron's logic
+  and wording untouched (`Walk.kt` is byte-for-byte his): opened from a new
+  **Room map** card on Sweep (not a fifth tab), back arrow, lead chips,
+  the ROOM MAP card from the Figma Sweep screen (half-metre grid, corner marks
+  that fill when a spot was measured within 1 m, "you" dot with a facing cone,
+  ember shading), pill steppers for room size and step length, a "Walk guide"
+  card with the start / measure / turn states, the verdict card with *Find*,
+  *Save walk*. Display values (6 dB / 0.8 m / 2.5 m / 1.5 m, turn guidance)
+  are Aaron's, unchanged.
+- Cut as not ready: the Log's calendar button (no date picker) and chevrons on
+  log rows (they open nothing). Everything else on the four tabs drives the
+  board or the on-phone log.
+- Device: chevrons on the tappable Sweep / Trackers rows; reflashed.
+**Why:** Raul asked for Aaron's mapping in the new UI and no decorative controls.
+**Tested:** `assembleDebug` clean; emulator on the live board bridge: Sweep
+shows the Room map card, the map opens, a tap places "you", the emulator's
+rotation vector drives the heading. A real walk with the spy camera is still
+Aaron's next step (MAP.md).
 
 ## 2026-11-19 · Raul · main · design exports in the repo; app rows and tool cards per the component sheet
 
@@ -313,6 +538,7 @@ Tested: board 14:c1:9f:c5:0d:90 over the live viewer on :8795. Next person:
 run a call while capturing 1906 MHz (n25 uplink of the neighbour cell) before
 concluding the receiver cannot hear phones; the only reachable bands remain
 B2/B25 uplink (1850–1915) and n41. GPL-3 code stays under `experiments/`.
+
 ## 2026-11-14 · Aaron · `main` · FILTER,ALL no longer lets in corrupted frames; RADIO counts MISC; load check
 
 **Code (measurement only):**

@@ -34,15 +34,17 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `vendor_prefixes.h`: generated; regenerate with `python tools/gen_vendor_header.py` after editing `data/vendor_prefixes.csv`, never by hand
 - `thermal/`: laptop side ([thermal/README.md](thermal/README.md)); `thermal/vendor/` and `thermal/runs/` stay local
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
-- `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only)
+- `tools/survey.py`: on/off survey to learn an unknown device's Wi-Fi/Bluetooth signature; recordings go to `data/surveys/` (local only, in `.gitignore`)
+- `tools/spot_walk.py`: the two room-map measurements in docs/MAP.md (spot-to-spot spread, body shadow); same `data/surveys/` folder
 - `tools/bridge.py`: serial ↔ TCP relay so the app in the emulator reaches the board (`--replay` fakes a board)
-- `app/`: Android app (Kotlin + Compose, minSdk 26), screens after the Figma "UI Iteration · Draft v1" set: Sweep / Log / Help / Profile (+ Debug). `Link.kt` BLE + bridge transports, `UsbLink.kt` cable, `State.kt` line parser, `Thermal.kt` heat detector (R rule port + ONNX models, same smoothing/persistence as the host), `Log.kt` on-phone detection history + CSV export, `Screens.kt` UI, `Ui.kt`/`Icons.kt`/`Theme.kt` components, line icons and palette. `assets/spire.onnx` is gitignored (no license): debug only
+- `app/`: Android app (Kotlin + Compose, minSdk 26), screens after the Figma "UI Iteration · Draft v1" set: Sweep / Log / Help / Profile (+ Debug). `Link.kt` BLE + bridge transports, `UsbLink.kt` cable, `State.kt` line parser, `Thermal.kt` heat detector (R rule port + ONNX models, same smoothing/persistence as the host), `Log.kt` on-phone detection history + CSV export, `Screens.kt` UI, room map `Walk.kt` (walk state and rules, Aaron) + `Motion.kt` (steps + heading from the phone's sensors) + `MapScreen.kt` (opened from Sweep), `Ui.kt`/`Icons.kt`/`Theme.kt` components, line icons and palette. `assets/spire.onnx` is gitignored (no license): debug only
 - `thermal/export_onnx.py`: exports ADGFNet-Lite and SPIRE to the app's assets (run after `fetch_models.sh`)
 - `docs/PROTOCOL.md` section A: the board's text protocol (DEV/LOC/STATUS/INFO lines, TARGET/PAGE/SOUND/THERM/DET/PING commands); keep `Phygital.ino`, `State.kt` and `bridge.py` in step with it
 - `docs/FUSION.md`: fusion plan and proposed weights (not fitted); `docs/HARDWARE.md`: parts and enclosure constraints
 - `docs/flows/index.html`: static explainer page of the algorithms (serve with `python3 -m http.server 8787 --directory docs/flows`); update it when a threshold, weight or step changes
 - `docs/design/`: the Figma "UI Iteration · Draft v1" exports (five screens, tab bar, icon sheet, rows, badge, toggle; Phygital.zip from Figma, 2026-11-19): the reference for the app's screens and the device's touch-screen pages
 - `docs/VENDORS.md`: vendor list grouped by company
+- `docs/MAP.md`: room-map proposal (Aaron; where a lead is, sketched from one room photo by Gemini Flash); mock at `phygital/web/map.html` (simulated data and a saved Gemini answer, no network calls)
 - `docs/TESTING.md`: scenario test plan (ten real-life situations, devices used, what is expected); update "What's expected" when a capability or weight changes
 
 - `phygital/`: laptop dashboard package (`pip install -e .`, then `phygital serve --source sim` for mock data, `phygital update-oui` to download the IEEE registry into `data/`); web UI in `phygital/web/`
