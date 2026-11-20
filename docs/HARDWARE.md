@@ -75,3 +75,31 @@ size, ~$150) for cellular trackers. It doesn't need to fit in the enclosure.
 - Discreet look (could pass as a power bank) vs. visibly a safety tool?
 - One-handed use: where do the thumb (button) and eyes (screen) land while the
   front faces a wall or under a car?
+
+## Touch screen (added 2026-11-19)
+
+Haldzemo 2.8" IPS 240×320 capacitive touch module (Amazon B0G8Z6NS9B):
+ILI9341V panel over 4-wire SPI, FT6336G touch over I2C (0x38), 14-pin
+2.54 mm header plus a 0.5 mm FPC seat, onboard level shifter, 5 V or 3.3 V
+(dimmer backlight on 3.3 V), micro-SD slot unused. Wiring to the XIAO through
+the expansion board headers:
+
+| Screen pin | XIAO | Note |
+|---|---|---|
+| VCC | 5V | 3V3 also powers it, dimmer |
+| GND | GND | |
+| LCD_CS | D0 (GPIO1) | |
+| LCD_RST | D6 (GPIO43) | UART0 TX, free with USB CDC |
+| LCD_RS (DC) | D9 (GPIO8) | hardware MISO, unused since the panel's SDO is not wired. **Not D2**: GPIO3 through the expansion board's SD-CS net never reached the panel (commands worked, pixel data did not, bench 2026-11-19) |
+| SDI (MOSI) | D10 (GPIO9) | hardware SPI |
+| SCK | D8 (GPIO7) | hardware SPI |
+| LED | n/c | backlight on by default |
+| SDO (MISO) | n/c | |
+| CTP_SCL / CTP_SDA | D5 / D4 | the OLED + MLX90640 bus |
+| CTP_RST | D7 (GPIO44) | |
+| CTP_INT | n/c | the touch chip is polled at 25 Hz over I2C |
+| SD_CS | n/c | |
+
+Driver: Adafruit ILI9341 at 10 MHz over `SPI.begin(SCK, -1, MOSI, -1)` (no MISO; raise `TFT_SPI_HZ` on a short harness, `TFT,<hz>` tests it live), own
+FT6336 polling driver (register 0x02 count, 0x03–0x06 X/Y). Orientation and
+touch mirroring are constants at the top of `tft_ui.h`.

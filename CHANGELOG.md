@@ -7,6 +7,53 @@ anything the next person needs to do.
 
 
 
+## 2026-11-19 · Raul · main · 2.8" touch screen on the device, in the app's design
+
+- New `tft_ui.h` (included by `Phygital.ino` before `setup()`): driver and UI for
+  the Haldzemo 2.8" 240×320 IPS touch module (ILI9341V over SPI, FT6336G touch
+  over the shared I2C bus). Wiring and the pin constants are at the top of the
+  file and in `docs/HARDWARE.md`: VCC 5V, CS D0, **DC D9**, RST D6, MOSI D10,
+  SCK D8, touch on D4/D5 with reset D7, CTP_INT unconnected (polled at 25 Hz).
+  SPI is started without MISO (the panel's SDO is not wired) so D9 is free.
+- Four pages, the same `page` index as the OLED and `PAGE,n`, in the app's
+  words and look: **Heat** (thermal image at 6×, inferno palette, host spot
+  circle, min/med/max, verdict pill "Warm spot" / "Warm spot · strong" /
+  "Nothing warm"), **Sweep** (the ranked candidate list the app shows, with
+  HIGH / MED / LOW badges; suspects first, the rest greyed), **Locate** (ring
+  gauge, big dBm, proximity label, W/B, NEXT TARGET and AUTO buttons),
+  **Trackers** (tags with owner state and badge). Header: eyebrow with the
+  link state, title, verdict dot, speaker icon, phone glyph; a tab bar with
+  icons; toasts shared with the OLED.
+- Touch: tab bar switches page; speaker toggles sound (same as one button
+  press); a row on Sweep / Trackers calls `setTarget(...)` and opens Locate;
+  Locate buttons set `nextTarget` / AUTO. Every tap prints `TOUCH …` on serial.
+- Partial redraws: a per-page signature of the visible state decides when the
+  content repaints (≤ 5 Hz); the heat image and temperatures repaint on every
+  new frame; header only on state change. ~37 % flash, 30 % RAM.
+- Serial bench commands (`TFT,<hz>` SPI clock, `TFT,R,<n>` rotation, `TFT,I`
+  re-init, `TFT,T` test pattern, `TFT,S`/`TFT,H` software/hardware SPI,
+  `TFT,P` pause the UI, `TFT,V` invert): they found the fault below without
+  reflashing and stay in for the next harness.
+- Docs: README (Using the device), CLAUDE.md (table, layout, build, pages),
+  HARDWARE.md (wiring table). Whitelisted `tft_ui.h`; the upload copy needs it.
+
+**Why:** the industrial design keeps a screen on the sensor itself; Raul fitted
+the touch module on 2026-11-19 and asked for the device UI to follow the app.
+**Bench (Raul + Claude, 2026-11-19 evening):** first wiring had VCC on 3V3 and
+DC on D2 (GPIO3): backlight on, black/white screen, random lines on a tap. Not
+the SPI clock (27 → 10 MHz, and bit-banged SPI, same), not the power (5 V,
+same). The reset "flash" showed commands reached the panel while pixel data
+did not, which only the DC line explains; DC moved to D9 and the test pattern
+came up readable at once. GPIO3 is the expansion board's SD-CS net; left as a
+warning in HARDWARE.md rather than explained.
+**Tested:** compiles (Adafruit ILI9341 1.6.3 + GFX 1.12.6 already installed);
+flashed; boot log `TFT started (ILI9341 240 x 320), touch found at 0x38`;
+`HELLO` answered; the test pattern readable, right way up, at 10 MHz; OLED,
+thermal, Wi-Fi and BLE unchanged. Touch orientation: see the entry's follow-up
+or the `TOUCH_*` constants if taps needed flipping.
+**Next person:** `TFT_SPI_HZ` can go to 40 MHz on a short harness; the backlight
+LED pin is unconnected (always on), wire it to a GPIO for discreet mode.
+
 ## 2026-11-19 · Raul · main · app redesigned after the Figma "Draft v1" screens; companion (device) screen; board shows the app link
 
 **App** (`app/`), keeping every working piece (BLE / USB / bridge transports,

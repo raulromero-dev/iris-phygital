@@ -18,6 +18,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 | Technology | Used for | Where |
 |---|---|---|
 | Seeed XIAO ESP32-S3 + XIAO Expansion Board | the device: OLED, button D1, buzzer A3, Grove I2C (SDA D4, SCL D5), LiPo socket | `Phygital.ino` |
+| Haldzemo 2.8" 240×320 IPS touch screen (ILI9341V SPI: CS D0, DC D9, RST D6, MOSI D10, SCK D8, VCC 5V; FT6336G touch 0x38 on I2C D4/D5, RST D7, INT unused) | the device's main standalone screen: the four pages in the app's look, tap to change page / target / sound | `tft_ui.h` (Adafruit ILI9341 + GFX) |
 | ESP32 WiFi in promiscuous mode (2.4 GHz, ch 1–11) | hears every WiFi frame's headers without connecting: who transmits, how much, how strongly | `sniffer()`, `wifiReport()` |
 | MAC vendor prefix rules (IEEE MA-L/MA-M/MA-S) | names the maker of each transmitter; camera/tracker/glasses makers and placeholder addresses are leads | `data/vendor_prefixes.csv` → `vendor_prefixes.h` |
 | Traffic and RSSI | streaming uploads near you, camera-like network names, the hot/cold locator for a known camera | `wifiReport()`, LOCATOR page |
@@ -29,7 +30,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 
 ## Layout
 
-- `Phygital.ino`: the sketch (all on-device logic)
+- `Phygital.ino`: the sketch (all on-device logic); `tft_ui.h`: the 2.8" touch screen pages and touch handling, included before `setup()`; `config.h`: tuning constants
 - `vendor_prefixes.h`: generated; regenerate with `python tools/gen_vendor_header.py` after editing `data/vendor_prefixes.csv`, never by hand
 - `thermal/`: laptop side ([thermal/README.md](thermal/README.md)); `thermal/vendor/` and `thermal/runs/` stay local
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
@@ -57,20 +58,20 @@ The IEEE registry CSVs in `data/` stay local (re-download with `phygital update-
 
 ```sh
 CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli"
-# sketch folder must be named Phygital/ and contain Phygital.ino + vendor_prefixes.h
+# sketch folder must be named Phygital/ and contain Phygital.ino + config.h + vendor_prefixes.h + tft_ui.h
 "$CLI" compile --upload -p /dev/cu.usbmodem1101 \
   --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=default,USBMode=hwcdc <sketch folder>
 ```
 
 - Core: arduino-esp32 3.3.x. `CDCOnBoot=cdc` means *disabled* in this core; use `default` + `hwcdc`.
-- Libraries: Adafruit MLX90640, U8g2, BLE (built into the core, NimBLE on the S3).
+- Libraries: Adafruit MLX90640, U8g2, Adafruit ILI9341 + Adafruit GFX (touch screen; the FT6336 touch driver is 20 lines in `tft_ui.h`), BLE (built into the core, NimBLE on the S3).
 - Free the serial port first (`lsof /dev/cu.usbmodem*`). Reset with the physical R button.
 - Thermal laptop side: `.venv/bin/python thermal/thermal_host.py --port /dev/cu.usbmodem1101 --show`
 - App: `JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=~/Library/Android/sdk`, then `cd app && ./gradlew assembleDebug`; emulator AVD `phygital` (`$ANDROID_HOME/emulator/emulator -avd phygital`), install with `adb install -r`. The emulator has no Bluetooth: use `tools/bridge.py` and the app's debug → bridge transport (host `10.0.2.2:8766`). Scripted launch: `adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true`; screenshots with `adb exec-out screencap -p`.
 
 ## Device behaviour
 
-- Pages: HEAT → WIFI → LOCATOR → TRACKERS. Two quick presses (450 ms) = next page, one press = sound on/off, hold 0.7 s on LOCATOR = next target. While the app is connected every page shows a phone glyph (`drawLinkGlyph`), link changes toast `APP LINKED` / `APP OFF`, and `PING` toasts `APP: HERE` + chirps.
+- Pages: HEAT → WIFI → LOCATOR → TRACKERS (touch screen: Heat / Sweep / Locate / Trackers, same `page` index; tabs, rows and buttons set `page`, `setTarget`, `nextTarget`, `soundOn`). Two quick presses (450 ms) = next page, one press = sound on/off, hold 0.7 s on LOCATOR = next target. While the app is connected every page shows a phone glyph (`drawLinkGlyph`), link changes toast `APP LINKED` / `APP OFF`, and `PING` toasts `APP: HERE` + chirps.
 - Locator target: any Wi-Fi or Bluetooth address (`noteTargetRssi()` from both radios, fused = strongest fresh RSSI). AUTO = top candidate by weight; candidates = Wi-Fi vendor matches + Bluetooth trackers (`candidatesReport()`), sent as DEV lines.
 - Serial lines: `FRAME,...` (768 temps), `TGT,rssi,age`, `[VENDOR]`, `[TARGET]`, `[TAG]`, and in survey mode `[ADV]`/`[DEV]`; reports every 5 s. The laptop sends `DET,r,a,s,x,y,dC` and `SURVEY,1|0`.
 - The thermal camera is optional: never block or halt on it; the sketch retries every 5 s (probe the I2C address before `mlx.begin()`, which leaks on every call).

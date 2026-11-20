@@ -112,8 +112,23 @@ or 5 GHz cameras, phones), so a partial fail there is expected.
 
 ## Using the device
 
-The OLED has four pages. On the button (D1), **two quick presses** go to the
-next page and **one press** turns the sound on or off.
+The device has two screens: the expansion board's 0.96" OLED and, since
+2026-11-19, a 2.8" colour touch screen (Haldzemo 240×320 IPS, ILI9341V over
+SPI, FT6336G capacitive touch on the shared I2C bus; wiring in `tft_ui.h` and
+`docs/HARDWARE.md`).
+Both show the same four pages. On the OLED they are called HEAT / WIFI /
+LOCATOR / TRACKERS; the touch screen uses the app's words, **Heat / Sweep /
+Locate / Trackers**, with the app's look: cream-to-sky background, white
+cards, navy text, ember for a lead, HIGH / MED / LOW badges, a tab bar.
+
+On the touch screen: **tap a tab** to change page, **tap the speaker** in the
+header for sound on/off, **tap a signal** on Sweep or Trackers to make it the
+locator target (jumps to Locate), and on Locate **NEXT TARGET** / **AUTO**.
+The header's phone glyph turns navy while the app is connected, and the dot
+next to it is green when nothing was found, ember when something was. On the
+button (D1), **two quick presses** go to the next page and **one press**
+turns the sound on or off; the OLED and the touch screen always show the same
+page, as does the app's Profile → "Its own screen".
 
 | Page | Shows | Sound |
 |---|---|---|
