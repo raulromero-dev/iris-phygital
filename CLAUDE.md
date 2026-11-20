@@ -60,10 +60,10 @@ The IEEE registry CSVs in `data/` stay local (re-download with `phygital update-
 CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli"
 # sketch folder must be named Phygital/ and contain Phygital.ino + config.h + vendor_prefixes.h + tft_ui.h
 "$CLI" compile --upload -p /dev/cu.usbmodem1101 \
-  --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=default,USBMode=hwcdc <sketch folder>
+  --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=default,USBMode=hwcdc,PSRAM=opi <sketch folder>
 ```
 
-- Core: arduino-esp32 3.3.x. `CDCOnBoot=cdc` means *disabled* in this core; use `default` + `hwcdc`.
+- Core: arduino-esp32 3.3.x. `CDCOnBoot=cdc` means *disabled* in this core; use `default` + `hwcdc`. `PSRAM=opi` is required: the touch screen's canvas (3 × 150 kB) lives in PSRAM; without it the screen stays on the splash and serial says so.
 - Libraries: Adafruit MLX90640, U8g2, Adafruit ILI9341 + Adafruit GFX (touch screen; the FT6336 touch driver is 20 lines in `tft_ui.h`), BLE (built into the core, NimBLE on the S3).
 - Free the serial port first (`lsof /dev/cu.usbmodem*`). Reset with the physical R button.
 - Thermal laptop side: `.venv/bin/python thermal/thermal_host.py --port /dev/cu.usbmodem1101 --show`

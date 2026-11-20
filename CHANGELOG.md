@@ -7,6 +7,29 @@ anything the next person needs to do.
 
 
 
+## 2026-11-19 · Raul · main · touch screen: canvas in PSRAM (no flicker), pages redrawn to the Figma look
+
+- `tft_ui.h` now renders every page into a full-screen 240×320 canvas in PSRAM
+  (`Canvas`, a `GFXcanvas16` with a `ps_malloc` buffer) and pushes finished
+  rectangles with `writePixels` at 40 MHz: a tab change is one clean swap, the
+  heat image repaints alone on each frame. The old direct drawing cleared and
+  repainted row by row, which Raul saw as flicker on every tap.
+- The look follows the app's `Theme.kt`/`Backdrop`: two pre-rendered gradient
+  backgrounds (quiet / alert) with the ember glow top-left and the sky glow
+  bottom-right, `glass()` frosted cards (85 % white blended over the gradient,
+  rounded), spaced-capital eyebrows, bold navy titles, pale badges, a header
+  chip with the verdict dot and phone glyph, the speaker icon, the tab bar.
+- **Sweep** has the app's radar (dark disc, rings, facing cone, "you" arrow,
+  a dot per signal placed by RSSI; angles mean nothing) with a legend, then
+  the two top rows. **Locate** has an anti-aliased ring gauge with a glow that
+  grows with the signal. **Heat** and **Trackers** keep their layout in cards.
+- `TFT_SPI_HZ` 40 MHz (clean on the harness once DC was on D9); the bench
+  commands stay (`TFT,T` now pushes through the canvas).
+- Build flag: `PSRAM=opi` in the FQBN (CLAUDE.md). Without it the splash
+  stays and serial prints `TFT: no PSRAM for the canvas`.
+**Tested:** flashed; boot `TFT started (ILI9341 240 x 320, canvas in PSRAM),
+touch found at 0x38`; Raul: "Looks good, no flicker". 37 % flash, 30 % RAM.
+
 ## 2026-11-19 · Raul · main · 2.8" touch screen on the device, in the app's design
 
 - New `tft_ui.h` (included by `Phygital.ino` before `setup()`): driver and UI for

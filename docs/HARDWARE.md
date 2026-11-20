@@ -100,6 +100,6 @@ the expansion board headers:
 | CTP_INT | n/c | the touch chip is polled at 25 Hz over I2C |
 | SD_CS | n/c | |
 
-Driver: Adafruit ILI9341 at 10 MHz over `SPI.begin(SCK, -1, MOSI, -1)` (no MISO; raise `TFT_SPI_HZ` on a short harness, `TFT,<hz>` tests it live), own
+Driver: Adafruit ILI9341 at 40 MHz over `SPI.begin(SCK, -1, MOSI, -1)` (no MISO; `TFT,<hz>` retunes live), a full-screen canvas in PSRAM (build with `PSRAM=opi`), own
 FT6336 polling driver (register 0x02 count, 0x03–0x06 X/Y). Orientation and
 touch mirroring are constants at the top of `tft_ui.h`.
