@@ -169,3 +169,31 @@ The divider path tunes and captures without errors. Before the label
 tightening, 1880 and 2550 MHz showed wide (7–15 MHz) but very short
 (16–240 µs) hits: leakage of 2.4 GHz traffic, not cellular. No phone with a
 known carrier was tested yet; see the test log in CHANGELOG.md.
+
+## First guided result (2026-11-20, Raul's desk)
+
+iPhone on Mint (T-Mobile), next to the antenna, Wi-Fi off. Two runs of two
+rounds each with `dash.py`:
+
+| | airplane mode | video streaming | upload / video call |
+|---|---|---|---|
+| n41 2616 MHz busy | 30 % | 38 % | **70 %** |
+| n41 2632 MHz busy | 23 % | 26 % | **50 %** |
+| n41 2648 MHz busy | 35 % | 32 % | **60 %** |
+| every B2/B25 slice, other n41 slices | flat | flat | flat (±10) |
+| captures labelled `cell-data` | 0 | 0 | 1 |
+
+- **Streaming a video shows nothing**: it is downlink. The receiver only
+  hears the phone transmit, so the stimulus must upload (a video call, a
+  photo/video upload, a speed test's upload phase).
+- The phone's uplink is at the top of n41 (2616–2648 MHz), the edge of what
+  the board reaches (~2650). Earlier the same phone reported its 5G cell at
+  NR-ARFCN 502110 = 2510 MHz; n41 is TDD and T-Mobile's block is wide, so the
+  uplink slot it was given sits higher. Scanning the whole band, as `dash.py`
+  does, is what found it; a single fixed frequency would have missed it.
+- The rise is in *busy* captures, not in `cell-data`-labelled ones: 5G NR
+  uplink bursts (30 kHz subcarriers, 0.5 ms slots, often shorter mini-slots)
+  mostly fail the ≥ 480 µs rule written for LTE 1 ms subframes. The verdict
+  therefore uses the busy share as well; the label rule should get an NR
+  variant (≥ 240 µs, wide) before it is trusted for n41.
+- Raw result: `runs/guided_2026…json` (local only).

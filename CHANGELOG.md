@@ -206,6 +206,19 @@ you control (MAP.md, "Before building"): the spread from spot to spot, and how
 much the body blocks the signal.
 
 
+## 2026-11-20 · Raul · main · cellular test: first guided result, an iPhone on Mint found on n41
+
+- With `dash.py`'s guided test: airplane mode vs phone uploading next to the
+  antenna. Streaming a video showed nothing (downlink). A video call / upload
+  raised the busy share of the three top n41 slices (2616 / 2632 / 2648 MHz)
+  from 30 / 23 / 35 % to 70 / 50 / 60 % while every other slice stayed flat;
+  only one capture earned the `cell-data` label. Details and the reading of
+  it in `experiments/cellular_test/README.md` ("First guided result").
+- Consequence for the classifier: the ≥ 480 µs rule is LTE-shaped; 5G NR
+  uplink bursts are shorter. The dashboard's "rose" test uses busy share too,
+  which is what caught it. Next: an NR-aware label (≥ 240 µs, ≥ 1 MHz) and
+  the walk-away step to confirm the source moves with the phone.
+
 ## 2026-11-20 · Raul · main · second board on the esp-sdr cellular test, with a one-button dashboard
 
 - The second XIAO (MAC 14:c1:9f:c5:0d:90, `/dev/cu.usbmodem1101`) now runs
