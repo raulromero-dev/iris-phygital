@@ -117,7 +117,7 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
 
             // which lead to map: choosing one makes it the locator target (fine readings)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (cands.isEmpty()) Text("No leads yet. Sweep first.", style = MaterialTheme.typography.bodySmall)
+                if (cands.isEmpty()) Text("No leads yet.", style = MaterialTheme.typography.bodySmall)
                 cands.forEach { cd ->
                     Chip(cd.name, cd.mac.equals(target, true), { onTarget(cd.mac) }, if (cd.radio == 'W') Ic.WIFI else Ic.BT, enabled = c == null)
                 }
@@ -191,7 +191,7 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
                     }
                     !started -> {
                         Text(if (you == null) "Tap where you are on the sketch" else "Face the far wall, then start", style = MaterialTheme.typography.titleMedium)
-                        Text(if (you == null) "The far wall is the top of the sketch." else if (rotation) "Your phone's gyroscope tracks turns and steps from here." else "No rotation sensor on this phone: tap each spot instead.",
+                        Text(if (you == null) "The far wall is the top of the sketch." else if (rotation) "Turns and steps are tracked from here." else "No rotation sensor: tap each spot.",
                             style = MaterialTheme.typography.bodySmall)
                         Spacer(Modifier.height(12.dp))
                         if (rotation) PillButton("Start the walk", { Walk.start() }, Modifier.fillMaxWidth(), enabled = you != null, trailing = Ic.ARROW)
@@ -199,7 +199,7 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
                     }
                     else -> {
                         Text("Walk to a spot, then measure", style = MaterialTheme.typography.titleMedium)
-                        Text("Hold the phone and the companion together, antenna above the phone. The dot follows your steps; tap the sketch if it is wrong.",
+                        Text("Hold phone and companion together. Tap the sketch if the dot drifts.",
                             style = MaterialTheme.typography.bodySmall)
                         Spacer(Modifier.height(12.dp))
                         PillButton("Measure here", { target?.let { Walk.beginCapture(it, System.currentTimeMillis()) } }, Modifier.fillMaxWidth(),
@@ -226,11 +226,11 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
                     if (verdict.best != null) PillButton("Find", onFind, icon = Ic.LOCATE)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("A lead, not a verdict. Signal strength shows a region, never an exact spot.", style = MaterialTheme.typography.labelMedium)
+                Text("A lead, not a verdict.", style = MaterialTheme.typography.labelMedium)
             }
             if (spots.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton("Save walk", { onSave() }, filled = false, icon = Ic.DOWNLOAD)
-                Text("For the laptop. Stays on the phone.", style = MaterialTheme.typography.labelMedium)
+                Text("Stays on the phone.", style = MaterialTheme.typography.labelMedium)
             }
             Spacer(Modifier.height(4.dp))
         }

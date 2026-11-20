@@ -121,14 +121,14 @@ fun WelcomeScreen(onContinue: () -> Unit) {
             GlassCard(pad = 22) {
                 Text("Feel safe in any room again.", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(8.dp))
-                Text("Quietly check for hidden cameras and trackers with your phone and a pocket-sized companion. Nothing joins a network.",
+                Text("Check for hidden cameras and trackers with your phone and a small companion. Nothing joins a network.",
                     style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(18.dp))
                 PillButton("Continue", onContinue, Modifier.fillMaxWidth(), trailing = Ic.ARROW)
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Ico(Ic.LOCK, Slate, 14.dp)
-                    Text("Your log stays on this phone unless you choose to export it.", style = MaterialTheme.typography.labelMedium)
+                    Text("Your log stays on this phone unless you export it.", style = MaterialTheme.typography.labelMedium)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -138,10 +138,10 @@ fun WelcomeScreen(onContinue: () -> Unit) {
 
 // ---------------------------------------------------------------- sweep
 private val GUIDE = listOf(
-    Triple("Start in the middle", "Hold the companion at chest height and give it a few seconds to listen.", "Stand in each corner"),
-    Triple("Stand in each corner of the room", "Turn slowly in place at each one. A signal that moves toward the centre is getting closer.", "Walk along each wall"),
-    Triple("Walk slowly along each wall", "Watch for a signal that grows as you pass clocks, chargers, smoke detectors and vents.", "Check warm spots"),
-    Triple("Check warm spots", "Open Heat and point the camera at anything that could hide a lens. Powered electronics glow.", "Done: read the log"),
+    Triple("Start in the middle", "Hold the companion at chest height. Give it a few seconds.", "Stand in each corner"),
+    Triple("Stand in each corner", "Turn slowly in place at each one.", "Walk along each wall"),
+    Triple("Walk along each wall", "Watch for a signal that grows near clocks, chargers, vents.", "Check warm spots"),
+    Triple("Check warm spots", "Open Heat. Point it at anything that could hide a lens.", "Done, read the log"),
 )
 
 @Composable
@@ -163,7 +163,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
     if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
     Page(alert) {
         Header(
-            eyebrow = when (link) { LinkState.CONNECTED -> "● Scanning Wi-Fi + BLE${if (st?.thermal == true) " + heat" else ""}"; LinkState.SEARCHING -> "● Looking for the companion…"; else -> "○ Companion not connected" },
+            eyebrow = when (link) { LinkState.CONNECTED -> "● Scanning"; LinkState.SEARCHING -> "● Looking for companion"; else -> "○ Not connected" },
             eyebrowColor = when (link) { LinkState.CONNECTED -> Sky; LinkState.SEARCHING -> Amber; else -> Slate },
             title = room, onTitle = { rename = true },
         ) {
@@ -177,7 +177,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
         // What the companion hears, as a radar: closeness, not direction.
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Signals around you")
+                Eyebrow("Nearby")
                 Spacer(Modifier.weight(1f))
                 Ico(Ic.WIFI, if (st?.wifiAlert == true) Ember else Slate, 14.dp); Spacer(Modifier.width(4.dp))
                 Ico(Ic.BT, if (st?.tagAlert == true) Ember else Slate, 14.dp); Spacer(Modifier.width(6.dp))
@@ -187,8 +187,8 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
             Spacer(Modifier.height(10.dp))
             Text(when { !connected -> "Pair the companion to start"; alert -> "Something is here"; else -> "Looks quiet so far" },
                 style = MaterialTheme.typography.titleLarge, color = if (alert) Ember else Navy)
-            Text(when { !connected -> "It listens for Wi-Fi, Bluetooth trackers and warm electronics without joining anything."
-                alert -> "A place to look, not proof. Tap a signal to locate it." ; else -> "Keep sweeping: corners, walls, then warm spots." },
+            Text(when { !connected -> "Listens for cameras, trackers and warm electronics."
+                alert -> "A place to look, not proof." ; else -> "Keep sweeping." },
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(10.dp))
             Radar(cands.take(8), alert, connected)
@@ -198,7 +198,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
                 Dot(Ember, 7); Text("strong lead", style = MaterialTheme.typography.labelMedium)
                 Dot(Amber, 7); Text("lead", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.weight(1f))
-                Text("nearer the centre = stronger", style = MaterialTheme.typography.labelMedium)
+                Text("closer in = stronger", style = MaterialTheme.typography.labelMedium)
             }
         }
 
@@ -223,7 +223,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
                 IconCircle(Ic.PIN, Navy, Paper, 40, square = true)
                 Column(Modifier.weight(1f)) {
                     Text("Room map", style = MaterialTheme.typography.titleMedium, color = if (connected) Navy else Faint)
-                    Text("Walk the room, turn at a few spots, see where a lead is strongest", style = MaterialTheme.typography.labelMedium)
+                    Text("Find where a lead is strongest", style = MaterialTheme.typography.labelMedium)
                 }
                 Ico(Ic.CHEVRON, if (connected) Navy else Faint, 18.dp)
             }
@@ -231,9 +231,9 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
 
         // The two companion tools, as in the design's IR glint / Thermal cards
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ToolCard(Ic.LOCATE, "Locate", if (st?.mac != null && st?.mac != "-" && st?.name?.isNotBlank() == true) st!!.name else "Hot / cold for one device",
+            ToolCard(Ic.LOCATE, "Locate", if (st?.mac != null && st?.mac != "-" && st?.name?.isNotBlank() == true) st!!.name else "Hot or cold",
                 Modifier.weight(1f), enabled = connected) { onOpen("locate") }
-            ToolCard(Ic.THERMO, "Heat", when { st?.thermal == false -> "No camera on the companion"; heat >= 2 -> "Warm spot · strong"; heat == 1 -> "Warm spot"; else -> "See warm electronics" },
+            ToolCard(Ic.THERMO, "Heat", when { st?.thermal == false -> "No camera"; heat >= 2 -> "Warm spot · strong"; heat == 1 -> "Warm spot"; else -> "Warm electronics" },
                 Modifier.weight(1f), enabled = connected, hot = heat >= 1) { onOpen("heat") }
         }
 
@@ -359,7 +359,7 @@ fun LocateScreen(onBack: () -> Unit, onSound: (Boolean) -> Unit, onAuto: () -> U
             }
             Spacer(Modifier.height(8.dp))
             Text(when {
-                fused == null -> if (hasTarget) "Not heard for 5 s: move around slowly" else ""
+                fused == null -> if (hasTarget) "Not heard. Move slowly." else ""
                 trend > 1.5 -> "Warmer ↑"
                 trend < -1.5 -> "Colder ↓"
                 else -> loc?.label?.lowercase()?.replaceFirstChar { it.uppercase() } ?: ""
@@ -372,11 +372,11 @@ fun LocateScreen(onBack: () -> Unit, onSound: (Boolean) -> Unit, onAuto: () -> U
             }
         }
         GlassCard(pad = 12) {
-            RowItem(Ic.SOUND, "Companion clicks", "Faster as you get closer. Off keeps it silent.", square = true) {
+            RowItem(Ic.SOUND, "Companion clicks", "Faster as you get closer", square = true) {
                 Toggle(st?.sound ?: true, onSound, enabled = st != null)
             }
         }
-        Text("Strongest of the two radios. A number above −55 means you are within arm's reach.", style = MaterialTheme.typography.labelMedium)
+        Text("Above −55 dBm: within arm's reach.", style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -415,7 +415,7 @@ fun HeatScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             val f = frame
             if (f == null) {
-                Text(if (st?.thermal == false) "No camera on the companion" else "Waiting for frames…", style = MaterialTheme.typography.bodySmall)
+                Text(if (st?.thermal == false) "No camera" else "Waiting…", style = MaterialTheme.typography.bodySmall)
             } else {
                 val lo = f.min(); val hi = f.max(); val span = maxOf(hi - lo, 0.5f)
                 Canvas(Modifier.fillMaxWidth().aspectRatio(W / H.toFloat()).background(Color.Black, RoundedCornerShape(14.dp))) {
@@ -428,7 +428,7 @@ fun HeatScreen(onBack: () -> Unit) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    if (det?.x != null && det!!.x >= 0) Text("+${"%.1f".format(det!!.dc)} °C above its surroundings", style = MaterialTheme.typography.bodySmall, color = Navy)
+                    if (det?.x != null && det!!.x >= 0) Text("+${"%.1f".format(det!!.dc)} °C", style = MaterialTheme.typography.bodySmall, color = Navy)
                     Spacer(Modifier.weight(1f))
                     Text("${"%.1f".format(lo)}° – ${"%.1f".format(hi)}°", style = MaterialTheme.typography.labelMedium)
                 }
@@ -438,8 +438,7 @@ fun HeatScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Text("Powered electronics are a little warmer than the wall around them. A warm spot is a place to look, not proof.",
-            style = MaterialTheme.typography.labelMedium)
+        Text("A warm spot is a place to look, not proof.", style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -480,7 +479,7 @@ fun LogScreen(onExport: () -> Unit) {
         }
         if (entries.isEmpty()) GlassCard {
             Text(if (all.isEmpty()) "No sweeps yet" else "Nothing in this window", style = MaterialTheme.typography.titleMedium)
-            Text("Pair the companion and walk the room. Anything it flags is listed here, on this phone only.", style = MaterialTheme.typography.bodySmall)
+            Text("Anything flagged is listed here, on this phone only.", style = MaterialTheme.typography.bodySmall)
         }
         entries.groupBy { dayFmt.format(Date(it.at)) }.forEach { (day, list) ->
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -498,7 +497,7 @@ fun LogScreen(onExport: () -> Unit) {
             }
         }
         PillButton("Export evidence report", onExport, Modifier.fillMaxWidth(), icon = Ic.DOWNLOAD, enabled = all.isNotEmpty())
-        Text("A CSV with timestamps, rooms, addresses and signal readings, to support a protective order or police report.",
+        Text("CSV with times, rooms, addresses and signal readings.",
             style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
         Spacer(Modifier.height(4.dp))
     }
@@ -640,8 +639,7 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text(if (connected) "The page the companion shows when used on its own. Tap to switch it; two quick presses on its button do the same."
-                else "The companion works alone: four pages on its screen, one button.", style = MaterialTheme.typography.labelMedium)
+            Text(if (connected) "What it shows on its own screen. Tap to switch." else "Four pages, one button.", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (connected) {
@@ -652,21 +650,21 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
         }
 
         GlassCard(pad = 12) {
-            RowItem(Ic.VIBRATE, "Discreet mode", "Companion stays silent: no chirps or clicks", square = true) {
+            RowItem(Ic.VIBRATE, "Discreet mode", "No chirps or clicks", square = true) {
                 Toggle(st?.sound == false, { onSend("SOUND,${if (it) 0 else 1}") }, enabled = connected)
             }
             Divider()
             RowItem(Ic.PIN, "Room", room, onClick = { rename = true }, square = true) { Chevron() }
             Divider()
-            RowItem(Ic.SHIELD, "Data & privacy", "${entries.size} readings, stored only on this phone", onClick = { if (entries.isNotEmpty()) confirmClear = true }, square = true) {
+            RowItem(Ic.SHIELD, "Data & privacy", "${entries.size} readings, on this phone only", onClick = { if (entries.isNotEmpty()) confirmClear = true }, square = true) {
                 Text(if (entries.isEmpty()) "" else "Clear", style = MaterialTheme.typography.bodySmall, color = Ember, fontWeight = FontWeight.SemiBold)
             }
             Divider()
-            RowItem(Ic.INFO, "Debug", "Raw lines, transport, the S model (internal)", square = true) {
+            RowItem(Ic.INFO, "Debug", "Raw lines and transport", square = true) {
                 Toggle(debug, { AppState.debug.value = it })
             }
         }
-        Text("Nothing here joins a network. The companion only listens; a lead is a place to look, not proof.",
+        Text("Listens only. A lead is a place to look, not proof.",
             style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
         Spacer(Modifier.height(4.dp))
     }

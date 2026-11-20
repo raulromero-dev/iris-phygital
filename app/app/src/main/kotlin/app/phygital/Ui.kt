@@ -44,7 +44,7 @@ fun GlassCard(modifier: Modifier = Modifier, fill: Color = Glass, pad: Int = 16,
 }
 
 @Composable
-fun Eyebrow(text: String, color: Color = Slate) = Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = color)
+fun Eyebrow(text: String, color: Color = Slate) = Text(text, style = MaterialTheme.typography.labelSmall, color = color)
 
 @Composable
 fun Dot(color: Color, size: Int = 8) = Box(Modifier.size(size.dp).background(color, CircleShape))
@@ -93,7 +93,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 }
 
 enum class Risk(val label: String, val fg: Color, val bg: Color) {
-    HIGH("HIGH", Ember, Color(0xFFFFE0D9)), MEDIUM("MEDIUM", Amber, Color(0xFFFFF0CC)), LOW("LOW", Slate, Color(0xFFE6EDF7))
+    HIGH("High", Ember, Color(0xFFFFE0D9)), MEDIUM("Medium", Amber, Color(0xFFFFF0CC)), LOW("Low", Slate, Color(0xFFE6EDF7))
 }
 
 // Rule weight → badge. 70+ is a known camera or a tracker away from its owner,
@@ -102,7 +102,7 @@ enum class Risk(val label: String, val fg: Color, val bg: Color) {
 fun riskOf(weight: Int) = when { weight >= 70 -> Risk.HIGH; weight >= 50 -> Risk.MEDIUM; else -> Risk.LOW }
 
 @Composable
-fun RiskBadge(r: Risk) = Text(r.label, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = r.fg, letterSpacing = 0.8.sp,
+fun RiskBadge(r: Risk) = Text(r.label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = r.fg, letterSpacing = 0.2.sp,
     modifier = Modifier.background(r.bg, Pill).padding(horizontal = 9.dp, vertical = 4.dp))
 
 @Composable
@@ -115,7 +115,7 @@ fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) { Ico(icon, fg, 18.dp); Spacer(Modifier.width(10.dp)) }
-        Text(text.uppercase(), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, letterSpacing = 0.8.sp)
+        Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.2.sp)
         if (trailing != null) { Spacer(Modifier.weight(1f)); Ico(trailing, fg, 18.dp) }
     }
 }

@@ -50,7 +50,7 @@ private val Type = Typography(
     titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Navy),
     bodyMedium = TextStyle(fontSize = 15.sp, color = Navy),
     bodySmall = TextStyle(fontSize = 13.sp, color = Slate),
-    labelSmall = TextStyle(fontSize = 11.sp, color = Slate, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp),  // eyebrow, ALL CAPS
+    labelSmall = TextStyle(fontSize = 12.sp, color = Slate, fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp),  // eyebrow, sentence case
     labelMedium = TextStyle(fontSize = 12.sp, color = Faint, fontWeight = FontWeight.Medium),
 )
 
