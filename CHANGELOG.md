@@ -206,6 +206,46 @@ you control (MAP.md, "Before building"): the spread from spot to spot, and how
 much the body blocks the signal.
 
 
+## 2026-11-20 · Raul · main · device: Roboto anti-aliased text, bilinear heat image, the R rule on the board ("Possible camera"); a laptop simulator of the screen
+
+- **Simulator** `tools/tft_sim/` (Raul: "simulate the dimensions of the screen
+  here to double-check the output"): `run.sh` compiles the real `tft_ui.h` and
+  `heat_rule.h` with stub Arduino headers (`stubs/`) and the real Adafruit_GFX,
+  emulates the ILI9341's address window + pixel pushes, renders eight scripted
+  screens (heat quiet / lead, sweep alert / quiet, locate close / none,
+  trackers, toast) to `out/*.png` at 2x. The scenes come from `scenes.txt`
+  (page, frame, host verdict, candidates, target, readings, tags, alerts,
+  toast), so anyone can script a situation without touching C++; `view.html`
+  (served with `python3 -m http.server 8793 --directory tools/tft_sim`) shows
+  the PNGs at panel size and refreshes itself. Every layout change today was
+  checked there first; `out/` is ignored.
+- **Icons** anti-aliased the same way (`aaDraw`: drawn at 2x into the scratch
+  canvas, averaged down), with ~1.5 px strokes.
+- **Text**: `tft_fonts.h`, Roboto (the app's typeface, Apache 2.0) converted
+  with Adafruit's fontconvert at twice the final size; `textAt()` draws into a
+  1-bit scratch canvas and averages 2×2 blocks, giving 4-level anti-aliasing.
+  Sizes a notch smaller than the morning build: page 13, title 11, bold 9,
+  text 8, small 7, big number 20 pt.
+- **Heat image**: bilinear upscale of the 32×24 frame to 224×168 instead of
+  7×7 blocks.
+- **Camera, not "hot pixels"** (Raul): `heat_rule.h` runs the R rule on the
+  board on every frame (1 s mean, ≥ 2 °C over the 7×7 median, blob ≤ 12 px,
+  ring delta, border, isolation, chess filter, persistence 2/3 of 1.5 s), the
+  same numbers as `thermal_host.py` / `Thermal.kt`. `heatLevel()` = the host's
+  verdict when fresh (R + A + S, can say strong), else the board's rule (lead
+  only). The screen says "Possible camera" / "Possible camera, strong" /
+  "Nothing warm"; the OLED box says `CAMERA?` / `CAMERA!`; the chirps follow
+  `heatLevel()`, so the device chirps standalone too. The old
+  median + 4 °C "HOTSPOT" is gone from the UI (`hotCount` still feeds the
+  serial line).
+- Docs: CLAUDE.md (layout, table, build file list), README (HEAT page row).
+**Decision to confirm:** the board's own rule counts as a *lead* (same as one
+method on the phone); only the phone/laptop can say *strong*. Same thresholds
+as the host, so nothing new to calibrate.
+**Tested:** simulator PNGs for all pages; flashed, boot stamp on serial; the
+rule holds a synthetic 3 °C spot in the simulator ("Possible camera, +3.9 C").
+Raul to confirm the panel on the desk.
+
 ## 2026-11-20 · Raul · main · device: FreeSans text, sentence case, big-type pages, 2 s self-heal; app: shorter copy, no all-caps labels
 
 - `tft_ui.h`: all text is FreeSans (9/12/18/24 pt), no 6×8 bitmap font; labels and

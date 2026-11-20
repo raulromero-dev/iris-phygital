@@ -28,11 +28,7 @@
 #include <SPI.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_ILI9341.h>
-#include <Fonts/FreeSans9pt7b.h>
-#include <Fonts/FreeSansBold9pt7b.h>
-#include <Fonts/FreeSansBold12pt7b.h>
-#include <Fonts/FreeSansBold18pt7b.h>
-#include <Fonts/FreeSansBold24pt7b.h>
+#include "tft_fonts.h"   // Roboto at 2x, downsampled for anti-aliased text (the app's typeface)
 
 // ---- pins and orientation (change here if the wiring changes)
 const int8_t TFT_CS = D0, TFT_DC = D9, TFT_RST = D6;
@@ -57,8 +53,12 @@ const int TW = 240, TH = 320;
 const int HDR_H = 56;
 const int TAB_Y = 276, TAB_H = TH - TAB_Y;
 const char *const TAB_NAMES[] = {"Heat", "Sweep", "Locate", "Trackers"};   // page 0..3 in the app's words
-const GFXfont *const F_TEXT = &FreeSans9pt7b, *const F_BOLD = &FreeSansBold9pt7b;
-const GFXfont *const F_TITLE = &FreeSansBold12pt7b, *const F_PAGE = &FreeSansBold18pt7b, *const F_BIG = &FreeSansBold24pt7b;
+// Fonts are generated at twice the size they appear at (tft_fonts.h); textAt() draws them
+// into a 1-bit scratch canvas and averages 2x2 blocks, which gives 4-level anti-aliasing.
+// Final sizes: small 7, text 8, bold 9, badge 7, title 11, page 13, big 20 pt.
+const GFXfont *const F_SMALL = &Roboto_Regular14pt7b, *const F_TEXT = &Roboto_Regular16pt7b, *const F_BOLD = &Roboto_Medium18pt7b;
+const GFXfont *const F_BADGE = &Roboto_Bold14pt7b, *const F_TITLE = &Roboto_Bold22pt7b, *const F_PAGE = &Roboto_Bold26pt7b, *const F_BIG = &Roboto_Bold40pt7b;
+const int AA_W = 480, AA_H = 128;        // the 2x scratch canvas: one line of text at up to 24 pt
 
 // ---------------------------------------------------------------- canvas in PSRAM
 class Canvas : public GFXcanvas16 {
@@ -120,14 +120,43 @@ void glass(int x, int y, int w, int h, int r = 14, float a = 0.85f, uint16_t tin
     }
 }
 
-// ---- text: FreeSans only. y is the baseline. Long strings are cut with "..." to a pixel width.
+// ---- text: anti-aliased. y is the baseline in screen pixels. Long strings are cut with "..." to a width.
+GFXcanvas1 *aa = NULL;
 void textAt(int x, int y, const char *s, const GFXfont *f, uint16_t color) {
-  cv.setFont(f); cv.setTextSize(1); cv.setTextColor(color); cv.setCursor(x, y); cv.print(s);
+  if (!aa || !*s) return;
+  int16_t bx, by; uint16_t bw, bh;
+  aa->setFont(f); aa->setTextSize(1); aa->setTextWrap(false);
+  aa->getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
+  if (bw == 0 || bh == 0) return;
+  int cx = 2 - bx, cy = 2 - by;                       // cursor that puts the ink box at (2, 2)
+  if (cx & 1) cx++;
+  if (cy & 1) cy++;                                   // even, so 2x2 blocks line up with screen pixels
+  int W2 = min(cx + bx + (int)bw + 2, AA_W), H2 = min(cy + by + (int)bh + 2, AA_H);
+  uint8_t *buf = aa->getBuffer();
+  const int stride = (AA_W + 7) / 8;
+  memset(buf, 0, (size_t)stride * H2);
+  aa->setCursor(cx, cy); aa->setTextColor(1); aa->print(s);
+  for (int py = 0; py + 1 < H2; py += 2) {
+    int sy = y + (py - cy) / 2;
+    if (sy < 0 || sy >= TH) continue;
+    const uint8_t *r0 = buf + py * stride, *r1 = r0 + stride;
+    for (int px2 = 0; px2 + 1 < W2; px2 += 2) {
+      int sx = x + (px2 - cx) / 2;
+      if (sx < 0 || sx >= TW) continue;
+      uint8_t m0 = 0x80 >> (px2 & 7), m1 = m0 >> 1;
+      int i = px2 >> 3;
+      int n = ((r0[i] & m0) != 0) + ((r0[i] & m1) != 0) + ((r1[i] & m0) != 0) + ((r1[i] & m1) != 0);
+      if (!n) continue;
+      uint16_t &p = px(sx, sy);
+      p = n == 4 ? color : mix(p, color, n * 0.25f);
+    }
+  }
 }
 int textW(const char *s, const GFXfont *f) {
+  if (!aa) return 0;
   int16_t x, y; uint16_t w, h;
-  cv.setFont(f); cv.setTextSize(1); cv.getTextBounds(s, 0, 0, &x, &y, &w, &h);
-  return w;
+  aa->setFont(f); aa->setTextSize(1); aa->getTextBounds(s, 0, 0, &x, &y, &w, &h);
+  return (w + 1) / 2;
 }
 void textFit(int x, int y, const char *s, const GFXfont *f, uint16_t color, int maxW) {
   char buf[40];
@@ -148,31 +177,76 @@ void badge(int xRight, int y, uint8_t weight) {
   const char *t = weight >= 70 ? "High" : weight >= 50 ? "Med" : "Low";
   uint16_t fg = weight >= 70 ? C_EMBER : weight >= 50 ? C_AMBER : C_SLATE;
   uint16_t bg = weight >= 70 ? C_PALE_RED : weight >= 50 ? C_PALE_AMBER : C_PALE_BLUE;
-  int w = textW(t, F_BOLD) + 18;
+  int w = textW(t, F_BADGE) + 18;
   pill(xRight - w, y, w, 22, bg);
-  textAt(xRight - w + 9, y + 16, t, F_BOLD, fg);
+  textAt(xRight - w + 9, y + 15, t, F_BADGE, fg);
 }
 
-// ---- icons, drawn with primitives (Lucide-like)
-void icoPhone(int x, int y, uint16_t c) { cv.drawRoundRect(x, y, 10, 16, 3, c); cv.drawFastHLine(x + 3, y + 13, 4, c); }
-void icoSound(int x, int y, bool on, uint16_t c) {
-  cv.fillRect(x, y + 5, 4, 6, c);
-  cv.fillTriangle(x + 4, y + 5, x + 9, y + 1, x + 9, y + 15, c);
-  if (on) { cv.drawCircleHelper(x + 10, y + 8, 4, 0x6, c); cv.drawCircleHelper(x + 10, y + 8, 7, 0x6, c); }
-  else { cv.drawLine(x + 12, y + 2, x + 18, y + 14, C_EMBER); cv.drawLine(x + 13, y + 2, x + 19, y + 14, C_EMBER); }
+// ---- icons: drawn at 2x into the scratch canvas and downsampled, like the text (Lucide-like)
+template <typename F>
+void aaDraw(int x, int y, int w, int h, uint16_t color, F draw) {
+  if (!aa) return;
+  int W2 = min(2 * w, AA_W), H2 = min(2 * h, AA_H);
+  uint8_t *buf = aa->getBuffer();
+  const int stride = (AA_W + 7) / 8;
+  memset(buf, 0, (size_t)stride * H2);
+  draw(*aa);
+  for (int py = 0; py + 1 < H2; py += 2) {
+    int sy = y + py / 2;
+    if (sy < 0 || sy >= TH) continue;
+    const uint8_t *r0 = buf + py * stride, *r1 = r0 + stride;
+    for (int px2 = 0; px2 + 1 < W2; px2 += 2) {
+      int sx = x + px2 / 2;
+      if (sx < 0 || sx >= TW) continue;
+      uint8_t m0 = 0x80 >> (px2 & 7), m1 = m0 >> 1;
+      int i = px2 >> 3;
+      int n = ((r0[i] & m0) != 0) + ((r0[i] & m1) != 0) + ((r1[i] & m0) != 0) + ((r1[i] & m1) != 0);
+      if (!n) continue;
+      uint16_t &p = px(sx, sy);
+      p = n == 4 ? color : mix(p, color, n * 0.25f);
+    }
+  }
 }
-void icoThermo(int x, int y, uint16_t c) { cv.fillRoundRect(x + 5, y, 6, 11, 3, c); cv.fillCircle(x + 8, y + 13, 4, c); cv.fillRect(x + 7, y + 4, 2, 7, C_WHITE); }
-void icoRadar(int x, int y, uint16_t c) { cv.drawCircle(x + 8, y + 8, 8, c); cv.drawCircle(x + 8, y + 8, 3, c); cv.drawLine(x + 8, y + 8, x + 14, y + 2, c); }
-void icoLocate(int x, int y, uint16_t c) {
-  cv.drawCircle(x + 8, y + 8, 6, c); cv.fillCircle(x + 8, y + 8, 1, c);
-  cv.drawFastVLine(x + 8, y, 3, c); cv.drawFastVLine(x + 8, y + 14, 3, c); cv.drawFastHLine(x, y + 8, 3, c); cv.drawFastHLine(x + 14, y + 8, 3, c);
+// a 2x-space line about 1.5 px thick after downsampling
+static void thick(GFXcanvas1 &g, int x0, int y0, int x1, int y1) { g.drawLine(x0, y0, x1, y1, 1); g.drawLine(x0 + 1, y0, x1 + 1, y1, 1); g.drawLine(x0, y0 + 1, x1, y1 + 1, 1); }
+static void ring2(GFXcanvas1 &g, int cx, int cy, int r) { g.drawCircle(cx, cy, r, 1); g.drawCircle(cx, cy, r - 1, 1); }
+
+void icoPhone(int x, int y, uint16_t c) {   // 10 x 16
+  aaDraw(x, y, 10, 16, c, [](GFXcanvas1 &g) { g.drawRoundRect(0, 0, 20, 32, 6, 1); g.drawRoundRect(1, 1, 18, 30, 5, 1); g.fillRect(7, 26, 6, 2, 1); });
 }
-void icoBt(int x, int y, uint16_t c) {
-  cv.drawLine(x + 8, y, x + 8, y + 16, c); cv.drawLine(x + 8, y, x + 13, y + 4, c); cv.drawLine(x + 13, y + 4, x + 3, y + 12, c);
-  cv.drawLine(x + 8, y + 16, x + 13, y + 12, c); cv.drawLine(x + 13, y + 12, x + 3, y + 4, c);
+void icoSound(int x, int y, bool on, uint16_t c) {   // 20 x 16
+  if (on) aaDraw(x, y, 20, 16, c, [](GFXcanvas1 &g) {
+    g.fillRect(0, 10, 8, 12, 1); g.fillTriangle(8, 10, 18, 2, 18, 30, 1);
+    for (int r = 8; r <= 9; r++) g.drawCircleHelper(20, 16, r, 0x6, 1);
+    for (int r = 14; r <= 15; r++) g.drawCircleHelper(20, 16, r, 0x6, 1);
+  });
+  else {
+    aaDraw(x, y, 20, 16, c, [](GFXcanvas1 &g) { g.fillRect(0, 10, 8, 12, 1); g.fillTriangle(8, 10, 18, 2, 18, 30, 1); });
+    aaDraw(x, y, 20, 16, C_EMBER, [](GFXcanvas1 &g) { thick(g, 24, 4, 36, 28); });
+  }
 }
-void icoWifi(int x, int y, uint16_t c) { cv.drawCircleHelper(x + 8, y + 12, 9, 0x3, c); cv.drawCircleHelper(x + 8, y + 12, 5, 0x3, c); cv.fillCircle(x + 8, y + 12, 1, c); }
-void chevron(int x, int y, uint16_t c) { cv.drawLine(x, y, x + 4, y + 4, c); cv.drawLine(x + 4, y + 4, x, y + 8, c); cv.drawLine(x + 1, y, x + 5, y + 4, c); cv.drawLine(x + 5, y + 4, x + 1, y + 8, c); }
+void icoThermo(int x, int y, uint16_t c) {   // 16 x 18
+  aaDraw(x, y, 16, 18, c, [](GFXcanvas1 &g) { g.fillRoundRect(10, 0, 12, 22, 6, 1); g.fillCircle(16, 27, 8, 1); g.fillRect(14, 8, 4, 14, 0); g.fillCircle(16, 27, 4, 1); });
+}
+void icoRadar(int x, int y, uint16_t c) {    // 17 x 17
+  aaDraw(x, y, 17, 17, c, [](GFXcanvas1 &g) { ring2(g, 17, 17, 16); ring2(g, 17, 17, 7); thick(g, 17, 17, 29, 5); g.fillCircle(17, 17, 2, 1); });
+}
+void icoLocate(int x, int y, uint16_t c) {   // 17 x 17
+  aaDraw(x, y, 17, 17, c, [](GFXcanvas1 &g) { ring2(g, 17, 17, 12); g.fillCircle(17, 17, 3, 1); thick(g, 17, 0, 17, 6); thick(g, 17, 28, 17, 34); thick(g, 0, 17, 6, 17); thick(g, 28, 17, 34, 17); });
+}
+void icoBt(int x, int y, uint16_t c) {       // 16 x 17
+  aaDraw(x, y, 16, 17, c, [](GFXcanvas1 &g) { thick(g, 16, 0, 16, 33); thick(g, 16, 0, 26, 8); thick(g, 26, 8, 6, 25); thick(g, 16, 33, 26, 25); thick(g, 26, 25, 6, 8); });
+}
+void icoWifi(int x, int y, uint16_t c) {     // 16 x 16
+  aaDraw(x, y, 16, 16, c, [](GFXcanvas1 &g) {
+    for (int r = 17; r <= 18; r++) g.drawCircleHelper(16, 26, r, 0x3, 1);
+    for (int r = 10; r <= 11; r++) g.drawCircleHelper(16, 26, r, 0x3, 1);
+    g.fillCircle(16, 26, 3, 1);
+  });
+}
+void chevron(int x, int y, uint16_t c) {     // 6 x 9
+  aaDraw(x, y, 6, 9, c, [](GFXcanvas1 &g) { thick(g, 1, 1, 9, 9); thick(g, 9, 9, 1, 17); });
+}
 void iconCircle(int cx, int cy, uint16_t bg, char kind, uint16_t fg) {
   cv.fillCircle(cx, cy, 14, bg);
   if (kind == 'W') icoWifi(cx - 8, cy - 8, fg); else icoBt(cx - 8, cy - 8, fg);
@@ -215,13 +289,13 @@ void beginFrame(bool alert) { memcpy(cv.buf(), alert ? bgAlert : bgQuiet, (size_
 // ---------------------------------------------------------------- header + tabs
 // One idea per page, big type, no captions: the title, a status chip, the content, the tabs.
 void renderHeader() {
-  bool alert = wifiAlert || tagAlert || hostVotes() >= 1;
-  textAt(12, 44, TAB_NAMES[page], F_PAGE, C_NAVY);
+  bool alert = wifiAlert || tagAlert || heatLevel() >= 1;
+  textAt(12, 42, TAB_NAMES[page], F_PAGE, C_NAVY);
   int cx = TW - 12 - 62;
-  glass(cx, 20, 62, 26, 13, 0.8f);
+  glass(cx, 20, 62, 26, 13, 0.8f);   // dot, phone, speaker
   cv.fillCircle(cx + 13, 33, 4, alert ? C_EMBER : C_LEAF);
-  icoPhone(cx + 24, 25, phoneConnected ? C_NAVY : C_FAINT);
-  icoSound(cx + 40, 25, soundOn, C_NAVY);
+  icoPhone(cx + 23, 25, phoneConnected ? C_NAVY : C_FAINT);
+  icoSound(cx + 38, 25, soundOn, C_NAVY);
 }
 
 void renderTabs() {
@@ -233,40 +307,52 @@ void renderTabs() {
     if (on) pill(x + 9, TAB_Y + 4, 42, 22, C_PALE_BLUE);
     int ix = x + 22, iy = TAB_Y + 7;
     if (i == 0) icoThermo(ix, iy, c); else if (i == 1) icoRadar(ix, iy, c); else if (i == 2) icoLocate(ix, iy, c); else icoBt(ix, iy, c);
-    textCenter(x + 30, TAB_Y + 41, TAB_NAMES[i], F_TEXT, c);
+    textCenter(x + 30, TAB_Y + 40, TAB_NAMES[i], F_SMALL, c);
   }
 }
 
 // ---------------------------------------------------------------- heat: the image, then one line
 const int IMG_SCALE = 7, IMG_X = 8, IMG_Y_TFT = 58;   // 224 x 168
+// Bilinear upscale of the 32x24 frame (no blocks): each output pixel blends its four nearest readings
 void renderHeatImage() {
   float span = max(tMax - tMin, 0.1f);
-  for (int y = 0; y < H; y++)
-    for (int x = 0; x < W; x++) {
-      int lvl = constrain((int)((frame[y * W + x] - tMin) / span * 63.99f), 0, 63);
-      cv.fillRect(IMG_X + x * IMG_SCALE, IMG_Y_TFT + y * IMG_SCALE, IMG_SCALE, IMG_SCALE, heatLut[lvl]);
+  const int OW = W * IMG_SCALE, OH = H * IMG_SCALE;
+  for (int oy = 0; oy < OH; oy++) {
+    float v = constrain((oy + 0.5f) / IMG_SCALE - 0.5f, 0.0f, H - 1.0f);
+    int y0 = (int)v, y1 = min(y0 + 1, H - 1); float fy = v - y0;
+    const float *r0 = frame + y0 * W, *r1 = frame + y1 * W;
+    for (int ox = 0; ox < OW; ox++) {
+      float u = constrain((ox + 0.5f) / IMG_SCALE - 0.5f, 0.0f, W - 1.0f);
+      int x0 = (int)u, x1 = min(x0 + 1, W - 1); float fx = u - x0;
+      float t = (r0[x0] * (1 - fx) + r0[x1] * fx) * (1 - fy) + (r1[x0] * (1 - fx) + r1[x1] * fx) * fy;
+      int lvl = constrain((int)((t - tMin) / span * 63.99f), 0, 63);
+      px(IMG_X + ox, IMG_Y_TFT + oy) = heatLut[lvl];
     }
-  if (hostFresh() && host.x >= 0) {
-    int cx = IMG_X + host.x * IMG_SCALE + 3, cy = IMG_Y_TFT + host.y * IMG_SCALE + 3;
+  }
+  int hx, hy; float hdc;
+  if (heatSpot(hx, hy, hdc)) {           // the heat detector's spot (the app's, or the board's own rule)
+    int cx = IMG_X + hx * IMG_SCALE + 3, cy = IMG_Y_TFT + hy * IMG_SCALE + 3;
     cv.drawCircle(cx, cy, 15, C_WHITE); cv.drawCircle(cx, cy, 14, C_WHITE);
-  } else
-    cv.drawRect(IMG_X + (maxIdx % W) * IMG_SCALE - 3, IMG_Y_TFT + (maxIdx / W) * IMG_SCALE - 3, 13, 13, C_WHITE);
+  }
 }
 
 void renderHeat() {
   char buf[32];
   if (!thermalOk) {
-    textAt(12, 110, "No camera", F_PAGE, C_NAVY);
-    textAt(12, 136, "Plug it into a Grove port.", F_TEXT, C_SLATE);
+    textAt(12, 100, "No camera", F_TITLE, C_NAVY);
+    textAt(12, 122, "Plug it into a Grove port.", F_TEXT, C_SLATE);
     return;
   }
   renderHeatImage();
-  int v = hostVotes();
-  bool board = hotCount > 0;
-  const char *t = v >= 2 ? "Warm spot, strong" : v == 1 ? "Warm spot" : board ? "Hot pixels" : "Nothing warm";
-  textAt(12, 258, t, F_TITLE, v >= 1 ? C_EMBER : board ? C_AMBER : C_NAVY);
-  if (hostFresh() && host.x >= 0) { snprintf(buf, sizeof(buf), "+%.1f C", host.dc); textRight(TW - 12, 258, buf, F_TITLE, C_NAVY); }
-  else { snprintf(buf, sizeof(buf), "%.0f C", tMax); textRight(TW - 12, 258, buf, F_TEXT, C_SLATE); }
+  // one verdict about cameras: the board's own R rule standalone, the phone's R/A/S when linked
+  int v = heatLevel();
+  const char *t = v >= 2 ? "Possible camera, strong" : v == 1 ? "Possible camera" : "Nothing warm";
+  int hx, hy; float hdc;
+  bool sp = heatSpot(hx, hy, hdc);
+  if (sp) snprintf(buf, sizeof(buf), "+%.1f C", hdc); else snprintf(buf, sizeof(buf), "%.0f C", tMax);
+  int rw = textW(buf, F_TEXT);
+  textFit(12, 256, t, F_TITLE, v >= 1 ? C_EMBER : C_NAVY, TW - 24 - rw - 10);
+  textRight(TW - 12, 256, buf, F_TEXT, sp ? C_NAVY : C_SLATE);
 }
 
 // ---------------------------------------------------------------- sweep: verdict, radar, the top lead
@@ -312,10 +398,10 @@ void renderSweep() {
   char buf[40];
   int suspects = 0; for (int i = 0; i < candCount; i++) if (cands[i].weight >= VENDOR_ALERT_PCT) suspects++;
   bool alert = suspects > 0;
-  textAt(12, 84, alert ? "Something is here" : candCount ? "Looks quiet" : "Listening", F_PAGE, alert ? C_EMBER : C_NAVY);
+  textAt(12, 82, alert ? "Something is here" : candCount ? "Looks quiet" : "Listening", F_TITLE, alert ? C_EMBER : C_NAVY);
   snprintf(buf, sizeof(buf), "%d lead%s, %d device%s", suspects, suspects == 1 ? "" : "s", candCount, candCount == 1 ? "" : "s");
-  textAt(12, 106, buf, F_TEXT, C_SLATE);
-  radar(120, 166, 50, alert);
+  textAt(12, 102, buf, F_TEXT, C_SLATE);
+  radar(120, 164, 52, alert);
   // the top lead, one row, tap to locate
   sweepRows = 0;
   for (int pass = 0; pass < 2 && sweepRows < 1; pass++)
@@ -326,7 +412,8 @@ void renderSweep() {
   bool lead = c.weight >= VENDOR_ALERT_PCT, hot = lead && c.weight >= 70;
   glass(8, SWEEP_ROW_Y - 2, TW - 16, SWEEP_ROW_H);
   iconCircle(32, SWEEP_ROW_Y + 22, hot ? C_PALE_RED : C_PALE_BLUE, c.radio, hot ? C_EMBER : lead ? C_NAVY : C_FAINT);
-  textFit(54, SWEEP_ROW_Y + 30, c.name, F_TITLE, lead ? C_NAVY : C_FAINT, lead ? 108 : 150);
+  int bw = lead ? textW(c.weight >= 70 ? "High" : c.weight >= 50 ? "Med" : "Low", F_BADGE) + 26 : 0;
+  textFit(54, SWEEP_ROW_Y + 29, c.name, F_BOLD, lead ? C_NAVY : C_FAINT, TW - 54 - 34 - bw);
   if (lead) badge(TW - 34, SWEEP_ROW_Y + 11, c.weight);
   chevron(TW - 26, SWEEP_ROW_Y + 18, C_FAINT);
 }
@@ -352,7 +439,7 @@ void renderLocate() {
   bool seen = getTarget(r, w, b, ws, bs);
   if (!target.has) textAt(12, 84, target.mode == TM_NONE ? "No target" : "No lead yet", F_TITLE, C_NAVY);
   else textFit(12, 84, target.name, F_TITLE, C_NAVY, TW - 24);
-  int cx = TW / 2, cy = 160, R = 56;
+  int cx = TW / 2, cy = 150, R = 52;
   float pct = seen ? constrain((r - RSSI_FAR) / (float)(RSSI_CLOSE - RSSI_FAR), 0.0f, 1.0f) : 0;
   bool close = seen && r > -55;
   for (int y = -R; y <= R; y++) for (int x = -R; x <= R; x++) {
@@ -362,23 +449,23 @@ void renderLocate() {
   ring(cx, cy, R, pct, close ? C_EMBER : C_NAVY, C_LINE);
   if (seen) snprintf(buf, sizeof(buf), "%d", (int)lroundf(r)); else strcpy(buf, "...");
   textCenter(cx, cy + 12, buf, F_BIG, close ? C_EMBER : C_NAVY);
-  const char *lab = !target.has ? "Tap a lead on Sweep" : seen ? proximityLabel(r) : "Not heard, move slowly";
+  const char *lab = !target.has ? "Pick a lead on Sweep" : seen ? proximityLabel(r) : "Not heard, move slowly";
   snprintf(buf, sizeof(buf), "%s", lab); for (char *p = buf + 1; *p; p++) *p = tolower(*p);
-  textCenter(cx, 236, buf, F_TITLE, close ? C_EMBER : C_NAVY);
+  textCenter(cx, 230, buf, target.has && seen ? F_TITLE : F_TEXT, close ? C_EMBER : C_NAVY);
   pill(12, 244, 132, 30, C_NAVY); textCenter(78, 265, "Next", F_TITLE, C_WHITE);
   glass(152, 244, 76, 30, 15, 0.9f); textCenter(190, 265, "Auto", F_TITLE, target.mode == TM_AUTO ? C_FAINT : C_NAVY);
 }
 
 // ---------------------------------------------------------------- trackers: verdict and up to three rows
 Tag tftTags[SHOW_TAG]; int tftTagCount = 0;
-const int TAG_ROW_Y = 122, TAG_ROW_H = 50;
+const int TAG_ROW_Y = 116, TAG_ROW_H = 48;
 void renderTrackers() {
   char buf[40];
   tftTagCount = tagSnapshot(tftTags, SHOW_TAG);
   int away = 0; for (int i = 0; i < tftTagCount; i++) if (tagSuspect(tftTags[i])) away++;
-  textAt(12, 84, away ? "Tracker here" : tftTagCount ? "Only owned tags" : "No trackers", F_PAGE, away ? C_EMBER : C_NAVY);
+  textAt(12, 82, away ? "A tracker is here" : tftTagCount ? "Only owned tags" : "No trackers", F_TITLE, away ? C_EMBER : C_NAVY);
   snprintf(buf, sizeof(buf), "%d heard, %d away from owner", tftTagCount, away);
-  textAt(12, 106, buf, F_TEXT, C_SLATE);
+  textAt(12, 102, buf, F_TEXT, C_SLATE);
   int n = min(tftTagCount, 3);
   if (n == 0) return;
   glass(8, TAG_ROW_Y - 4, TW - 16, n * TAG_ROW_H + 4);
@@ -386,9 +473,9 @@ void renderTrackers() {
     const Tag &t = tftTags[i]; int y = TAG_ROW_Y + i * TAG_ROW_H; bool sus = tagSuspect(t);
     if (i) cv.drawFastHLine(20, y - 2, TW - 40, C_LINE);
     iconCircle(32, y + 22, sus ? C_PALE_RED : C_PALE_BLUE, 'B', sus ? C_EMBER : C_FAINT);
-    textFit(54, y + 20, TAG_NAMES[t.kind], F_TITLE, sus ? C_NAVY : C_FAINT, 110);
+    textFit(54, y + 19, TAG_NAMES[t.kind], F_BOLD, sus ? C_NAVY : C_FAINT, TW - 54 - 34 - 56);
     snprintf(buf, sizeof(buf), "%s, %d dBm", STATE_NAMES[t.state], t.rssi);
-    textAt(54, y + 40, buf, F_TEXT, C_FAINT);
+    textAt(54, y + 38, buf, F_TEXT, C_FAINT);
     badge(TW - 34, y + 11, tagWeight(t));
     chevron(TW - 26, y + 18, C_FAINT);
   }
@@ -408,7 +495,7 @@ void renderToast() {
 
 // ---------------------------------------------------------------- frame
 void renderAll() {
-  beginFrame(wifiAlert || tagAlert || hostVotes() >= 1);
+  beginFrame(wifiAlert || tagAlert || heatLevel() >= 1);
   renderHeader();
   switch (page) { case 0: renderHeat(); break; case 1: renderSweep(); break; case 2: renderLocate(); break; default: renderTrackers(); break; }
   renderTabs();
@@ -419,7 +506,7 @@ uint32_t contentSignature() {
   uint32_t h = 2166136261u;
   h = sigAdd(h, page);
   switch (page) {
-    case 0: h = sigAdd(h, thermalOk); h = sigAdd(h, hostVotes()); h = sigAdd(h, hotCount > 0); h = sigAdd(h, hostFresh()); break;
+    case 0: { int hx, hy; float hdc; bool sp = heatSpot(hx, hy, hdc); h = sigAdd(h, thermalOk); h = sigAdd(h, heatLevel()); h = sigAdd(h, sp); h = sigAdd(h, sp ? (int)(hdc * 10) : 0); } break;
     case 1: h = sigAdd(h, candCount); h = sigAdd(h, devTotal);
             for (int i = 0; i < candCount && i < 8; i++) { h = sigAdd(h, cands[i].weight); h = sigAdd(h, cands[i].rssi); h = sigAdd(h, cands[i].mac[5]); } break;
     case 2: { float r, w, b; bool ws, bs; bool seen = getTarget(r, w, b, ws, bs);
@@ -431,7 +518,7 @@ uint32_t contentSignature() {
   return h;
 }
 uint32_t headerSignature() {
-  return sigAdd(sigAdd(sigAdd(sigAdd(2166136261u, page), soundOn), phoneConnected), (wifiAlert || tagAlert || hostVotes() >= 1));
+  return sigAdd(sigAdd(sigAdd(sigAdd(2166136261u, page), soundOn), phoneConnected), (wifiAlert || tagAlert || heatLevel() >= 1));
 }
 
 // ---------------------------------------------------------------- touch handling
@@ -518,6 +605,7 @@ void tftSetup() {
     Serial.printf("TFT: no PSRAM for the canvas (psram %u bytes); build with PSRAM=opi\n", (unsigned)ESP.getPsramSize());
     return;
   }
+  aa = new GFXcanvas1(AA_W, AA_H);                  // 7.7 kB internal RAM
   renderBackground(bgQuiet, false);
   renderBackground(bgAlert, true);
   for (int i = 0; i < 64; i++) {   // inferno-like ramp, the app's STOPS

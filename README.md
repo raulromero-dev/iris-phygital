@@ -132,7 +132,7 @@ page, as does the app's Profile → "Its own screen".
 
 | Page | Shows | Sound |
 |---|---|---|
-| HEAT | thermal image, hottest spot, heat verdict from the host (R/A/S flags underneath) | one chirp on a heat lead, two when strong |
+| HEAT | thermal image and the heat verdict: `CAMERA?` (a lead) from the board's own R rule, or the phone/laptop's verdict (`CAMERA!` when strong) with R/A/S flags underneath | one chirp on a lead, two when strong |
 | WIFI | devices heard and the makers matched by the vendor rules (`!` = suspect) | none |
 | LOCATOR | hot/cold for one target device, using its Wi-Fi and/or Bluetooth signal (strongest wins). AUTO follows the top suspect; **hold the button 0.7 s** to step through the candidates; the app can pick any | clicks faster as you get closer |
 | TRACKERS | Bluetooth trackers heard in the last minute (`!` = away from its owner) | clicks faster as you get closer to the strongest tracker |

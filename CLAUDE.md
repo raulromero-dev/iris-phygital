@@ -25,12 +25,13 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 | ESP32 Bluetooth LE, passive scan (NimBLE) | recognises tracker advertisements and their owner state (rules from AirGuard) | `classifyTag()`, TRACKERS page |
 | MLX90640 thermal camera (32×24, 8 Hz chess mode = 4 frames/s) | warm spots from powered electronics; corroborates cameras, including SD-card ones with no radio | HEAT page, `FRAME` serial lines |
 | Laptop over USB serial, Python 3 + PyTorch (or the phone) | runs the heat detector and sends `DET,…,heat` lines back to the board | `thermal/thermal_host.py` `HeatDetector`, `app/…/Thermal.kt` `HeatDetector` |
-| Heat detector | one verdict (0 none, 1 lead, 2 strong): 1 s frame mean → three methods → persistence (2/3 of 1.5 s) → vote. Methods: R local-contrast rule (ours), A ADGFNet-Lite (MIT), S SPIRE (no license, research only, never committed) | `thermal/`, weights via `thermal/fetch_models.sh` |
+| Heat detector | one verdict (0 none, 1 lead, 2 strong): 1 s frame mean → three methods → persistence (2/3 of 1.5 s) → vote. Methods: R local-contrast rule (ours), A ADGFNet-Lite (MIT), S SPIRE (no license, research only, never committed). The board runs R on its own (`heat_rule.h`), so standalone it shows "Possible camera" (a lead, never strong); a linked phone/laptop verdict overrides it | `thermal/`, weights via `thermal/fetch_models.sh`; `heat_rule.h` |
 | Not yet built | cellular uplink energy (AD8317 + LTE antenna, or RTL-SDR on the bench), lens reflection, Bluetooth smart-glasses rules | see README |
 
 ## Layout
 
-- `Phygital.ino`: the sketch (all on-device logic); `tft_ui.h`: the 2.8" touch screen pages and touch handling, included before `setup()`; `config.h`: tuning constants
+- `Phygital.ino`: the sketch (all on-device logic); `tft_ui.h`: the 2.8" touch screen pages and touch handling, included before `setup()`; `tft_fonts.h`: Roboto at 2x for anti-aliased text (generated, do not edit); `heat_rule.h`: the R rule on the board (standalone "Possible camera" leads; shared with the simulator); `config.h`: tuning constants
+- `tools/tft_sim/`: laptop simulator of the touch screen. `tools/tft_sim/run.sh` compiles the real `tft_ui.h` + `heat_rule.h` against stub Arduino headers and Adafruit_GFX, renders the screens listed in `tools/tft_sim/scenes.txt` (data: page, candidates, tags, readings, toast) to `tools/tft_sim/out/*.png` (2x). Gallery: `python3 -m http.server 8793 --directory tools/tft_sim` then http://localhost:8793/view.html (refreshes itself). Run it and look before flashing a UI change
 - `vendor_prefixes.h`: generated; regenerate with `python tools/gen_vendor_header.py` after editing `data/vendor_prefixes.csv`, never by hand
 - `thermal/`: laptop side ([thermal/README.md](thermal/README.md)); `thermal/vendor/` and `thermal/runs/` stay local
 - `data/thermal_runs/`: sample recordings (non-target MACs masked)
@@ -61,7 +62,7 @@ The IEEE registry CSVs in `data/` stay local (re-download with `phygital update-
 
 ```sh
 CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli"
-# sketch folder must be named Phygital/ and contain Phygital.ino + config.h + vendor_prefixes.h + tft_ui.h
+# sketch folder must be named Phygital/ and contain Phygital.ino + config.h + vendor_prefixes.h + tft_ui.h + tft_fonts.h + heat_rule.h
 "$CLI" compile --upload -p /dev/cu.usbmodem1101 \
   --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=default,USBMode=hwcdc,PSRAM=opi <sketch folder>
 ```

@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Phygital screen simulator</title>
+<style>
+  body { margin: 0; padding: 20px; background: #161616; color: #ddd; font: 14px/1.4 -apple-system, Helvetica, Arial, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  p { color: #999; margin: 0 0 16px; }
+  code { color: #f6a77b; }
+  .grid { display: flex; flex-wrap: wrap; gap: 18px; }
+  figure { margin: 0; }
+  figure img { display: block; width: 240px; height: 320px; image-rendering: pixelated; border-radius: 14px; box-shadow: 0 6px 30px rgba(0,0,0,.6); }
+  figcaption { color: #999; margin-top: 6px; font-size: 12px; }
+</style>
+<h1>Phygital 2.8" screen, simulated</h1>
+<p>Edit <code>tools/tft_sim/scenes.txt</code> (data) or <code>tft_ui.h</code> (layout), run <code>tools/tft_sim/run.sh</code>, this page refreshes on its own every 2 s. Shown at the panel's real size, 240 × 320.</p>
+<div class="grid" id="g"></div>
+<script>
+const names = ["01-heat-quiet","02-heat-lead","03-sweep-alert","04-sweep-quiet","05-locate-close","06-locate-none","07-trackers","08-toast"];
+function load() {
+  fetch("scenes.txt", {cache: "no-store"}).then(r => r.text()).then(t => {
+    const list = [...t.matchAll(/^scene\s+(\S+)/gm)].map(m => m[1]);
+    render(list.length ? list : names);
+  }).catch(() => render(names));
+}
+function render(list) {
+  const g = document.getElementById("g"); const stamp = Date.now();
+  if (g.children.length !== list.length) g.innerHTML = list.map(n => `<figure><img id="i-${n}"><figcaption>${n}</figcaption></figure>`).join("");
+  for (const n of list) { const i = document.getElementById("i-" + n); if (i) i.src = `out/${n}.png?${stamp}`; }
+}
+load(); setInterval(load, 2000);
+</script>
