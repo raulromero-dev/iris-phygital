@@ -206,6 +206,26 @@ you control (MAP.md, "Before building"): the spread from spot to spot, and how
 much the body blocks the signal.
 
 
+## 2026-11-20 · Raul · main · second board on the esp-sdr cellular test, with a one-button dashboard
+
+- The second XIAO (MAC 14:c1:9f:c5:0d:90, `/dev/cu.usbmodem1101`) now runs
+  `experiments/cellular_test/cellular_test.ino` (GPL-3 experiment, never
+  merged into the product). One sketch change: a walk prints its summary
+  `L` line at the end as well, so 4 s walks report (they used to need 10 s).
+- New `experiments/cellular_test/dash.py`: a page that drives the board.
+  *Scan all bands* loops the reachable uplink slices (B2/B25 ×4, n41 ×10,
+  2426 reference) 4 s each and draws uplink-load / busy bars; the banner
+  gives a verdict in words ("Phone-like uplink at 1890 MHz…", "Only 2.4 GHz
+  activity…", "Quiet…"); *Watch <MHz>* for one slice; latest bursts table;
+  the three-step test (baseline, phone on a video call next to the antenna,
+  walk away) written on the page. Colour thresholds: load ≥ 20 % phone-like,
+  busy ≥ 40 % activity, UNCALIBRATED display values for the experiment.
+- README of the experiment updated. The first board keeps the Phygital
+  firmware (touch screen, Bluetooth link).
+**Tested:** flashed; `f 1890` + `w 4` → `L,4023,1890,42,5,0,0,28.5` (42
+captures, 5 busy, no cell data at the desk); the dashboard scans and serves
+`/state`; opened in Raul's browser at http://localhost:8796.
+
 ## 2026-11-20 · Raul · main · first Bluetooth test on real hardware: Pixel 11 Pro ↔ board, both ways
 
 - No code change. The app (build of 13:3x, shorter copy) installed on Raul's

@@ -276,6 +276,8 @@ void walk(unsigned seconds) {
       lastL = millis(); caps = busy = wide = 0; floorSum = 0;
     }
   }
+  // the remainder, so short walks (dash.py uses 4 s per slice) still get their summary line
+  if (caps) Serial.printf("L,%lu,%u,%u,%u,%u,%.0f,%.1f\n", (unsigned long)(millis() - t0), freqMhz, caps, busy, wide, 100.0f * wide / max(caps, 1u), floorSum / max(caps, 1u));
   Serial.println("WALK end");
 }
 

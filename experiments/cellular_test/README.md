@@ -49,6 +49,23 @@ So a T-Mobile phone or tracker is the realistic target; a Verizon phone on
   logged raw; `g` sets a dB-per-step correction (default 0 = ignore it; 1 dB
   per step gave nonsense on the first run, so its scale is unknown).
 
+## Dashboard (`dash.py`): the low-effort way
+
+    .venv/bin/python experiments/cellular_test/dash.py --port /dev/cu.usbmodem1101 --http 8796 --scan
+    open http://localhost:8796
+
+One page that drives the board for you. **Scan all bands** loops over the
+reachable uplink slices (B2/B25 1850–1915 in four 16 MHz steps, n41
+2504–2648 in ten, 2426 as a 2.4 GHz reference), 4 s each (`f`, then `w 4`;
+the sketch now prints the summary `L` line at the end of a short walk), and
+draws a bar per slice: red when ≥ 20 % of its captures carried a cell-data
+burst (phone-like), amber when ≥ 40 % were busy with anything, blue for the
+2.4 GHz reference. The banner says in words where the strongest phone-like
+uplink is. **Watch <MHz>** stays on one slice with the live bursts. The
+three-step test is on the page: baseline round, phone next to the antenna
+on a video call, walk away. Thresholds are display values, UNCALIBRATED.
+Holds the port: one program per board.
+
 ## Live viewer (`live.py`)
 
     .venv/bin/python experiments/cellular_test/live.py --port /dev/cu.usbmodem2101 --http 8795
