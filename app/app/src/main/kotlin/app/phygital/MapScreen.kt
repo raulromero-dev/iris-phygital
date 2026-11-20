@@ -95,6 +95,7 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
     val target = st?.mac?.takeIf { it.isNotBlank() && it != "-" }
     val sel = cands.firstOrNull { it.mac.equals(target, true) }
     val verdict = if (target != null) Walk.analyse(spots, target, sel?.radio ?: 'W') else null
+    val guide = target?.let { Walk.guide(spots, it) }
     val measure = rememberTextMeasurer()
     // the tap handler is installed once (pointerInput(Unit)); this keeps it reading the current room size
     val tap by rememberUpdatedState(newValue = { o: Offset, size: Size ->
@@ -189,19 +190,33 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
                             PillButton("Cancel", { Walk.cancel() }, Modifier.weight(1f), filled = false, color = Slate)
                         }
                     }
+                    // guided walk (Walk.guide, 2026-11-20): start in the middle; no tap needed
                     !started -> {
-                        Text(if (you == null) "Tap where you are on the sketch" else "Face the far wall, then start", style = MaterialTheme.typography.titleMedium)
-                        Text(if (you == null) "The far wall is the top of the sketch." else if (rotation) "Turns and steps are tracked from here." else "No rotation sensor: tap each spot.",
+                        Text("Stand in the middle, face the far wall", style = MaterialTheme.typography.titleMedium)
+                        Text(if (you == null) "The far wall is the top of the sketch. Not in the middle? Tap where you are."
+                             else if (rotation) "Turns and steps are tracked from here." else "No rotation sensor: tap each spot.",
                             style = MaterialTheme.typography.bodySmall)
                         Spacer(Modifier.height(12.dp))
-                        if (rotation) PillButton("Start the walk", { Walk.start() }, Modifier.fillMaxWidth(), enabled = you != null, trailing = Ic.ARROW)
-                        else PillButton("Tap-only walk", { Walk.started.value = true }, Modifier.fillMaxWidth(), enabled = you != null, trailing = Ic.ARROW)
+                        if (rotation) PillButton("Start the walk", { Walk.start() }, Modifier.fillMaxWidth(), trailing = Ic.ARROW)
+                        else PillButton("Tap-only walk", { Walk.start() }, Modifier.fillMaxWidth(), trailing = Ic.ARROW)
                     }
                     else -> {
-                        Text("Walk to a spot, then measure", style = MaterialTheme.typography.titleMedium)
-                        Text("Hold phone and companion together. Tap the sketch if the dot drifts.",
-                            style = MaterialTheme.typography.bodySmall)
+                        Text(guide?.head ?: "Pick a lead above", style = MaterialTheme.typography.titleMedium,
+                            color = if (guide?.close == true) Ember else Navy)
+                        Text(guide?.body ?: "Choosing one makes Phygital follow it.", style = MaterialTheme.typography.bodySmall)
+                        // live direction: the arrow's bearing against where the phone faces now (same frame, both from yaw0),
+                        // shown only near the spot the arrow belongs to, since it was measured there
+                        val g = guide
+                        val near = g?.at != null && you != null && hypot(you!!.x - g.at.x, you!!.y - g.at.y) < GUIDE_STEP_M + 0.5f
+                        if (g?.bearing != null && heading != null && near && !g.close) {
+                            val d = norm180(g.bearing - heading!!)
+                            Spacer(Modifier.height(6.dp))
+                            Text(when { kotlin.math.abs(d) < AHEAD_DEG -> "Straight ahead"
+                                        d < 0 -> "Turn left ${(-d).toInt()}°" else -> "Turn right ${d.toInt()}°" },
+                                style = MaterialTheme.typography.titleLarge, color = Ember)
+                        }
                         Spacer(Modifier.height(12.dp))
+                        if (g?.close == true) { PillButton("Find", onFind, Modifier.fillMaxWidth(), icon = Ic.LOCATE); Spacer(Modifier.height(8.dp)) }
                         PillButton("Measure here", { target?.let { Walk.beginCapture(it, System.currentTimeMillis()) } }, Modifier.fillMaxWidth(),
                             enabled = target != null && you != null, icon = Ic.LOCATE)
                         Spacer(Modifier.height(8.dp))

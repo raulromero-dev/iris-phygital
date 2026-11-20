@@ -9,8 +9,9 @@ One bench spot walk so far (2026-11-16, below). First walk with the app
 (2026-11-20, TK camera): it pointed near the camera but not at it; the walk
 wasn't saved, so there are no numbers. FXP70 distance curve measured the same
 day (section below): ~−51 dBm at 1 m, n ≈ 1.2. Next: the wall test (scenario 8,
-needs a room with a real wall), then an app walk with live view open and
-*Save walk*.
+needs a room with a real wall). First saved app walk the same day: right area,
+~2.8 m short; the app now guides the walk from the middle of the room (section
+"Guided walk" below), not yet walked.
 Mock: `phygital/web/map.html` (open the file in a browser, or
 `python3 -m http.server 8790 --directory phygital/web` → `localhost:8790/map.html`).
 The display thresholds below (6 dB, 0.8 m, 2.5 m) were approved by Aaron on
@@ -370,6 +371,40 @@ What it says:
 
 **Not changed:** P0, n and the 6 dB value stay as they are until the wall test
 (and ideally a second room) is done; any change needs Aaron's OK.
+
+## Guided walk: start in the middle, follow the arrow (built 2026-11-20)
+
+**Why.** The first saved app walk (2026-11-20, TK camera, FXP70 on the shell
+floor) started in a corner and went along one wall. Four spots: strongest
+−55, −54, −59 and **−45 dBm** (spot 4), so the app said "look near spot 4"
+(14 dB spread) with a bearing arrow; the camera was 4 steps (~2.8 m) to the
+left of spot 4. Right area, but no spot got within ~1 m, and the distance curve
+above says that is where the reading actually changes. The sketch was also
+set to 4.5 × 3.5 m while the camera was ~6 m from the start, and the user may
+have faced the near wall at *Start*, which turns the drawing (not the readings)
+by 180°.
+
+**How it works now** (`Walk.guide`, `MapScreen.kt` walk guide card):
+1. *Start the walk* without a tap puts "you" in the middle of the sketch.
+2. After each turn the guide says one of:
+   - **Follow the arrow**: walk about 1.5 m that way, measure again. A live
+     line says "Turn left 40°" / "Straight ahead" from the phone's heading,
+     shown only near the spot the arrow was measured at.
+   - **Weaker here: go back to spot N** (this spot is ≥ 3 dB below the best),
+     then follow that spot's arrow, or try another direction if it has none.
+   - **No clear direction here** (the turn changed the reading < 5 dB).
+   - **Close to spot N** once the best spot reads **≥ −50 dBm** (FXP70 read −52
+     at 1 m): a *Find* button hands off to hot/cold for the last metre.
+3. The map, shading and verdict card are unchanged.
+
+Values: `CLOSE_DBM` −50 (approved by Aaron 2026-11-20 as a starting value),
+`RISE_DB` 3, `GUIDE_STEP_M` 1.5 m, `AHEAD_DEG` 20° (proposals). Display and
+guidance only; nothing about what counts as a suspect changed. Replaying the
+saved walk through the rule: spots 1–2 "follow the arrow", spot 3 "weaker,
+go back to spot 2", spot 4 "close, use Find".
+
+**Not yet checked on a walk.** Built and installed on the test phone; the next
+walk should start in the middle with the room size set to the real room.
 
 ## In the app: walk with the phone (written 2026-11-16, built; not yet walked)
 

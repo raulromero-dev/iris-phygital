@@ -36,6 +36,15 @@ const val ARROW_MIN_TURN = 300f    // ...and the turn went nearly all the way ro
 const val LOC_LAG_MS = 1000L   // LOC lags the true direction by about its time constant (τ = 1 s)
 const val ERR_FIX_M = 0.3f     // error circle right after a tap
 const val ERR_PER_M = 0.15f    // error added per metre walked by step counting (proposal; measure)
+// ---- guided walk (2026-11-20). Why: the first saved walk started in a corner and
+// went along one wall; the best spot read −45 dBm but the camera was still ~2.8 m
+// away, and the FXP70 distance curve (MAP.md) changes only ~9 dB from 1 m to 5.5 m.
+// So: start in the middle, turn, follow the arrow ~1.5 m at a time while it gets
+// warmer, and hand off to Find once it is strong. Display/guidance only. ----
+const val CLOSE_DBM = -50      // best spot at or above this: probably within ~1 m (FXP70 on the shell read −52 at 1 m). Approved by Aaron 2026-11-20 as a starting value
+const val RISE_DB = 3          // a spot is "weaker" only if it is this far below the best so far (one-spot noise was 1–3 dB)
+const val GUIDE_STEP_M = 1.5f  // how far to walk between turns
+const val AHEAD_DEG = 20f      // within this of the arrow: "straight ahead"
 
 private val P0 = mapOf('W' to -45, 'B' to -55)   // FUSION.md §4.1, dBm at 1 m (studio run suggests −39 with the bench antenna)
 
@@ -86,6 +95,9 @@ data class Verdict(
     val best: WalkSpot? = null, val max: Int? = null, val spread: Int? = null,
     val points: List<Pair<WalkSpot, SpotValue>> = emptyList(),   // what the shading uses
 )
+
+/** What to do next in the guided walk. [at] is the spot whose arrow to follow (null: no arrow), [close] hands off to Find. */
+data class Guide(val head: String, val body: String, val at: WalkSpot? = null, val bearing: Float? = null, val close: Boolean = false)
 
 fun norm180(d: Float): Float { var x = (d + 540f) % 360f; if (x < 0) x += 360f; return x - 180f }
 
@@ -172,8 +184,12 @@ object Walk {
         you.value = Pos(x.coerceIn(0f, roomW.value), y.coerceIn(0f, roomH.value), ERR_FIX_M)
     }
 
-    /** Facing the far wall (top of the sketch) now: that direction becomes "up". */
-    fun start() { if (you.value == null) return; yaw0 = yaw; started.value = true; heading.value = 0f }
+    /** Facing the far wall (top of the sketch) now: that direction becomes "up".
+     *  Without a tap the walk starts in the middle of the room (guided walk: a turn there says which half). */
+    fun start() {
+        if (you.value == null) { walked = 0f; you.value = Pos(roomW.value / 2, roomH.value / 2, ERR_FIX_M) }
+        yaw0 = yaw; started.value = true; heading.value = 0f
+    }
 
     fun beginCapture(target: String, now: Long) {
         if (target.isBlank() || target == "-" || capture.value != null) return
@@ -240,7 +256,7 @@ object Walk {
         val best = fine.first { it.second.v == max }.first
         val spread = max - min
         if (spread < SAME_DB) return Verdict("about the same",
-            "About the same everywhere you stood. Try opposite corners.", max = max, spread = spread, points = fine)
+            "About the same everywhere you stood. Try a side of the room you haven't been to.", max = max, spread = spread, points = fine)
         val est = 10.0.pow((P0.getValue(if (radio == 'B') 'B' else 'W') - max) / 25.0)
         val (wall, d) = wallOf(best.x, best.y)
         if (d < EDGE_M && est > FAR_M) return Verdict("maybe not in this room",
@@ -252,6 +268,35 @@ object Walk {
         if (radio == 'B') body += " Trackers are small: check bags, pockets, and under and behind furniture there."
         body += " A place to look, not proof. Use Find for the last metre."
         return Verdict("look near spot ${best.n}", body, hot = true, best = best, max = max, spread = spread, points = fine)
+    }
+
+    // ---------------------------------------------------------------- guided walk
+    /** Next step: follow the arrow while it gets warmer, go back if it got weaker, Find once it's strong.
+     *  Uses only the fine (LOC) readings of the selected target, like [analyse]. */
+    fun guide(list: List<WalkSpot>, mac: String): Guide {
+        val mine = list.filter { it.target.equals(mac, true) && it.readings.isNotEmpty() }
+        if (mine.isEmpty()) return Guide("Measure here first",
+            "From near the middle, one turn shows which way it's stronger.")
+        fun top(s: WalkSpot) = s.readings.maxOf { it.fused }
+        val best = mine.maxBy { top(it) }
+        val bestV = top(best)
+        if (bestV >= CLOSE_DBM) return Guide("Close to spot ${best.n}",
+            "Strong there: probably within about a metre. Use Find for the last metre.", at = best, close = true)
+        val last = mine.last()
+        // the latest spot is as good as the best (within noise): carry on from here; else go back
+        val here = last.n == best.n || top(last) > bestV - RISE_DB
+        val at = if (here) last else best
+        val b = at.bearing(yaw0)
+        val step = "%.1f".format(GUIDE_STEP_M)
+        return when {
+            !here && b != null -> Guide("Weaker here: go back to spot ${best.n}",
+                "Then walk about $step m along its arrow and measure again.", at, b)
+            !here -> Guide("Weaker here: go back to spot ${best.n}",
+                "Then try about $step m in a direction you haven't tried.", at)
+            b != null -> Guide("Follow the arrow", "Walk about $step m that way, then measure again.", at, b)
+            else -> Guide("No clear direction here",
+                "Try about $step m toward a side you haven't tried, then measure. Turn slowly.", at)
+        }
     }
 
     // ---------------------------------------------------------------- log for the laptop

@@ -5,6 +5,26 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-20 · Aaron · `main` · app: guided room-map walk (start in the middle, follow the arrow, Find when close)
+
+**Code:** `Walk.kt` adds `guide()` and its values (`CLOSE_DBM` −50, `RISE_DB` 3,
+`GUIDE_STEP_M` 1.5 m, `AHEAD_DEG` 20°); `start()` puts "you" in the middle when
+nothing was tapped. `MapScreen.kt` walk guide card shows the next step, a live
+"turn left/right" line toward the arrow, and *Find* once the best spot is
+≥ −50 dBm. The "about the same" verdict now says to try an unvisited side
+instead of opposite corners.
+**Why:** the first saved walk (corner start, along one wall) found the right
+area but stopped ~2.8 m short (best spot −45 dBm); the FXP70 curve changes
+only ~9 dB past 1 m, so the walk has to get close. −50 dBm was approved by
+Aaron as a starting value; the others are proposals. Guidance only, no change
+to what counts as a suspect.
+**Tested:** `assembleDebug` clean; installed on the OnePlus test phone, app
+starts without errors. The saved walk replayed through the rule gives
+follow / follow / go back / Find. **Not yet tried on a walk.**
+Also today: the cellular_test board (Raul's) was re-flashed with Phygital for
+the walk; re-flash `experiments/cellular_test/` when it's needed again.
+**Next:** walk from the middle with the room size set to the real room; save it.
+
 ## 2026-11-20 · Aaron · `main` · FXP70 distance curve: ~−51 dBm at 1 m, n ≈ 1.2 (docs only)
 
 **Docs:** `docs/MAP.md` new section "Second measurement: FXP70 distance curve"
