@@ -7,6 +7,22 @@ anything the next person needs to do.
 
 
 
+## 2026-11-19 · Raul · main · design exports in the repo; app rows and tool cards per the component sheet
+
+- `docs/design/`: the Figma Draft v1 exports Raul downloaded (`Phygital.zip`):
+  01 landing/log-in, 02 sweep, 03 log, 04 help, 05 profile & settings, the
+  Lucide-style icon sheet, tab bar, toggle, risk badge, log / contact /
+  settings rows. Whitelisted in `.git/info/exclude`; CLAUDE.md points to them.
+- App, from the component sheet: rows end in a chevron (new `Ic.CHEVRON`),
+  not an arrow; settings rows and the Sweep tool cards use a rounded-square
+  icon tile (`IconCircle(square = true)`), log and signal rows keep the
+  circle; new icons `LOGOUT`, `USERS`, `SCAN` for later (account, trusted
+  contact, IR glint are still not built).
+- Device: the touch-screen pages already follow the same exports (header,
+  cards, badges, tab bar with the pale pill); no change tonight.
+**Tested:** `assembleDebug` clean; emulator on the live board bridge, Sweep and
+Profile screenshotted.
+
 ## 2026-11-19 · Raul · main · touch screen: canvas in PSRAM (no flicker), pages redrawn to the Figma look
 
 - `tft_ui.h` now renders every page into a full-screen 240×320 canvas in PSRAM

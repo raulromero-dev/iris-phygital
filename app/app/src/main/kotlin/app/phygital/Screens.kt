@@ -261,7 +261,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
 private fun ToolCard(ic: Ic, title: String, sub: String, modifier: Modifier, enabled: Boolean, hot: Boolean = false, onClick: () -> Unit) {
     Column(modifier.background(Glass, CardShape).border(1.dp, GlassEdge, CardShape).clickable(enabled = enabled, onClick = onClick).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconCircle(ic, if (hot) Ember else Navy, Paper, 36)
+            IconCircle(ic, if (hot) Ember else Navy, Paper, 36, square = true)
             Spacer(Modifier.weight(1f))
             Text("COMPANION", fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Slate,
                 modifier = Modifier.background(Color(0xFFE6EDF7), Pill).padding(horizontal = 8.dp, vertical = 3.dp))
@@ -359,7 +359,7 @@ fun LocateScreen(onBack: () -> Unit, onSound: (Boolean) -> Unit, onAuto: () -> U
             }
         }
         GlassCard(pad = 12) {
-            RowItem(Ic.SOUND, "Companion clicks", "Faster as you get closer. Off keeps it silent.") {
+            RowItem(Ic.SOUND, "Companion clicks", "Faster as you get closer. Off keeps it silent.", square = true) {
                 Toggle(st?.sound ?: true, onSound, enabled = st != null)
             }
         }
@@ -641,17 +641,17 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
         }
 
         GlassCard(pad = 12) {
-            RowItem(Ic.VIBRATE, "Discreet mode", "Companion stays silent: no chirps or clicks") {
+            RowItem(Ic.VIBRATE, "Discreet mode", "Companion stays silent: no chirps or clicks", square = true) {
                 Toggle(st?.sound == false, { onSend("SOUND,${if (it) 0 else 1}") }, enabled = connected)
             }
             Divider()
-            RowItem(Ic.PIN, "Room", room, onClick = { rename = true }) { Chevron() }
+            RowItem(Ic.PIN, "Room", room, onClick = { rename = true }, square = true) { Chevron() }
             Divider()
-            RowItem(Ic.SHIELD, "Data & privacy", "${entries.size} readings, stored only on this phone", onClick = { if (entries.isNotEmpty()) confirmClear = true }) {
+            RowItem(Ic.SHIELD, "Data & privacy", "${entries.size} readings, stored only on this phone", onClick = { if (entries.isNotEmpty()) confirmClear = true }, square = true) {
                 Text(if (entries.isEmpty()) "" else "Clear", style = MaterialTheme.typography.bodySmall, color = Ember, fontWeight = FontWeight.SemiBold)
             }
             Divider()
-            RowItem(Ic.INFO, "Debug", "Raw lines, transport, the S model (internal)") {
+            RowItem(Ic.INFO, "Debug", "Raw lines, transport, the S model (internal)", square = true) {
                 Toggle(debug, { AppState.debug.value = it })
             }
         }

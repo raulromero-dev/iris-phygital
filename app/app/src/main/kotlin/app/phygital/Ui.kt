@@ -120,20 +120,23 @@ fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     }
 }
 
+// Icon tile: a circle on log rows, a rounded square on settings rows and tool cards (component sheet)
 @Composable
-fun IconCircle(ic: Ic, bg: Color = Color(0xFFE6EDF7), tint: Color = Navy, size: Int = 40) {
-    Box(Modifier.size(size.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) { Ico(ic, tint, (size * 0.5).dp) }
+fun IconCircle(ic: Ic, bg: Color = Color(0xFFE6EDF7), tint: Color = Navy, size: Int = 40, square: Boolean = false) {
+    Box(Modifier.size(size.dp).background(bg, if (square) RoundedCornerShape((size * 0.3).dp) else CircleShape), contentAlignment = Alignment.Center) {
+        Ico(ic, tint, (size * 0.5).dp)
+    }
 }
 
 // Log / contact / settings row: icon · title + subtitle · something on the right
 @Composable
 fun RowItem(ic: Ic, title: String, subtitle: String, onClick: (() -> Unit)? = null, titleColor: Color = Navy,
-            iconBg: Color = Color(0xFFE6EDF7), iconTint: Color = Navy, trailing: @Composable RowScope.() -> Unit = {}) {
+            iconBg: Color = Color(0xFFE6EDF7), iconTint: Color = Navy, square: Boolean = false, trailing: @Composable RowScope.() -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconCircle(ic, iconBg, iconTint)
+        IconCircle(ic, iconBg, iconTint, square = square)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, color = titleColor, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.bodySmall)
@@ -153,7 +156,7 @@ fun Toggle(on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) = 
 fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
 
 @Composable
-fun Chevron() = Ico(Ic.ARROW, Faint, 16.dp)
+fun Chevron() = Ico(Ic.CHEVRON, Faint, 16.dp)
 
 fun rssiPct(r: Int) = ((r + 90) / 60f).coerceIn(0f, 1f)   // -90 empty .. -30 full, as on the board
 

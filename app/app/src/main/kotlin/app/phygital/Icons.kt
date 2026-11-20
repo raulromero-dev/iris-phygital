@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 // Line icons drawn on a 24-unit grid (Lucide-style, like the Figma component sheet),
 // so the app needs no icon font or extended icon library.
 enum class Ic { SWEEP, LOG, HELP, PROFILE, WIFI, BT, THERMO, CAMERA, PHONE, DEVICE, ARROW, BACK, LOCATE, ALERT,
-    CHECK, DOWNLOAD, LOCK, INFO, X, VIBRATE, SHIELD, SOUND, EDIT, LINK, CALENDAR, PIN, HEAT }
+    CHECK, DOWNLOAD, LOCK, INFO, X, VIBRATE, SHIELD, SOUND, EDIT, LINK, CALENDAR, PIN, HEAT, CHEVRON, LOGOUT, USERS, SCAN }
 
 @Composable
 fun Ico(ic: Ic, tint: Color = Navy, size: Dp = 22.dp, stroke: Float = 1.8f) {
@@ -68,6 +68,10 @@ fun Ico(ic: Ic, tint: Color = Navy, size: Dp = 22.dp, stroke: Float = 1.8f) {
             Ic.CALENDAR -> { rrect(4f, 5f, 16f, 16f, 2f); line(4f, 10f, 20f, 10f); line(8f, 3f, 8f, 7f); line(16f, 3f, 16f, 7f) }
             Ic.PIN -> { arc(12f, 9.5f, 6.5f, 150f, 240f); line(6.4f, 12.8f, 12f, 22f); line(17.6f, 12.8f, 12f, 22f); circle(12f, 9.5f, 2.2f) }
             Ic.HEAT -> { poly(12f, 2.5f, 7f, 9f, 7f, 15f, 12f, 21.5f, 17f, 15f, 17f, 9f, close = true); poly(12f, 10f, 10f, 13.5f, 12f, 17f, 14f, 13.5f, close = true) }
+            Ic.CHEVRON -> poly(9f, 6f, 15f, 12f, 9f, 18f)
+            Ic.LOGOUT -> { poly(9f, 4f, 4f, 4f, 4f, 20f, 9f, 20f); line(10f, 12f, 21f, 12f); poly(16f, 7f, 21f, 12f, 16f, 17f) }
+            Ic.USERS -> { circle(9f, 8f, 3.5f); arc(9f, 20f, 6.5f, 200f, 140f); arc(16f, 8f, 3.5f, -80f, 200f); arc(17f, 20f, 5f, 260f, 90f) }
+            Ic.SCAN -> { arc(7f, 7f, 4f, 180f, 90f); arc(17f, 7f, 4f, 270f, 90f); arc(17f, 17f, 4f, 0f, 90f); arc(7f, 17f, 4f, 90f, 90f); circle(12f, 12f, 3f) }
         }
     }
 }
