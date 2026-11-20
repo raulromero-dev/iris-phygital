@@ -5,3 +5,4 @@ data/surveys/
 # Gradle cache of the Android app build
 .gradle/
 tools/tft_sim/out/
+experiments/cellular_test/runs/
