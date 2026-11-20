@@ -580,12 +580,12 @@ void tftTestPattern() {
 void tftCommand(const char *arg) {
   if (!tftOk) { Serial.println("TFT not running (no PSRAM?)"); return; }
   if (arg[0] == 'R' && arg[1] == ',') { tftRotation = constrain(atoi(arg + 2), 0, 3); tft.setRotation(tftRotation); Serial.printf("TFT rotation %d\n", tftRotation); }
-  else if (arg[0] == 'I') { tft.begin(TFT_SPI_HZ); tft.setRotation(tftRotation); Serial.println("TFT re-init"); }
+  else if (arg[0] == 'I') { tft.begin(TFT_SPI_HZ); tft.setRotation(tftRotation); tft.invertDisplay(true); Serial.println("TFT re-init"); }
   else if (arg[0] == 'T') { tftTestPattern(); return; }
   else if (arg[0] == 'P') { tftPaused = !tftPaused; Serial.printf("TFT ui %s\n", tftPaused ? "paused" : "running"); return; }
-  else if (arg[0] == 'V') { static bool inv = false; inv = !inv; tft.invertDisplay(inv); Serial.printf("TFT invert %d\n", inv); return; }
-  else if (arg[0] == 'S') { tftp = &tftSw; tft.begin(); tft.setRotation(tftRotation); Serial.println("TFT software SPI"); }
-  else if (arg[0] == 'H') { tftp = &tftHw; tft.begin(TFT_SPI_HZ); tft.setRotation(tftRotation); Serial.println("TFT hardware SPI"); }
+  else if (arg[0] == 'V') { static bool inv = true; inv = !inv; tft.invertDisplay(inv); Serial.printf("TFT invert %d\n", inv); return; }
+  else if (arg[0] == 'S') { tftp = &tftSw; tft.begin(); tft.setRotation(tftRotation); tft.invertDisplay(true); Serial.println("TFT software SPI"); }
+  else if (arg[0] == 'H') { tftp = &tftHw; tft.begin(TFT_SPI_HZ); tft.setRotation(tftRotation); tft.invertDisplay(true); Serial.println("TFT hardware SPI"); }
   else { long hz = atol(arg); if (hz >= 1000000) { tft.setSPISpeed(hz); Serial.printf("TFT spi %ld Hz\n", hz); } }
   drawnPage = 255;
 }
@@ -597,6 +597,7 @@ void tftSetup() {
   delay(150);                                        // let the panel's own reset finish before the init sequence
   tft.begin(TFT_SPI_HZ);
   tft.setRotation(TFT_ROTATION);
+  tft.invertDisplay(true);                          // this IPS panel shows inverted colours without INVON (Raul, 2026-11-20)
   tft.fillScreen(C_CREAM);
   cv.alloc();
   bgQuiet = (uint16_t *)ps_malloc((size_t)TW * TH * 2);
@@ -644,6 +645,7 @@ void tftLoop(bool newFrame) {
     tft.sendCommand(0x11);                              // sleep out
     tft.sendCommand(0x3A, &fmt, 1);                     // pixel format
     tft.setRotation(tftRotation);                       // MADCTL
+    tft.sendCommand(0x21);                              // inversion on (IPS panel)
     tft.sendCommand(0x29);                              // display on
     renderAll();
     push(0, 0, TW, TH);

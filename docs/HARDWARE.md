@@ -103,3 +103,5 @@ the expansion board headers:
 Driver: Adafruit ILI9341 at 40 MHz over `SPI.begin(SCK, -1, MOSI, -1)` (no MISO; `TFT,<hz>` retunes live), a full-screen canvas in PSRAM (build with `PSRAM=opi`), own
 FT6336 polling driver (register 0x02 count, 0x03–0x06 X/Y). Orientation and
 touch mirroring are constants at the top of `tft_ui.h`.
+
+The panel needs colour inversion (`invertDisplay(true)`, command 0x21): without it cream shows as dark navy and ember as cyan. `tft_ui.h` sets it at init and the 2 s self-heal re-sends it. This was the "old colours" seen on 2026-11-19/20.

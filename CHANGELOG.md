@@ -206,6 +206,15 @@ you control (MAP.md, "Before building"): the spread from spot to spot, and how
 much the body blocks the signal.
 
 
+## 2026-11-20 · Raul · main · device: colour inversion on (the "old colours" were the panel's)
+
+- `tft_ui.h`: `invertDisplay(true)` after the panel init, `0x21` in the 2 s
+  self-heal, and on `TFT,I` / `TFT,S` / `TFT,H`. This IPS ILI9341V shows every
+  colour inverted without it: cream as dark navy, ember as cyan, which is what
+  Raul had been seeing since 2026-11-19 and calling "old colours". Found with
+  `TFT,V` live: "it now matches". `docs/HARDWARE.md` notes it.
+**Tested:** flashed; Raul confirmed the panel matches the simulator gallery.
+
 ## 2026-11-20 · Raul · main · device: Roboto anti-aliased text, bilinear heat image, the R rule on the board ("Possible camera"); a laptop simulator of the screen
 
 - **Simulator** `tools/tft_sim/` (Raul: "simulate the dimensions of the screen
