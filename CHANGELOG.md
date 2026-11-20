@@ -206,6 +206,33 @@ you control (MAP.md, "Before building"): the spread from spot to spot, and how
 much the body blocks the signal.
 
 
+## 2026-11-20 · Raul · main · device: FreeSans text, sentence case, big-type pages, 2 s self-heal; app: shorter copy, no all-caps labels
+
+- `tft_ui.h`: all text is FreeSans (9/12/18/24 pt), no 6×8 bitmap font; labels and
+  badges in sentence case ("High", "Next"); pages rebuilt around one idea each
+  with big type: header = title + status chip; Heat = 224×168 image + one
+  verdict line; Sweep = verdict (18 pt) + large radar + the top lead row;
+  Locate = big number in a ring, proximity word, Next / Auto; Trackers =
+  verdict + up to three rows. The boot line prints the build stamp
+  (`build Nov 20 2026 09:59:12`) so the running file can be checked.
+- **Self-heal** (`tftLoop`): on the bench the UI showed after boot and later
+  went blank until a `TFT,I` re-init. Cause not found (suspects: the reset line
+  on D6 = GPIO43 / UART0 TX, the unconnected backlight pin). Every 2 s the
+  board now re-sends sleep-out, pixel format, MADCTL and display-on and pushes
+  the whole canvas again (~30 ms, identical pixels, nothing visible when the
+  panel is fine). Raul, 13:40: "stays on, looks right" over 20 s.
+- App (`Theme.kt`, `Ui.kt`, `Screens.kt`, `MapScreen.kt`): eyebrows and pill
+  buttons no longer upper-cased, risk badges "High / Medium / Low", most
+  subtitles and captions cut to one short sentence (minimum valuable text).
+- The board enumerated as `/dev/cu.usbmodem2101` today (was …101).
+- Still wanted (Raul, 2026-11-19 23:35): the device's colours and fonts closer
+  to the app's, type a notch smaller than this build; a photo of the panel
+  would settle what "old colours" means.
+**Tested:** flashed by a plug-in watcher at 13:39, boot stamp as above, UI stable;
+app `assembleDebug` clean, installed on the emulator (the Pixel has not been
+seen on adb since it was authorised; install pending).
+(Entry added one commit late: f2e56dc went in without it.)
+
 ## 2026-11-19 · Raul · main · merge Aaron's room map (`claude/great-bartik-0e7a3b`) into the new UI; trim what is not ready
 
 - Merged Aaron's branch (docs/MAP.md, `phygital/web/map.html`, `tools/spot_walk.py`,
