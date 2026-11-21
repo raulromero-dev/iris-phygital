@@ -1,0 +1,4 @@
+# Xcode per-user state; Package.resolved (xcshareddata) is kept so everyone gets the same ONNX Runtime
+xcuserdata/
+build/
+DerivedData/

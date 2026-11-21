@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged with the generated Info.plist (GENERATE_INFOPLIST_FILE). Kept outside the
+     synchronized Phygital/ folder so Xcode doesn't also copy it as a resource. -->
+<plist version="1.0">
+<dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Phygital talks to its companion sensor over Bluetooth. It does not track or scan other devices from the phone.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Debug only: connect to the laptop bridge (tools/bridge.py) that relays the companion's USB serial.</string>
+	<!-- Saved room-map walks (Documents/walks) show up in the Files app, like Android's walks/ folder -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+</dict>
+</plist>

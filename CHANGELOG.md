@@ -5,6 +5,48 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-21 · Aaron · `main` · iPhone app (SwiftUI port of the Android app)
+
+**Code:** new `ios/`, an Xcode project with one Swift file per Kotlin file:
+`State`, `Link` (CoreBluetooth + laptop bridge), `Thermal` (R rule, ADGFNet-Lite
+through the ONNX Runtime Swift package, SPIRE in Debug only), `Log`
+(`EvidenceLog`), `Walk`/`Motion`/`MapScreen` (CoreMotion), `Screens`/`Ui`/
+`Icons`/`Theme`, and `PhygitalApp` (MainActivity's job). Same screens, protocol,
+constants and wording.
+**ONNX Runtime is gone from GitHub:** `microsoft/onnxruntime` and
+`microsoft/onnxruntime-swift-package-manager` both return 404 (mirrors say
+since 2026-11-18). I didn't take the library from an unknown mirror, so the
+project has no package. `Thermal.swift` builds without it (`#if canImport`),
+and the phone runs the R rule only: "Warm spot", never "strong", like the
+board on its own. Add the package back once there's a trusted source.
+**Differences:** there is no USB-C link, because iOS can't host the board's
+serial port. The log exports as a CSV through the share sheet, and walks save
+to Files › Phygital › walks. `Persistence` uses Double for the 2/3 share, as
+`thermal_host.py` does. **Android's Float version needs 5 of 6 frames instead
+of 4.** I didn't change Android because that's a threshold; decide as a team.
+The models stay in `app/…/assets`, and a build phase copies them into the iOS
+app.
+**Why:** so the board can be tested from an iPhone.
+**Tested:**
+- Xcode 27.2 builds it with no warnings.
+- iPhone 18 Pro simulator, against `bridge.py --replay` (camera_closeup):
+  Sweep shows the leads, Heat streams frames, the app sends `DET` back, and
+  the log records readings.
+- Installed on Aaron's iPhone 16 Pro (free Personal Team), where it
+  **connected to the real board over Bluetooth**.
+- The Swift R rule, smoother and persistence give the same result as
+  `thermal_host.py` on every frame of both `data/thermal_runs` recordings
+  (45/382 and 0/78 frames with a hit).
+
+**Next:**
+- On a room-map walk, check that heading goes up when you turn right. The
+  CoreMotion matrix is mapped to Android's by transposing it, which has only
+  been checked on paper.
+- The project carries Aaron's team ID (`DEVELOPMENT_TEAM`). Teammates pick
+  their own team under Signing & Capabilities.
+- On this Mac, port 8766 is taken, so the simulator bridge used
+  `--tcp 8767` with `-bridge 127.0.0.1:8767`.
+
 ## 2026-11-20 · Aaron · `main` · app: guided room-map walk (start in the middle, follow the arrow, Find when close)
 
 **Code:** `Walk.kt` adds `guide()` and its values (`CLOSE_DBM` −50, `RISE_DB` 3,

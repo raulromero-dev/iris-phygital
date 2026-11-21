@@ -1,0 +1,221 @@
+import SwiftUI
+import UIKit
+
+// iOS port of the Android app (app/). Same screens, same protocol (docs/PROTOCOL.md),
+// same heat detector and room-map rules; differences are only where iOS differs:
+//  - no USB-C serial link (iOS can't host the board's CDC-ACM port): Bluetooth or the laptop bridge;
+//  - share sheet instead of Android intents; walks saved to Documents (Files app);
+//  - device motion (CoreMotion) instead of Android's rotation vector.
+// Scripted runs (simulator):  xcrun simctl launch booted app.phygital.ios -debug YES -transport bridge -autoconnect YES
+// (-bridge host:port overrides 127.0.0.1:8766). Launch arguments land in UserDefaults.
+
+@main
+struct PhygitalApp: App {
+    init() { _ = Controller.shared }
+    var body: some Scene { WindowGroup { RootView() } }
+}
+
+/// The glue Android keeps in MainActivity: owns the link, feeds frames to the heat
+/// detector off the main thread and answers the board with DET lines.
+final class Controller: LinkListener {
+    static let shared = Controller()
+
+    private(set) var link: Link?
+    private let thermal = HeatDetector()          // used only on `worker`
+    let motion = Motion()                         // room map: steps + heading (Motion.swift)
+    private let worker = DispatchQueue(label: "phygital.thermal", qos: .userInitiated)
+    private var busy = false
+    private var frames = 0
+    private var fpsAt = nowMs()
+    let scripted: Bool
+    let hasSpire: Bool
+
+    private init() {
+        let d = UserDefaults.standard
+        let s = AppState.shared
+        hasSpire = thermal.hasSpire
+        s.room = d.string(forKey: "room") ?? "This room"
+        var scripted = false
+        if d.object(forKey: "debug") != nil { s.debug = d.bool(forKey: "debug"); scripted = true }
+        if let t = d.string(forKey: "transport") { s.transport = t; scripted = true }
+        if let h = d.string(forKey: "bridge") { s.bridgeHost = h }
+        self.scripted = scripted
+        let haptic = UIImpactFeedbackGenerator(style: .medium)
+        Walk.shared.onQuarter = { haptic.impactOccurred() }    // a tick every 90° of a room-map turn
+        if d.bool(forKey: "autoconnect") { DispatchQueue.main.async { self.pair() } }
+    }
+
+    func send(_ line: String) { link?.send(line) }
+
+    func pair() {
+        stop()
+        startLink()      // iOS asks for Bluetooth permission itself the first time CBCentralManager starts
+    }
+
+    private func startLink() {
+        AppState.shared.clear()
+        link = AppState.shared.transport == "bridge"
+            ? BridgeLink(hostPort: AppState.shared.bridgeHost, listener: self)
+            : BleLink(listener: self)
+        link?.connect()
+    }
+
+    func stop() { link?.disconnect(); link = nil }
+
+    func setRoom(_ r: String) { AppState.shared.room = r; UserDefaults.standard.set(r, forKey: "room") }
+
+    // Opens the phone app with the number filled in; iOS still asks before calling.
+    func dial(_ number: String) {
+        let digits = number.filter { $0.isNumber }
+        if let u = URL(string: "tel:\(digits)") { UIApplication.shared.open(u) }
+    }
+
+    // Evidence export: the CSV goes to whatever the user picks in the share sheet (mail, notes, files).
+    func exportURL() -> URL? {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("phygital_evidence_log.csv")
+        do { try EvidenceLog.shared.csv().write(to: u, atomically: true, encoding: .utf8); return u } catch { return nil }
+    }
+
+    // The walk log stays on the phone (it holds other people's addresses): Documents/walks,
+    // visible in Files › On My iPhone › Phygital, or AirDrop it to the laptop from there.
+    func saveWalk() {
+        let fm = FileManager.default
+        guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let dir = docs.appendingPathComponent("walks")
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyyMMdd_HHmmss"
+        let url = dir.appendingPathComponent("walk_\(f.string(from: Date())).json")
+        do {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            try Walk.shared.toJson().write(to: url, atomically: true, encoding: .utf8)
+            toast("saved \(url.lastPathComponent)")
+        } catch { toast("couldn't save: \(error.localizedDescription)") }
+    }
+
+    func toast(_ msg: String) {
+        AppState.shared.toast = msg
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            if AppState.shared.toast == msg { AppState.shared.toast = nil }
+        }
+    }
+
+    // ---- LinkListener (main thread)
+    // A connected session is one sweep in the log.
+    func onState(_ s: LinkState) {
+        let st = AppState.shared
+        if s == .connected && st.link != .connected { EvidenceLog.shared.startSweep() }
+        if st.link != s { st.link = s }
+    }
+
+    func onLine(_ line: String) { AppState.shared.onLine(line) }
+
+    // Each frame: show it, run the detectors off the main thread, answer the board with DET.
+    func onFrame(_ frame: [Float]) {
+        let st = AppState.shared
+        st.frame = frame
+        frames += 1
+        if frames >= 10 {
+            let now = nowMs()
+            st.fps = Float(frames) * 1000 / Float(max(1, now - fpsAt)); frames = 0; fpsAt = now
+        }
+        if busy { return }                     // still on the previous frame: skip
+        busy = true
+        let spire = st.debug && st.runSpire
+        worker.async { [thermal] in
+            let d = thermal.process(nowMs(), frame, runSpire: spire)
+            DispatchQueue.main.async {
+                st.det = d
+                EvidenceLog.shared.noteHeat(d, room: st.room)
+                self.link?.send(d.line)
+                self.busy = false
+            }
+        }
+    }
+}
+
+private struct ShareItem: Identifiable { let id = UUID(); let url: URL }
+
+struct RootView: View {
+    @AppStorage("welcomed") private var welcomed = false
+    @State private var tab = 0
+    @State private var sub: String?            // "heat", "locate" or "map", opened from Sweep
+    @State private var share: ShareItem?
+
+    var body: some View {
+        if !welcomed && !Controller.shared.scripted {
+            WelcomeScreen { welcomed = true }
+        } else {
+            main
+        }
+    }
+
+    private var main: some View {
+        let s = AppState.shared, ctl = Controller.shared
+        let tabs: [(String, Ic)] = [("Sweep", .sweep), ("Log", .log), ("Help", .help), ("Profile", .profile)]
+            + (s.debug ? [("Debug", .info)] : [])
+        let current = tab < tabs.count ? tab : 0
+        return VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                Group {
+                    switch tabs[current].0 {
+                    case "Sweep":
+                        switch sub {
+                        case "heat": HeatScreen(onBack: { sub = nil })
+                        case "locate": LocateScreen(onBack: { sub = nil }, onSound: { ctl.send("SOUND,\($0 ? 1 : 0)") },
+                                                    onAuto: { ctl.send("TARGET,AUTO") })
+                        case "map": MapScreen(onBack: { sub = nil }, onTarget: { ctl.send("TARGET,\($0)") }, onFind: { sub = "locate" },
+                                              onSave: { ctl.saveWalk() }, motionStart: { ctl.motion.start() }, motionStop: { ctl.motion.stop() })
+                        default: SweepScreen(onPair: { ctl.pair() }, onCompanion: { tab = 3 },
+                                             onPick: { c in ctl.send("TARGET,\(c.mac)"); sub = "locate" }, onOpen: { sub = $0 },
+                                             onRoom: { ctl.setRoom($0) })
+                        }
+                    case "Log": LogScreen(onExport: { if let u = ctl.exportURL() { share = ShareItem(url: u) } })
+                    case "Help": HelpScreen(onDial: { ctl.dial($0) })
+                    case "Profile": ProfileScreen(onPair: { ctl.pair() }, onStop: { ctl.stop() }, onSend: { ctl.send($0) },
+                                                  onClearLog: { EvidenceLog.shared.clear() }, onRoom: { ctl.setRoom($0) })
+                    default: DebugScreen(onConnect: { ctl.pair() }, onSend: { ctl.send($0) }, hasSpire: ctl.hasSpire)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let t = s.toast {
+                    Text(t).font(.system(size: 13, weight: .medium)).foregroundStyle(Paper)
+                        .padding(.horizontal, 16).padding(.vertical, 10).background(Navy.opacity(0.92), in: Capsule())
+                        .padding(.bottom, 12).transition(.opacity)
+                }
+            }
+            TabBar(tabs: tabs, selected: current) { tab = $0; sub = nil }
+        }
+        .background(Mist)
+        .sheet(item: $share) { ActivityView(items: [$0.url]) }
+    }
+}
+
+// Bottom tab bar as in the Figma component sheet: icon in a soft pill when selected, label under it.
+struct TabBar: View {
+    let tabs: [(String, Ic)]; let selected: Int; let onSelect: (Int) -> Void
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
+                let on = i == selected
+                VStack(spacing: 4) {
+                    Ico(t.1, on ? Navy : Faint, 22)
+                        .padding(.horizontal, 18).padding(.vertical, 5)
+                        .background(on ? Tint : .clear, in: Capsule())
+                    Text(t.0).font(.system(size: 11)).foregroundStyle(on ? Navy : Faint)
+                }
+                .frame(maxWidth: .infinity)
+                .tappable { onSelect(i) }
+            }
+        }
+        .padding(.horizontal, 8).padding(.vertical, 8)
+        .background(Paper.opacity(0.92).ignoresSafeArea(edges: .bottom))
+    }
+}
+
+/// UIActivityViewController for the evidence CSV.
+struct ActivityView: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}
