@@ -142,7 +142,7 @@ struct LocateScreen: View {
                                 PillButton(rotation ? "Start the walk" : "Tap-only walk", { wk.start() }, wide: true, style: .light, trailing: .arrow)
                             } else {
                                 StepLine(n: spots.count + 1, title: guide?.head ?? "Pick a lead above",
-                                         detail: guide?.body ?? "Choosing one makes Phygital follow it.", accent: guide?.close == true)
+                                         detail: guide?.body ?? "Choosing one makes Iris follow it.", accent: guide?.close == true)
                                 // live direction: the arrow's bearing against where the phone faces now (same frame, both from yaw0),
                                 // shown only near the spot the arrow belongs to, since it was measured there
                                 if let g = guide, let at = g.at, let b = g.bearing, let hd = heading, let y = you, !g.close,
@@ -197,7 +197,7 @@ struct LocateScreen: View {
                         if !spots.isEmpty {
                             HStack(spacing: 10) {
                                 PillButton("Save walk", onSave, style: .ghost, icon: .download)
-                                Text("Stays on the phone (Files › Phygital).").ts(.label, TextMid)
+                                Text("Stays on the phone (Files › Iris).").ts(.label, TextMid)
                             }
                         }
                     }

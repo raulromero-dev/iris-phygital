@@ -108,7 +108,7 @@ struct WelcomeScreen: View {
                         p.addLine(to: CGPoint(x: c.x, y: c.y + r)); p.addLine(to: CGPoint(x: c.x - r, y: c.y)); p.closeSubpath()
                     }
                     .stroke(CocoBlack, lineWidth: 2)
-                    Text("phygital").font(.system(size: 26, weight: .medium)).foregroundStyle(CocoBlack)
+                    Text("iris").font(.system(size: 26, weight: .medium)).foregroundStyle(CocoBlack)
                 }
                 .frame(width: 150, height: 150).frame(maxWidth: .infinity)
                 Spacer()
@@ -693,7 +693,7 @@ struct ProfileScreen: View {
                 HStack(spacing: 14) {
                     IconCircle(.device, Solid, TextHi, 48, square: true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Phygital companion").ts(.titleMedium)
+                        Text("Iris companion").ts(.titleMedium)
                         // TimelineView: "synced 2 s ago" keeps ticking between lines
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             Text(connected ? "\(transportName) · synced \(ago(s.lastLineAt))" : s.lastLineAt > 0 ? "Last seen \(ago(s.lastLineAt))" : "Pair to start a sweep").ts(.bodySmall)

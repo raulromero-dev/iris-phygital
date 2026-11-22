@@ -5,6 +5,21 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-22 · Aaron · `main` · iPhone app: in-app text says Iris too
+
+**iOS only.** Everything the user reads now says Iris:
+- welcome logo
+- "Iris companion" (Profile)
+- room-map guide and verdict text
+- "Files › Iris" (the Files folder takes the app's name)
+- the exported `iris_evidence_log.csv`
+- the Bluetooth permission prompt
+
+Code, the bundle ID (`app.phygital.ios`), the repo and the docs still say
+Phygital. `Walk.swift`'s verdict now differs from `Walk.kt` by the name only.
+**Tested:** builds with no warnings; installed on Aaron's iPhone; welcome
+screen checked in the simulator.
+
 ## 2026-11-22 · Aaron · `main` · iPhone app: new look (Figma slide v2), app icon, named "Iris"
 
 **iOS only.** The Android app keeps the v1 navy look until the team settles on this one.

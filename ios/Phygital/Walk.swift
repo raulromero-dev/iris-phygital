@@ -232,7 +232,7 @@ final class Walk {
         if fine.count < 3 {
             let k = 3 - fine.count
             return Verdict(head: "rough so far",
-                           body: "Only rough readings for this one. Phygital is following it now: measure \(k) more spot\(k == 1 ? "" : "s").",
+                           body: "Only rough readings for this one. Iris is following it now: measure \(k) more spot\(k == 1 ? "" : "s").",
                            rough: true, max: heard.map(\.1.v).max(), points: heard)
         }
         let mx = fine.map(\.1.v).max()!

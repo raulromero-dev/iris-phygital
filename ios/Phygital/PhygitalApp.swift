@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-// iOS port of the Android app (app/). Same screens, same protocol (docs/PROTOCOL.md),
+// iOS port of the Android app (app/). Its user-facing name is "Iris" for now (home screen and
+// in-app text, 2026-11-22); code, bundle ID and docs still say Phygital. Same screens, same protocol (docs/PROTOCOL.md),
 // same heat detector and room-map rules; differences are only where iOS differs:
 //  - no USB-C serial link (iOS can't host the board's CDC-ACM port): Bluetooth or the laptop bridge;
 //  - share sheet instead of Android intents; walks saved to Documents (Files app);
@@ -72,7 +73,7 @@ final class Controller: LinkListener {
 
     // Evidence export: the CSV goes to whatever the user picks in the share sheet (mail, notes, files).
     func exportURL() -> URL? {
-        let u = FileManager.default.temporaryDirectory.appendingPathComponent("phygital_evidence_log.csv")
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("iris_evidence_log.csv")
         do { try EvidenceLog.shared.csv().write(to: u, atomically: true, encoding: .utf8); return u } catch { return nil }
     }
 
