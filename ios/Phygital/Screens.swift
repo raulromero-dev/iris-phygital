@@ -1,9 +1,9 @@
 import SwiftUI
 
-// Screens after the Figma "UI Iteration · Draft v1" set (2026-11-19), ported from
-// app/…/Screens.kt: Sweep, Log, Help, Profile (with the companion device), plus Heat and
-// Locate opened from Sweep and the debug screen. Calm wording: a lead is "something to
-// look at", never a verdict.
+// Screens in look v2 (Figma slide, 2026-11-22), ported from app/…/Screens.kt: Sweep,
+// Log, Help, Profile (with the companion device), Heat opened from Sweep, and the debug
+// screen. Locate (room map + hot/cold) is in MapScreen.swift. Calm wording: a lead is
+// "something to look at", never a verdict.
 
 let PAGE_NAMES = ["HEAT", "WIFI", "LOCATOR", "TRACKERS"]   // the companion's own screen, PAGE,<0-3>
 
@@ -15,57 +15,59 @@ struct Page<Content: View>: View {
         Backdrop(alert: alert) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) { content }
-                    .padding(.horizontal, 18).padding(.vertical, 16)
+                    .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 20)
             }
         }
     }
 }
 
+/// Page title on the pink top: caps eyebrow + big title in Coco's Black, a pill or button on the right.
 struct Header<Right: View>: View {
     let eyebrow: String; let title: String
-    var eyebrowColor: Color = Slate; var onTitle: (() -> Void)? = nil
+    var onTitle: (() -> Void)? = nil; var onBack: (() -> Void)? = nil
     let right: Right
 
-    init(_ eyebrow: String, _ title: String, eyebrowColor: Color = Slate, onTitle: (() -> Void)? = nil,
+    init(_ eyebrow: String, _ title: String, onTitle: (() -> Void)? = nil, onBack: (() -> Void)? = nil,
          @ViewBuilder right: () -> Right = { EmptyView() }) {
-        self.eyebrow = eyebrow; self.title = title; self.eyebrowColor = eyebrowColor; self.onTitle = onTitle; self.right = right()
+        self.eyebrow = eyebrow; self.title = title; self.onTitle = onTitle; self.onBack = onBack; self.right = right()
     }
 
     var body: some View {
         HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 2) {
-                Eyebrow(eyebrow, eyebrowColor)
-                HStack(spacing: 8) {
-                    Text(title).ts(.headline).lineLimit(1)
-                    if onTitle != nil { Ico(.edit, Faint, 16) }
+            VStack(alignment: .leading, spacing: 4) {
+                if !eyebrow.isEmpty { Eyebrow(eyebrow, HeadInkSoft).lineLimit(1) }
+                HStack(spacing: 10) {
+                    if let onBack { Ico(.back, HeadInk, 24).frame(width: 30, height: 40).tappable(onBack) }
+                    Text(title).ts(.headline, HeadInk).lineLimit(1).minimumScaleFactor(0.7)
+                    if onTitle != nil { Ico(.edit, HeadInkSoft, 16) }
                 }
                 .tappable(onTitle)
             }
             Spacer(minLength: 8)
             right
         }
+        .padding(.top, 8).padding(.bottom, 4)
     }
 }
 
-struct SubHeader: View {
-    let title: String; let onBack: () -> Void
-    init(_ title: String, _ onBack: @escaping () -> Void) { self.title = title; self.onBack = onBack }
+/// Round light button in the header (the design's calendar / sign-out buttons).
+struct HeaderButton: View {
+    let ic: Ic; let action: () -> Void
     var body: some View {
-        HStack(spacing: 12) {
-            BackButton(onBack)
-            Text(title).ts(.headline)
+        Ico(ic, CocoBlack, 22).frame(width: 46, height: 46).background(LightPill, in: Circle()).tappable(action)
+    }
+}
+
+/// The companion's state as the header pill: "● Companion", "● Searching", "○ Pair".
+struct CompanionPill: View {
+    let onPair: () -> Void; let onOpen: () -> Void
+    var body: some View {
+        let link = AppState.shared.link
+        StatusChip(link == .connected ? "Companion" : link == .searching ? "Searching" : "Pair",
+                   link == .connected ? Good : link == .searching ? Warn : TextLo,
+                   onClick: { if link == .off { onPair() } else { onOpen() } }) {
+            Ico(.device, TextHi, 15)
         }
-    }
-}
-
-struct BackButton: View {
-    let onBack: () -> Void
-    init(_ onBack: @escaping () -> Void) { self.onBack = onBack }
-    var body: some View {
-        Ico(.back, Navy, 20)
-            .frame(width: 40, height: 40)
-            .background(Glass, in: Circle()).overlay(Circle().stroke(GlassEdge, lineWidth: 1))
-            .tappable(onBack)
     }
 }
 
@@ -91,11 +93,13 @@ struct RenameAlert: ViewModifier {
 }
 
 // ---------------------------------------------------------------- welcome
+// The design's landing screen is a sign-in; the app has no accounts (the log stays on
+// the phone), so this keeps the v1 welcome words in the v2 look.
 struct WelcomeScreen: View {
     let onContinue: () -> Void
     var body: some View {
         Backdrop {
-            VStack {
+            VStack(alignment: .leading) {
                 Spacer()
                 ZStack {
                     Path { p in
@@ -103,26 +107,26 @@ struct WelcomeScreen: View {
                         p.move(to: CGPoint(x: c.x, y: c.y - r)); p.addLine(to: CGPoint(x: c.x + r, y: c.y))
                         p.addLine(to: CGPoint(x: c.x, y: c.y + r)); p.addLine(to: CGPoint(x: c.x - r, y: c.y)); p.closeSubpath()
                     }
-                    .stroke(Navy, lineWidth: 2.5)
-                    Text("phygital").font(.system(size: 26, weight: .medium)).foregroundStyle(Navy)
+                    .stroke(CocoBlack, lineWidth: 2)
+                    Text("phygital").font(.system(size: 26, weight: .medium)).foregroundStyle(CocoBlack)
                 }
-                .frame(width: 150, height: 150)
+                .frame(width: 150, height: 150).frame(maxWidth: .infinity)
                 Spacer()
-                GlassCard(pad: 22) {
+                GlassCard(pad: 24) {
                     Text("Feel safe in any room again.").ts(.headline)
-                    VGap(8)
-                    Text("Check for hidden cameras and trackers with your phone and a small companion. Nothing joins a network.").ts(.bodySmall)
-                    VGap(18)
-                    PillButton("Continue", onContinue, wide: true, trailing: .arrow)
-                    VGap(12)
+                    VGap(10)
+                    Text("Check for hidden cameras and trackers with your phone and a small companion. Nothing joins a network.").ts(.body, TextMid)
+                    VGap(22)
+                    PillButton("Continue", onContinue, wide: true, trailing: .arrow, caps: true)
+                    VGap(14)
                     HStack(spacing: 8) {
-                        Ico(.lock, Slate, 14)
+                        Ico(.lock, TextLo, 14)
                         Text("Your log stays on this phone unless you export it.").ts(.label)
                     }
                 }
-                VGap(16)
+                VGap(8)
             }
-            .padding(24)
+            .padding(16)
         }
     }
 }
@@ -134,6 +138,13 @@ private let GUIDE: [(String, String, String)] = [
     ("Walk along each wall", "Watch for a signal that grows near clocks, chargers, vents.", "Check warm spots"),
     ("Check warm spots", "Open Heat. Point it at anything that could hide a lens.", "Done, read the log"),
 ]
+
+/// What the flower in the middle of Sweep says.
+enum FlowerMode {
+    case idle(String, String)           // not paired
+    case progress(CGFloat)              // nothing found yet: share of the sweep guide done
+    case risk(Risk, Int)                // something to look at: the highest risk and how many leads
+}
 
 struct SweepScreen: View {
     let onPair: () -> Void
@@ -149,199 +160,212 @@ struct SweepScreen: View {
         let connected = link == .connected
         let cands = (s.debug ? s.cands : s.cands.filter { $0.weight >= EvidenceLog.SUSPECT })
             .sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.rssi > $1.rssi }
+        let suspects = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT }
         let heat = s.det?.heat ?? 0
+        // Flower: a strong heat verdict counts as a high lead, a single-method one as medium
+        // (the log already files a strong heat verdict at weight 70). Display only.
+        let risks = suspects.map { riskOf($0.weight) } + (heat >= 2 ? [.high] : heat == 1 ? [.medium] : [])
+        let top: Risk? = risks.contains(.high) ? .high : risks.contains(.medium) ? .medium : risks.isEmpty ? nil : .low
         let alert = st?.wifiAlert == true || st?.tagAlert == true || heat >= 1
-        let signals = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT }.count
         let step = s.sweepStep
+        let mode: FlowerMode = !connected
+            ? .idle(link == .searching ? "Searching" : "Not paired", link == .searching ? "for the companion" : "Tap Pair to start")
+            : top.map { .risk($0, risks.count) } ?? .progress(CGFloat(step) / CGFloat(GUIDE.count))
 
         Page(alert: alert) {
-            Header(link == .connected ? "● Scanning" : link == .searching ? "● Looking for companion" : "○ Not connected", s.room,
-                   eyebrowColor: link == .connected ? Sky : link == .searching ? Amber : Slate, onTitle: { rename = true }) {
-                StatusChip(link == .connected ? "Companion" : link == .searching ? "Searching" : "Pair",
-                           link == .connected ? Leaf : link == .searching ? Amber : Faint,
-                           onClick: { if link == .off { onPair() } else { onCompanion() } }) {
-                    Ico(.device, Navy, 14)
-                }
-            }
+            Header("Scanning Wi-Fi + BLE", "Sweep", right: {
+                CompanionPill(onPair: onPair, onOpen: onCompanion)
+            })
 
-            // What the companion hears, as a radar: closeness, not direction.
-            GlassCard {
-                HStack(spacing: 0) {
-                    Eyebrow("Nearby")
-                    Spacer()
-                    Ico(.wifi, st?.wifiAlert == true ? Ember : Slate, 14); HGap(4)
-                    Ico(.bt, st?.tagAlert == true ? Ember : Slate, 14); HGap(6)
-                    Text(!connected ? "—" : signals == 1 ? "1 signal nearby" : "\(signals) signals nearby")
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(alert ? Ember : Slate)
+            Flower(mode: mode)
+                .padding(.horizontal, 2)
+
+            // Date and room above the list, as in the design; the room name stays editable
+            HStack(spacing: 6) {
+                TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                    Text(ctx.date.formatted(.dateTime.month(.abbreviated).day().year()) + " · " + ctx.date.formatted(date: .omitted, time: .shortened))
                 }
-                VGap(10)
-                Text(!connected ? "Pair the companion to start" : alert ? "Something is here" : "Looks quiet so far").ts(.titleLarge, alert ? Ember : Navy)
-                Text(!connected ? "Listens for cameras, trackers and warm electronics." : alert ? "A place to look, not proof." : "Keep sweeping.").ts(.bodySmall)
-                VGap(10)
-                Radar(cands: Array(cands.prefix(8)), alert: alert, live: connected)
-                VGap(8)
-                HStack(spacing: 6) {
-                    Circle().fill(Paper).overlay(Circle().stroke(Navy, lineWidth: 1.5)).frame(width: 9, height: 9); Text("you").ts(.label)
-                    HGap(6); Dot(Ember, 7); Text("strong lead").ts(.label)
-                    HGap(6); Dot(Amber, 7); Text("lead").ts(.label)
-                    Spacer(minLength: 4)
-                    Text("closer in = stronger").ts(.label)
-                }
+                Text("·")
+                Text(s.room).underline().tappable { rename = true }
             }
+            .font(.system(size: 14)).foregroundStyle(TextMid)
+            .padding(.leading, 8)
 
             if !cands.isEmpty {
-                GlassCard(pad: 12) {
+                GlassCard(pad: 14) {
                     ForEach(Array(cands.enumerated()), id: \.element) { i, c in
                         if i > 0 { HLine() }
                         let lead = c.weight >= EvidenceLog.SUSPECT
-                        let strong = lead && c.weight >= 70
+                        let r = riskOf(c.weight)
                         RowItem(c.radio == "W" ? .wifi : .bt, c.name,
                                 "\(c.radio == "W" ? "Wi-Fi" : "Bluetooth") · \(c.rssi) dBm\(c.age > 10 ? " · \(c.age) s ago" : "")",
-                                onClick: { onPick(c) }, titleColor: lead ? Navy : Faint,
-                                iconBg: strong ? EmberSoft : Tint, iconTint: strong ? Ember : Navy) {
-                            if lead { RiskBadge(riskOf(c.weight)) } else { Text("\(c.weight)").ts(.label) }
-                            HGap(8); Chevron()
+                                onClick: { onPick(c) }, titleColor: lead ? TextHi : TextLo,
+                                iconBg: lead && r == .high ? Accent : lead && r == .medium ? Warn.opacity(0.25) : Color.black.opacity(0.35),
+                                iconTint: lead && r == .medium ? Warn : TextHi) {
+                            if !lead { Text("\(c.weight)").ts(.label) }     // debug only: below the suspect line
+                            else if r != .high { RiskBadge(r) }
+                            HGap(6); Chevron()
                         }
                     }
                 }
-            }
-
-            // Room map (Aaron's walk, docs/MAP.md): the design's ROOM MAP card, opened full screen
-            GlassCard(pad: 14) {
-                HStack(spacing: 12) {
-                    IconCircle(.pin, Navy, Paper, 40, square: true)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Room map").ts(.titleMedium, connected ? Navy : Faint)
-                        Text("Find where a lead is strongest").ts(.label)
-                    }
-                    Spacer()
-                    Ico(.chevron, connected ? Navy : Faint, 18)
+            } else if connected {
+                GlassCard {
+                    Text("Nothing to look at yet").ts(.titleMedium)
+                    VGap(4)
+                    Text("Keep sweeping. Anything that looks like a camera or tracker shows up here.").ts(.bodySmall)
                 }
-                .tappable({ onOpen("map") }, enabled: connected)
             }
 
-            // The two companion tools, as in the design's IR glint / Thermal cards
-            HStack(spacing: 12) {
+            // The companion's tools (the design's IR glint card is not built: Locate takes its place)
+            HStack(alignment: .top, spacing: 12) {
                 let named = st.map { $0.mac != "-" && !$0.mac.isEmpty && !$0.name.trimmingCharacters(in: .whitespaces).isEmpty } ?? false
-                ToolCard(ic: .locate, title: "Locate", sub: named ? st!.name : "Hot or cold", enabled: connected) { onOpen("locate") }
-                ToolCard(ic: .thermo, title: "Heat",
-                         sub: st?.thermal == false ? "No camera" : heat >= 2 ? "Warm spot · strong" : heat == 1 ? "Warm spot" : "Warm electronics",
+                ToolCard(ic: .locate, tag: "Device", title: "Locate", sub: named ? st!.name : "Room map, hot or cold",
+                         enabled: connected) { onOpen("locate") }
+                ToolCard(ic: .thermo, tag: "Device", title: "Thermal",
+                         sub: st?.thermal == false ? "No camera" : heat >= 2 ? "Warm spot · strong" : heat == 1 ? "Warm spot" : "See warm electronics",
                          enabled: connected, hot: heat >= 1) { onOpen("heat") }
             }
 
-            // Sweep guide: one step at a time; "next" advances (no sensors drive it here)
-            GlassCard {
-                HStack { Eyebrow("Sweep guide"); Spacer(); Text("Step \(step + 1) of \(GUIDE.count)").ts(.label) }
-                VGap(8)
-                HStack(spacing: 5) {
-                    ForEach(0..<GUIDE.count, id: \.self) { i in Capsule().fill(i <= step ? Navy : Line).frame(height: 3) }
-                }
-                VGap(14)
-                let (title, body, next) = GUIDE[step]
-                HStack(alignment: .top, spacing: 12) {
-                    Text("\(step + 1)").font(.system(size: 13, weight: .bold)).foregroundStyle(Paper)
-                        .frame(width: 28, height: 28).background(Navy, in: Circle())
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(title).ts(.titleMedium)
-                        Text(body).ts(.bodySmall)
-                    }
-                }
-                VGap(12)
-                HStack(spacing: 10) {
-                    Eyebrow("Next")
-                    Text(next).ts(.bodySmall, Navy)
-                    Spacer()
-                    Ico(.arrow, Navy, 16)
-                }
-                .tappable { s.sweepStep = (step + 1) % GUIDE.count }
-            }
-            VGap(4)
+            SweepGuideCard(step: step) { s.sweepStep = step >= GUIDE.count ? 0 : step + 1 }
         }
         .modifier(RenameAlert(shown: $rename, current: s.room, onDone: onRoom))
     }
 }
 
-private struct ToolCard: View {
-    let ic: Ic; let title: String; let sub: String; let enabled: Bool; var hot = false; let onClick: () -> Void
+/// The four petals and the disc in the middle (the design's main Sweep layout): dark
+/// translucent petals straight on the backdrop, so they pick up its pink and green.
+struct Flower: View {
+    let mode: FlowerMode
 
-    init(ic: Ic, title: String, sub: String, enabled: Bool, hot: Bool = false, onClick: @escaping () -> Void) {
-        self.ic = ic; self.title = title; self.sub = sub; self.enabled = enabled; self.hot = hot; self.onClick = onClick
+    var body: some View {
+        GeometryReader { g in
+            let u = min(g.size.width, g.size.height) / 380        // design units: the flower is 380 pt wide at 412 pt
+            let c = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
+            ZStack {
+                Canvas { ctx, _ in
+                    var petals = Path()
+                    for (dx, dy) in [(0.0, -1.0), (-1.0, 0.0), (1.0, 0.0), (0.0, 1.0)] {
+                        let pc = CGPoint(x: c.x + dx * 125 * u, y: c.y + dy * 125 * u)
+                        petals.addEllipse(in: CGRect(x: pc.x - 65 * u, y: pc.y - 65 * u, width: 130 * u, height: 130 * u))
+                    }
+                    petals.addEllipse(in: CGRect(x: c.x - 118 * u, y: c.y - 118 * u, width: 236 * u, height: 236 * u))
+                    ctx.fill(petals, with: .color(Color(hex: 0x1B1416).opacity(0.6)))   // one union: overlaps don't darken
+                    let core = CGRect(x: c.x - 110 * u, y: c.y - 110 * u, width: 220 * u, height: 220 * u)
+                    ctx.fill(Path(ellipseIn: core), with: .color(Solid))
+                    switch mode {
+                    case .risk(let r, _):
+                        let col = r == .high ? Accent : r == .medium ? Warn : SilverFern
+                        ctx.stroke(Path(ellipseIn: core.insetBy(dx: 10 * u, dy: 10 * u)), with: .color(col), lineWidth: 3.5 * u)
+                        ctx.stroke(Path(ellipseIn: core.insetBy(dx: -16 * u, dy: -16 * u)), with: .color(col.opacity(0.45)), lineWidth: 1.5 * u)
+                    case .progress(let pct):
+                        var arc = Path()
+                        arc.addArc(center: c, radius: 100 * u, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * Double(max(0.001, pct))), clockwise: false)
+                        ctx.stroke(arc, with: .color(TextHi), style: StrokeStyle(lineWidth: 3 * u, lineCap: .round))
+                    case .idle: break
+                    }
+                }
+                VStack(spacing: 6 * u) {
+                    switch mode {
+                    case .risk(let r, let n):
+                        Text("\(r.label) risk").font(.system(size: 34 * u, weight: .medium))
+                        Text(n == 1 ? "1 lead to check" : "\(n) leads to check").font(.system(size: 18 * u))
+                    case .progress(let pct):
+                        Text("\(Int((pct * 100).rounded()))%").font(.system(size: 40 * u, weight: .medium))
+                        Text(pct >= 1 ? "swept · nothing found" : "complete").font(.system(size: 18 * u))
+                    case .idle(let a, let b):
+                        Text(a).font(.system(size: 28 * u, weight: .medium))
+                        Text(b).font(.system(size: 16 * u)).foregroundStyle(TextMid)
+                    }
+                }
+                .foregroundStyle(TextHi).multilineTextAlignment(.center)
+                .frame(width: 190 * u)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Sweep guide in the design's card: progress bars, the numbered step, "NEXT".
+/// Step 4 (past the last) is "done": the flower then reads 100 %.
+struct SweepGuideCard: View {
+    let step: Int; let onNext: () -> Void
+    var body: some View {
+        GlassCard(pad: 18) {
+            HStack {
+                Eyebrow("Sweep guide", TextHi)
+                Spacer()
+                Text(step >= GUIDE.count ? "Done" : "Step \(step + 1) of \(GUIDE.count)").ts(.bodySmall)
+            }
+            VGap(12)
+            HStack(spacing: 6) {
+                ForEach(0..<GUIDE.count, id: \.self) { i in Capsule().fill(i < step || (i == step && step < GUIDE.count) ? TextHi : Color.white.opacity(0.22)).frame(height: 3) }
+            }
+            VGap(16)
+            if step < GUIDE.count {
+                let (title, body, next) = GUIDE[step]
+                HStack(alignment: .top, spacing: 12) {
+                    Text("\(step + 1)").font(.system(size: 15, weight: .semibold)).foregroundStyle(TextHi)
+                        .frame(width: 28, height: 28).background(Accent, in: Circle())
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title).ts(.titleMedium)
+                        Text(body).ts(.body, TextMid)
+                    }
+                }
+                VGap(16)
+                HStack(spacing: 10) {
+                    Eyebrow("Next", AccentText)
+                    Text(next).ts(.body, TextMid)
+                    Spacer()
+                    Ico(.arrow, TextHi, 16)
+                }
+                .tappable(onNext)
+            } else {
+                HStack(alignment: .top, spacing: 12) {
+                    Ico(.check, TextHi, 16).frame(width: 28, height: 28).background(Good, in: Circle())
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Sweep done").ts(.titleMedium)
+                        Text("Anything flagged is in the log.").ts(.body, TextMid)
+                    }
+                }
+                VGap(16)
+                HStack { Eyebrow("Start again", AccentText); Spacer(); Ico(.arrow, TextHi, 16) }.tappable(onNext)
+            }
+        }
+    }
+}
+
+private struct ToolCard: View {
+    let ic: Ic; let tag: String; let title: String; let sub: String; let enabled: Bool; var hot = false; let onClick: () -> Void
+
+    init(ic: Ic, tag: String, title: String, sub: String, enabled: Bool, hot: Bool = false, onClick: @escaping () -> Void) {
+        self.ic = ic; self.tag = tag; self.title = title; self.sub = sub; self.enabled = enabled; self.hot = hot; self.onClick = onClick
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                IconCircle(ic, hot ? Ember : Navy, Paper, 36, square: true)
+                IconCircle(ic, hot ? Accent : Color.black.opacity(0.4), TextHi, 36)
                 Spacer()
-                Text("COMPANION").font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(Slate)
-                    .padding(.horizontal, 8).padding(.vertical, 3).background(Tint, in: Capsule())
+                Text(tag.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundStyle(TextMid)
+                    .padding(.horizontal, 9).padding(.vertical, 4).background(Color.black.opacity(0.35), in: Capsule())
             }
-            VGap(12)
-            HStack {
-                Text(title).ts(.titleMedium, enabled ? Navy : Faint)
-                Spacer()
-                Ico(.arrow, enabled ? Navy : Faint, 16)
-            }
-            Text(sub).ts(.label, hot ? Ember : Faint).lineLimit(2)
+            VGap(18)
+            Text(title).ts(.titleMedium, enabled ? TextHi : TextLo)
+            VGap(2)
+            Text(sub).ts(.bodySmall, hot ? AccentText : TextMid).lineLimit(2, reservesSpace: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Glass, in: CardShape).overlay(CardShape.stroke(GlassEdge, lineWidth: 1))
+        .background(Card, in: CardShape).overlay(CardShape.stroke(CardEdge, lineWidth: 1))
+        .opacity(enabled ? 1 : 0.7)
         .tappable(onClick, enabled: enabled)
     }
 }
 
-// Dark disc, rings, a facing cone and the "you" arrow; each signal is a dot whose
-// distance from the centre follows its RSSI. Angles are spread evenly and mean nothing:
-// the board has no bearing. Strong leads are ember, leads amber, the rest grey.
-struct Radar: View {
-    let cands: [Cand]; let alert: Bool; let live: Bool
-
-    var body: some View {
-        Canvas { ctx, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            let r = min(size.width, size.height) / 2 * 0.95
-            func pt(_ deg: Double, _ d: CGFloat) -> CGPoint {
-                CGPoint(x: c.x + d * CGFloat(cos(deg * .pi / 180)), y: c.y + d * CGFloat(sin(deg * .pi / 180)))
-            }
-            func disc(_ center: CGPoint, _ rad: CGFloat) -> Path { Path(ellipseIn: CGRect(x: center.x - rad, y: center.y - rad, width: 2 * rad, height: 2 * rad)) }
-
-            ctx.fill(disc(c, r), with: .radialGradient(Gradient(colors: [Color(hex: 0x5A4745), Color(hex: 0x2E2626)]),
-                                                       center: c, startRadius: 0, endRadius: r))
-            var cone = Path(); cone.move(to: c)
-            for k in 0...12 { cone.addLine(to: pt(-120 + 60 * Double(k) / 12, r)) }
-            cone.closeSubpath()
-            ctx.fill(cone, with: .color(Paper.opacity(0.16)))
-            for k in 1...3 { ctx.stroke(disc(c, r * CGFloat(k) / 3), with: .color(Paper.opacity(k == 3 ? 0.6 : 0.35)), lineWidth: 1.2) }
-            for i in 0..<12 {
-                var l = Path(); l.move(to: c); l.addLine(to: pt(Double(i) * 30, r))
-                ctx.stroke(l, with: .color(Paper.opacity(0.14)), lineWidth: 1)
-            }
-            if alert {
-                ctx.fill(disc(c, r), with: .radialGradient(Gradient(colors: [Ember.opacity(0.45), .clear]), center: c, startRadius: 0, endRadius: r))
-            }
-            let n = cands.count
-            for (i, d) in cands.enumerated() {
-                let a = -90 + 360 * Double(i) / Double(n) + (n > 1 ? 17 : 0)
-                let p = pt(a, r * (0.18 + 0.76 * (1 - rssiPct(d.rssi))))
-                let col = d.weight >= 70 ? Ember : d.weight >= EvidenceLog.SUSPECT ? Amber : Color(hex: 0xBFC7D5)
-                if d.weight >= 70 { ctx.fill(disc(p, 11), with: .color(col.opacity(0.3))) }
-                ctx.fill(disc(p, d.weight >= EvidenceLog.SUSPECT ? 5.5 : 4), with: .color(col))
-            }
-            let s: CGFloat = 13
-            var arrow = Path()
-            arrow.move(to: CGPoint(x: c.x, y: c.y - s * 1.4)); arrow.addLine(to: CGPoint(x: c.x + s, y: c.y + s))
-            arrow.addLine(to: CGPoint(x: c.x, y: c.y + s * 0.45)); arrow.addLine(to: CGPoint(x: c.x - s, y: c.y + s)); arrow.closeSubpath()
-            ctx.fill(arrow, with: .color(live ? Paper : Paper.opacity(0.4)))
-        }
-        .aspectRatio(1.25, contentMode: .fit)
-        .frame(maxWidth: .infinity)
-    }
-}
-
-// ---------------------------------------------------------------- locate (from sweep)
-struct LocateScreen: View {
-    let onBack: () -> Void
+// ---------------------------------------------------------------- find (hot or cold), inside Locate
+/// The hot/cold dial kept from v1 (the design drops it; it's what finds the last metre).
+struct FindCard: View {
     let onSound: (Bool) -> Void
     let onAuto: () -> Void
     @State private var hist: [Int] = []
@@ -356,47 +380,40 @@ struct LocateScreen: View {
         let hasTarget = st.map { !$0.mac.isEmpty && $0.mac != "-" } ?? false
         let pct = fused.map { rssiPct($0) } ?? 0
 
-        Page(alert: close) {
-            SubHeader("Locate", onBack)
-            GlassCard {
-                HStack {
-                    Eyebrow("Companion · \(st?.mode ?? "auto") target"); Spacer()
-                    if st?.mode == "fixed" { Chip("Auto", false, onAuto) }
-                }
-                VGap(6)
-                Text(st.flatMap { $0.name.isEmpty ? nil : $0.name } ?? (hasTarget ? "Device" : "Pick a signal on Sweep")).ts(.titleLarge)
-                VGap(14)
+        GlassCard(pad: 18) {
+            HStack {
+                Eyebrow("Find · hot or cold", TextHi); Spacer()
+                if st?.mode == "fixed" { Chip("Auto", false, onAuto) } else { Text("auto target").ts(.label) }
+            }
+            VGap(14)
+            HStack(spacing: 18) {
                 ZStack {
-                    Circle().fill(RadialGradient(colors: [(close ? Ember : Sky).opacity(0.25 * pct + 0.05), .clear],
-                                                 center: .center, startRadius: 0, endRadius: 105))
-                    Circle().stroke(Line, lineWidth: 10)
-                    Circle().trim(from: 0, to: pct).stroke(close ? Ember : Navy, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    Circle().stroke(Color.white.opacity(0.14), lineWidth: 8)
+                    Circle().trim(from: 0, to: pct).stroke(close ? Accent : TextHi, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 0) {
-                        Text(fused.map { "\($0)" } ?? "…").font(.system(size: 64, weight: .semibold)).foregroundStyle(close ? Ember : Navy)
+                        Text(fused.map { "\($0)" } ?? "…").font(.system(size: 38, weight: .medium)).foregroundStyle(close ? AccentText : TextHi)
                         Text("dBm").ts(.label)
                     }
                 }
-                .padding(10)
-                .frame(width: 230, height: 230)
-                .frame(maxWidth: .infinity)
-                VGap(8)
-                Text(fused == nil ? (hasTarget ? "Not heard. Move slowly." : "")
-                     : trend > 1.5 ? "Warmer ↑" : trend < -1.5 ? "Colder ↓" : (loc.map { $0.label.lowercased().capitalizingFirst() } ?? ""))
-                    .ts(.titleMedium, trend > 1.5 || close ? Ember : Navy)
-                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-                VGap(12)
-                HStack(spacing: 10) {
-                    Chip("Wi-Fi \(loc?.wifi.map(String.init) ?? "–")", false, {}, icon: .wifi)
-                    Chip("Bluetooth \(loc?.ble.map(String.init) ?? "–")", false, {}, icon: .bt)
+                .frame(width: 128, height: 128)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(fused == nil ? (hasTarget ? "Not heard" : "Pick a lead")
+                         : trend > 1.5 ? "Warmer ↑" : trend < -1.5 ? "Colder ↓" : (loc.map { $0.label.lowercased().capitalizingFirst() } ?? ""))
+                        .ts(.titleLarge, trend > 1.5 || close ? AccentText : TextHi)
+                    Text(fused == nil ? (hasTarget ? "Move slowly." : "Choose one above.") : close ? "Within arm's reach." : "Above −55 dBm is within arm's reach.")
+                        .ts(.bodySmall)
+                    HStack(spacing: 8) {
+                        Text("Wi-Fi \(loc?.wifi.map(String.init) ?? "–")").ts(.label, TextMid)
+                        Text("BLE \(loc?.ble.map(String.init) ?? "–")").ts(.label, TextMid)
+                    }
                 }
             }
-            GlassCard(pad: 12) {
-                RowItem(.sound, "Companion clicks", "Faster as you get closer", square: true) {
-                    PToggle(st?.sound ?? true, onSound, enabled: st != nil)
-                }
+            VGap(10)
+            HLine()
+            RowItem(.sound, "Companion clicks", "Faster as you get closer", square: true) {
+                PToggle(st?.sound ?? true, onSound, enabled: st != nil)
             }
-            Text("Above −55 dBm: within arm's reach.").ts(.label)
         }
         .onChange(of: fused) { _, f in if let f, hist.last != f { hist = Array((hist + [f]).suffix(8)) } }
     }
@@ -427,20 +444,22 @@ func heatColor(_ v: Float) -> Color {
 
 struct HeatScreen: View {
     let onBack: () -> Void
+    let onPair: () -> Void
+    let onCompanion: () -> Void
 
     var body: some View {
         let s = AppState.shared
         let det = s.det, st = s.status
         let level = det?.heat ?? 0
         Page(alert: level >= 1) {
-            SubHeader("Heat", onBack)
-            GlassCard {
+            Header("Companion · thermal", "Thermal", onBack: onBack) { CompanionPill(onPair: onPair, onOpen: onCompanion) }
+            GlassCard(pad: 16) {
                 HStack {
-                    Eyebrow("Companion · thermal"); Spacer()
+                    Eyebrow("Heat", TextHi); Spacer()
                     Text(level == 2 ? "Warm spot · strong" : level == 1 ? "Warm spot" : s.frame == nil ? "" : "Nothing warm")
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(level >= 1 ? Ember : Slate)
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(level >= 1 ? AccentText : TextMid)
                 }
-                VGap(10)
+                VGap(12)
                 if let f = s.frame, f.count == W * H {
                     let lo = f.min()!, hi = f.max()!, span = max(hi - lo, 0.5)
                     Canvas { ctx, size in
@@ -457,24 +476,25 @@ struct HeatScreen: View {
                     }
                     .aspectRatio(CGFloat(W) / CGFloat(H), contentMode: .fit)
                     .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    VGap(10)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    VGap(12)
                     HStack {
-                        if let d = det, d.x >= 0 { Text("+\(f1(d.dc)) °C").ts(.bodySmall, Navy) }
+                        if let d = det, d.x >= 0 { Text("+\(f1(d.dc)) °C").ts(.bodySmall, TextHi) }
                         Spacer()
-                        Text("\(f1(lo))° – \(f1(hi))°").ts(.label)
+                        Text("\(f1(lo))° – \(f1(hi))°").ts(.label, TextMid)
                     }
                     if s.debug {
+                        VGap(6)
                         HStack(spacing: 16) {
                             Flag("R", det?.r); Flag("A", det?.a); Flag("S", det.flatMap { $0.s })
                             Text("\(f1(s.fps)) fps").ts(.label)
                         }
                     }
                 } else {
-                    Text(st?.thermal == false ? "No camera" : "Waiting…").ts(.bodySmall)
+                    Text(st?.thermal == false ? "No thermal camera on the companion." : "Waiting for the first frame…").ts(.bodySmall)
                 }
             }
-            Text("A warm spot is a place to look, not proof.").ts(.label)
+            Text("A warm spot is a place to look, not proof.").ts(.bodySmall, TextMid).padding(.leading, 8)
         }
     }
 }
@@ -483,7 +503,7 @@ struct Flag: View {
     let name: String; let on: Bool?
     init(_ name: String, _ on: Bool?) { self.name = name; self.on = on }
     var body: some View {
-        HStack(spacing: 5) { Dot(on == true ? Ember : on == nil ? Line : Leaf); Text(name).ts(.label) }
+        HStack(spacing: 5) { Dot(on == true ? Accent : on == nil ? Rule : Good); Text(name).ts(.label) }
     }
 }
 
@@ -519,54 +539,53 @@ struct LogScreen: View {
         return Page {
             Header("Detection history", "Log")   // the design's calendar button is not built: no date picker yet
             Segmented(options: WINDOWS.map(\.0), selected: win) { win = $0 }
-            GlassCard {
-                HStack(alignment: .top) {
-                    BigStat(n: nSweeps, label: "Sweeps"); BigStat(n: flagged, label: "Devices flagged"); BigStat(n: high, label: "High risk", color: Ember)
+            GlassCard(pad: 18) {
+                HStack(alignment: .top, spacing: 22) {
+                    BigStat(n: nSweeps, label: "Sweeps"); BigStat(n: flagged, label: "Devices flagged")
+                    BigStat(n: high, label: "High risk", color: high > 0 ? AccentText : TextHi)
+                    Spacer(minLength: 0)
                 }
-                VGap(14)
+                VGap(18)
                 WeekBars(all: all)
             }
-            if entries.isEmpty {
-                GlassCard {
+            GlassCard(pad: 18) {
+                if entries.isEmpty {
                     Text(all.isEmpty ? "No sweeps yet" : "Nothing in this window").ts(.titleMedium)
+                    VGap(4)
                     Text("Anything flagged is listed here, on this phone only.").ts(.bodySmall)
                 }
-            }
-            ForEach(groups, id: \.0) { day, list in
-                VStack(alignment: .leading, spacing: 8) {
-                    Eyebrow(day)
-                    GlassCard(pad: 12) {
-                        ForEach(Array(list.enumerated()), id: \.offset) { i, e in
-                            if i > 0 { HLine() }
-                            RowItem(e.kind == "wifi" ? .camera : e.kind == "ble" ? .bt : .thermo,
-                                    "\(e.name) · \(e.kind == "wifi" ? "Wi-Fi" : e.kind == "ble" ? "BLE" : "Heat")",
-                                    "\(e.room) · \(fmt("h:mm a", e.at))\(e.kind != "heat" ? " · \(e.rssi) dBm" : "")", trailing: {
-                                RiskBadge(e.risk)   // rows open nothing yet, so no chevron
-                            })
-                        }
+                ForEach(Array(groups.enumerated()), id: \.offset) { gi, g in
+                    if gi > 0 { VGap(10) }
+                    Eyebrow(g.0, TextHi)
+                    VGap(4)
+                    ForEach(Array(g.1.enumerated()), id: \.offset) { i, e in
+                        if i > 0 { HLine() }
+                        RowItem(e.kind == "wifi" ? .camera : e.kind == "ble" ? .bt : .thermo,
+                                "\(e.name) · \(e.kind == "wifi" ? "Wi-Fi" : e.kind == "ble" ? "BLE" : "Heat")",
+                                "\(e.room) · \(fmt("h:mm a", e.at))\(e.kind != "heat" ? " · \(e.rssi) dBm" : "")", trailing: {
+                            RiskBadge(e.risk)   // rows open nothing yet, so no chevron
+                        })
                     }
                 }
             }
-            PillButton("Export evidence report", onExport, wide: true, icon: .download, enabled: !all.isEmpty)
-            Text("CSV with times, rooms, addresses and signal readings.").ts(.label)
+            PillButton("Export report", onExport, wide: true, icon: .download, enabled: !all.isEmpty, caps: true)
+            Text("CSV with times, rooms, addresses and signal readings.").ts(.bodySmall, TextMid)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.horizontal, 8)
-            VGap(4)
         }
     }
 }
 
 private struct BigStat: View {
-    let n: Int; let label: String; var color: Color = Navy
+    let n: Int; let label: String; var color: Color = TextHi
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("\(n)").font(.system(size: 30, weight: .semibold)).foregroundStyle(color)
-            Text(label).ts(.label)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("\(n)").font(.system(size: 40, weight: .medium)).foregroundStyle(color)
+            Text(label).ts(.bodySmall, color == TextHi ? TextMid : color)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-// Entries per day for the last seven days, today on the right
+// Entries per day for the last seven days, today on the right (in pink)
 private struct WeekBars: View {
     let all: [Entry]
     var body: some View {
@@ -578,12 +597,12 @@ private struct WeekBars: View {
             return (fmt("EEEEE", ms), all.filter { $0.at >= ms && $0.at < ms + 86_400_000 }.count)
         }
         let mx = max(1, days.map(\.1).max() ?? 1)
-        return HStack(alignment: .bottom, spacing: 10) {
+        return HStack(alignment: .bottom, spacing: 14) {
             ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                VStack(spacing: 6) {
-                    RoundedRectangle(cornerRadius: 5).fill(d.1 == 0 ? Line : i == 6 ? Navy : Color(hex: 0xB7C3D6))
-                        .frame(height: 6 + 30 * CGFloat(d.1) / CGFloat(mx))
-                    Text(d.0).ts(.label, i == 6 ? Navy : Faint)
+                VStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 5).fill(i == 6 && d.1 > 0 ? Accent : d.1 == 0 ? Color.white.opacity(0.25) : Color.white.opacity(0.7))
+                        .frame(height: d.1 == 0 ? 4 : 10 + 28 * CGFloat(d.1) / CGFloat(mx))
+                    Text(d.0).ts(.bodySmall, i == 6 ? AccentText : TextMid)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -603,40 +622,40 @@ struct HelpScreen: View {
     let onDial: (String) -> Void
     var body: some View {
         Page {
-            Header("You are not alone", "Help")
-            GlassCard(fill: Paper.opacity(0.92)) {
-                HStack(alignment: .top, spacing: 12) {
-                    IconCircle(.alert, EmberSoft, Ember)
-                    VStack(alignment: .leading, spacing: 2) {
+            Header("You are not alone", "Get Help")
+            GlassCard(pad: 18) {
+                HStack(alignment: .top, spacing: 14) {
+                    IconCircle(.alert, Accent, TextHi, 44)
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("In immediate danger?").ts(.titleMedium)
-                        Text("Call emergency services now. Say your address first if you can.").ts(.bodySmall)
+                        Text("Call emergency services now. Say your address first if you can.").ts(.body, TextMid)
                     }
                 }
-                VGap(14)
-                PillButton("Call 911", { onDial("911") }, wide: true, color: Ember, icon: .phone)
+                VGap(16)
+                PillButton("Call 911", { onDial("911") }, wide: true, icon: .phone, caps: true)
             }
-            GlassCard {
-                HStack { Eyebrow("Support lines"); Spacer(); Text("Free · Confidential").ts(.label) }
-                VGap(4)
+            GlassCard(pad: 18) {
+                HStack { Eyebrow("Support lines", TextHi); Spacer(); Text("Free · Confidential").ts(.label, TextMid) }
+                VGap(6)
                 ForEach(Array(LINES.enumerated()), id: \.offset) { i, l in
                     if i > 0 { HLine() }
                     HStack {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(l.0).font(.system(size: 15, weight: .semibold)).foregroundStyle(Navy)
-                            Text(l.1).ts(.label)
-                            VGap(3)
-                            Text(l.2).font(.system(size: 15, weight: .bold)).foregroundStyle(Navy)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(l.0).font(.system(size: 17, weight: .medium)).foregroundStyle(TextHi)
+                            Text(l.1).ts(.bodySmall)
+                            VGap(2)
+                            Text(l.2).font(.system(size: 17, weight: .semibold)).foregroundStyle(TextHi)
                         }
                         Spacer()
-                        Ico(.phone, Paper, 18).frame(width: 44, height: 44).background(Navy, in: Circle()).tappable { onDial(l.2) }
+                        Ico(.phone, CocoBlack, 20).frame(width: 46, height: 46).background(LightPill, in: Circle()).tappable { onDial(l.2) }
                     }
                     .padding(.vertical, 12)
                 }
             }
-            GlassCard(fill: Tint.opacity(0.7)) {
-                HStack(spacing: 10) {
-                    Ico(.info, Slate, 18)
-                    Text("Calls show up in your phone's call history. Clear it if someone else might check your phone.").ts(.bodySmall)
+            GlassCard(fill: VintageOrchid.opacity(0.85), pad: 16) {
+                HStack(alignment: .top, spacing: 10) {
+                    Ico(.info, TextHi, 18)
+                    Text("Calls show up in your phone's call history. Clear it if someone else might check your phone.").ts(.body, TextHi)
                 }
             }
         }
@@ -664,16 +683,16 @@ struct ProfileScreen: View {
             Header("Settings", "Profile")
 
             // The companion's "connected screen": its state, and its own screen mirrored
-            GlassCard {
+            GlassCard(pad: 18) {
                 HStack {
-                    Eyebrow("Companion device"); Spacer()
+                    Eyebrow("Companion device", TextHi); Spacer()
                     StatusChip(link == .connected ? "Connected" : link == .searching ? "Searching…" : "Not connected",
-                               link == .connected ? Leaf : link == .searching ? Amber : Faint)
+                               link == .connected ? Good : link == .searching ? Warn : TextLo, fill: Tile)
                 }
-                VGap(12)
-                HStack(spacing: 12) {
-                    IconCircle(.device, Navy, Paper, 44)
-                    VStack(alignment: .leading, spacing: 1) {
+                VGap(14)
+                HStack(spacing: 14) {
+                    IconCircle(.device, Solid, TextHi, 48, square: true)
+                    VStack(alignment: .leading, spacing: 2) {
                         Text("Phygital companion").ts(.titleMedium)
                         // TimelineView: "synced 2 s ago" keeps ticking between lines
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
@@ -681,53 +700,54 @@ struct ProfileScreen: View {
                         }
                     }
                 }
-                VGap(14)
+                VGap(16)
                 HStack(alignment: .top) { Spec("Model", "XIAO ESP32-S3 · Rev A"); Spec("Firmware", dev.map { "v\($0.fw)" } ?? "—") }
-                VGap(10)
+                VGap(12)
                 HStack(alignment: .top) {
                     Spec("Sensors", st == nil ? "Wi-Fi · BLE · Thermal" : "Wi-Fi · BLE" + (st?.thermal == true ? " · Thermal" : " · no camera"))
                     Spec("Link", connected ? transportName + ((s.transport == "ble" ? dev?.mtu : nil).map { " · MTU \($0)" } ?? "") : "—")
                 }
-                VGap(16)
+                VGap(18)
                 Eyebrow("Its own screen")
                 VGap(8)
-                HStack(spacing: 6) {
-                    ForEach(Array(PAGE_NAMES.enumerated()), id: \.offset) { i, n in
-                        Chip(n.lowercased().capitalizingFirst(), st?.page == i, { onSend("PAGE,\(i)") }, enabled: connected)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(Array(PAGE_NAMES.enumerated()), id: \.offset) { i, n in
+                            Chip(n.lowercased().capitalizingFirst(), st?.page == i, { onSend("PAGE,\(i)") }, enabled: connected)
+                        }
                     }
                 }
                 VGap(6)
-                Text(connected ? "What it shows on its own screen. Tap to switch." : "Four pages, one button.").ts(.label)
-                VGap(14)
+                Text(connected ? "What it shows on its own screen. Tap to switch." : "Four pages, one button.").ts(.label, TextMid)
+                VGap(16)
                 HStack(spacing: 10) {
                     if connected {
-                        PillButton("Find device", { onSend("PING") }, wide: true, filled: false, icon: .vibrate)
-                        PillButton("Unpair", onStop, wide: true, filled: false, icon: .link)
+                        PillButton("Find device", { onSend("PING") }, wide: true, style: .light, icon: .vibrate)
+                        PillButton("Unpair", onStop, wide: true, style: .light, icon: .link)
                     } else {
-                        PillButton(link == .searching ? "Searching…" : "Pair companion", onPair, wide: true, icon: .device, enabled: link == .off)
+                        PillButton(link == .searching ? "Searching…" : "Pair companion", onPair, wide: true, style: .light, icon: .device, enabled: link == .off)
                     }
                 }
             }
 
-            GlassCard(pad: 12) {
-                RowItem(.vibrate, "Discreet mode", "No chirps or clicks", square: true) {
+            GlassCard(pad: 14) {
+                RowItem(.vibrate, "Discreet mode", "No chirps or clicks from the companion", square: true) {
                     PToggle(st?.sound == false, { onSend("SOUND,\($0 ? 0 : 1)") }, enabled: connected)
                 }
                 HLine()
                 RowItem(.pin, "Room", s.room, onClick: { rename = true }, square: true) { Chevron() }
                 HLine()
-                RowItem(.shield, "Data & privacy", "\(nEntries) readings, on this phone only",
+                RowItem(.shield, "Data & privacy", "\(nEntries) readings, stored only on this phone",
                         onClick: { if nEntries > 0 { confirmClear = true } }, square: true, trailing: {
-                    Text(nEntries == 0 ? "" : "Clear").font(.system(size: 13, weight: .semibold)).foregroundStyle(Ember)
+                    Text(nEntries == 0 ? "" : "Clear").font(.system(size: 14, weight: .semibold)).foregroundStyle(AccentText)
                 })
                 HLine()
                 RowItem(.info, "Debug", "Raw lines and transport", square: true) {
                     PToggle(s.debug, { s.debug = $0 })
                 }
             }
-            Text("Listens only. A lead is a place to look, not proof.").ts(.label)
+            Text("Listens only. A lead is a place to look, not proof.").ts(.bodySmall, TextMid)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.horizontal, 8)
-            VGap(4)
         }
         .modifier(RenameAlert(shown: $rename, current: s.room, onDone: onRoom))
         .alert("Clear the log?", isPresented: $confirmClear) {
@@ -743,9 +763,9 @@ private struct Spec: View {
     let label: String; let value: String
     init(_ label: String, _ value: String) { self.label = label; self.value = value }
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(label).ts(.label)
-            Text(value).font(.system(size: 15, weight: .semibold)).foregroundStyle(Navy)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).ts(.bodySmall, TextLo)
+            Text(value).font(.system(size: 16, weight: .semibold)).foregroundStyle(TextHi)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -766,8 +786,7 @@ struct DebugScreen: View {
                 HStack(spacing: 8) {
                     // no "usb" on iOS: the phone can't host the board's USB serial
                     ForEach(["ble", "bridge"], id: \.self) { t in Chip(t, s.transport == t, { s.transport = t }) }
-                    Button("connect", action: onConnect).foregroundStyle(Navy)
-                        .padding(.horizontal, 14).padding(.vertical, 8).overlay(Capsule().stroke(Line))
+                    PillButton("Connect", onConnect, style: .light)
                 }
                 if s.transport == "bridge" {
                     TextField("laptop host:port", text: $s.bridgeHost)
@@ -775,32 +794,30 @@ struct DebugScreen: View {
                         .keyboardType(.numbersAndPunctuation)
                 }
                 HStack {
-                    Text(hasSpire ? "S model (internal only)" : "S model (spire.onnx not bundled)").ts(.bodySmall)
+                    Text(hasSpire ? "S model (internal only)" : "S model (spire.onnx not bundled)").ts(.bodySmall, HeadInk)
                     HGap(8); PToggle(s.runSpire, { s.runSpire = $0 }, enabled: hasSpire)
                 }
-                Text(s.info).ts(.label)
+                Text(s.info).ts(.label, HeadInkSoft)
                 HStack(spacing: 8) {
                     TextField("command", text: $cmd)
                         .textFieldStyle(.roundedBorder).textInputAutocapitalization(.characters).autocorrectionDisabled()
                         .onSubmit(sendCmd)
-                    Button("send", action: sendCmd).foregroundStyle(Navy)
-                        .padding(.horizontal, 14).padding(.vertical, 8).overlay(Capsule().stroke(Line))
+                    PillButton("Send", sendCmd, style: .light)
                 }
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 1) {
                             ForEach(Array(s.lines.enumerated()), id: \.offset) { i, l in
-                                Text(l).font(.system(size: 11, design: .monospaced)).foregroundStyle(Slate).id(i)
+                                Text(l).font(.system(size: 11, design: .monospaced)).foregroundStyle(TextMid).id(i)
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(8)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(10)
                     }
                     .onChange(of: s.lines.count) { _, n in if n > 0 { proxy.scrollTo(n - 1, anchor: .bottom) } }
                 }
-                .background(Glass, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(GlassEdge, lineWidth: 1))
+                .background(Card, in: RoundedRectangle(cornerRadius: 18))
             }
-            .padding(18)
+            .padding(16)
         }
     }
 

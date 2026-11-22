@@ -153,17 +153,19 @@ struct RootView: View {
         let tabs: [(String, Ic)] = [("Sweep", .sweep), ("Log", .log), ("Help", .help), ("Profile", .profile)]
             + (s.debug ? [("Debug", .info)] : [])
         let current = tab < tabs.count ? tab : 0
+        let leads = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT }.count
         return VStack(spacing: 0) {
             ZStack(alignment: .bottom) {
                 Group {
                     switch tabs[current].0 {
                     case "Sweep":
                         switch sub {
-                        case "heat": HeatScreen(onBack: { sub = nil })
-                        case "locate": LocateScreen(onBack: { sub = nil }, onSound: { ctl.send("SOUND,\($0 ? 1 : 0)") },
-                                                    onAuto: { ctl.send("TARGET,AUTO") })
-                        case "map": MapScreen(onBack: { sub = nil }, onTarget: { ctl.send("TARGET,\($0)") }, onFind: { sub = "locate" },
-                                              onSave: { ctl.saveWalk() }, motionStart: { ctl.motion.start() }, motionStop: { ctl.motion.stop() })
+                        case "heat": HeatScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil })
+                        // v2: Locate is the room map + walk guide, with the hot/cold dial below (was two screens in v1)
+                        case "locate": LocateScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil },
+                                                    onTarget: { ctl.send("TARGET,\($0)") }, onSave: { ctl.saveWalk() },
+                                                    onSound: { ctl.send("SOUND,\($0 ? 1 : 0)") }, onAuto: { ctl.send("TARGET,AUTO") },
+                                                    motionStart: { ctl.motion.start() }, motionStop: { ctl.motion.stop() })
                         default: SweepScreen(onPair: { ctl.pair() }, onCompanion: { tab = 3 },
                                              onPick: { c in ctl.send("TARGET,\(c.mac)"); sub = "locate" }, onOpen: { sub = $0 },
                                              onRoom: { ctl.setRoom($0) })
@@ -177,37 +179,46 @@ struct RootView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 if let t = s.toast {
-                    Text(t).font(.system(size: 13, weight: .medium)).foregroundStyle(Paper)
-                        .padding(.horizontal, 16).padding(.vertical, 10).background(Navy.opacity(0.92), in: Capsule())
+                    Text(t).font(.system(size: 14, weight: .medium)).foregroundStyle(TextHi)
+                        .padding(.horizontal, 16).padding(.vertical, 10).background(Solid.opacity(0.95), in: Capsule())
                         .padding(.bottom, 12).transition(.opacity)
                 }
             }
-            TabBar(tabs: tabs, selected: current) { tab = $0; sub = nil }
+            TabBar(tabs: tabs, selected: current, badge: leads) { tab = $0; sub = nil }
         }
-        .background(Mist)
+        .background(TabBg)
+        // Light: the page tops are pale pink, so the status bar needs dark text
+        .preferredColorScheme(.light)
         .sheet(item: $share) { ActivityView(items: [$0.url]) }
     }
 }
 
-// Bottom tab bar as in the Figma component sheet: icon in a soft pill when selected, label under it.
+// Bottom tab bar, look v2: near-black with rounded top corners, white icons, the selected
+// one in a dark pill, and the number of leads on Sweep.
 struct TabBar: View {
-    let tabs: [(String, Ic)]; let selected: Int; let onSelect: (Int) -> Void
+    let tabs: [(String, Ic)]; let selected: Int; var badge = 0; let onSelect: (Int) -> Void
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
                 let on = i == selected
-                VStack(spacing: 4) {
-                    Ico(t.1, on ? Navy : Faint, 22)
-                        .padding(.horizontal, 18).padding(.vertical, 5)
-                        .background(on ? Tint : .clear, in: Capsule())
-                    Text(t.0).font(.system(size: 11)).foregroundStyle(on ? Navy : Faint)
+                VStack(spacing: 6) {
+                    Ico(t.1, on ? TextHi : TextMid, 24)
+                        .padding(.horizontal, 22).padding(.vertical, 7)
+                        .background(on ? Color.white.opacity(0.12) : .clear, in: Capsule())
+                        .overlay(alignment: .topTrailing) {
+                            if t.0 == "Sweep" && badge > 0 {
+                                Text("\(badge)").font(.system(size: 12, weight: .semibold)).foregroundStyle(TextHi)
+                                    .frame(minWidth: 20, minHeight: 20).background(Accent, in: Circle()).offset(x: 4, y: -6)
+                            }
+                        }
+                    Text(t.0).font(.system(size: 12, weight: on ? .medium : .regular)).foregroundStyle(on ? TextHi : TextMid)
                 }
                 .frame(maxWidth: .infinity)
                 .tappable { onSelect(i) }
             }
         }
-        .padding(.horizontal, 8).padding(.vertical, 8)
-        .background(Paper.opacity(0.92).ignoresSafeArea(edges: .bottom))
+        .padding(.horizontal, 8).padding(.top, 12).padding(.bottom, 6)
+        .background(TabBg.clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)).ignoresSafeArea(edges: .bottom))
     }
 }
 

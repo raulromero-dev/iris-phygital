@@ -5,6 +5,52 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-22 · Aaron · `main` · iPhone app: new look (Figma slide v2), app icon, named "Iris"
+
+**iOS only.** The Android app keeps the v1 navy look until the team settles on this one.
+
+**Look:** taken from the Figma slide exports (kept locally in
+`Studio/Phygital/Design`, not in the repo) and the palette slide (Coco's Black,
+Bottle Green, Heather Berry and the rest; values in `Theme.swift`).
+- A grainy pink-to-green backdrop, dark frosted cards with white text, and
+  Heather Berry pink for risk.
+- A dark tab bar with the lead count on Sweep.
+- Changed in `Theme.swift`, `Ui.swift`, `Screens.swift`, `MapScreen.swift`
+  and `PhygitalApp.swift`.
+
+**Screens:**
+- **Sweep** uses the main layout (petals straight on the backdrop). The
+  flower shows "High/Medium/Low risk · N leads to check" when something is
+  found, and otherwise the share of the sweep guide done ("25% complete").
+  The guide card stays on Sweep because it drives that percentage.
+- **Locate** is now one screen: room map and walk guide as designed, with
+  the hot/cold dial kept below (the design drops it). The old separate Room
+  map card is gone.
+- **Thermal, Log, Help and Profile** are restyled to match.
+
+**Where it departs from the design, and why:**
+- Text the exports had in navy on dark green (Help) or as faint badges
+  (Log) is made readable.
+- Profile uses dark cards like every other screen.
+- The flower says "leads to check", not "devices found": a lead is a place
+  to look, not a verdict.
+- Heat in the flower: a strong verdict counts as a high lead, a
+  single-method one as medium. Display only; no change to what counts as a
+  lead.
+- **Left out, because they're new features rather than looks:** sign-in and
+  the account card, battery % (the board doesn't report it), disguised app
+  icon, trusted contact, and IR glint (the Locate card takes its place).
+
+**Icon and name:** the app is called **Iris** on the home screen for now
+(`CFBundleDisplayName`; the bundle ID and in-app wording are unchanged). Its
+icon is the Sweep flower, drawn by `tools/make_ios_icon.swift` into
+`ios/Phygital/Assets.xcassets`.
+
+**Tested:**
+- Simulator against `bridge.py --replay`: every screen.
+- Installed on Aaron's iPhone 16 Pro.
+- Builds with no warnings.
+
 ## 2026-11-21 · Aaron · `main` · iPhone app (SwiftUI port of the Android app)
 
 **Code:** new `ios/`, an Xcode project with one Swift file per Kotlin file:

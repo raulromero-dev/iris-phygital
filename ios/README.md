@@ -12,11 +12,16 @@ should be made in both.
 | `Link.swift` | `Link.kt` | Bluetooth (CoreBluetooth) and laptop-bridge links |
 | `Thermal.swift` | `Thermal.kt` | heat detector: R rule, ADGFNet-Lite (ONNX), SPIRE (debug only) |
 | `Log.swift` | `Log.kt` | detection history, CSV export (`EvidenceLog`) |
-| `Walk.swift`, `Motion.swift`, `MapScreen.swift` | same names | room-map walk (CoreMotion instead of Android sensors) |
+| `Walk.swift`, `Motion.swift`, `MapScreen.swift` | same names | room-map walk (CoreMotion instead of Android sensors); `MapScreen.swift` is now the whole Locate screen |
 | `Screens.swift`, `Ui.swift`, `Icons.swift`, `Theme.swift` | same names | UI |
 | `PhygitalApp.swift` | `MainActivity.kt` | app entry, link ownership, tab bar |
 
 What differs from Android, and why:
+
+- **Look v2.** The iPhone app has the pink-and-green look from the 2026-11-22
+  Figma slide, and Android still has the v1 navy look. Locate is one screen
+  (room map + walk guide + hot/cold dial). On the home screen the app is called
+  **Iris** for now, with the icon drawn by `tools/make_ios_icon.swift`.
 
 - **No USB-C cable link.** iOS can't act as a USB host for the board's serial port.
   Use Bluetooth, or the laptop bridge in the simulator.

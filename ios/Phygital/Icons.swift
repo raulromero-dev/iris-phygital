@@ -40,11 +40,11 @@ private struct Pen {
 
 struct Ico: View {
     let ic: Ic
-    var tint: Color = Navy
+    var tint: Color = TextHi
     var size: CGFloat = 22
     var stroke: CGFloat = 1.8
 
-    init(_ ic: Ic, _ tint: Color = Navy, _ size: CGFloat = 22, stroke: CGFloat = 1.8) {
+    init(_ ic: Ic, _ tint: Color = TextHi, _ size: CGFloat = 22, stroke: CGFloat = 1.8) {
         self.ic = ic; self.tint = tint; self.size = size; self.stroke = stroke
     }
 

@@ -1,9 +1,10 @@
 import SwiftUI
 
-// Building blocks shared by the screens, matching the Figma component sheet and
-// app/…/Ui.kt: frosted cards, eyebrow labels, pills, risk badges, list rows.
+// Building blocks shared by the screens, look v2 (Figma slide 2026-11-22): dark frosted
+// cards, caps eyebrows, pills, risk badges, list rows. Same components as
+// app/…/Ui.kt, restyled.
 
-let CardShape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+let CardShape = RoundedRectangle(cornerRadius: 26, style: .continuous)
 
 /// Fixed gaps, like Compose's Spacer(Modifier.height/width): they don't stretch.
 struct VGap: View { let h: CGFloat; init(_ h: CGFloat) { self.h = h }; var body: some View { Color.clear.frame(width: 0, height: h) } }
@@ -19,11 +20,11 @@ extension View {
 }
 
 struct GlassCard<Content: View>: View {
-    var fill: Color = Glass
+    var fill: Color = Card
     var pad: CGFloat = 16
     let content: Content
 
-    init(fill: Color = Glass, pad: CGFloat = 16, @ViewBuilder content: () -> Content) {
+    init(fill: Color = Card, pad: CGFloat = 16, @ViewBuilder content: () -> Content) {
         self.fill = fill; self.pad = pad; self.content = content()
     }
 
@@ -32,14 +33,15 @@ struct GlassCard<Content: View>: View {
             .padding(pad)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(fill, in: CardShape)
-            .overlay(CardShape.stroke(GlassEdge, lineWidth: 1))
+            .overlay(CardShape.stroke(CardEdge, lineWidth: 1))
     }
 }
 
+/// "SWEEP GUIDE", "SCANNING WI-FI + BLE": caps, tracked.
 struct Eyebrow: View {
-    let text: String; var color: Color = Slate
-    init(_ text: String, _ color: Color = Slate) { self.text = text; self.color = color }
-    var body: some View { Text(text).font(TS.eyebrow.font).tracking(0.2).foregroundStyle(color) }
+    let text: String; var color: Color = TextLo
+    init(_ text: String, _ color: Color = TextLo) { self.text = text; self.color = color }
+    var body: some View { Text(text.uppercased()).font(TS.eyebrow.font).tracking(1.4).foregroundStyle(color) }
 }
 
 struct Dot: View {
@@ -48,28 +50,29 @@ struct Dot: View {
     var body: some View { Circle().fill(color).frame(width: size, height: size) }
 }
 
-// "● Connected" / "● Searching…": a status pill
+// "● Companion" / "● Searching": the dark header pill
 struct StatusChip<Trailing: View>: View {
     let text: String; let color: Color; var onClick: (() -> Void)? = nil
+    var fill: Color = Solid
     let trailing: Trailing
 
-    init(_ text: String, _ color: Color, onClick: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
-        self.text = text; self.color = color; self.onClick = onClick; self.trailing = trailing()
+    init(_ text: String, _ color: Color, onClick: (() -> Void)? = nil, fill: Color = Solid, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+        self.text = text; self.color = color; self.onClick = onClick; self.fill = fill; self.trailing = trailing()
     }
 
     var body: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             Dot(color)
-            Text(text).font(.system(size: 13, weight: .medium)).foregroundStyle(Navy)
+            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(TextHi)
             trailing
         }
-        .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(Glass, in: Capsule()).overlay(Capsule().stroke(GlassEdge, lineWidth: 1))
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .background(fill, in: Capsule())
         .tappable(onClick)
     }
 }
 
-// A selectable pill: filled navy when chosen
+// A selectable pill: white when chosen, a faint tile otherwise
 struct Chip: View {
     let text: String; let selected: Bool; let onClick: () -> Void
     var icon: Ic? = nil; var enabled = true
@@ -79,15 +82,14 @@ struct Chip: View {
     }
 
     var body: some View {
-        let fg = selected ? Paper : enabled ? Navy : Faint
+        let fg = selected ? CocoBlack : enabled ? TextHi : TextLo
         Button(action: onClick) {
             HStack(spacing: 6) {
                 if let icon { Ico(icon, fg, 16) }
                 Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(fg).lineLimit(1)
             }
             .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(selected ? Navy : Glass, in: Capsule())
-            .overlay(Capsule().stroke(selected ? Navy : GlassEdge, lineWidth: 1))
+            .background(selected ? LightPill : Tile, in: Capsule())
         }
         .buttonStyle(.plain).disabled(!enabled)
     }
@@ -100,21 +102,21 @@ struct Segmented: View {
         HStack(spacing: 0) {
             ForEach(Array(options.enumerated()), id: \.offset) { i, o in
                 let on = i == selected
-                Text(o).font(.system(size: 13, weight: on ? .bold : .medium)).foregroundStyle(on ? Paper : Slate)
-                    .frame(maxWidth: .infinity).padding(.vertical, 9)
-                    .background(on ? Navy : .clear, in: Capsule())
+                Text(o).font(.system(size: 15, weight: on ? .semibold : .regular)).foregroundStyle(on ? TextHi : TextMid)
+                    .frame(maxWidth: .infinity).padding(.vertical, 11)
+                    .background(on ? Solid : .clear, in: Capsule())
                     .tappable { onSelect(i) }
             }
         }
-        .padding(4).background(Glass, in: Capsule()).overlay(Capsule().stroke(GlassEdge, lineWidth: 1))
+        .padding(5).background(Card, in: Capsule())
     }
 }
 
 enum Risk {
     case high, medium, low
     var label: String { switch self { case .high: "High"; case .medium: "Medium"; case .low: "Low" } }
-    var fg: Color { switch self { case .high: Ember; case .medium: Amber; case .low: Slate } }
-    var bg: Color { switch self { case .high: EmberSoft; case .medium: Color(hex: 0xFFF0CC); case .low: Tint } }
+    var fg: Color { switch self { case .high: AccentText; case .medium: Warn; case .low: SilverFern } }
+    var bg: Color { switch self { case .high: Accent.opacity(0.22); case .medium: Warn.opacity(0.18); case .low: Color.white.opacity(0.08) } }
 }
 
 // Rule weight → badge. 70+ is a known camera or a tracker away from its owner,
@@ -126,49 +128,52 @@ struct RiskBadge: View {
     let r: Risk
     init(_ r: Risk) { self.r = r }
     var body: some View {
-        Text(r.label).font(.system(size: 11, weight: .bold)).tracking(0.2).foregroundStyle(r.fg)
-            .padding(.horizontal, 9).padding(.vertical, 4).background(r.bg, in: Capsule())
+        Text(r.label.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1).foregroundStyle(r.fg)
+            .padding(.horizontal, 10).padding(.vertical, 5).background(r.bg, in: Capsule())
     }
 }
+
+enum PillStyle { case solid, light, accent, ghost }
 
 struct PillButton: View {
     let text: String; let onClick: () -> Void
-    var wide = false; var filled = true; var color: Color = NavyDeep
-    var icon: Ic? = nil; var trailing: Ic? = nil; var enabled = true
+    var wide = false; var style: PillStyle = .solid
+    var icon: Ic? = nil; var trailing: Ic? = nil; var enabled = true; var caps = false
 
-    init(_ text: String, _ onClick: @escaping () -> Void, wide: Bool = false, filled: Bool = true, color: Color = NavyDeep,
-         icon: Ic? = nil, trailing: Ic? = nil, enabled: Bool = true) {
-        self.text = text; self.onClick = onClick; self.wide = wide; self.filled = filled; self.color = color
-        self.icon = icon; self.trailing = trailing; self.enabled = enabled
+    init(_ text: String, _ onClick: @escaping () -> Void, wide: Bool = false, style: PillStyle = .solid,
+         icon: Ic? = nil, trailing: Ic? = nil, enabled: Bool = true, caps: Bool = false) {
+        self.text = text; self.onClick = onClick; self.wide = wide; self.style = style
+        self.icon = icon; self.trailing = trailing; self.enabled = enabled; self.caps = caps
     }
 
     var body: some View {
-        let fg = filled ? Paper : color
+        let fg: Color = style == .light ? CocoBlack : TextHi
+        let bg: Color = switch style { case .solid: Solid; case .light: LightPill; case .accent: Accent; case .ghost: Tile }
         Button(action: onClick) {
             HStack(spacing: 0) {
                 if let icon { Ico(icon, fg, 18); HGap(10) }
-                Text(text).font(.system(size: 15, weight: .bold)).tracking(0.2).foregroundStyle(fg).lineLimit(1).minimumScaleFactor(0.8)
-                if let trailing { Spacer(minLength: 8); Ico(trailing, fg, 18) }
+                Text(caps ? text.uppercased() : text).font(.system(size: caps ? 16 : 16, weight: .semibold)).tracking(caps ? 1.2 : 0)
+                    .foregroundStyle(fg).lineLimit(1).minimumScaleFactor(0.8)
+                if let trailing { if wide { Spacer(minLength: 8) } else { HGap(10) }; Ico(trailing, fg, 18) }
             }
             .padding(.horizontal, 22)
-            .frame(maxWidth: wide ? .infinity : nil, minHeight: 52, maxHeight: 52)
-            .background(filled ? color : Glass, in: Capsule())
-            .overlay(Capsule().stroke(filled ? color : GlassEdge, lineWidth: 1))
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: 50, maxHeight: 50)
+            .background(bg, in: Capsule())
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.5)
+        .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.45)
     }
 }
 
-// Icon tile: a circle on log rows, a rounded square on settings rows and tool cards
+// Icon tile: a circle on rows, a rounded square on settings rows
 struct IconCircle: View {
-    let ic: Ic; var bg: Color = Tint; var tint: Color = Navy; var size: CGFloat = 40; var square = false
-    init(_ ic: Ic, _ bg: Color = Tint, _ tint: Color = Navy, _ size: CGFloat = 40, square: Bool = false) {
+    let ic: Ic; var bg: Color = Tile; var tint: Color = TextHi; var size: CGFloat = 40; var square = false
+    init(_ ic: Ic, _ bg: Color = Tile, _ tint: Color = TextHi, _ size: CGFloat = 40, square: Bool = false) {
         self.ic = ic; self.bg = bg; self.tint = tint; self.size = size; self.square = square
     }
     var body: some View {
         ZStack {
-            if square { RoundedRectangle(cornerRadius: size * 0.3, style: .continuous).fill(bg) } else { Circle().fill(bg) }
+            if square { RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(bg) } else { Circle().fill(bg) }
             Ico(ic, tint, size * 0.5)
         }
         .frame(width: size, height: size)
@@ -178,12 +183,12 @@ struct IconCircle: View {
 // Log / contact / settings row: icon · title + subtitle · something on the right
 struct RowItem<Trailing: View>: View {
     let ic: Ic; let title: String; let subtitle: String
-    var onClick: (() -> Void)? = nil; var titleColor: Color = Navy
-    var iconBg: Color = Tint; var iconTint: Color = Navy; var square = false
+    var onClick: (() -> Void)? = nil; var titleColor: Color = TextHi
+    var iconBg: Color = Tile; var iconTint: Color = TextHi; var square = false
     let trailing: Trailing
 
-    init(_ ic: Ic, _ title: String, _ subtitle: String, onClick: (() -> Void)? = nil, titleColor: Color = Navy,
-         iconBg: Color = Tint, iconTint: Color = Navy, square: Bool = false, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+    init(_ ic: Ic, _ title: String, _ subtitle: String, onClick: (() -> Void)? = nil, titleColor: Color = TextHi,
+         iconBg: Color = Tile, iconTint: Color = TextHi, square: Bool = false, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
         self.ic = ic; self.title = title; self.subtitle = subtitle; self.onClick = onClick; self.titleColor = titleColor
         self.iconBg = iconBg; self.iconTint = iconTint; self.square = square; self.trailing = trailing()
     }
@@ -191,14 +196,14 @@ struct RowItem<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 12) {
             IconCircle(ic, iconBg, iconTint, square: square)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(titleColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 17, weight: .medium)).foregroundStyle(titleColor)
                 Text(subtitle).ts(.bodySmall)
             }
             Spacer(minLength: 0)
             trailing
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 11)
         .tappable(onClick)
     }
 }
@@ -208,14 +213,14 @@ struct PToggle: View {
     let on: Bool; let onChange: (Bool) -> Void; var enabled = true
     init(_ on: Bool, _ onChange: @escaping (Bool) -> Void, enabled: Bool = true) { self.on = on; self.onChange = onChange; self.enabled = enabled }
     var body: some View {
-        Toggle("", isOn: Binding(get: { on }, set: onChange)).labelsHidden().tint(Navy).disabled(!enabled)
+        Toggle("", isOn: Binding(get: { on }, set: onChange)).labelsHidden().tint(Accent).disabled(!enabled)
     }
 }
 
-/// 1 pt rule between rows (SwiftUI.Divider has the system grey).
-struct HLine: View { var body: some View { Rectangle().fill(Line).frame(height: 1) } }
+/// 1 pt rule between rows.
+struct HLine: View { var body: some View { Rectangle().fill(Rule).frame(height: 1) } }
 
-struct Chevron: View { var body: some View { Ico(.chevron, Faint, 16) } }
+struct Chevron: View { var body: some View { Ico(.chevron, TextMid, 18) } }
 
 func rssiPct(_ r: Int) -> CGFloat { min(1, max(0, CGFloat(r + 90) / 60)) }   // -90 empty .. -30 full, as on the board
 
