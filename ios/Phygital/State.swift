@@ -99,6 +99,8 @@ final class AppState {
             FollowCheck.shared.onSeen(mac: f[1], kind: f[3], rssi: Int(f[4]) ?? -100, name: f.dropFirst(5).joined(separator: ","))
         case "PLACE":
             FollowCheck.shared.onPlace(Array(f.dropFirst()))
+        case "CONFIRM": ConfirmRun.shared.onConfirm(f)        // "Confirm this camera" (Confirm.swift)
+        case "WATCH": ConfirmRun.shared.onWatch(f)
         case "STATUS" where f.count >= 11:
             // FEAT lines come with the 5 s report, before this STATUS: publish them as one batch
             if !pendingFeat.isEmpty { feats = pendingFeat; pendingFeat.removeAll() }

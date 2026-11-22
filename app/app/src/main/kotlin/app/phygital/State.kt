@@ -98,6 +98,8 @@ object AppState {
                 // the room-map turn needs each reading with the phone's heading at that moment
                 Walk.onLoc(System.currentTimeMillis(), l)
             }
+            "CONFIRM" -> ConfirmRun.onConfirm(f)                // "Confirm this camera" (Confirm.kt)
+            "WATCH" -> ConfirmRun.onWatch(f)
             "INFO" -> { info.value = line; if (f.size >= 5) device.value = Info(f[2], f[3] == "1", f[4].toIntOrNull() ?: 0,
                 f.getOrElse(5) { "" }, f.drop(6).joinToString(",")) }
         }

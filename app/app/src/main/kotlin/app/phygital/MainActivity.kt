@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         Walk.onQuarter = { buzz() }               // a tick every 90° of a room-map turn
         Log.init(this)
         KnownDevices.init(this)
+        ConfirmRun.init(this); ConfirmRun.send = { link?.send(it) }
         AppState.room.value = prefs.getString("room", "This room") ?: "This room"
         var scripted = false
         // for scripted runs: adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                         when (tabs[tab].first) {
                             "Sweep" -> when (sub) {
                                 "heat" -> HeatScreen(onBack = { sub = null })
+                                "confirm" -> ConfirmScreen(onBack = { sub = null })
                                 "locate" -> LocateScreen(onBack = { sub = null }, onSound = { link?.send("SOUND,${if (it) 1 else 0}") },
                                     onAuto = { link?.send("TARGET,AUTO") })
                                 "map" -> MapScreen(onBack = { sub = null }, onTarget = { mac -> link?.send("TARGET,$mac") },

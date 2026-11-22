@@ -150,6 +150,12 @@ Station sta[MAX_STA];  int staCount = 0;     // filled by sniffer
 // count for each device's channel, so the phone can turn counts into rates per second of
 // listening (dwells x DWELL_MS) instead of per 5 s window, which depends on hopping.
 uint16_t dwellsOn[15];
+// Channel memory for uploaders (mac -> channel, 60 s), so CONFIRM can find the channel of a device
+// the app saw in FEAT even if it sent nothing in the current window (a quiet camera sends a frame
+// or two per window; randomized addresses are never in the long-lived devs table).
+struct LastSta { uint8_t mac[6]; uint8_t ch; uint32_t at; };
+const int LAST_STA = 64;
+LastSta lastSta[LAST_STA]; int lastStaN = 0;
 AP      aps[MAX_AP];   int apCount  = 0;
 portMUX_TYPE wifiMux = portMUX_INITIALIZER_UNLOCKED;
 volatile uint8_t curCh = 1;
@@ -507,8 +513,41 @@ const char *proximityLabel(float r) {
 // nothing. The laptop bridge (tools/bridge.py) arrives over serial and keeps them.
 static const char *SERIAL_ONLY[] = {"SURVEY,", "CH,", "SCAN,", "FAVOR,", "FILTER,", "WATCH,", "RADIO,", "TFT,", "DEVLINK,", "PAIR,"};
 
+// "Confirm this camera" (2026-11-22): CONFIRM,<mac> parks the radio on that device's channel,
+// pauses the Bluetooth scan and streams its WATCH line once a second, so the app can check
+// whether its traffic follows the phone's flashing light. One purpose-built command instead of
+// opening CH/SCAN/WATCH to the phone: it is allowed from a PAIRED phone only (never dev mode),
+// and it releases itself CONFIRM_MS after the last CONFIRM, so a crashed app or a walk-away can't
+// leave the board parked and deaf to everything else. CONFIRM,OFF releases it at once.
+const uint32_t CONFIRM_MS = 20000;
+bool confirmOn = false;
+uint32_t confirmUntil = 0;
+
+void confirmRelease(const char *why) {
+  if (!confirmOn) return;
+  confirmOn = false; watchOn = false; parkCh = 0; bleScanOn = true;
+  char b[40]; snprintf(b, sizeof(b), "CONFIRM,OFF,%s", why); emitLine(b);
+}
+
+// channel of a Wi-Fi device heard recently (vendor-matched table, then this window's uploaders)
+int channelOf(const uint8_t *mac) {
+  int ch = 0;
+  portENTER_CRITICAL(&wifiMux);
+  for (int i = 0; i < devCount && !ch; i++) if (!memcmp(devs[i].mac, mac, 6)) ch = devs[i].ch;
+  for (int i = 0; i < staCount && !ch; i++) if (!memcmp(sta[i].mac, mac, 6)) ch = sta[i].ch;
+  for (int i = 0; i < lastStaN && !ch; i++)
+    if (!memcmp(lastSta[i].mac, mac, 6) && millis() - lastSta[i].at < 60000) ch = lastSta[i].ch;
+  portEXIT_CRITICAL(&wifiMux);
+  return ch;
+}
+
 // One command line from the laptop (serial) or the phone (BLE). Loop context.
 void handleLine(const char *line, bool fromPhone = false) {
+  if (fromPhone && devLink && !strncmp(line, "CONFIRM,", 8)) {
+    Serial.println("BLE: CONFIRM needs a paired phone (DEVLINK,0)");
+    emitLine("CONFIRM,REFUSED,dev");
+    return;
+  }
   if (fromPhone && !linkOpen()) return;   // belt and braces: RX already needs an authenticated link
   if (fromPhone)
     for (const char *p : SERIAL_ONLY)
@@ -583,6 +622,19 @@ void handleLine(const char *line, bool fromPhone = false) {
     uint8_t mac[6];
     watchOn = parseMac(line + 6, mac);   // WATCH,OFF (or anything not a MAC) stops it
     if (watchOn) memcpy(watchMac, mac, 6);
+  } else if (!strncmp(line, "CONFIRM,", 8)) {
+    uint8_t mac[6];
+    if (!parseMac(line + 8, mac)) { confirmRelease("app"); return; }   // CONFIRM,OFF
+    bool renew = confirmOn && !memcmp(watchMac, mac, 6);
+    int ch = renew ? parkCh : channelOf(mac);
+    char m[18]; fmtMac(m, mac);
+    if (!ch) { snprintf(buf, sizeof(buf), "CONFIRM,NOCH,%s", m); emitLine(buf); return; }
+    confirmUntil = millis() + CONFIRM_MS;
+    if (!renew) {
+      memcpy(watchMac, mac, 6); watchOn = true; parkCh = ch; parkSec = WIFI_SECOND_CHAN_NONE; bleScanOn = false;
+      confirmOn = true;
+      snprintf(buf, sizeof(buf), "CONFIRM,ON,%s,%d", m, ch); emitLine(buf);
+    }
   } else if (!strncmp(line, "RADIO,", 6)) {
     radioLog = line[6] == '1';
   } else if (!strncmp(line, "HELLO", 5)) {
@@ -1203,6 +1255,12 @@ void wifiReport() {
   n = staCount;
   memcpy(snap, sta, n * sizeof(Station));
   staCount = 0;                                             // new window
+  for (int i = 0; i < n; i++) {                            // update or add; replace the oldest when full
+    int j = 0, old = 0;
+    for (; j < lastStaN; j++) { if (!memcmp(lastSta[j].mac, snap[i].mac, 6)) break; if (lastSta[j].at < lastSta[old].at) old = j; }
+    if (j == lastStaN) { if (lastStaN < LAST_STA) j = lastStaN++; else j = old; memcpy(lastSta[j].mac, snap[i].mac, 6); }
+    lastSta[j].ch = snap[i].ch; lastSta[j].at = now;
+  }
   uint16_t dw[15];
   memcpy(dw, dwellsOn, sizeof(dw)); memset(dwellsOn, 0, sizeof(dwellsOn));
   int k = 0;
@@ -1464,11 +1522,12 @@ void linkReport() {
       uint32_t w[W_KINDS], wb = watchBytes, ct[C_KINDS];
       for (int i = 0; i < W_KINDS; i++) w[i] = watchCnt[i];
       for (int i = 0; i < C_KINDS; i++) ct[i] = watchCtl[i];
-      Serial.print("WATCH");
-      for (int i = 0; i < W_KINDS; i++) Serial.printf(",%lu", (unsigned long)(w[i] - lastW[i]));
-      Serial.printf(",%lu", (unsigned long)(wb - lastWB));
-      for (int i = 0; i < C_KINDS; i++) Serial.printf(",%lu", (unsigned long)(ct[i] - lastCt[i]));
-      Serial.print("\n");
+      // one line, to serial and (while a CONFIRM runs) to the phone
+      char wl[160]; int n = snprintf(wl, sizeof(wl), "WATCH");
+      for (int i = 0; i < W_KINDS; i++) n += snprintf(wl + n, sizeof(wl) - n, ",%lu", (unsigned long)(w[i] - lastW[i]));
+      n += snprintf(wl + n, sizeof(wl) - n, ",%lu", (unsigned long)(wb - lastWB));
+      for (int i = 0; i < C_KINDS; i++) n += snprintf(wl + n, sizeof(wl) - n, ",%lu", (unsigned long)(ct[i] - lastCt[i]));
+      if (confirmOn) emitLine(wl); else { Serial.print(wl); Serial.print("\n"); }
       memcpy(lastW, w, sizeof(w)); lastWB = wb; memcpy(lastCt, ct, sizeof(ct));
     }
     lastStatus = now;
@@ -1798,6 +1857,7 @@ void loop() {
   bleReport();
   candidatesReport();
   readHost();
+  if (confirmOn && (int32_t)(millis() - confirmUntil) > 0) confirmRelease("timeout");
   if (nextTarget) cycleTarget();
   linkReport();
 

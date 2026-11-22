@@ -224,7 +224,8 @@ struct SweepScreen: View {
                                 onClick: { onPick(c) }, titleColor: lead ? TextHi : TextLo,
                                 iconBg: lead && r == .high ? Accent : lead && r == .medium ? Warn.opacity(0.25) : Color.black.opacity(0.35),
                                 iconTint: lead && r == .medium ? Warn : TextHi,
-                                onLongClick: { draft = c.name; marking = c }) {
+                                onLongClick: { draft = c.name; marking = c },
+                                onConfirm: c.radio == "W" ? { ConfirmRun.shared.start(mac: c.mac, name: c.name); onOpen("confirm") } : nil) {
                             if !lead { Text("\(c.weight)").ts(.label) }     // debug only: below the suspect line
                             else if r != .high { RiskBadge(r) }
                             HGap(6); Chevron()
@@ -997,5 +998,64 @@ struct FollowScreen: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { t in Text("Seen with you for \(Int(t.timeWithS / 60)) min at \(t.stops) stops.") }
+    }
+}
+
+// ---------------------------------------------------------------- confirm this camera (Confirm.swift)
+
+struct ConfirmScreen: View {
+    let onBack: () -> Void
+    var body: some View {
+        let r = ConfirmRun.shared
+        Page(alert: r.verdict == .reacts) {
+            Header("Confirm · light test", "Confirm", onBack: { r.cancel(); onBack() })
+            GlassCard(pad: 16) {
+                Text(r.name.isEmpty ? "Wi-Fi device" : r.name).ts(.titleMedium)
+                Text(r.mac).ts(.label, TextMid)
+                VGap(10)
+                Text("Point your phone's light at where you think the camera is, from 1 to 3 m, and hold still. The light blinks slowly for about 40 s; a camera that sees it sends more data when it's on. Works best in a dim room.")
+                    .ts(.bodySmall)
+            }
+            GlassCard(pad: 16) {
+                switch r.phase {
+                case .idle, .starting:
+                    Text(r.phase == .starting ? "Asking the companion to listen to this device…" : "Ready").ts(.titleMedium)
+                case .running:
+                    let left = max(0, r.totalS - r.elapsed)
+                    Text(r.elapsed < ConfirmRun.BASE_S ? "Measuring the quiet level…" : r.lightOn ? "Light ON" : "Light off")
+                        .ts(.titleLarge, r.lightOn ? AccentText : TextHi)
+                    Text("\(left) s left · hold still").ts(.bodySmall)
+                case .done:
+                    switch r.verdict {
+                    case .reacts?: Text("It reacts to your light").ts(.titleLarge, AccentText)
+                        Text("Its traffic rose and fell with the light. That suggests it can see where you pointed. A strong lead, not proof: look there.").ts(.bodySmall)
+                    case .noReaction?: Text("No clear reaction").ts(.titleLarge)
+                        Text("Its traffic didn't follow the light. It may face elsewhere, be recording to a card, or not be a camera. Try another direction.").ts(.bodySmall)
+                    default: Text("Too quiet to tell").ts(.titleLarge)
+                        Text("It sent almost nothing during the test (idle, asleep, or on another channel). Try again later, or move closer.").ts(.bodySmall)
+                    }
+                    VGap(6)
+                    Text(String(format: "best match: %@ · r %.2f · on/off ×%.1f", r.bestMetric.isEmpty ? "-" : r.bestMetric, r.bestR, r.bestRatio)).ts(.label, TextMid)
+                case .failed(let why):
+                    Text("Couldn't start").ts(.titleMedium); Text(why).ts(.bodySmall)
+                }
+                if !r.samples.isEmpty {
+                    VGap(12)
+                    // one bar per second: height = activity (frames + receipts), pink = light was on
+                    let vals = r.samples.map { Double($0.frames + $0.receipts) }
+                    let top = max(1, vals.max() ?? 1)
+                    HStack(alignment: .bottom, spacing: 2) {
+                        ForEach(Array(r.samples.enumerated()), id: \.offset) { i, s in
+                            RoundedRectangle(cornerRadius: 2).fill(s.on ? Accent : Color.white.opacity(0.35))
+                                .frame(height: max(3, 70 * vals[i] / top))
+                        }
+                    }
+                    .frame(height: 72, alignment: .bottom)
+                }
+            }
+            if r.phase == .done || { if case .failed = r.phase { return true }; return false }() {
+                PillButton("Run again", { r.start(mac: r.mac, name: r.name) }, wide: true, style: .light)
+            }
+        }
     }
 }

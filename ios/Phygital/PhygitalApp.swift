@@ -165,6 +165,7 @@ struct RootView: View {
                     case "Sweep":
                         switch sub {
                         case "heat": HeatScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil })
+                        case "confirm": ConfirmScreen(onBack: { sub = nil })
                         case "follow": FollowScreen(onBack: { sub = nil }, onFind: { mac in ctl.send("TARGET,\(mac)"); sub = "locate" })
                         // v2: Locate is the room map + walk guide, with the hot/cold dial below (was two screens in v1)
                         case "locate": LocateScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil },

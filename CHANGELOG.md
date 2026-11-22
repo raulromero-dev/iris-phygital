@@ -5,6 +5,32 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-22 · Aaron · `main` · "Confirm this camera": light-stimulus test (both apps + CONFIRM)
+
+Integration step 3: the phone gives the stimulus, the board measures, the
+phone decides. A camera that sees a scene change sends more data, so the
+torch blinks a slow rhythm (6 s off, then 6 × 3 s on / 3 s off) toward
+where the user thinks the camera is, and the app checks whether that
+device's traffic follows.
+- **Firmware:** `CONFIRM,<mac>` looks up the device's channel (vendor table,
+  this window's uploaders, or a new 60 s channel memory for quiet and
+  randomized devices), parks there, pauses the BLE scan, and sends that
+  device's `WATCH` line to the phone each second. Auto-release 20 s after
+  the last CONFIRM; `CONFIRM,OFF` at once. Allowed from a **paired** phone or
+  USB, refused in dev mode; `CH`/`SCAN`/`WATCH` themselves stay USB-only.
+  Replies `CONFIRM,ON|NOCH|OFF|REFUSED`. `docs/PROTOCOL.md` updated.
+- **Apps:** `Confirm.swift` / `Confirm.kt` + Confirm screen, from the
+  long-press menu on a Wi-Fi lead. Per second: bytes, frames, receipts
+  (ACK + BlockAck to it); best Pearson r over those and lags 0–2 s, plus
+  mean activity light-on / light-off. Verdicts: **reacts** (r ≥ 0.5 and
+  on/off ≥ 1.3, UNCALIBRATED), **no clear reaction** (not proof it isn't a
+  camera), **too quiet** (< 2 frames or receipts/s). Live bar chart.
+**Tested:** on the board over USB: unknown device → `NOCH`; a quiet nearby
+device → `CONFIRM,ON,…,11`, `WATCH` lines, `CONFIRM,OFF,timeout` after
+20 s. Both apps build. **Not yet tested with a camera**: needs the TK or
+Blink streaming, and the board in paired mode for the iPhone over Bluetooth
+(over the laptop bridge it works in dev mode).
+
 ## 2026-11-22 · Aaron · `main` · follow check (time + stops), iOS first; "Not mine" fix
 
 **Detection-scope change, approved by Aaron** (FUSION §5b "Decisions"):

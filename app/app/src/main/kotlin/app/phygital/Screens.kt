@@ -1,5 +1,6 @@
 package app.phygital
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -194,6 +195,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
     var tab by remember { mutableStateOf(0) }                 // 0 Around you, 1 Mine
     var marking by remember { mutableStateOf<Cand?>(null) }
     var editing by remember { mutableStateOf<Known?>(null) }
+    var acting by remember { mutableStateOf<Cand?>(null) }      // long press on a Wi-Fi lead: Confirm or Mine
     val connected = link == LinkState.CONNECTED
     // The user's own devices (Known.kt) leave "Around you", the radar and the count;
     // the board still hears them and they stay listed under Mine.
@@ -211,6 +213,13 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
 
     if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
     marking?.let { c -> MarkMineDialog(c) { label -> if (label != null) KnownDevices.add(c, label); marking = null } }
+    acting?.let { c ->
+        AlertDialog(onDismissRequest = { acting = null }, containerColor = Paper,
+            title = { Text(c.name, style = MaterialTheme.typography.titleLarge) },
+            text = { Text("Confirm blinks your phone's light at it and checks whether its traffic follows (about 40 s).", style = MaterialTheme.typography.bodySmall) },
+            confirmButton = { TextButton(onClick = { ConfirmRun.start(c.mac, c.name); acting = null; onOpen("confirm") }) { Text("Confirm it's a camera", color = Navy) } },
+            dismissButton = { TextButton(onClick = { marking = c; acting = null }) { Text("This is mine", color = Slate) } })
+    }
     editing?.let { k -> EditMineDialog(k, { KnownDevices.rename(k, it) }, { KnownDevices.remove(k) }, { editing = null }) }
     Page(alert) {
         Header(
@@ -265,7 +274,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
                 val lead = c.weight >= Log.SUSPECT
                 RowItem(if (c.radio == 'W') Ic.WIFI else Ic.BT, c.name,
                     "${if (c.radio == 'W') "Wi-Fi" else "Bluetooth"} · ${c.rssi} dBm${if (c.age > 10) " · ${c.age} s ago" else ""}",
-                    onClick = { onPick(c) }, onLongClick = { marking = c }, titleColor = if (lead) Navy else Faint,
+                    onClick = { onPick(c) }, onLongClick = { if (c.radio == 'W') acting = c else marking = c }, titleColor = if (lead) Navy else Faint,
                     iconBg = if (lead && c.weight >= 70) Color(0xFFFFE0D9) else Color(0xFFE6EDF7), iconTint = if (lead && c.weight >= 70) Ember else Navy) {
                     if (lead) RiskBadge(riskOf(c.weight)) else Text("${c.weight}", style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.width(8.dp)); Chevron()
@@ -818,5 +827,62 @@ fun DebugScreen(onConnect: () -> Unit, onSend: (String) -> Unit) {
                 items(lines.asReversed()) { Text(it, fontSize = 11.sp, color = Slate, fontFamily = FontFamily.Monospace) }
             }
         }
+    }
+}
+
+// ---------------------------------------------------------------- confirm this camera (Confirm.kt)
+@Composable
+fun ConfirmScreen(onBack: () -> Unit) {
+    val phase by ConfirmRun.phase.collectAsStateWithLifecycle()
+    val elapsed by ConfirmRun.elapsed.collectAsStateWithLifecycle()
+    val lightOn by ConfirmRun.lightOn.collectAsStateWithLifecycle()
+    val samples by ConfirmRun.samples.collectAsStateWithLifecycle()
+    val verdict by ConfirmRun.verdict.collectAsStateWithLifecycle()
+    val failure by ConfirmRun.failure.collectAsStateWithLifecycle()
+    BackHandler { ConfirmRun.cancel(); onBack() }
+    Page(verdict == ConfirmRun.Verdict.REACTS) {
+        SubHeader("Confirm", onBack = { ConfirmRun.cancel(); onBack() })
+        GlassCard {
+            Text(ConfirmRun.name.ifBlank { "Wi-Fi device" }, style = MaterialTheme.typography.titleMedium)
+            Text(ConfirmRun.mac, style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.height(8.dp))
+            Text("Point your phone's light at where you think the camera is, from 1 to 3 m, and hold still. The light blinks slowly for about 40 s; a camera that sees it sends more data when it's on. Works best in a dim room.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        GlassCard {
+            when (phase) {
+                ConfirmRun.Phase.IDLE, ConfirmRun.Phase.STARTING -> Text("Asking the companion to listen to this device…", style = MaterialTheme.typography.titleMedium)
+                ConfirmRun.Phase.RUNNING -> {
+                    Text(if (elapsed < ConfirmRun.BASE_S) "Measuring the quiet level…" else if (lightOn) "Light ON" else "Light off",
+                        style = MaterialTheme.typography.titleLarge, color = if (lightOn) Ember else Navy)
+                    Text("${maxOf(0, ConfirmRun.TOTAL_S - elapsed)} s left · hold still", style = MaterialTheme.typography.bodySmall)
+                }
+                ConfirmRun.Phase.DONE -> {
+                    val (t, b) = when (verdict) {
+                        ConfirmRun.Verdict.REACTS -> "It reacts to your light" to "Its traffic rose and fell with the light. That suggests it can see where you pointed. A strong lead, not proof: look there."
+                        ConfirmRun.Verdict.NO_REACTION -> "No clear reaction" to "Its traffic didn't follow the light. It may face elsewhere, be recording to a card, or not be a camera. Try another direction."
+                        else -> "Too quiet to tell" to "It sent almost nothing during the test (idle, asleep, or on another channel). Try again later, or move closer."
+                    }
+                    Text(t, style = MaterialTheme.typography.titleLarge, color = if (verdict == ConfirmRun.Verdict.REACTS) Ember else Navy)
+                    Text(b, style = MaterialTheme.typography.bodySmall)
+                    Text("best match: ${ConfirmRun.bestMetric.ifBlank { "-" }} · r ${"%.2f".format(ConfirmRun.bestR)} · on/off ×${"%.1f".format(ConfirmRun.bestRatio)}",
+                        style = MaterialTheme.typography.labelMedium)
+                }
+                ConfirmRun.Phase.FAILED -> { Text("Couldn't start", style = MaterialTheme.typography.titleMedium); Text(failure, style = MaterialTheme.typography.bodySmall) }
+            }
+            if (samples.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                // one bar per second: height = activity (frames + receipts), red = light was on
+                val vals = samples.map { (it.frames + it.receipts).toFloat() }
+                val top = maxOf(1f, vals.maxOrNull() ?: 1f)
+                Row(Modifier.fillMaxWidth().height(72.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+                    samples.forEachIndexed { i, s ->
+                        Box(Modifier.weight(1f).height((3 + 69 * vals[i] / top).dp).background(if (s.on) Ember else Slate.copy(alpha = 0.4f), RoundedCornerShape(2.dp)))
+                    }
+                }
+            }
+        }
+        if (phase == ConfirmRun.Phase.DONE || phase == ConfirmRun.Phase.FAILED)
+            PillButton("Run again", { ConfirmRun.start(ConfirmRun.mac, ConfirmRun.name) }, Modifier.fillMaxWidth(), filled = false)
     }
 }
