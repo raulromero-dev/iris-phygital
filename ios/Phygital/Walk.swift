@@ -110,6 +110,11 @@ final class Walk {
     var hasRotation = false
     var steps = 0
     var yaw0: Float = 0
+    // LiDAR prototype (iOS only, 2026-11-22, RoomScan.swift): with a RoomPlan floor plan, ARKit
+    // gives where the phone is and which way it faces, in the plan's own frame (metres; "up" is
+    // the plan's top). Step counting and taps stand down; nothing about what counts as a lead changes.
+    var plan: FloorPlan?
+    var arMode: Bool { plan != nil }
     @ObservationIgnored var onQuarter: (() -> Void)?     // haptic tick every 90° of a turn (Controller)
 
     @ObservationIgnored private var yaw: Float = 0
@@ -125,7 +130,7 @@ final class Walk {
     // ---------------------------------------------------------------- sensors
     func onYaw(_ y: Float, _ t: Int64) {
         yaw = y; yawOk = true
-        if started {
+        if started || arMode {          // with the floor plan the heading is meaningful before the start
             let h = norm180(y - yaw0)
             if heading == nil || abs(norm180(h - heading!)) > 2 { heading = h }   // throttle redraws
         }
@@ -144,6 +149,7 @@ final class Walk {
 
     func onStep() {
         steps += 1
+        if arMode { return }                                      // ARKit places "you"
         if !started || capture != nil || !yawOk { return }    // turning in place isn't walking
         guard let p = you else { return }
         let h = Double(norm180(yaw - yaw0)) * .pi / 180
@@ -168,7 +174,7 @@ final class Walk {
     // ---------------------------------------------------------------- user actions
     /// A tap on the sketch: "I'm here". Before the start it sets the starting point.
     func tapAt(_ x: Float, _ y: Float) {
-        if capture != nil { return }
+        if capture != nil || arMode { return }                   // ARKit places "you"
         walked = 0
         you = Pos(x: min(roomW, max(0, x)), y: min(roomH, max(0, y)), err: ERR_FIX_M)
     }
@@ -176,8 +182,32 @@ final class Walk {
     /// Facing the far wall (top of the sketch) now: that direction becomes "up".
     /// Without a tap the walk starts in the middle of the room.
     func start() {
+        if arMode {
+            // the plan's top is "up" already; ARKit's heading is measured from it
+            yaw0 = 0; started = true; return
+        }
         if you == nil { walked = 0; you = Pos(x: roomW / 2, y: roomH / 2, err: ERR_FIX_M) }
         yaw0 = yaw; started = true; heading = 0
+    }
+
+    /// A finished LiDAR scan: the map becomes the scanned room; spots measured on the old sketch don't fit it.
+    func useAR(_ p: FloorPlan) {
+        plan = p; roomW = p.w; roomH = p.h
+        capture = nil; spots = []; started = false; you = nil; heading = nil; walked = 0; steps = 0
+        hasRotation = true
+    }
+
+    /// Back to the sketch + step counting.
+    func dropAR() {
+        plan = nil; roomW = 4.5; roomH = 3.5
+        capture = nil; spots = []; started = false; you = nil; heading = nil; walked = 0; steps = 0
+    }
+
+    /// ARKit position, map metres. Only moves the dot when it moved 5 cm (fewer redraws).
+    func onPose(_ x: Float, _ y: Float) {
+        guard arMode else { return }
+        if let p = you, hypotf(p.x - x, p.y - y) < 0.05 { return }
+        you = Pos(x: x, y: y, err: 0.1)
     }
 
     func beginCapture(_ target: String, _ now: Int64) {
@@ -251,7 +281,12 @@ final class Walk {
                            body: "Strongest by the \(wall), but weak there too. It may be on the other side of that wall.",
                            best: best, max: mx, spread: spread, points: fine)
         }
-        let place = d < 1.0 ? "spot \(best.n), by the \(wall)" : "spot \(best.n)"
+        var place = d < 1.0 ? "spot \(best.n), by the \(wall)" : "spot \(best.n)"
+        // with a scanned plan, name the nearest piece of furniture (wording only)
+        if let near = plan?.objects.min(by: { hypotf($0.cx - best.x, $0.cy - best.y) < hypotf($1.cx - best.x, $1.cy - best.y) }),
+           hypotf(near.cx - best.x, near.cy - best.y) < 1.2 {
+            place += ", near the \(near.label)"
+        }
         var body = "Strongest at \(place)."
         if best.bearing(yaw0) != nil { body += " The arrow shows which way it was strongest there." }
         if radio == "B" { body += " Trackers are small: check bags, pockets, and under and behind furniture there." }
@@ -308,7 +343,8 @@ final class Walk {
             arr.append(j)
         }
         let o: [String: Any] = ["room_m": [Double(roomW), Double(roomH)], "step_m": Double(stepLen), "steps": steps,
-                                "yaw0": Double(yaw0), "rotation_sensor": hasRotation, "spots": arr]
+                                "yaw0": Double(yaw0), "rotation_sensor": hasRotation, "spots": arr,
+                                "ar": arMode, "plan": plan?.json ?? NSNull()]
         guard let d = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys]) else { return "{}" }
         return String(decoding: d, as: UTF8.self)
     }

@@ -5,6 +5,45 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-22 · Aaron · `main` · iPhone app: LiDAR room map (RoomPlan scan + ARKit position), prototype
+
+**iOS only, Pro iPhones.** Locate gets **Scan the room**: RoomPlan scans the
+room into walls, doors, windows and labelled furniture. The same ARSession then
+keeps tracking, so ARKit gives the phone's position (a few cm) and heading in the
+scan's frame.
+- Spots land where you stood, with no taps or step length.
+- The arrows and the "turn left/right" hint use the camera's heading.
+- The map draws the real room.
+- The verdict can name the nearest furniture ("near the TV").
+
+**Why:** step counting drifts about 10% of the distance walked, and the room was
+a hand-set rectangle. A scan fixes both and stays on the phone (unlike the
+Gemini-photo sketch in `docs/MAP.md`).
+
+**What it doesn't change:** the board still measures. Lead rules, thresholds
+and the walk's guidance constants are untouched. Phones without LiDAR keep
+the sketch and step counting.
+
+**Code:**
+- New `RoomScan.swift`: plan model and builder, `ARTracker` polling the
+  session at 15 Hz, and the scan screen.
+- `Walk.swift` gets an AR mode: `plan`, `useAR`/`dropAR`, `onPose`. Steps and
+  taps are ignored in it, and the plan is saved with the walk.
+- `Motion.swift` stands down in AR mode.
+- `MapScreen.swift`: scan button, plan drawing, tracking status.
+- `Info.plist`: camera permission (only used while scanning and mapping;
+  nothing recorded or sent).
+
+**Tested:**
+- Builds clean.
+- Simulator (no LiDAR): Locate unchanged.
+- Aaron's iPhone 16 Pro: scan and walk worked.
+
+**Next:**
+- The map's top is set by the longest wall, not by "the far wall".
+- After leaving Locate, ARKit has to relocalise (point at the walls).
+- Compare it against a step-counting walk on the same camera, as in MAP.md.
+
 ## 2026-11-22 · Aaron · `main` · iPhone app: in-app text says Iris too
 
 **iOS only.** Everything the user reads now says Iris:

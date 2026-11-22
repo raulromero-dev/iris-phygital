@@ -38,6 +38,7 @@ final class Motion {
     func stop() { mm.stopDeviceMotionUpdates(); last = nil }
 
     private func handle(_ dm: CMDeviceMotion) {
+        if Walk.shared.arMode { return }      // LiDAR walk: ARKit gives position and heading (RoomScan.swift)
         let now = nowMs()
         // CMRotationMatrix maps the reference frame to the device frame: the transpose of
         // Android's getRotationMatrix (device → world). So Android's r[row*3+col] is m(col+1)(row+1):

@@ -15,6 +15,7 @@ should be made in both.
 | `Walk.swift`, `Motion.swift`, `MapScreen.swift` | same names | room-map walk (CoreMotion instead of Android sensors); `MapScreen.swift` is now the whole Locate screen |
 | `Screens.swift`, `Ui.swift`, `Icons.swift`, `Theme.swift` | same names | UI |
 | `PhygitalApp.swift` | `MainActivity.kt` | app entry, link ownership, tab bar |
+| `RoomScan.swift` | (none, iOS only) | LiDAR room scan (RoomPlan) and ARKit position for the room map, Pro iPhones |
 
 What differs from Android, and why:
 

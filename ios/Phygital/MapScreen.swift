@@ -34,6 +34,7 @@ struct LocateScreen: View {
     let onAuto: () -> Void
     let motionStart: () -> Void
     let motionStop: () -> Void
+    @State private var scanning = false        // LiDAR room scan (RoomScan.swift) on screen
 
     var body: some View {
         let wk = Walk.shared, s = AppState.shared
@@ -47,6 +48,7 @@ struct LocateScreen: View {
         let guide = target.map { wk.guide(spots, $0) }
         let name = s.status.flatMap { $0.name.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0.name }
         let signals = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT }.count
+        let plan = wk.plan, ar = ARTracker.shared
 
         Backdrop(alert: verdict?.hot == true) {
             ScrollViewReader { proxy in
@@ -68,15 +70,24 @@ struct LocateScreen: View {
 
                         GlassCard(fill: Color.white.opacity(0.16), pad: 16) {
                             HStack(spacing: 6) {
-                                Eyebrow("Room map", TextHi); Spacer()
+                                Eyebrow(plan == nil ? "Room map" : "Room map · LiDAR", TextHi); Spacer()
                                 Ico(.wifi, TextHi, 16); Ico(.bt, TextHi, 16)
                                 Text(signals == 1 ? "1 signal nearby" : "\(signals) signals nearby").ts(.bodySmall, TextHi)
+                            }
+                            // Pro iPhones: scan the room instead of sketching it (prototype)
+                            if ARTracker.supported && c == nil {
+                                VGap(10)
+                                HStack(spacing: 8) {
+                                    Chip(plan == nil ? "Scan the room" : "Scan again", false, { scanning = true }, icon: .scan)
+                                    if plan != nil { Chip("Use the sketch", false, { ar.drop() }) }
+                                    Spacer()
+                                }
                             }
                             VGap(12)
                             GeometryReader { g in
                                 Canvas { ctx, size in
                                     let geo = Geo(size, w, h)
-                                    drawMap(&ctx, geo, spots, verdict, target, wk.yaw0)
+                                    drawMap(&ctx, geo, spots, verdict, target, wk.yaw0, plan)
                                     // you: facing cone, error circle, dot (the design's dark dot with a sage halo)
                                     if let p = you {
                                         let ctr = geo.px(p.x, p.y)
@@ -133,6 +144,13 @@ struct LocateScreen: View {
                                     PillButton("Stop here", { wk.finish(nowMs()) }, wide: true, style: .light)
                                     PillButton("Cancel", { wk.cancel() }, wide: true, style: .ghost)
                                 }
+                            } else if !wk.started && plan != nil {
+                                // LiDAR walk: ARKit already knows where you are and which way you face
+                                StepLine(n: 1, title: "Stand near the middle of the room",
+                                         detail: ar.tracking == "good" ? "Your dot moves with you. Hold the companion with the phone, camera facing out."
+                                         : "Point the phone around the room so it can find itself.", bodyColor: ar.tracking == "good" ? TextMid : AccentText)
+                                VGap(14)
+                                PillButton("Start the walk", { wk.start() }, wide: true, style: .light, trailing: .arrow, enabled: ar.tracking == "good")
                             } else if !wk.started {
                                 // guided walk (Walk.guide, 2026-11-20): start in the middle; no tap needed
                                 StepLine(n: 1, title: "Stand in the middle, face the far wall",
@@ -187,13 +205,19 @@ struct LocateScreen: View {
 
                         FindCard(onSound: onSound, onAuto: onAuto).id("find")
 
-                        // room size and step length: rough is fine, the map is relative
-                        HStack(spacing: 8) {
+                        if plan != nil {
+                            Text(ar.tracking == "good" ? "Tracking with LiDAR: the dot is where the phone is."
+                                 : ar.tracking == "off" ? "Tracking starts when Locate is open."
+                                 : "Tracking lost: point the phone at the walls for a moment.")
+                                .ts(.bodySmall, ar.tracking == "good" ? TextMid : AccentText).padding(.leading, 8)
+                        }
+                        // room size and step length: rough is fine, the map is relative (not needed with a scan)
+                        if plan == nil { HStack(spacing: 8) {
                             Stepper2(label: "\(f1(w)) m wide", minus: { wk.roomW = max(2, w - 0.5) }, plus: { wk.roomW = min(15, w + 0.5) })
                             Stepper2(label: "\(f1(h)) m deep", minus: { wk.roomH = max(2, h - 0.5) }, plus: { wk.roomH = min(15, h + 0.5) })
                             Stepper2(label: "\(String(format: "%.2f", step)) m step", minus: { wk.stepLen = max(0.4, step - 0.05) },
                                      plus: { wk.stepLen = min(1.0, step + 0.05) })
-                        }
+                        } }
                         if !spots.isEmpty {
                             HStack(spacing: 10) {
                                 PillButton("Save walk", onSave, style: .ghost, icon: .download)
@@ -206,8 +230,12 @@ struct LocateScreen: View {
             }
         }
         // sensors only while this screen is open
-        .onAppear(perform: motionStart)
-        .onDisappear(perform: motionStop)
+        .onAppear { motionStart(); ARTracker.shared.resume() }
+        .onDisappear { motionStop(); ARTracker.shared.pause() }     // camera off when Locate closes
+        .fullScreenCover(isPresented: $scanning) {
+            RoomScanView(onDone: { plan, f in ARTracker.shared.begin(plan, f); scanning = false },
+                         onCancel: { scanning = false; ARTracker.shared.resume() })
+        }
         .task {
             while !Task.isCancelled {
                 wk.tick(nowMs())
@@ -259,7 +287,7 @@ private struct Stepper2: View {
 }
 
 /// Grid, room outline with corner marks, shading, spots, bearing arrows (the design's ROOM MAP card).
-private func drawMap(_ ctx: inout GraphicsContext, _ g: Geo, _ spots: [WalkSpot], _ v: Verdict?, _ mac: String?, _ yaw0: Float) {
+private func drawMap(_ ctx: inout GraphicsContext, _ g: Geo, _ spots: [WalkSpot], _ v: Verdict?, _ mac: String?, _ yaw0: Float, _ plan: FloorPlan?) {
     // faint grid every half metre
     var gx: Float = 0
     while gx <= g.w + 0.01 { ctx.stroke(seg(g.px(gx, 0), g.px(gx, g.h)), with: .color(CocoBlack.opacity(0.08)), lineWidth: 0.5); gx += 0.5 }
@@ -293,6 +321,9 @@ private func drawMap(_ ctx: inout GraphicsContext, _ g: Geo, _ spots: [WalkSpot]
             cx += cell
         }
     }
+    if let plan {
+        drawPlan(&ctx, g, plan)
+    } else {
     let o = g.px(0, 0)
     ctx.stroke(Path(CGRect(x: o.x, y: o.y, width: CGFloat(g.w) * g.k, height: CGFloat(g.h) * g.k)), with: .color(CocoBlack), lineWidth: 1.6)
     // corner marks: dark with a tick when a spot was measured within 1 m of that corner, else dashed pink
@@ -307,6 +338,7 @@ private func drawMap(_ ctx: inout GraphicsContext, _ g: Geo, _ spots: [WalkSpot]
         } else {
             ctx.stroke(disc(p, 8), with: .color(Accent), style: StrokeStyle(lineWidth: 1.2, dash: [2, 2]))
         }
+    }
     }
     for s in spots {
         let ctr = g.px(s.x, s.y)
@@ -328,5 +360,38 @@ private func drawMap(_ ctx: inout GraphicsContext, _ g: Geo, _ spots: [WalkSpot]
             ctx.stroke(seg(tip, CGPoint(x: tip.x - dir.x * 5 + back.x * 3, y: tip.y - dir.y * 5 + back.y * 3)), with: .color(Wineberry), lineWidth: 1.6)
             ctx.stroke(seg(tip, CGPoint(x: tip.x - dir.x * 5 - back.x * 3, y: tip.y - dir.y * 5 - back.y * 3)), with: .color(Wineberry), lineWidth: 1.6)
         }
+    }
+}
+
+/// The scanned room, as in the design's ROOM MAP card: furniture as soft outlines with a small
+/// name, windows as a double line, doors as a gap with a dashed swing, walls on top.
+private func drawPlan(_ ctx: inout GraphicsContext, _ g: Geo, _ plan: FloorPlan) {
+    for o in plan.objects where o.corners.count == 4 {
+        var p = Path()
+        p.move(to: g.px(o.corners[0].0, o.corners[0].1))
+        for c in o.corners.dropFirst() { p.addLine(to: g.px(c.0, c.1)) }
+        p.closeSubpath()
+        ctx.fill(p, with: .color(CocoBlack.opacity(0.05)))
+        ctx.stroke(p, with: .color(CocoBlack.opacity(0.45)), style: StrokeStyle(lineWidth: 1, lineJoin: .round))
+        ctx.draw(Text(o.label).font(.system(size: 9, weight: .medium)).foregroundColor(CocoBlack.opacity(0.55)), at: g.px(o.cx, o.cy))
+    }
+    for wl in plan.walls { ctx.stroke(seg(g.px(wl.x1, wl.y1), g.px(wl.x2, wl.y2)), with: .color(CocoBlack), style: StrokeStyle(lineWidth: 2, lineCap: .round)) }
+    for wn in plan.windows {
+        // a window: light gap in the wall with a thin double line
+        let a = g.px(wn.x1, wn.y1), b = g.px(wn.x2, wn.y2)
+        ctx.stroke(seg(a, b), with: .color(Color.white), lineWidth: 3)
+        ctx.stroke(seg(a, b), with: .color(CocoBlack.opacity(0.6)), lineWidth: 0.6)
+    }
+    for d in plan.doors {
+        let a = g.px(d.x1, d.y1), b = g.px(d.x2, d.y2)
+        ctx.stroke(seg(a, b), with: .color(Color.white), lineWidth: 3.5)            // the opening
+        let r = hypot(b.x - a.x, b.y - a.y), start = atan2(b.y - a.y, b.x - a.x)
+        var swing = Path()
+        swing.move(to: b)
+        for i in 0...12 {
+            let t = start + CGFloat(i) / 12 * (.pi / 2)                       // quarter swing into the room side
+            swing.addLine(to: CGPoint(x: a.x + r * cos(t), y: a.y + r * sin(t)))
+        }
+        ctx.stroke(swing, with: .color(CocoBlack.opacity(0.4)), style: StrokeStyle(lineWidth: 0.8, dash: [2, 2]))
     }
 }
