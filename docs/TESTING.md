@@ -183,7 +183,10 @@ phone.
 and SmartTag). How soon a tag switches to that state is up to Apple and
 Samsung, so record the time it took instead of assuming it. The locator leads the tester to the bag. The app's "following
 you" log reaches 0.80 within the day. The tester's own paired devices are
-never flagged.
+never flagged. The tester can mark their own tags as "Mine" in the app
+(2026-11-22): a Tile stays there for good, an AirTag or SmartTag only until
+its address rotates (about 15 min); the planted tag must still alert, and the
+board's own screen still alerts on everything (the list is phone only).
 
 ### 7. Person following the tester over time
 

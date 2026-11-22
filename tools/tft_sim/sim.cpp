@@ -55,8 +55,8 @@ uint8_t tagWeight(const Tag &t) { static const uint8_t base[] = {85, 70, 85, 70,
 void setTarget(const uint8_t *mac, const char *name, uint8_t mode, int) { memcpy(target.mac, mac, 6); snprintf(target.name, 33, "%s", name); target.mode = mode; target.has = true; }
 volatile bool nextTarget = false;
 volatile uint32_t toastAt = 0; const char *volatile toastMsg = "";
-const uint32_t TOAST_MS = 1500;
-void showToast(const char *m) { toastMsg = m; toastAt = simNow; }
+const uint32_t TOAST_MS = 1500; volatile uint32_t toastMs = TOAST_MS;
+void showToast(const char *m, uint32_t ms = TOAST_MS) { toastMsg = m; toastMs = ms; toastAt = simNow; }
 const int BUZZER_PIN = 0;
 
 #include "../../tft_ui.h"

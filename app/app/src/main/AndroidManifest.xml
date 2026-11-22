@@ -17,7 +17,11 @@
     <!-- USB-C cable to the board (phone as USB host) -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
+    <!-- allowBackup false (2026-11-22): the detection log and the "Mine" list
+         (files dir) say where the user has been and what they own; they must not
+         be copied to Google Drive by Auto Backup. -->
     <application
+        android:allowBackup="false"
         android:label="phygital"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

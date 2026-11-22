@@ -54,6 +54,7 @@ object AppState {
                 if (pending.isNotEmpty()) {
                     cands.value = pending.toList()
                     Walk.onDevBatch(pending)          // room map: coarse readings during a turn (Walk.kt)
+                    KnownDevices.onBatch(pending)     // "My devices": keep lastSeen fresh (Known.kt)
                     Log.note(cands.value, room.value) // detection history (Log.kt)
                     pending.clear(); lastBatch = now
                 }

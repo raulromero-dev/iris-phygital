@@ -153,20 +153,34 @@ struct SweepScreen: View {
     let onOpen: (String) -> Void
     let onRoom: (String) -> Void
     @State private var rename = false
+    @State private var tab = 0                       // 0 Around you, 1 Mine (Known.swift)
+    @State private var marking: Cand?
+    @State private var editing: Known?
+    @State private var draft = ""
 
     var body: some View {
         let s = AppState.shared
+        let known = KnownDevices.shared.list
         let link = s.link, st = s.status
         let connected = link == .connected
-        let cands = (s.debug ? s.cands : s.cands.filter { $0.weight >= EvidenceLog.SUSPECT })
+        // The user's own devices leave "Around you", the flower and the count;
+        // the board still hears them and they stay listed under Mine.
+        let mineKeys = Set(known.map(\.key))
+        let around = s.cands.filter { !mineKeys.contains(KnownDevices.key($0)) }
+        let cands = (s.debug ? around : around.filter { $0.weight >= EvidenceLog.SUSPECT })
             .sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.rssi > $1.rssi }
-        let suspects = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT }
+        let suspects = around.filter { $0.weight >= EvidenceLog.SUSPECT }
         let heat = s.det?.heat ?? 0
         // Flower: a strong heat verdict counts as a high lead, a single-method one as medium
         // (the log already files a strong heat verdict at weight 70). Display only.
         let risks = suspects.map { riskOf($0.weight) } + (heat >= 2 ? [.high] : heat == 1 ? [.medium] : [])
         let top: Risk? = risks.contains(.high) ? .high : risks.contains(.medium) ? .medium : risks.isEmpty ? nil : .low
-        let alert = st?.wifiAlert == true || st?.tagAlert == true || heat >= 1
+        // Bluetooth alert: every tracker is in the DEV list, so if all Bluetooth leads are the
+        // user's own they explain it. The Wi-Fi alert stays as the board sends it: it can also
+        // come from streaming or camera-like network names that DEV doesn't list.
+        let btOwnOnly = s.cands.contains { $0.radio == "B" && $0.weight >= EvidenceLog.SUSPECT }
+            && !around.contains { $0.radio == "B" && $0.weight >= EvidenceLog.SUSPECT }
+        let alert = st?.wifiAlert == true || (st?.tagAlert == true && !btOwnOnly) || heat >= 1
         let step = s.sweepStep
         let mode: FlowerMode = !connected
             ? .idle(link == .searching ? "Searching" : "Not paired", link == .searching ? "for the companion" : "Tap Pair to start")
@@ -191,7 +205,15 @@ struct SweepScreen: View {
             .font(.system(size: 14)).foregroundStyle(TextMid)
             .padding(.leading, 8)
 
-            if !cands.isEmpty {
+            // Around you / Mine (Known.swift)
+            if connected || !known.isEmpty {
+                HStack(spacing: 8) {
+                    Chip("Around you · \(cands.count)", tab == 0, { tab = 0 })
+                    Chip("Mine · \(known.count)", tab == 1, { tab = 1 })
+                }
+            }
+
+            if tab == 0 && !cands.isEmpty {
                 GlassCard(pad: 14) {
                     ForEach(Array(cands.enumerated()), id: \.element) { i, c in
                         if i > 0 { HLine() }
@@ -201,18 +223,42 @@ struct SweepScreen: View {
                                 "\(c.radio == "W" ? "Wi-Fi" : "Bluetooth") · \(c.rssi) dBm\(c.age > 10 ? " · \(c.age) s ago" : "")",
                                 onClick: { onPick(c) }, titleColor: lead ? TextHi : TextLo,
                                 iconBg: lead && r == .high ? Accent : lead && r == .medium ? Warn.opacity(0.25) : Color.black.opacity(0.35),
-                                iconTint: lead && r == .medium ? Warn : TextHi) {
+                                iconTint: lead && r == .medium ? Warn : TextHi,
+                                onLongClick: { draft = c.name; marking = c }) {
                             if !lead { Text("\(c.weight)").ts(.label) }     // debug only: below the suspect line
                             else if r != .high { RiskBadge(r) }
                             HGap(6); Chevron()
                         }
                     }
+                    VGap(6)
+                    Text("Hold a device to mark it as yours.").ts(.label)
                 }
-            } else if connected {
+            } else if tab == 0 && connected {
                 GlassCard {
                     Text("Nothing to look at yet").ts(.titleMedium)
                     VGap(4)
                     Text("Keep sweeping. Anything that looks like a camera or tracker shows up here.").ts(.bodySmall)
+                }
+            }
+
+            if tab == 1 {
+                GlassCard(pad: 14) {
+                    if known.isEmpty {
+                        Text("Nothing marked yet").ts(.titleMedium)
+                        VGap(4)
+                        Text("Under Around you, hold one of your own devices (your Tile, your AirTag) to mark it as yours.").ts(.bodySmall)
+                    }
+                    ForEach(Array(known.sorted { $0.lastSeen > $1.lastSeen }.enumerated()), id: \.element) { i, k in
+                        if i > 0 { HLine() }
+                        let now = s.cands.first { KnownDevices.key($0) == k.key }
+                        RowItem(k.radio == "W" ? .wifi : .bt, k.label,
+                                "\(k.kind)\(now.map { " · \($0.rssi) dBm now" } ?? " · not heard")\(k.rotates ? " · changes address" : "")",
+                                onClick: { draft = k.label; editing = k }) { Chevron() }
+                    }
+                    if !known.isEmpty {
+                        VGap(6)
+                        Text("Still heard, just no alerts. Tap one to rename it or put it back.").ts(.label)
+                    }
                 }
             }
 
@@ -229,6 +275,20 @@ struct SweepScreen: View {
             SweepGuideCard(step: step) { s.sweepStep = step >= GUIDE.count ? 0 : step + 1 }
         }
         .modifier(RenameAlert(shown: $rename, current: s.room, onDone: onRoom))
+        .alert("This is mine", isPresented: Binding(get: { marking != nil }, set: { if !$0 { marking = nil } }), presenting: marking) { c in
+            TextField("Name", text: $draft)
+            Button("Mark as mine") { KnownDevices.shared.add(c, label: draft.trimmingCharacters(in: .whitespaces)) }
+            Button("Cancel", role: .cancel) {}
+        } message: { c in
+            Text("It stays listed under Mine and no longer raises an alert. The companion still hears it." +
+                 (Known.rotating(String(c.radio), c.name) ? " This tag changes its address about every 15 minutes, so it may show up again." : ""))
+        }
+        .alert("Your device", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { k in
+            TextField("Name", text: $draft)
+            Button("Save") { KnownDevices.shared.rename(k, draft.trimmingCharacters(in: .whitespaces)) }
+            Button("Not mine", role: .destructive) { KnownDevices.shared.remove(k) }
+            Button("Cancel", role: .cancel) {}
+        } message: { k in Text("\(k.kind) · \(k.mac)") }
     }
 }
 

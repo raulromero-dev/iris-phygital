@@ -31,7 +31,8 @@ final class AppState {
 
     var link = LinkState.off
     var transport = "ble"                 // "ble" or "bridge" (iOS has no USB serial host, so no "usb")
-    // Simulator → laptop is the same machine; on a phone use the laptop's LAN address.
+    // Simulator → laptop is the same machine; on a phone use the laptop's LAN address
+    // and start the bridge with --host 0.0.0.0 (it listens on localhost only by default).
     var bridgeHost = "127.0.0.1:8766"
     var debug = false
     var runSpire = false                  // debug only: SPIRE has no license
@@ -67,6 +68,7 @@ final class AppState {
             if !pending.isEmpty {
                 cands = pending
                 Walk.shared.onDevBatch(pending)                     // room map: coarse readings during a turn (Walk.swift)
+                KnownDevices.shared.onBatch(pending)                // "My devices": keep lastSeen fresh (Known.swift)
                 EvidenceLog.shared.note(cands, room: room)          // detection history (Log.swift)
                 pending.removeAll(); lastBatch = now
             } else if now - lastBatch > 15000 { if !cands.isEmpty { cands = [] } }

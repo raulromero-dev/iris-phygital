@@ -483,7 +483,7 @@ void renderTrackers() {
 
 // ---------------------------------------------------------------- toast
 const int TOAST_Y = 136;
-bool toastUp() { return toastAt && millis() - toastAt < TOAST_MS; }
+bool toastUp() { return toastAt && millis() - toastAt < toastMs; }
 void renderToast() {
   char buf[40];
   snprintf(buf, sizeof(buf), "%s", toastMsg);

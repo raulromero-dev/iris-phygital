@@ -103,6 +103,41 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
         dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Cancel", color = Slate) } })
 }
 
+// "This is mine" (Known.kt): name the device; it moves to the Mine list
+@Composable
+fun MarkMineDialog(c: Cand, onDone: (String?) -> Unit) {
+    var v by remember { mutableStateOf(c.name) }
+    AlertDialog(onDismissRequest = { onDone(null) }, containerColor = Paper,
+        title = { Text("This is mine", style = MaterialTheme.typography.titleLarge) },
+        text = { Column {
+            OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            Text("It stays listed under Mine and no longer raises an alert. The companion still hears it." +
+                if (Known.rotating(c.radio, c.name)) " This tag changes its address about every 15 minutes, so it may show up again." else "",
+                style = MaterialTheme.typography.bodySmall)
+        } },
+        confirmButton = { TextButton(onClick = { onDone(v.trim()) }) { Text("Mark as mine", color = Navy) } },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Cancel", color = Slate) } })
+}
+
+// one of the user's own devices: rename it, or put it back under Around you
+@Composable
+fun EditMineDialog(k: Known, onRename: (String) -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
+    var v by remember { mutableStateOf(k.label) }
+    AlertDialog(onDismissRequest = onClose, containerColor = Paper,
+        title = { Text("Your device", style = MaterialTheme.typography.titleLarge) },
+        text = { Column {
+            OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            Text("${k.kind} · ${k.mac}", style = MaterialTheme.typography.labelMedium)
+        } },
+        confirmButton = { TextButton(onClick = { onRename(v.trim()); onClose() }) { Text("Save", color = Navy) } },
+        dismissButton = { Row {
+            TextButton(onClick = { onRemove(); onClose() }) { Text("Not mine", color = Ember) }
+            TextButton(onClick = onClose) { Text("Cancel", color = Slate) }
+        } })
+}
+
 // ---------------------------------------------------------------- welcome
 @Composable
 fun WelcomeScreen(onContinue: () -> Unit) {
@@ -153,14 +188,29 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
     val debug by AppState.debug.collectAsStateWithLifecycle()
     val room by AppState.room.collectAsStateWithLifecycle()
     val step by AppState.sweepStep.collectAsStateWithLifecycle()
+    val known by KnownDevices.list.collectAsStateWithLifecycle()
     var rename by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(0) }                 // 0 Around you, 1 Mine
+    var marking by remember { mutableStateOf<Cand?>(null) }
+    var editing by remember { mutableStateOf<Known?>(null) }
     val connected = link == LinkState.CONNECTED
-    val cands = (if (debug) all else all.filter { it.weight >= Log.SUSPECT }).sortedWith(compareByDescending<Cand> { it.weight }.thenByDescending { it.rssi })
+    // The user's own devices (Known.kt) leave "Around you", the radar and the count;
+    // the board still hears them and they stay listed under Mine.
+    val mineKeys = known.map { KnownDevices.key(it.mac, it.radio) }.toSet()
+    val around = all.filter { KnownDevices.key(it.mac, it.radio) !in mineKeys }
+    val cands = (if (debug) around else around.filter { it.weight >= Log.SUSPECT }).sortedWith(compareByDescending<Cand> { it.weight }.thenByDescending { it.rssi })
     val heat = det?.heat ?: 0
-    val alert = st?.wifiAlert == true || st?.tagAlert == true || heat >= 1
-    val signals = all.count { it.weight >= Log.SUSPECT }
+    // Bluetooth alert: every tracker is in the DEV list, so if all Bluetooth leads are
+    // the user's own, they explain it. The Wi-Fi alert stays as the board sends it: it
+    // can also come from streaming or camera-like network names that DEV doesn't list.
+    val btOwnOnly = all.any { it.radio == 'B' && it.weight >= Log.SUSPECT } &&
+        around.none { it.radio == 'B' && it.weight >= Log.SUSPECT }
+    val alert = st?.wifiAlert == true || (st?.tagAlert == true && !btOwnOnly) || heat >= 1
+    val signals = around.count { it.weight >= Log.SUSPECT }
 
     if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
+    marking?.let { c -> MarkMineDialog(c) { label -> if (label != null) KnownDevices.add(c, label); marking = null } }
+    editing?.let { k -> EditMineDialog(k, { KnownDevices.rename(k, it) }, { KnownDevices.remove(k) }, { editing = null }) }
     Page(alert) {
         Header(
             eyebrow = when (link) { LinkState.CONNECTED -> "● Scanning"; LinkState.SEARCHING -> "● Looking for companion"; else -> "○ Not connected" },
@@ -202,17 +252,45 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
             }
         }
 
-        if (cands.isNotEmpty()) GlassCard(pad = 12) {
+        // Around you / Mine (Known.kt)
+        if (connected || known.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("Around you · ${cands.size}", tab == 0, { tab = 0 })
+            Chip("Mine · ${known.size}", tab == 1, { tab = 1 })
+        }
+
+        if (tab == 0 && cands.isNotEmpty()) GlassCard(pad = 12) {
             cands.forEachIndexed { i, c ->
                 if (i > 0) Divider()
                 val lead = c.weight >= Log.SUSPECT
                 RowItem(if (c.radio == 'W') Ic.WIFI else Ic.BT, c.name,
                     "${if (c.radio == 'W') "Wi-Fi" else "Bluetooth"} · ${c.rssi} dBm${if (c.age > 10) " · ${c.age} s ago" else ""}",
-                    onClick = { onPick(c) }, titleColor = if (lead) Navy else Faint,
+                    onClick = { onPick(c) }, onLongClick = { marking = c }, titleColor = if (lead) Navy else Faint,
                     iconBg = if (lead && c.weight >= 70) Color(0xFFFFE0D9) else Color(0xFFE6EDF7), iconTint = if (lead && c.weight >= 70) Ember else Navy) {
                     if (lead) RiskBadge(riskOf(c.weight)) else Text("${c.weight}", style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.width(8.dp)); Chevron()
                 }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text("Hold a device to mark it as yours.", style = MaterialTheme.typography.labelMedium)
+        }
+
+        if (tab == 1) GlassCard(pad = 12) {
+            if (known.isEmpty()) {
+                Text("Nothing marked yet", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text("Under Around you, hold one of your own devices (your Tile, your AirTag) to mark it as yours.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            known.sortedByDescending { it.lastSeen }.forEachIndexed { i, k ->
+                if (i > 0) Divider()
+                val now = all.firstOrNull { KnownDevices.key(it.mac, it.radio) == KnownDevices.key(k.mac, k.radio) }
+                RowItem(if (k.radio == 'W') Ic.WIFI else Ic.BT, k.label,
+                    "${k.kind}${if (now != null) " · ${now.rssi} dBm now" else " · not heard"}${if (k.rotates) " · changes address" else ""}",
+                    onClick = { editing = k }) { Chevron() }
+            }
+            if (known.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text("Still heard, just no alerts. Tap one to rename it or put it back.", style = MaterialTheme.typography.labelMedium)
             }
         }
 

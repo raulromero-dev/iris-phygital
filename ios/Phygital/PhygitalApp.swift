@@ -154,7 +154,8 @@ struct RootView: View {
         let tabs: [(String, Ic)] = [("Sweep", .sweep), ("Log", .log), ("Help", .help), ("Profile", .profile)]
             + (s.debug ? [("Debug", .info)] : [])
         let current = tab < tabs.count ? tab : 0
-        let leads = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT }.count
+        // the user's own devices (Known.swift) don't count as leads
+        let leads = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT && !KnownDevices.shared.isKnown($0) }.count
         return VStack(spacing: 0) {
             ZStack(alignment: .bottom) {
                 Group {

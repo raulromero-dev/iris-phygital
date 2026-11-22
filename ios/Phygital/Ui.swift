@@ -185,12 +185,14 @@ struct RowItem<Trailing: View>: View {
     let ic: Ic; let title: String; let subtitle: String
     var onClick: (() -> Void)? = nil; var titleColor: Color = TextHi
     var iconBg: Color = Tile; var iconTint: Color = TextHi; var square = false
+    var onLongClick: (() -> Void)? = nil        // e.g. "this is mine" on the Sweep list
     let trailing: Trailing
 
     init(_ ic: Ic, _ title: String, _ subtitle: String, onClick: (() -> Void)? = nil, titleColor: Color = TextHi,
-         iconBg: Color = Tile, iconTint: Color = TextHi, square: Bool = false, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+         iconBg: Color = Tile, iconTint: Color = TextHi, square: Bool = false, onLongClick: (() -> Void)? = nil,
+         @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
         self.ic = ic; self.title = title; self.subtitle = subtitle; self.onClick = onClick; self.titleColor = titleColor
-        self.iconBg = iconBg; self.iconTint = iconTint; self.square = square; self.trailing = trailing()
+        self.iconBg = iconBg; self.iconTint = iconTint; self.square = square; self.onLongClick = onLongClick; self.trailing = trailing()
     }
 
     var body: some View {
@@ -205,6 +207,8 @@ struct RowItem<Trailing: View>: View {
         }
         .padding(.vertical, 11)
         .tappable(onClick)
+        // iOS's own long-press pattern (a plain gesture would also fire the tap)
+        .contextMenu { if let onLongClick { Button("This is mine", systemImage: "person.crop.circle.badge.checkmark", action: onLongClick) } }
     }
 }
 

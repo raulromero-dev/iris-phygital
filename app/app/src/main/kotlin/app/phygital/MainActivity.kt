@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         motion = Motion(this)
         Walk.onQuarter = { buzz() }               // a tick every 90° of a room-map turn
         Log.init(this)
+        KnownDevices.init(this)
         AppState.room.value = prefs.getString("room", "This room") ?: "This room"
         var scripted = false
         // for scripted runs: adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true

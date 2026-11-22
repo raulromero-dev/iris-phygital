@@ -16,6 +16,14 @@ text, `6E400002` write = phone → board text, `6E400004` notify = thermal
 chunks. The phone requests MTU 517; lines are split across notifications
 and reassembled on `\n`.
 
+**Pairing (2026-11-22).** By default the link needs pairing: on the first
+connection the board shows `CODE nnnnnn` on its screen for up to 30 s and the
+phone asks for it (LE Secure Connections, MITM protection, bonded, so later
+reconnects need no code). Until the link is encrypted and authenticated the
+board sends nothing over Bluetooth and the `6E400002` write characteristic
+refuses writes (Insufficient Encryption / Authentication). Dev mode
+(`DEVLINK,1` over USB) opens the link without a code for team testing.
+
 ### Board → laptop / phone
 
 | Line | Fields | When |
@@ -23,7 +31,7 @@ and reassembled on `\n`.
 | `DEV,<mac>,<W\|B>,<rssi>,<weight>,<age_s>,<name>` | one candidate device: radio, smoothed RSSI, rule weight 0–100, seconds since last heard, name (vendor or tracker type + owner state) | every 5 s, one per candidate, ranked by weight then RSSI |
 | `STATUS,<page>,<sound>,<thermal>,<wifiAlert>,<tagAlert>,<devTotal>,<cands>,<mode>,<mac>,<name>` | device state; `mode` = auto/fixed/none; `mac` = locator target or `-` | every 1 s (also marks the end of a DEV batch) |
 | `LOC,<mac>,<wifi>,<ble>,<fused>,<label>` | locator: per-radio RSSI (`-` if not heard in 5 s), fused (strongest), label VERY CLOSE/CLOSE/NEAR/FAR or LOST | every 250 ms while a target is set |
-| `INFO,phygital,<fw>,<thermal>,<mtu>` | answer to HELLO | |
+| `INFO,phygital,<fw>,<thermal>,<mtu>,<link>` | answer to HELLO; `<link>` (added 2026-11-22) is `paired` (code required) or `dev` (open, `DEVLINK,1`) | |
 | `TGT,<fused>,<age>` | legacy locator line for thermal_host.py's bar | every frame |
 | `FRAME,<768 × temp>` | thermal frame in °C, row-major | every frame, **serial only** (BLE uses the thermal characteristic) |
 | `RADIO,<mgmt>,<data>,<ch>,<scan>,<favour>,<ht>,<ht40>,<ctrl>,<blockack>,<misc>` | Wi-Fi frames heard in the last ~1 s (management, data), current channel, BLE scan on (1/0), channel favouring on (1/0), 802.11n frames, 40 MHz frames, control frames and BlockAcks, and MISC packets (transmissions the radio detected but couldn't decode; no addresses). The last three only count with `FILTER,ALL`; `<misc>` was added 2026-11-14 and older parsers can ignore it. Measurement only | every 1 s after `RADIO,1`, **serial only** |
@@ -48,17 +56,23 @@ TARGET,NONE           no target
 PAGE,<0-3>            OLED page: 0 heat, 1 wifi, 2 locator, 3 trackers
 SOUND,<0|1>           buzzer on/off
 THERM,<0|1>           stream thermal frames over BLE
-SURVEY,<0|1>          survey mode ([ADV]/[DEV] lines for tools/survey.py)
+SURVEY,<0|1>          survey mode ([ADV]/[DEV] lines for tools/survey.py); USB serial only
 DET,<r>,<a>,<s>,<x>,<y>,<dC>,<heat>   heat detector result from the laptop or phone: heat 0 none, 1 lead, 2 strong;
                                    r/a/s are the methods inside it (debug). Old hosts omit <heat>; the board then uses 2 of 3
 
 # radio measurement (laptop only; never sent in normal use; defaults restore normal behaviour)
+# USB serial only since 2026-11-22: over Bluetooth these, SURVEY and TFT are refused (logged as "BLE: refused ...")
 CH,<0-13>[,+|-]       0 = hop as usual (default), n = stay on channel n; ,+ / ,- = listen 40 MHz wide (secondary above/below)
 SCAN,<0|1>            pause/resume the Bluetooth tracker scan (takes effect when the current 5 s round ends; phone link stays up)
 FAVOR,<0|1>           channel favouring for a Wi-Fi target off/on (default on)
 RADIO,<0|1>           RADIO line every second off/on (default off)
 FILTER,<ALL|DEFAULT>  promiscuous filter: ALL adds control frames (thousands/s on a busy channel) and MISC packets, never frames with a failed checksum; DEFAULT = management + data
 WATCH,<mac>|OFF       WATCH line for one transmitter
+
+# phone link (USB serial only; refused over Bluetooth)
+DEVLINK,<0|1>         1 = dev access: phones connect without a code; 0 = pairing required (default).
+                      Saved in flash; the board restarts to apply it
+PAIR,FORGET           forget every paired phone (each must pair again with a new code)
 ```
 
 ## B. Sensor node ↔ host protocol

@@ -13,6 +13,18 @@ struct Entry: Codable, Equatable {
     var risk: Risk { riskOf(weight) }
 }
 
+/// Application Support, excluded from iCloud/computer backups (2026-11-22): the
+/// detection log and the "Mine" list (Known.swift) say where the user has been and
+/// what they own, so they stay on this phone. Set on the folder, so it also covers
+/// files rewritten atomically (a new file would lose a per-file flag).
+func privateDataDir() -> URL {
+    guard var dir = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    else { return FileManager.default.temporaryDirectory }
+    var v = URLResourceValues(); v.isExcludedFromBackup = true
+    try? dir.setResourceValues(v)
+    return dir
+}
+
 @Observable
 final class EvidenceLog {
     static let shared = EvidenceLog()
@@ -29,8 +41,7 @@ final class EvidenceLog {
     private var sweepsURL: URL { dir.appendingPathComponent("sweeps.txt") }
 
     init() {
-        dir = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
-            ?? FileManager.default.temporaryDirectory
+        dir = privateDataDir()
         let dec = JSONDecoder()
         if let s = try? String(contentsOf: logURL, encoding: .utf8) {
             entries = s.split(separator: "\n").compactMap { try? dec.decode(Entry.self, from: Data($0.utf8)) }
@@ -49,7 +60,8 @@ final class EvidenceLog {
     func note(_ cands: [Cand], room: String) {
         if current == 0 { return }
         for c in cands {
-            if c.weight < Self.SUSPECT || !seen.insert(c.mac + String(c.radio)).inserted { continue }
+            // devices the user marked as their own are not evidence (Known.swift)
+            if c.weight < Self.SUSPECT || KnownDevices.shared.isKnown(c) || !seen.insert(c.mac + String(c.radio)).inserted { continue }
             add(Entry(at: nowMs(), kind: c.radio == "W" ? "wifi" : "ble", name: c.name, mac: c.mac, weight: c.weight,
                       rssi: c.rssi, room: room, sweep: current))
         }

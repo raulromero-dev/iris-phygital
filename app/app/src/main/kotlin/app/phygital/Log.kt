@@ -50,7 +50,8 @@ object Log {
     fun note(cands: List<Cand>, room: String) {
         if (current == 0L) return
         for (c in cands) {
-            if (c.weight < SUSPECT || !seen.add(c.mac + c.radio)) continue
+            // devices the user marked as their own are not evidence (Known.kt)
+            if (c.weight < SUSPECT || KnownDevices.isKnown(c) || !seen.add(c.mac + c.radio)) continue
             add(Entry(System.currentTimeMillis(), if (c.radio == 'W') "wifi" else "ble", c.name, c.mac, c.weight, c.rssi, room, current))
         }
     }

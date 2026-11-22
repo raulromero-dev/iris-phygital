@@ -2,7 +2,9 @@ package app.phygital
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,10 +132,18 @@ fun IconCircle(ic: Ic, bg: Color = Color(0xFFE6EDF7), tint: Color = Navy, size: 
 
 // Log / contact / settings row: icon · title + subtitle · something on the right
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun RowItem(ic: Ic, title: String, subtitle: String, onClick: (() -> Unit)? = null, titleColor: Color = Navy,
-            iconBg: Color = Color(0xFFE6EDF7), iconTint: Color = Navy, square: Boolean = false, trailing: @Composable RowScope.() -> Unit = {}) {
+            iconBg: Color = Color(0xFFE6EDF7), iconTint: Color = Navy, square: Boolean = false,
+            onLongClick: (() -> Unit)? = null,   // e.g. "this is mine" on the Sweep list
+            trailing: @Composable RowScope.() -> Unit = {}) {
+    val tap = when {
+        onLongClick != null -> Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
+        onClick != null -> Modifier.clickable(onClick = onClick)
+        else -> Modifier
+    }
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().then(tap).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconCircle(ic, iconBg, iconTint, square = square)

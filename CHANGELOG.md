@@ -5,6 +5,144 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-22 · Aaron · `main` · phone link: passkey pairing, with a dev-access switch
+
+Step 2 of the link-security plan. **Firmware:**
+- **Pairing by default.** The board is display-only: when a phone connects
+  it starts pairing at once and shows `CODE nnnnnn` (a new random code each
+  time) on the OLED and touch screen for up to 30 s; the phone asks for it.
+  LE Secure Connections with MITM protection, bonded, so a paired phone
+  reconnects without a code. The RX characteristic needs an encrypted,
+  authenticated link (`PROPERTY_WRITE_ENC | PROPERTY_WRITE_AUTHEN`), and the
+  board sends nothing (`bleSend`, `bleSendThermal`) until it has one
+  (`linkSecure`, set in `LinkSecurity::onAuthenticationComplete`). Toasts:
+  `CODE …`, then `APP LINKED` or `PAIRING FAILED`.
+- **Dev access:** `DEVLINK,1` over USB saves `devlink` in flash
+  (Preferences, namespace `phygital`) and restarts; the link is then open as
+  before (toast `DEV LINK OPEN` at boot, `APP LINKED DEV` on connect).
+  `DEVLINK,0` restores pairing. Both, and `PAIR,FORGET` (forget every paired
+  phone, `ble_store_clear()`), are serial only; bench commands stay refused
+  over Bluetooth in both modes.
+- `INFO` gains `<link>` (`paired` / `dev`) at the end. Toast duration is now
+  per message (`showToast(msg, ms)`, `toastMs`; also in `tft_ui.h` and the
+  touch-screen simulator stub).
+- `docs/PROTOCOL.md`, `CLAUDE.md` updated.
+**Tested on hardware (iPhone 16 Pro + Mac):**
+- iPhone: asked for the code, paired, linked (log: code shown → `PAIR ok:
+  link encrypted` 15 s later).
+- Stranger (Mac, unpaired, Cancel at the prompt): all writes refused
+  (Insufficient Encryption / Authentication), **0 bytes** received in 6 s.
+- `PAIR,FORGET` works; `DEVLINK,1` → restart → `INFO,…,dev`, and the same
+  unpaired Mac then connected, wrote and received data with no prompt.
+**Left in dev mode:** Aaron's bench board (`DEVLINK,1`), on purpose for now.
+A freshly flashed board starts in **paired** mode.
+**Next person:**
+- Boards flashed with this firmware need pairing: enter the code shown on the
+  board, or send `DEVLINK,1` over USB for dev access.
+- After `PAIR,FORGET`, also forget "Phygital" in the phone's Bluetooth
+  settings, or it won't reconnect.
+- **Android not tested:** iOS retries the app's first `HELLO`/`THERM,1` after
+  pairing; Android may drop a write that triggered bonding. If an Android
+  phone pairs but shows no INFO / heat stream, the app should resend `HELLO`
+  and `THERM,1` once lines start arriving.
+- Not done yet: a rotating private address and generic name (step 3), the app
+  connecting only to its own bonded board, per-board names.
+
+## 2026-11-22 · Aaron · `main` · security quick wins: phone data out of backups, bridge on localhost
+
+Steps 4 and 5 of the link-security plan (pairing is still to come).
+- **iOS:** `privateDataDir()` (`Log.swift`) marks Application Support as
+  excluded from iCloud/computer backups; the evidence log and the "Mine" list
+  (`known.json`) live there. The flag is set on the folder, so files rewritten
+  atomically stay covered. Checked in the simulator: `isExcludedFromBackup`
+  true, `tmutil isexcluded` says Excluded.
+- **Android:** `android:allowBackup="false"`, so Auto Backup no longer copies
+  the files dir (log, sweeps, `known.json`) to Google Drive. Device-to-device
+  transfer on Android 12+ is not covered by this flag (left as is: it is
+  user-initiated, phone to phone).
+- **`tools/bridge.py`:** listens on `127.0.0.1` by default instead of
+  `0.0.0.0`. It forwards every command to the board unchecked, so on all
+  interfaces anyone on the same Wi-Fi could connect and send radio commands.
+  The Android emulator still works (`10.0.2.2` is the Mac's localhost); a
+  real phone on Wi-Fi needs `--host 0.0.0.0`. Checked: `lsof` shows
+  `127.0.0.1:<port>`.
+**Why:** where the user has been and what they own should stay on their
+phone. **Tested:** iOS simulator build + flag check; Android `assembleDebug`;
+bridge started and its socket checked. **Next person:** using the bridge
+from a real phone? Add `--host 0.0.0.0`.
+
+## 2026-11-22 · Aaron · `main` · apps: "My devices" (Around you / Mine on Sweep)
+
+**Detection-scope change, approved by Aaron (app only).** Android and iOS:
+- `Known.kt` / `Known.swift` (new): addresses the user marks as their own,
+  stored on the phone (`known.json` in files dir / Application Support).
+  **Never sent to the board:** the link has no pairing yet, so a board-side
+  list would let anyone add their tracker and hide it.
+- Sweep gets two chips, **Around you** and **Mine**. Hold a device under
+  Around you (Android long press; iOS context menu "This is mine") to name it
+  and move it to Mine. Tap one under Mine to rename it or "Not mine". Mine
+  shows whether each is heard now and its RSSI.
+- Own devices leave the Around you list, the radar/flower and the count, and
+  are not written to the evidence log (`Log.note`). They are **still heard**
+  and always listed under Mine (never hidden silently).
+- Alert: the Bluetooth alert is suppressed only when every Bluetooth lead is
+  one of the user's own (every tracker is in the DEV list). The Wi-Fi alert
+  is left as the board sends it, because it can also come from streaming or
+  camera-like network names that DEV doesn't list.
+- Rotating trackers (AirTag, SmartTag, Find Hub: address changes about every
+  15 min) match only until the address rotates, then show up again; the
+  dialog says so. Their entries are dropped after a day unheard. Fixed
+  addresses (Tile, Wi-Fi gear) are remembered for good.
+- `RowItem` (both apps) gains an optional long press.
+**Unchanged:** the board, its screen and buzzer still alert on the user's own
+devices (the board knows nothing of the list).
+**Tested:** Android `assembleDebug` and iOS simulator build succeed. **Not
+yet tried on a phone with the board.**
+
+## 2026-11-22 · Aaron · `main` · bench commands refused over Bluetooth
+
+`handleLine()` gains a `fromPhone` flag (set for lines from the BLE queue).
+Over Bluetooth it now refuses `SURVEY`, `CH`, `SCAN`, `FAVOR`, `FILTER`,
+`WATCH`, `RADIO` and `TFT`, logging `BLE: refused serial-only command …` on
+serial. **Why:** the link has no pairing yet, so any nearby phone can connect
+and write commands; `SCAN,0` + `CH,13` would silently stop tracker detection
+and park Wi-Fi on an empty channel. Neither app sends these (checked
+`app/` and `ios/`), and `tools/bridge.py` reaches the board over USB serial,
+so nothing the team uses changes. `docs/PROTOCOL.md` updated.
+**Tested:** compiled and flashed (`PSRAM=opi`). Over Bluetooth, from the
+Mac with `bleak` as a stranger's phone would: `SCAN,0`, `CH,13`, `FILTER,ALL`,
+`TFT,x` all logged `BLE: refused …`; `PING` and `HELLO` (INFO reply) still
+work. Over USB, `CH,6`, `SCAN,0`, `SCAN,1`, `CH,0` still work.
+**Next (team decision):** passkey pairing with encrypted characteristics,
+then per-board names (stored on the board, set from the app after pairing,
+reported in `INFO`, never advertised).
+
+## 2026-11-22 · Aaron · `main` · finding: an idle phone link costs Wi-Fi no measurable listening time
+
+No code change. Question: the board's one 2.4 GHz radio serves the Wi-Fi
+sniffer, the BLE scan and the phone link; does the link take listening time
+from Wi-Fi?
+**Test:** board on USB (firmware 0.3 as flashed, `RADIO` with `<misc>`),
+parked on ch 6 with the BLE scan off, `RADIO` every 1 s; `HELLO` every 1 s,
+INFO's MTU (517 linked / 23 not) labels each second. Beacons from fixed APs
+arrive at a steady rate, so lost airtime shows as fewer management frames/s.
+Phone app linked / unlinked / linked / unlinked, ~40–70 s each, app open
+while linked. No thermal camera, so no thermal frames on the link.
+**Result:** unlinked 49.5 beacons/s (82 s), linked 51.0 (110 s), sd ~8.5 per
+second; blocks drifted 57 → 50 → 47 → 48 over time, independent of the link.
+So an idle link (STATUS 1/s, LOC 4/s, DEV every 5 s) costs less than ~5%
+of listening time (the resolution of this run).
+**Not tested:** the link with thermal frames streaming (~4 frames/s of ~1.5 kB
+over BLE), the heaviest case; rerun with the camera attached
+(scratch script `linkcost.py`: park, label seconds by INFO's MTU).
+**Security note (same day, no change made):** the link has no pairing or
+encryption, and `handleLine()` accepts the laptop-only radio commands
+(`CH`, `SCAN`, `FILTER`, …) over Bluetooth too, so any nearby phone could
+read results or switch tracker detection off. Proposed: radio commands
+serial-only, then passkey pairing (code on the board's screen) with
+encrypted characteristics, a rotating address and a generic name. Team
+decision before code.
+
 ## 2026-11-22 · Aaron · `main` · iPhone app: LiDAR room map (RoomPlan scan + ARKit position), prototype
 
 **iOS only, Pro iPhones.** Locate gets **Scan the room**: RoomPlan scans the

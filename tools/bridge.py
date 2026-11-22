@@ -8,6 +8,8 @@ to the board unchanged.
 
     .venv/bin/python tools/bridge.py --port /dev/cu.usbmodem1101
     .venv/bin/python tools/bridge.py --replay data/thermal_runs/2026-11-03_camera_closeup/frames.csv
+    # a real phone on the same Wi-Fi (opens the bridge to everyone on that network):
+    .venv/bin/python tools/bridge.py --port /dev/cu.usbmodem1101 --host 0.0.0.0
 
 --replay needs no board: it plays a recording at 2 frames/s and fakes a few
 devices (DEV/STATUS/LOC lines) so every screen has something to show.
@@ -27,6 +29,11 @@ import time
 from pathlib import Path
 
 clients: list[socket.socket] = []
+# Interface the TCP side listens on. Localhost by default (2026-11-22): the bridge
+# passes every command to the board unchecked, so on 0.0.0.0 anyone on the same
+# Wi-Fi could connect and send radio commands. The Android emulator still works
+# (its 10.0.2.2 is this Mac's localhost); a real phone on Wi-Fi needs --host 0.0.0.0.
+HOST = "127.0.0.1"
 lock = threading.Lock()
 
 
@@ -43,9 +50,10 @@ def broadcast(line: str):
 def serve(port: int, on_command):
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(("0.0.0.0", port))
+    srv.bind((HOST, port))
     srv.listen(4)
-    print(f"bridge listening on :{port}  (emulator: 10.0.2.2:{port}; phone on Wi-Fi: this laptop's IP)")
+    where = "emulator: 10.0.2.2" if HOST == "127.0.0.1" else "phone on Wi-Fi: this laptop's IP"
+    print(f"bridge listening on {HOST}:{port}  ({where}:{port})")
 
     def client(c):
         with lock:
@@ -166,7 +174,11 @@ def main():
     g.add_argument("--port", help="board's serial port")
     g.add_argument("--replay", type=Path, help="frames.csv recording, no board needed")
     ap.add_argument("--tcp", type=int, default=8766)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="interface to listen on (default localhost; 0.0.0.0 lets a phone on the same Wi-Fi connect, and anyone else there)")
     a = ap.parse_args()
+    global HOST
+    HOST = a.host
     try:
         if a.port:
             run_serial(a.port, a.tcp)
