@@ -5,6 +5,116 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-22 · Aaron · `main` · follow check (time + stops), iOS first; "Not mine" fix
+
+**Detection-scope change, approved by Aaron** (FUSION §5b "Decisions"):
+a tracker that stays with the user across separate stops for long enough.
+- **Firmware:** `SEEN` (trackers not with their owner, RSSI ≥ −85, kind
+  `away` / `tag`) and `PLACE` (8 strongest APs) every 5 s, after DEV.
+  `docs/PROTOCOL.md` updated (no longer "planned").
+- **iOS:** `Follow.swift` (new). Stops = stayed ≥ 3 min within 100 m (GPS
+  with accuracy ≤ 50 m, else the PLACE set, Jaccard ≥ 0.3); per tracker:
+  sightings (one per report), time with you (gaps ≤ 60 s bridged), distinct
+  stops, all within 3 h. `away` ≥ 30 min + ≥ 3 stops → **warning** (haptic,
+  local notification "may be following you", worded as a lead); `tag`
+  ≥ 60 min + ≥ 4 stops → **note**. Demo preset: 20 s / 15 m stops, 2 min,
+  3 stops, 10 min. Skips the Mine list. Sweep gets a Follow check card
+  (Start / Demo), `FollowScreen` lists trackers with time and stops; tap →
+  Find it (sends `TARGET`) or "It's mine (or a friend's)". Location: when in
+  use (`NSLocationWhenInUseUsageDescription` added).
+- **`tools/bridge.py --replay`** fakes `SEEN` (its AirTag away and a new
+  Tile) and `PLACE`.
+- **Fix (both apps): "Not mine" and rename didn't work** once a Mine device
+  had been heard again: they matched the entry by value / identity, and
+  `lastSeen` changes every batch. Now matched by address.
+**Tested:** iOS simulator, fake board, simulated GPS walk between three
+spots 60 m apart, Demo preset: the AirTag reached FOLLOWING? (2 min, 3 stops)
+and the Tile a NOTE; "Not mine" verified. On the real board no tracker was
+≥ −85 dBm, so no `SEEN` yet; `PLACE` lines verified.
+**Not done:** Android port of the follow check (parsing, engine, screens);
+running with the app in the background / screen off (iOS background modes
++ "Always" location, Android foreground service); persistence across app
+restarts; other static Bluetooth and Wi-Fi devices; rotation linking.
+
+## 2026-11-22 · Aaron · `main` · receipts per device in FEAT; glass tab bar; finding: screen self-heal stalls the loop
+
+**Receipts per device (integration, step 2; measurement only).**
+- The default promiscuous filter now also takes **ACKs and BlockAcks**
+  (control subtype filter `ACK | BA` only, not every control frame).
+  `FILTER,ALL` still adds every control subtype and MISC.
+- The control-frame path counts receipts addressed to each station already
+  in the window's table (`Station::acks` / `bas`, matched by a 32-bit key
+  then the full MAC). `FEAT` gains `<acks>,<bas>` at the end and is ranked by
+  frames + receipts. Apps parse them (`Feat.acks/bas`, default 0 for older
+  firmware) and Debug shows a `rcpt/s` column.
+- Why: on 2026-11-14 receipts were the one signal that separated a streaming
+  Wi-Fi 6 camera (TK ~190/s) from idle (~1/s) and from a busy phone (~25/s),
+  even though the board can't decode the video. No rule uses them yet.
+- **Tested:** compiled, flashed; `FEAT` carries the new fields. The room was
+  nearly silent (1.7 data, 0.2 control frames/s), so **receipt counts on a
+  live stream are not yet verified**: rerun with the TK camera or a phone
+  streaming. Loop timing: HELLO→INFO median 12 ms, unchanged.
+**Finding (not changed): the touch screen's self-heal stalls the loop.**
+`tftLoop()` re-sends the panel init and pushes the whole canvas every 2 s
+(`tft_ui.h`, 2026-11-20). Command replies that hit it took 35–110 ms (vs a
+12 ms median), every 2–4 s. Suggest pushing only when a panel reset is
+detected, or less often; left to whoever owns the screen code.
+**Glass tab bar.** iOS: the tab bar is a floating capsule of Liquid Glass
+(`.glassEffect(.regular.tint(black 35%).interactive())` on iOS 26, frosted
+`.ultraThinMaterial` before), and pages scroll underneath it
+(`safeAreaInset` of `TabBar.height`). Android: a floating translucent
+capsule (72% paper, white edge, shadow) over the pages, which keep
+`TAB_BAR_SPACE` free at their end (Page, Debug, MapScreen). Compose has no
+backdrop blur without a library, so Android is see-through, not frosted.
+**Tested:** iOS simulator (looks right, content visible through the bar);
+Android builds, **not looked at** (no emulator installed on this Mac).
+
+## 2026-11-22 · Aaron · `main` · FEAT: per-device traffic to the phone (integration, step 1)
+
+First piece of the board ↔ phone integration (board measures, phone thinks).
+**Measurement only: no alert, weight or threshold changes.**
+- **Firmware:** each Wi-Fi uploader in the station table now also counts
+  empty Null/QoS-Null frames (`nulls`) and frames ≥ 1000 B (`big`); the
+  hopper counts dwells per channel (`dwellsOn`). Every 5 s report emits up
+  to 8 `FEAT,<mac>,<ch>,<rssi>,<frames>,<bytes>,<nulls>,<big>,<dwells>,<windowMs>`
+  lines (top by frame count, raw counts), on serial and to the paired phone.
+- **Apps (Android + iOS):** `Feat` parsed and published as one batch with
+  the next STATUS (`AppState.feats`); rates are per second of listening on
+  that channel (`dwells × 0.12 s`). Shown only in the Debug screen for now
+  (frames/s, empty frames/s, kB/s).
+**Why:** Task 2's features (upload rate, empty-frame rate, burstiness) can
+then be computed, logged and tuned on the phone without reflashing boards,
+and laptop recordings get the same data. Includes nearby phones' random
+addresses: shown in Debug only, not stored.
+**Tested:** board flashed, `FEAT` lines on serial (quiet room: 1–2 devices,
+4 dwells per channel per 5 s); iOS simulator on the real board through the
+bridge showed the Debug table. Android builds, not run.
+**Next (needs a decision):** receipts per device (ACK/BlockAck counts, the
+best Wi-Fi 6 camera signal) need control frames on by default; letting the
+paired app park the radio on a lead (`CH`/`SCAN` are USB-only today); phone-
+side feature log for calibration.
+
+## 2026-11-22 · Aaron · `main` · per-board names
+
+So a team can tell boards apart (Aaron's, Raul's, Lily's).
+- **Firmware:** `NAME,<text>` saves the board's name in flash (Preferences
+  `phygital/name`) and answers with an `INFO` line; `INFO` gains `<name>` as
+  its last field. `setBoardName()` keeps printable ASCII, drops commas,
+  trims, caps at 24 characters; empty clears it. Accepted from the phone
+  only over a paired link (or in dev mode), like every phone command.
+  **Never advertised:** the Bluetooth name stays the generic `Phygital`.
+- **Apps (Android + iOS):** `Info` / `DeviceInfo` parse `<link>` and
+  `<name>` (older firmware: both empty). Profile shows the name as the
+  companion's title (fallback "Phygital companion" / "Iris companion");
+  tap it while connected to rename. `boardNameOf()` turns curly quotes from
+  phone keyboards into straight ones and applies the board's rules before
+  sending. The Link row now says `· paired` or `· dev access`.
+**Tested:** over USB, messy input (`NAME,  Aaron's, bench  board ’x`) saved
+as `Aaron's bench  board x`; renamed to `Aaron's` from the iOS app in the
+simulator against the real board through `tools/bridge.py`, and Profile
+updated from the reply; name still there after a restart. Android builds,
+not run. **Aaron's bench board is now named "Aaron's".**
+
 ## 2026-11-22 · Aaron · `main` · phone link: passkey pairing, with a dev-access switch
 
 Step 2 of the link-security plan. **Firmware:**

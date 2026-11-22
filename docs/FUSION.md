@@ -252,16 +252,35 @@ apart. Expected: beacon flagged; a second beacon left in the first room
   be running while walking; tags near their owner go quiet.
 - 2.4 GHz Wi-Fi only (the board's radio); 5 GHz cameras are not seen.
 
-### Open decisions (team, before code)
+### Decisions (Aaron, 2026-11-22)
 
-1. **Thresholds.** The earlier version of this section proposed ≥ 3 places
-   ≥ 500 m apart within 24 h. This plan proposes Normal = T 10 min,
-   N 3 spots, D 200 m, and Demo = 2 min, 3 spots, 30 m. Which do we use?
-2. **Scope.** Trackers + fixed-address Bluetooth + Wi-Fi as above, or
-   trackers only at first?
-3. **Lead weight** 0.80 for a met rule (proposed, not fitted).
-4. **Locator hand-off**: should a new follower take over the locator
-   target automatically, or only when the user taps it?
+Settled after feedback that time should count, not only places, and that
+co-travellers (a bus, a friend walking to class) must not trigger it:
+
+1. **Places are stops**, not distance: a stop is where the user stayed
+   ≥ 3 min within ~100 m (or, indoors with poor GPS, the same set of access
+   points, `PLACE` Jaccard ≥ 0.3). Riding a bus adds time but only the stops
+   where the user got on and off.
+2. **Two kinds, two thresholds** (all within the last 3 h, gaps ≤ 60 s
+   bridged when adding up time):
+
+   | | Tags away from their owner (AirTag, Find My item, SmartTag, Google/Find Hub tag in AWAY state) | Other fixed-address devices (Tile, Chipolo, Pebblebee, tags in UNKNOWN state; later other static Bluetooth) |
+   |---|---|---|
+   | Time with the user | ≥ 30 min | ≥ 60 min |
+   | Separate stops | ≥ 3 | ≥ 4 |
+   | Result | warning: banner, vibration, notification, "Find it" | quiet note in the list, no notification |
+
+   Owner state already removes most co-travellers: a friend's or a
+   passenger's tag is NEAR its owner and never counts. Devices with no owner
+   state need more time and stops, and get a "That's my friend's" button
+   (adds them to the known list).
+3. **Demo preset** (for showing it): stop = 20 s within 15 m, time ≥ 2 min,
+   ≥ 3 stops, within 10 min.
+4. **Locator hand-off** only when the user taps "Find it".
+5. **Scope:** trackers first (from the board's tracker table); other static
+   Bluetooth and Wi-Fi later. Phones are out of reach (they rotate their
+   addresses); this finds what a follower plants or carries, not the person.
+6. Lead weight 0.80 for a met warning rule stays a proposal (not fitted).
 
 ## 5c. Co-moving sources: cellular energy that stays with you
 

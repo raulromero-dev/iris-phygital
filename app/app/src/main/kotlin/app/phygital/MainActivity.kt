@@ -10,6 +10,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,8 +82,10 @@ class MainActivity : ComponentActivity(), LinkListener {
                     if (debug) listOf("Debug" to Ic.INFO) else emptyList()
                 if (tab >= tabs.size) tab = 0
                 BackHandler(enabled = sub != null) { sub = null }
-                Scaffold(containerColor = Mist, bottomBar = { TabBar(tabs, tab) { tab = it; sub = null } }) { pad ->
-                    Box(Modifier.padding(pad)) {
+                // The tab bar floats over the pages (2026-11-22, like the iOS Liquid Glass bar):
+                // pages scroll underneath it and keep TAB_BAR_SPACE free at their end.
+                Scaffold(containerColor = Mist) { pad ->
+                    Box(Modifier.padding(top = pad.calculateTopPadding())) {
                         when (tabs[tab].first) {
                             "Sweep" -> when (sub) {
                                 "heat" -> HeatScreen(onBack = { sub = null })
@@ -99,6 +103,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                                 onClearLog = { Log.clear() }, onRoom = ::setRoom)
                             "Debug" -> DebugScreen(onConnect = { pair() }, onSend = { link?.send(it) })
                         }
+                        TabBar(tabs, tab, Modifier.align(Alignment.BottomCenter)) { tab = it; sub = null }
                     }
                 }
             }
@@ -197,11 +202,19 @@ class MainActivity : ComponentActivity(), LinkListener {
     override fun onDestroy() { stop(); worker.shutdown(); super.onDestroy() }
 }
 
-// Bottom tab bar as in the Figma component sheet: icon in a soft pill when selected, label under it.
+// Room the pages leave free at their end for the floating tab bar.
+val TAB_BAR_SPACE = 104.dp
+
+// Bottom tab bar as in the Figma component sheet: icon in a soft pill when selected, label under
+// it. Since 2026-11-22 a floating translucent capsule over the pages, like the iOS Liquid Glass bar
+// (Compose has no backdrop blur without a library, so it is see-through, not frosted).
 @Composable
-fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, onSelect: (Int) -> Unit) {
+fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(Paper.copy(alpha = 0.92f)).navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
+        modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()
+            .shadow(12.dp, Pill, clip = false)
+            .background(Paper.copy(alpha = 0.72f), Pill).border(1.dp, Color.White.copy(alpha = 0.6f), Pill)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         tabs.forEachIndexed { i, (name, ic) ->

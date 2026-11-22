@@ -156,13 +156,16 @@ struct RootView: View {
         let current = tab < tabs.count ? tab : 0
         // the user's own devices (Known.swift) don't count as leads
         let leads = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT && !KnownDevices.shared.isKnown($0) }.count
-        return VStack(spacing: 0) {
+        // The tab bar floats over the pages (2026-11-22, Liquid Glass): pages scroll underneath
+        // it, so the glass shows them through; the clear inset keeps their last row reachable.
+        return ZStack(alignment: .bottom) {
             ZStack(alignment: .bottom) {
                 Group {
                     switch tabs[current].0 {
                     case "Sweep":
                         switch sub {
                         case "heat": HeatScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil })
+                        case "follow": FollowScreen(onBack: { sub = nil }, onFind: { mac in ctl.send("TARGET,\(mac)"); sub = "locate" })
                         // v2: Locate is the room map + walk guide, with the hot/cold dial below (was two screens in v1)
                         case "locate": LocateScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil },
                                                     onTarget: { ctl.send("TARGET,\($0)") }, onSave: { ctl.saveWalk() },
@@ -180,10 +183,11 @@ struct RootView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: TabBar.height) }
                 if let t = s.toast {
                     Text(t).font(.system(size: 14, weight: .medium)).foregroundStyle(TextHi)
                         .padding(.horizontal, 16).padding(.vertical, 10).background(Solid.opacity(0.95), in: Capsule())
-                        .padding(.bottom, 12).transition(.opacity)
+                        .padding(.bottom, TabBar.height + 12).transition(.opacity)
                 }
             }
             TabBar(tabs: tabs, selected: current, badge: leads) { tab = $0; sub = nil }
@@ -195,9 +199,12 @@ struct RootView: View {
     }
 }
 
-// Bottom tab bar, look v2: near-black with rounded top corners, white icons, the selected
-// one in a dark pill, and the number of leads on Sweep.
+// Bottom tab bar: a floating capsule of Liquid Glass (iOS 26 `.glassEffect`, tinted dark so the
+// white icons stay readable over the pink/green pages; frosted material before iOS 26). White
+// icons, the selected one in a pill, and the number of leads on Sweep. (Was a solid near-black
+// bar with rounded top corners, look v2.)
 struct TabBar: View {
+    static let height: CGFloat = 84                    // capsule + its margin: the pages' bottom inset
     let tabs: [(String, Ic)]; let selected: Int; var badge = 0; let onSelect: (Int) -> Void
     var body: some View {
         HStack(spacing: 0) {
@@ -219,8 +226,21 @@ struct TabBar: View {
                 .tappable { onSelect(i) }
             }
         }
-        .padding(.horizontal, 8).padding(.top, 12).padding(.bottom, 6)
-        .background(TabBg.clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)).ignoresSafeArea(edges: .bottom))
+        .padding(.horizontal, 6).padding(.vertical, 8)
+        .modifier(GlassCapsule())
+        .padding(.horizontal, 12).padding(.bottom, 2)
+    }
+}
+
+/// Liquid Glass where the system has it (iOS 26+), a frosted dark capsule before that.
+struct GlassCapsule: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(Color.black.opacity(0.35)).interactive(), in: Capsule())
+        } else {
+            content.background(Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark))
+                .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 1))
+        }
     }
 }
 

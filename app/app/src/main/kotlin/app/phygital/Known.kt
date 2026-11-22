@@ -57,8 +57,11 @@ object KnownDevices {
         save()
     }
 
-    fun rename(k: Known, label: String) { list.value = list.value.map { if (it === k) it.copy(label = label.ifBlank { it.kind }) else it }; save() }
-    fun remove(k: Known) { list.value = list.value.filterNot { it === k }; save() }
+    // by key, not identity: onBatch() replaces entries (lastSeen), so the copy a dialog holds goes stale
+    fun rename(k: Known, label: String) {
+        list.value = list.value.map { if (key(it.mac, it.radio) == key(k.mac, k.radio)) it.copy(label = label.ifBlank { it.kind }) else it }; save()
+    }
+    fun remove(k: Known) { list.value = list.value.filterNot { key(it.mac, it.radio) == key(k.mac, k.radio) }; save() }
 
     // each DEV batch: refresh lastSeen so rotating entries are only forgotten once really gone
     fun onBatch(cands: List<Cand>) {

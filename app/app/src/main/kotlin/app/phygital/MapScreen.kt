@@ -105,7 +105,8 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
     val c = cap
 
     Backdrop(verdict?.hot == true) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
+            .padding(top = 16.dp, bottom = TAB_BAR_SPACE),   // scrolls under the floating tab bar
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(40.dp).background(Glass, CircleShape).border(1.dp, GlassEdge, CircleShape).clickable(onClick = onBack),

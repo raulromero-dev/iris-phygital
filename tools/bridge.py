@@ -103,6 +103,7 @@ class Sim:
             ["00:00:00:13:4A:AE", "W", -48, 95, "TK mini spy camera (iWFCam app)"],
             ["5C:8A:AE:11:22:33", "B", -62, 85, "AirTag away"],
             ["08:FB:EA:44:55:66", "W", -71, 15, "AMPAK Technology Inc."],
+            ["E4:22:33:44:55:66", "B", -66, 60, "Tile ?"],
         ]
         self.mode, self.mac, self.sound, self.page, self.t0 = "auto", self.devs[0][0], 1, 0, time.time()
         self.k = 0
@@ -137,6 +138,12 @@ class Sim:
         if k % 10 == 0:                                   # every 5 s at 2 fps
             for d in self.devs:
                 broadcast(f"DEV,{d[0]},{d[1]},{d[2]},{d[3]},{random.randint(0, 9)},{d[4]}")
+            # follow check (docs/FUSION.md §5b): trackers not with their owner, and nearby APs
+            for d in self.devs:
+                if d[1] == "B":
+                    kind = "away" if d[4].endswith("away") else "tag"
+                    broadcast(f"SEEN,{d[0]},B,{kind},{d[2]},{d[4]}")
+            broadcast("PLACE,F4:00:00:00:00:01,F4:00:00:00:00:02,F4:00:00:00:00:03")
         if k % 2 == 0:
             broadcast(f"STATUS,{self.page},{self.sound},1,1,1,17,{len(self.devs)},{self.mode},{self.mac},{self.name()}")
         if self.mac != "-":

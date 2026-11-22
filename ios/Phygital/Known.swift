@@ -49,12 +49,14 @@ final class KnownDevices {
         save()
     }
 
+    // by key, not by value: lastSeen changes every batch, so the copy a dialog holds
+    // never equals the stored entry for long
     func rename(_ k: Known, _ label: String) {
-        guard let i = list.firstIndex(of: k) else { return }
+        guard let i = list.firstIndex(where: { $0.key == k.key }) else { return }
         list[i].label = label.isEmpty ? k.kind : label; save()
     }
 
-    func remove(_ k: Known) { list.removeAll { $0 == k }; save() }
+    func remove(_ k: Known) { list.removeAll { $0.key == k.key }; save() }
 
     // each DEV batch: refresh lastSeen so rotating entries are only forgotten once really gone
     func onBatch(_ cands: [Cand]) {

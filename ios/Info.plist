@@ -11,6 +11,10 @@
 	<string>Iris uses the camera only while you scan and map a room, to measure the walls and where you stand. Nothing is recorded or leaves the phone.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Debug only: connect to the laptop bridge (tools/bridge.py) that relays the companion's USB serial.</string>
+	<!-- Follow check (docs/FUSION.md §5b): location only while a check runs, to count the stops an
+	     unknown tracker was with you at. Kept on the phone. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>While a follow check runs, Iris notes where you stop, to tell whether an unknown tracker has been with you at several places. Locations stay on this phone.</string>
 	<!-- Saved room-map walks (Documents/walks) show up in the Files app, like Android's walks/ folder -->
 	<key>UIFileSharingEnabled</key>
 	<true/>

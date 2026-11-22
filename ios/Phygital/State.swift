@@ -15,8 +15,34 @@ struct Status: Equatable {
 }
 // heat: the one thermal verdict (0 nothing, 1 lead = one method holds a spot, 2 strong = two or more agree); r/a/s are its internals
 struct Det { let r: Bool; let a: Bool; let s: Bool?; let x: Int; let y: Int; let dc: Float; let at: Int64; let heat: Int }
-// INFO,phygital,<fw>,<thermal>,<mtu>: the companion's answer to HELLO
-struct DeviceInfo { let fw: String; let thermal: Bool; let mtu: Int }
+// INFO,phygital,<fw>,<thermal>,<mtu>,<link>,<name>: the companion's answer to HELLO.
+// link "paired" (code required) or "dev" (open); name = the board's own name (NAME
+// command), may be empty. Both added 2026-11-22; older firmware sends neither.
+struct DeviceInfo { let fw: String; let thermal: Bool; let mtu: Int; var link = ""; var name = "" }
+
+/// What the board accepts as a name (setBoardName() in Phygital.ino): printable ASCII,
+/// no commas, 24 characters. Curly quotes from the iOS keyboard become straight ones.
+func boardNameOf(_ v: String) -> String {
+    let s = v.replacingOccurrences(of: "\u{2019}", with: "'").replacingOccurrences(of: "\u{2018}", with: "'")
+        .replacingOccurrences(of: "\u{201C}", with: "\"").replacingOccurrences(of: "\u{201D}", with: "\"")
+    let kept = String(String.UnicodeScalarView(s.unicodeScalars.filter { $0.value >= 0x20 && $0.value <= 0x7E && $0 != "," }))
+    return String(kept.trimmingCharacters(in: .whitespaces).prefix(24))
+}
+
+// FEAT,<mac>,<ch>,<rssi>,<frames>,<bytes>,<nulls>,<big>,<dwells>,<windowMs>,<acks>,<bas> (2026-11-22):
+// raw upload traffic of one busy transmitter in the board's last 5 s report window.
+// Measurement only: the phone's place to compute traffic features (docs/FUSION.md,
+// Task 2) instead of the board. Rates are per second of listening on that channel,
+// because a hopping board hears any one channel only a fraction of the time.
+struct Feat: Hashable {
+    let mac: String; let ch: Int; let rssi: Int; let frames: Int; let bytes: Int; let nulls: Int
+    let big: Int; let dwells: Int; let windowMs: Int
+    var acks = 0; var bas = 0                                 // receipts addressed to it (its uploads, even Wi-Fi 6 ones)
+    var receipts: Int { acks + bas }
+    static let DWELL_S: Float = 0.12                          // DWELL_MS in Phygital.ino
+    var listenS: Float { Float(dwells) * Feat.DWELL_S }       // seconds actually spent on ch
+    func perS(_ n: Int) -> Float { listenS > 0 ? Float(n) / listenS : 0 }
+}
 
 enum LinkState { case off, searching, connected }
 
@@ -37,6 +63,7 @@ final class AppState {
     var debug = false
     var runSpire = false                  // debug only: SPIRE has no license
     var cands: [Cand] = []
+    var feats: [Feat] = []                // last FEAT batch (Debug only for now)
     var loc: Loc?
     var status: Status?
     var frame: [Float]?
@@ -51,6 +78,7 @@ final class AppState {
     var toast: String?                    // iOS has no Toast: a short message over the tab bar
 
     @ObservationIgnored private var pending: [Cand] = []
+    @ObservationIgnored private var pendingFeat: [Feat] = []
     @ObservationIgnored private var lastBatch: Int64 = 0
 
     func onLine(_ line: String) {
@@ -61,7 +89,20 @@ final class AppState {
         case "DEV" where f.count >= 7:
             pending.append(Cand(mac: f[1], radio: f[2].first ?? "?", rssi: Int(f[3]) ?? -100,
                                 weight: Int(f[4]) ?? 0, age: Int(f[5]) ?? 0, name: f.dropFirst(6).joined(separator: ",")))
+        case "FEAT" where f.count >= 10:
+            let n = f[2...9].compactMap { Int($0) }
+            if n.count == 8 {
+                pendingFeat.append(Feat(mac: f[1], ch: n[0], rssi: n[1], frames: n[2], bytes: n[3], nulls: n[4], big: n[5], dwells: n[6], windowMs: n[7],
+                                        acks: f.count > 10 ? Int(f[10]) ?? 0 : 0, bas: f.count > 11 ? Int(f[11]) ?? 0 : 0))
+            }
+        case "SEEN" where f.count >= 6:                        // follow check (Follow.swift)
+            FollowCheck.shared.onSeen(mac: f[1], kind: f[3], rssi: Int(f[4]) ?? -100, name: f.dropFirst(5).joined(separator: ","))
+        case "PLACE":
+            FollowCheck.shared.onPlace(Array(f.dropFirst()))
         case "STATUS" where f.count >= 11:
+            // FEAT lines come with the 5 s report, before this STATUS: publish them as one batch
+            if !pendingFeat.isEmpty { feats = pendingFeat; pendingFeat.removeAll() }
+            FollowCheck.shared.onBatch()                       // stop + sightings + rule, once a second
             // DEV lines come in a batch every 5 s, STATUS every 1 s: publish a batch
             // when one has arrived, and drop the list if the board stops sending them
             let now = nowMs()
@@ -83,13 +124,16 @@ final class AppState {
             Walk.shared.onLoc(nowMs(), l)
         case "INFO":
             info = line
-            if f.count >= 5 { device = DeviceInfo(fw: f[2], thermal: f[3] == "1", mtu: Int(f[4]) ?? 0) }
+            if f.count >= 5 {
+                device = DeviceInfo(fw: f[2], thermal: f[3] == "1", mtu: Int(f[4]) ?? 0,
+                                    link: f.count > 5 ? f[5] : "", name: f.dropFirst(6).joined(separator: ","))
+            }
         default: break
         }
     }
 
     func clear() {
         cands = []; loc = nil; status = nil; frame = nil; det = nil; device = nil
-        pending.removeAll()
+        pending.removeAll(); pendingFeat.removeAll(); feats = []
     }
 }

@@ -130,11 +130,26 @@ struct HostDet { bool r, a, s; int x, y; float dc; uint32_t at; int heat; };   /
 volatile HostDet host = {};
 
 // ======================= Wi-Fi data =============================
-struct Station { uint8_t mac[6]; uint32_t bytes; uint32_t frames; int8_t rssi; uint8_t ch; };
+// nulls / big (2026-11-22, for FEAT): empty Null/QoS-Null uploads and uploads of 1000 B or
+// more. A Wi-Fi 6 camera's video is undecodable here, but its empty frames still show.
+// acks / bas (2026-11-22): ACKs and BlockAcks addressed TO this station, i.e. receipts for
+// its uploads. They are sent in older formats the board can decode even when the uploads
+// themselves are Wi-Fi 6 and invisible (TK camera ~190 receipts/s streaming vs ~1 idle).
+// key = MAC bytes 2..5, so the control-frame path compares one word before the full MAC.
+// (keyOf is a static member, not a free function: the Arduino prototype generator would
+// otherwise insert every prototype above it, before types like Tag are defined.)
+struct Station {
+  uint8_t mac[6]; uint32_t bytes; uint32_t frames; int8_t rssi; uint8_t ch; uint16_t nulls, big; uint16_t acks, bas; uint32_t key;
+  static uint32_t keyOf(const uint8_t *m) { return (uint32_t)m[2] << 24 | (uint32_t)m[3] << 16 | (uint32_t)m[4] << 8 | m[5]; }
+};
 struct AP      { uint8_t bssid[6]; char ssid[33]; int8_t rssi; uint8_t ch; uint32_t lastSeen; };
 
 const int MAX_STA = 64, MAX_AP = 40;
 Station sta[MAX_STA];  int staCount = 0;     // filled by sniffer
+// Dwells per channel in the current report window (hopTask, under wifiMux). FEAT reports the
+// count for each device's channel, so the phone can turn counts into rates per second of
+// listening (dwells x DWELL_MS) instead of per 5 s window, which depends on hopping.
+uint16_t dwellsOn[15];
 AP      aps[MAX_AP];   int apCount  = 0;
 portMUX_TYPE wifiMux = portMUX_INITIALIZER_UNLOCKED;
 volatile uint8_t curCh = 1;
@@ -269,6 +284,21 @@ bool devLink = false;                 // loaded from flash in setup(); fixed unt
 volatile bool linkSecure = false;     // this connection is encrypted + authenticated
 char pairMsg[20];                     // "CODE 123456" for the toast
 bool linkOpen() { return devLink || linkSecure; }
+// The board's own name (2026-11-22), e.g. "Aaron's", so a team can tell boards apart in
+// the app. Saved in flash, set with NAME,<text> from the paired app (or USB), reported
+// as the last INFO field. Never advertised: strangers scanning still see only the
+// generic BLE_NAME. Printable ASCII, no commas, at most 24 characters.
+char boardName[25] = "";
+
+void setBoardName(const char *v) {
+  int n = 0;
+  for (; *v && n < (int)sizeof(boardName) - 1; v++)
+    if (*v >= 0x20 && *v <= 0x7E && *v != ',') boardName[n++] = *v;
+  while (n > 0 && boardName[n - 1] == ' ') n--;          // trim trailing spaces
+  boardName[n] = 0;
+  char *b = boardName; while (*b == ' ') b++;            // and leading ones
+  if (b != boardName) memmove(boardName, b, strlen(b) + 1);
+}
 BLECharacteristic *txChar = nullptr, *thermChar = nullptr;
 struct CmdLine { char s[48]; };
 QueueHandle_t cmdQueue;              // lines written by the phone, read in loop context
@@ -539,15 +569,16 @@ void handleLine(const char *line, bool fromPhone = false) {
     // ALL = management + data + control + MISC. Not WIFI_PROMIS_FILTER_MASK_ALL:
     // that also delivers frames with a failed checksum, whose addresses can be
     // garbage and would leak into the device and uploader tables.
-    filt.filter_mask = all ? WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA |
-                             WIFI_PROMIS_FILTER_MASK_CTRL | WIFI_PROMIS_FILTER_MASK_MISC
-                           : WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA;
+    // DEFAULT = management + data + ACK/BlockAck (receipts per device, since 2026-11-22)
+    filt.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA | WIFI_PROMIS_FILTER_MASK_CTRL |
+                       (all ? WIFI_PROMIS_FILTER_MASK_MISC : 0);
     esp_wifi_set_promiscuous_filter(&filt);
     // Control frames also need their own subtype filter: with the main mask
     // alone, FILTER,ALL delivered zero control frames (bench, 2026-11-13/14).
-    wifi_promiscuous_filter_t ctrl = { .filter_mask = WIFI_PROMIS_CTRL_FILTER_MASK_ALL };
+    wifi_promiscuous_filter_t ctrl = { .filter_mask = all ? WIFI_PROMIS_CTRL_FILTER_MASK_ALL
+                                                          : (WIFI_PROMIS_CTRL_FILTER_MASK_ACK | WIFI_PROMIS_CTRL_FILTER_MASK_BA) };
     esp_wifi_set_promiscuous_ctrl_filter(&ctrl);
-    Serial.printf("FILTER -> %s\n", all ? "all" : "mgmt+data");
+    Serial.printf("FILTER -> %s\n", all ? "all" : "mgmt+data+ack/ba");
   } else if (!strncmp(line, "WATCH,", 6)) {
     uint8_t mac[6];
     watchOn = parseMac(line + 6, mac);   // WATCH,OFF (or anything not a MAC) stops it
@@ -555,9 +586,18 @@ void handleLine(const char *line, bool fromPhone = false) {
   } else if (!strncmp(line, "RADIO,", 6)) {
     radioLog = line[6] == '1';
   } else if (!strncmp(line, "HELLO", 5)) {
-    // <link> appended 2026-11-22: "dev" (open, DEVLINK,1) or "paired" (code required)
-    snprintf(buf, sizeof(buf), "INFO,phygital,%s,%d,%d,%s", FW_VERSION, thermalOk, bleMtu, devLink ? "dev" : "paired");
+    // <link> and <name> appended 2026-11-22: link "dev" (open, DEVLINK,1) or "paired"
+    // (code required); name = the board's own name, may be empty, always last
+    snprintf(buf, sizeof(buf), "INFO,phygital,%s,%d,%d,%s,%s", FW_VERSION, thermalOk, bleMtu, devLink ? "dev" : "paired", boardName);
     emitLine(buf);
+  } else if (!strncmp(line, "NAME,", 5)) {
+    // allowed from the phone: handleLine already drops phone lines until the link is paired
+    setBoardName(line + 5);
+    Preferences p; p.begin("phygital", false); p.putString("name", boardName); p.end();
+    Serial.printf("NAME -> \"%s\"\n", boardName);
+    showToast(boardName[0] ? "NAME SAVED" : "NAME CLEARED");
+    snprintf(buf, sizeof(buf), "INFO,phygital,%s,%d,%d,%s,%s", FW_VERSION, thermalOk, bleMtu, devLink ? "dev" : "paired", boardName);
+    emitLine(buf);                                       // the app updates from this INFO
   } else if (!strncmp(line, "DEVLINK,", 8)) {
     // serial only (SERIAL_ONLY): saved in flash; restart so the link is rebuilt in the new mode
     Preferences p; p.begin("phygital", false); p.putBool("devlink", line[8] == '1'); p.end();
@@ -653,6 +693,15 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
   if (type == WIFI_PKT_CTRL) {                 // ACK/CTS are only 10-14 bytes: count before the length check
     rxCtrl++;
     if (len >= 1 && (p[0] & 0xF0) == 0x90) rxBlockAck++;   // subtype 9 = BlockAck
+    // receipts per station (FEAT): receiver address at p+4. Only stations already in this
+    // window's table (they uploaded at least one frame, even an empty one) are counted.
+    if (len >= 10 && (p[0] == 0xD4 || p[0] == 0x94)) {
+      uint32_t k = Station::keyOf(p + 4);
+      portENTER_CRITICAL(&wifiMux);
+      for (int i = 0; i < staCount; i++)
+        if (sta[i].key == k && !memcmp(sta[i].mac, p + 4, 6)) { if (p[0] == 0xD4) sta[i].acks++; else sta[i].bas++; break; }
+      portEXIT_CRITICAL(&wifiMux);
+    }
     // receiver address at p+4 (all control frames), transmitter at p+10
     // (RTS 0xB4, BlockAckReq 0x84, BlockAck 0x94; ACK and CTS have none)
     if (watchOn && len >= 10) {
@@ -726,8 +775,15 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
       memcpy(sta[i].mac, src, 6);
       sta[i].bytes = 0;
       sta[i].frames = 0;
+      sta[i].nulls = sta[i].big = 0;
+      sta[i].acks = sta[i].bas = 0; sta[i].key = Station::keyOf(src);
     }
-    if (i >= 0) { sta[i].bytes += len; sta[i].frames++; sta[i].rssi = rssi; sta[i].ch = ch; }
+    if (i >= 0) {
+      sta[i].bytes += len; sta[i].frames++; sta[i].rssi = rssi; sta[i].ch = ch;
+      uint8_t sub = (p[0] >> 4) & 0x0F;                  // 4 = Null, 12 = QoS Null
+      if (sub == 4 || sub == 12) sta[i].nulls++;
+      if (len >= 1000) sta[i].big++;
+    }
     portEXIT_CRITICAL(&wifiMux);
   }
 }
@@ -740,6 +796,7 @@ void hopTask(void *) {
   while (true) {
     if (parkCh) {                       // measurement: stay on one channel
       curCh = parkCh;
+      portENTER_CRITICAL(&wifiMux); if (curCh < 15) dwellsOn[curCh]++; portEXIT_CRITICAL(&wifiMux);
       esp_wifi_set_channel(curCh, parkSec);
       vTaskDelay(pdMS_TO_TICKS(DWELL_MS));
       continue;
@@ -755,6 +812,7 @@ void hopTask(void *) {
       curCh = CHANNELS[i];
       i = (i + 1) % NUM_CH;
     }
+    portENTER_CRITICAL(&wifiMux); if (curCh < 15) dwellsOn[curCh]++; portEXIT_CRITICAL(&wifiMux);
     esp_wifi_set_channel(curCh, WIFI_SECOND_CHAN_NONE);
     vTaskDelay(pdMS_TO_TICKS(DWELL_MS));
   }
@@ -764,8 +822,12 @@ void startWiFiSniffer() {
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
   wifi_promiscuous_filter_t filt;
-  filt.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA;
+  // ACKs and BlockAcks are on by default since 2026-11-22 (receipts per device, FEAT); the
+  // other control subtypes and MISC only with FILTER,ALL. Load check: CHANGELOG 2026-11-22.
+  filt.filter_mask = WIFI_PROMIS_FILTER_MASK_MGMT | WIFI_PROMIS_FILTER_MASK_DATA | WIFI_PROMIS_FILTER_MASK_CTRL;
   esp_wifi_set_promiscuous_filter(&filt);
+  wifi_promiscuous_filter_t ctrlDefault = { .filter_mask = WIFI_PROMIS_CTRL_FILTER_MASK_ACK | WIFI_PROMIS_CTRL_FILTER_MASK_BA };
+  esp_wifi_set_promiscuous_ctrl_filter(&ctrlDefault);
   esp_wifi_set_promiscuous_rx_cb(&sniffer);
   esp_wifi_set_promiscuous(true);
   xTaskCreatePinnedToCore(hopTask, "hop", 2048, NULL, 1, NULL, 0);
@@ -1002,7 +1064,8 @@ void bleSendThermal() {
 void bleTask(void *) {
   static TagScan cb;
   BLEDevice::init(BLE_NAME);
-  { Preferences p; p.begin("phygital", true); devLink = p.getBool("devlink", false); p.end(); }
+  { Preferences p; p.begin("phygital", true); devLink = p.getBool("devlink", false);
+    setBoardName(p.getString("name", "").c_str()); p.end(); }
   Serial.printf("LINK mode: %s\n", devLink ? "dev (no code; DEVLINK,0 restores pairing)" : "paired (code on screen)");
   if (devLink) showToast("DEV LINK OPEN", 4000);
   startLink();
@@ -1140,6 +1203,8 @@ void wifiReport() {
   n = staCount;
   memcpy(snap, sta, n * sizeof(Station));
   staCount = 0;                                             // new window
+  uint16_t dw[15];
+  memcpy(dw, dwellsOn, sizeof(dw)); memset(dwellsOn, 0, sizeof(dwellsOn));
   int k = 0;
   for (int i = 0; i < apCount; i++)
     if ((int32_t)(now - aps[i].lastSeen) < (int32_t)AP_TIMEOUT) aps[k++] = aps[i];
@@ -1188,6 +1253,27 @@ void wifiReport() {
   memcpy(shown, devSnap, shownCount * sizeof(Device));
   matchCount = min(MAX_CAND, nm);
   memcpy(matches, devSnap, matchCount * sizeof(Device));
+
+  // FEAT: raw traffic per busy transmitter for the phone/laptop (measurement only; the
+  // rules above don't use it). Top FEAT_MAX by frame count, so a camera that only shows
+  // empty frames (Wi-Fi 6, see CHANGELOG 2026-11-14) still makes the list. Counts are for
+  // this window as heard (not normalized); <dwells> = dwells on that channel in it.
+  {
+    const int FEAT_MAX = 8;
+    static Station byFrames[MAX_STA];
+    memcpy(byFrames, snap, n * sizeof(Station));
+    // most active first: frames heard plus receipts addressed to it
+    std::sort(byFrames, byFrames + n, [](const Station &a, const Station &b) {
+      return a.frames + a.acks + a.bas > b.frames + b.acks + b.bas; });
+    char line[96], mac[18];
+    for (int i = 0; i < min(n, FEAT_MAX); i++) {
+      const Station &d = byFrames[i];
+      fmtMac(mac, d.mac);
+      snprintf(line, sizeof(line), "FEAT,%s,%u,%d,%lu,%lu,%u,%u,%u,%lu,%u,%u", mac, d.ch, d.rssi, (unsigned long)d.frames,
+               (unsigned long)d.bytes, d.nulls, d.big, d.ch < 15 ? dw[d.ch] : 0, (unsigned long)elapsed, d.acks, d.bas);
+      emitLine(line);
+    }
+  }
 
   // normalize to bytes per REPORT_MS and sort, largest first
   for (int i = 0; i < n; i++) {
@@ -1292,6 +1378,39 @@ void candidatesReport() {
     snprintf(buf, sizeof(buf), "DEV,%s,%c,%d,%d,%d,%s", mac, cands[i].radio, cands[i].rssi,
              cands[i].weight, cands[i].age, cands[i].name);
     emitLine(buf);
+  }
+
+  // ---- follower check (docs/FUSION.md §5b, decisions 2026-11-22) ----
+  // SEEN: every tracker heard in the last report window with RSSI >= -85 that is not with its
+  // owner, so the app can add up time and stops per device (the board has no location or
+  // long memory). kind "away" = a tag that reports its owner is absent (AirTag, Find My item,
+  // SmartTag, Google/Find Hub tag): warning thresholds. kind "tag" = trackers without that
+  // signal (Tile, Chipolo, Pebblebee, UNKNOWN state): stricter thresholds, note only.
+  // Tags NEAR their owner never count (a friend's or a passenger's tag).
+  int seen = 0;
+  for (int i = 0; i < nt && seen < 40; i++) {
+    const Tag &t = list[i];
+    if (t.state == ST_NEAR || t.rssi < -85 || now - t.lastSeen > REPORT_MS) continue;
+    bool ownerState = t.kind <= 3 && t.state == ST_AWAY;      // AirTag, Find My item, SmartTag, Google tag
+    fmtMac(mac, t.mac);
+    snprintf(buf, sizeof(buf), "SEEN,%s,B,%s,%d,%s %s", mac, ownerState ? "away" : "tag", t.rssi,
+             TAG_NAMES[t.kind], STATE_NAMES[t.state]);
+    emitLine(buf);
+    seen++;
+  }
+  // PLACE: the 8 strongest access points heard in the window, so the app can tell stops apart
+  // indoors where GPS is poor. Access point BSSIDs are fixed infrastructure, not people's devices.
+  {
+    static AP ap[MAX_AP];
+    int na = 0;
+    portENTER_CRITICAL(&wifiMux);
+    for (int i = 0; i < apCount; i++) if (now - aps[i].lastSeen <= REPORT_MS) ap[na++] = aps[i];
+    portEXIT_CRITICAL(&wifiMux);
+    std::sort(ap, ap + na, [](const AP &a, const AP &b) { return a.rssi > b.rssi; });
+    char line[8 * 18 + 8];
+    int n = snprintf(line, sizeof(line), "PLACE");
+    for (int i = 0; i < min(na, 8); i++) { fmtMac(mac, ap[i].bssid); n += snprintf(line + n, sizeof(line) - n, ",%s", mac); }
+    if (na) emitLine(line);
   }
 }
 

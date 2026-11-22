@@ -31,13 +31,14 @@ refuses writes (Insufficient Encryption / Authentication). Dev mode
 | `DEV,<mac>,<W\|B>,<rssi>,<weight>,<age_s>,<name>` | one candidate device: radio, smoothed RSSI, rule weight 0–100, seconds since last heard, name (vendor or tracker type + owner state) | every 5 s, one per candidate, ranked by weight then RSSI |
 | `STATUS,<page>,<sound>,<thermal>,<wifiAlert>,<tagAlert>,<devTotal>,<cands>,<mode>,<mac>,<name>` | device state; `mode` = auto/fixed/none; `mac` = locator target or `-` | every 1 s (also marks the end of a DEV batch) |
 | `LOC,<mac>,<wifi>,<ble>,<fused>,<label>` | locator: per-radio RSSI (`-` if not heard in 5 s), fused (strongest), label VERY CLOSE/CLOSE/NEAR/FAR or LOST | every 250 ms while a target is set |
-| `INFO,phygital,<fw>,<thermal>,<mtu>,<link>` | answer to HELLO; `<link>` (added 2026-11-22) is `paired` (code required) or `dev` (open, `DEVLINK,1`) | |
+| `INFO,phygital,<fw>,<thermal>,<mtu>,<link>,<name>` | answer to HELLO (and to `NAME`); `<link>` (added 2026-11-22) is `paired` (code required) or `dev` (open, `DEVLINK,1`); `<name>` (added 2026-11-22) is the board's own name, may be empty, always last | |
 | `TGT,<fused>,<age>` | legacy locator line for thermal_host.py's bar | every frame |
 | `FRAME,<768 × temp>` | thermal frame in °C, row-major | every frame, **serial only** (BLE uses the thermal characteristic) |
 | `RADIO,<mgmt>,<data>,<ch>,<scan>,<favour>,<ht>,<ht40>,<ctrl>,<blockack>,<misc>` | Wi-Fi frames heard in the last ~1 s (management, data), current channel, BLE scan on (1/0), channel favouring on (1/0), 802.11n frames, 40 MHz frames, control frames and BlockAcks, and MISC packets (transmissions the radio detected but couldn't decode; no addresses). The last three only count with `FILTER,ALL`; `<misc>` was added 2026-11-14 and older parsers can ignore it. Measurement only | every 1 s after `RADIO,1`, **serial only** |
 | `WATCH,<beacon>,<mgmt>,<toDS>,<fromDS>,<noDS>,<big>,<ht>,<agg>,<ampdu_sub>,<null>,<qos>,<bytes>,<ba_rx>,<ack_rx>,<ctl_tx>` | frames sent by the `WATCH` device in the last ~1 s: beacons, other management, data by direction, frames ≥ 1000 B, 802.11n, inside an A-MPDU (and their subframe count), empty Null/QoS-Null, QoS data with payload, total bytes. Then control frames (only with `FILTER,ALL`): BlockAcks and ACKs addressed **to** it, and RTS/BlockAckReq/BlockAck it sends. BlockAcks to a device show its aggregated uploads even when the data frames themselves can't be decoded (Wi-Fi 6). The last three fields were added 2026-11-14; older parsers can ignore them. Measurement only | every 1 s while `WATCH,<mac>` is set, **serial only** |
-| `SEEN,<mac>,<W\|B>,<kind>,<rssi>,<name>` | **planned, not built** (FUSION §5b): one device heard in the last 5 s with RSSI ≥ −85: radio, kind (`tag`, `ble`, `wifi`), best RSSI, name (tracker type + owner state, advertised name, or vendor; may be empty). Only trackers not NEAR their owner, Bluetooth public/static addresses and globally assigned Wi-Fi addresses; at most 40 per batch, strongest first | every 5 s, after the DEV batch |
-| `PLACE,<bssid>,…` | **planned, not built** (FUSION §5b): up to 8 strongest access point BSSIDs heard in the last 5 s, so the app can tell places apart indoors | every 5 s |
+| `FEAT,<mac>,<ch>,<rssi>,<frames>,<bytes>,<nulls>,<big>,<dwells>,<windowMs>,<acks>,<bas>` | upload traffic of one busy Wi-Fi transmitter in the last report window, as heard (not normalized): frames, bytes, empty Null/QoS-Null frames, frames ≥ 1000 B, dwells on its channel in the window (listening time = dwells × 120 ms), window length, then the ACKs and BlockAcks addressed to it (receipts for its uploads, visible even when the uploads are Wi-Fi 6). Top 8 by frames + receipts, so a camera that only shows empty frames still appears. Includes randomized (phone) addresses. Measurement only: no rule uses it yet (added 2026-11-22) | every 5 s, before STATUS |
+| `SEEN,<mac>,B,<kind>,<rssi>,<name>` | follow check (FUSION §5b, built 2026-11-22): one tracker heard in the last 5 s with RSSI ≥ −85 that is **not** with its owner; `kind` = `away` (a tag that reports its owner is absent: AirTag, Find My item, SmartTag, Google/Find Hub tag) or `tag` (trackers without that signal: Tile, Chipolo, Pebblebee, UNKNOWN state); name = tracker type + owner state. Tags NEAR their owner are left out. At most 40, other static Bluetooth and Wi-Fi not yet | every 5 s, after the DEV batch |
+| `PLACE,<bssid>,…` | up to 8 strongest access point BSSIDs heard in the last 5 s, so the app can tell stops apart indoors (built 2026-11-22) | every 5 s |
 | `[VENDOR] …`, `[TAG] …`, `[ADV] …`, `[DEV] …`, `--- WiFi ---`, `min … max …` | human-readable reports and survey lines | serial and BLE |
 
 Thermal characteristic chunks: `[seq u8][offset u16 LE][int16 LE centi-°C × n]`,
@@ -50,6 +51,8 @@ is complete when 768 pixels of one `seq` have arrived. Sent only after
 ```
 HELLO                 reply INFO
 PING                  "find device": toast APP: HERE on the OLED and a chirp (unless SOUND,0)
+NAME,<text>           the board's own name, saved in flash, reported in INFO; printable ASCII, commas
+                      dropped, 24 characters; empty clears it. Never advertised over Bluetooth
 TARGET,<mac>          locator follows this device (Wi-Fi or Bluetooth address)
 TARGET,AUTO           follow the top-ranked suspect (default)
 TARGET,NONE           no target
@@ -66,7 +69,8 @@ CH,<0-13>[,+|-]       0 = hop as usual (default), n = stay on channel n; ,+ / ,-
 SCAN,<0|1>            pause/resume the Bluetooth tracker scan (takes effect when the current 5 s round ends; phone link stays up)
 FAVOR,<0|1>           channel favouring for a Wi-Fi target off/on (default on)
 RADIO,<0|1>           RADIO line every second off/on (default off)
-FILTER,<ALL|DEFAULT>  promiscuous filter: ALL adds control frames (thousands/s on a busy channel) and MISC packets, never frames with a failed checksum; DEFAULT = management + data
+FILTER,<ALL|DEFAULT>  promiscuous filter: DEFAULT = management + data + ACK/BlockAck (receipts, on at boot since 2026-11-22);
+                      ALL adds every control subtype and MISC packets; never frames with a failed checksum
 WATCH,<mac>|OFF       WATCH line for one transmitter
 
 # phone link (USB serial only; refused over Bluetooth)

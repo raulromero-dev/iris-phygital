@@ -63,7 +63,8 @@ val PAGE_NAMES = listOf("HEAT", "WIFI", "LOCATOR", "TRACKERS")   // the companio
 @Composable
 private fun Page(alert: Boolean = false, content: @Composable () -> Unit) {
     Backdrop(alert) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 16.dp),
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
+            .padding(top = 16.dp, bottom = TAB_BAR_SPACE),   // scrolls under the floating tab bar
             verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
     }
 }
@@ -672,8 +673,25 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
     val entries by Log.entries.collectAsStateWithLifecycle()
     var rename by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var nameBoard by remember { mutableStateOf(false) }
     val connected = link == LinkState.CONNECTED
     val transportName = when (transport) { "usb" -> "USB-C cable"; "bridge" -> "Laptop bridge"; else -> "Bluetooth" }
+    val boardName = dev?.name?.takeIf { it.isNotBlank() }
+
+    // the board's own name (NAME command, saved on the board, never broadcast)
+    if (nameBoard) {
+        var v by remember { mutableStateOf(boardName ?: "") }
+        AlertDialog(onDismissRequest = { nameBoard = false }, containerColor = Paper,
+            title = { Text("Name this companion", style = MaterialTheme.typography.titleLarge) },
+            text = { Column {
+                OutlinedTextField(v, { v = it.take(24) }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                Text("Saved on the companion itself, so every paired phone sees it. It is not broadcast: nearby phones still see only a generic name.",
+                    style = MaterialTheme.typography.bodySmall)
+            } },
+            confirmButton = { TextButton(onClick = { onSend("NAME," + boardNameOf(v)); nameBoard = false }) { Text("Save", color = Navy) } },
+            dismissButton = { TextButton(onClick = { nameBoard = false }) { Text("Cancel", color = Slate) } })
+    }
 
     if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
     if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false }, containerColor = Paper,
@@ -693,10 +711,11 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
                     when (link) { LinkState.CONNECTED -> Leaf; LinkState.SEARCHING -> Amber; else -> Faint })
             }
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.clickable(enabled = connected) { nameBoard = true }) {
                 IconCircle(Ic.DEVICE, Navy, Paper, 44)
                 Column(Modifier.weight(1f)) {
-                    Text("Phygital companion", style = MaterialTheme.typography.titleMedium)
+                    Text(boardName ?: "Phygital companion", style = MaterialTheme.typography.titleMedium)
                     Text(if (connected) "$transportName · synced ${ago(lastAt)}" else if (lastAt > 0) "Last seen ${ago(lastAt)}" else "Pair to start a sweep",
                         style = MaterialTheme.typography.bodySmall)
                 }
@@ -706,7 +725,8 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
             Spacer(Modifier.height(10.dp))
             Row {
                 Spec("Sensors", if (st == null) "Wi-Fi · BLE · Thermal" else "Wi-Fi · BLE" + if (st?.thermal == true) " · Thermal" else " · no camera", Modifier.weight(1f))
-                Spec("Link", if (connected) transportName + (dev?.mtu?.takeIf { transport == "ble" }?.let { " · MTU $it" } ?: "") else "—", Modifier.weight(1f))
+                Spec("Link", if (connected) transportName + (dev?.mtu?.takeIf { transport == "ble" }?.let { " · MTU $it" } ?: "") +
+                    when (dev?.link) { "dev" -> " · dev access"; "paired" -> " · paired"; else -> "" } else "—", Modifier.weight(1f))
             }
             Spacer(Modifier.height(16.dp))
             Eyebrow("Its own screen")
@@ -764,9 +784,11 @@ fun DebugScreen(onConnect: () -> Unit, onSend: (String) -> Unit) {
     val host by AppState.bridgeHost.collectAsStateWithLifecycle()
     val runSpire by AppState.runSpire.collectAsStateWithLifecycle()
     val info by AppState.info.collectAsStateWithLifecycle()
+    val feats by AppState.feats.collectAsStateWithLifecycle()
     var cmd by remember { mutableStateOf("") }
     Backdrop {
-        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = TAB_BAR_SPACE),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Header("Internal", "Debug")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf("ble", "usb", "bridge").forEach { t -> Chip(t, transport == t, { AppState.transport.value = t }) }
@@ -782,6 +804,15 @@ fun DebugScreen(onConnect: () -> Unit, onSend: (String) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(cmd, { cmd = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("command") })
                 OutlinedButton(onClick = { if (cmd.isNotBlank()) { onSend(cmd.trim()); cmd = "" } }) { Text("send", color = Navy) }
+            }
+            // Traffic per busy transmitter (FEAT), per second of listening on its channel
+            if (feats.isNotEmpty()) Column(Modifier.background(Glass, RoundedCornerShape(14.dp)).padding(8.dp)) {
+                Text("addr      ch  dBm  fr/s null/s rcpt/s kB/s", fontSize = 11.sp, color = Navy, fontFamily = FontFamily.Monospace)
+                feats.forEach { t ->
+                    Text("%-8s %3d %4d %5.0f %6.0f %6.0f %4.1f".format(t.mac.takeLast(8), t.ch, t.rssi, t.perS(t.frames), t.perS(t.nulls),
+                        t.perS(t.receipts), t.perS(t.bytes) / 1000f),
+                        fontSize = 11.sp, color = Slate, fontFamily = FontFamily.Monospace)
+                }
             }
             LazyColumn(Modifier.weight(1f).background(Glass, RoundedCornerShape(14.dp)).border(1.dp, GlassEdge, RoundedCornerShape(14.dp)).padding(8.dp), reverseLayout = true) {
                 items(lines.asReversed()) { Text(it, fontSize = 11.sp, color = Slate, fontFamily = FontFamily.Monospace) }

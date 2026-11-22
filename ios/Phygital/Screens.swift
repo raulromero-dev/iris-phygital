@@ -262,6 +262,9 @@ struct SweepScreen: View {
                 }
             }
 
+            // Follow check (Follow.swift): has an unknown tracker stayed with you across places?
+            FollowCard(onOpen: { onOpen("follow") })
+
             // The companion's tools (the design's IR glint card is not built: Locate takes its place)
             HStack(alignment: .top, spacing: 12) {
                 let named = st.map { $0.mac != "-" && !$0.mac.isEmpty && !$0.name.trimmingCharacters(in: .whitespaces).isEmpty } ?? false
@@ -731,10 +734,13 @@ struct ProfileScreen: View {
     let onRoom: (String) -> Void
     @State private var rename = false
     @State private var confirmClear = false
+    @State private var nameBoard = false
+    @State private var nameDraft = ""
 
     var body: some View {
         let s = AppState.shared
         let link = s.link, st = s.status, dev = s.device
+        let boardName = (dev?.name).flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
         let connected = link == .connected
         let transportName = s.transport == "bridge" ? "Laptop bridge" : "Bluetooth"
         let nEntries = EvidenceLog.shared.entries.count
@@ -753,19 +759,24 @@ struct ProfileScreen: View {
                 HStack(spacing: 14) {
                     IconCircle(.device, Solid, TextHi, 48, square: true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Iris companion").ts(.titleMedium)
+                        // the board's own name (NAME command); tap to rename while connected
+                        Text(boardName ?? "Iris companion").ts(.titleMedium)
                         // TimelineView: "synced 2 s ago" keeps ticking between lines
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             Text(connected ? "\(transportName) · synced \(ago(s.lastLineAt))" : s.lastLineAt > 0 ? "Last seen \(ago(s.lastLineAt))" : "Pair to start a sweep").ts(.bodySmall)
                         }
                     }
+                    Spacer(minLength: 0)
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { if connected { nameDraft = boardName ?? ""; nameBoard = true } }
                 VGap(16)
                 HStack(alignment: .top) { Spec("Model", "XIAO ESP32-S3 · Rev A"); Spec("Firmware", dev.map { "v\($0.fw)" } ?? "—") }
                 VGap(12)
                 HStack(alignment: .top) {
                     Spec("Sensors", st == nil ? "Wi-Fi · BLE · Thermal" : "Wi-Fi · BLE" + (st?.thermal == true ? " · Thermal" : " · no camera"))
-                    Spec("Link", connected ? transportName + ((s.transport == "ble" ? dev?.mtu : nil).map { " · MTU \($0)" } ?? "") : "—")
+                    Spec("Link", connected ? transportName + ((s.transport == "ble" ? dev?.mtu : nil).map { " · MTU \($0)" } ?? "")
+                         + (dev?.link == "dev" ? " · dev access" : dev?.link == "paired" ? " · paired" : "") : "—")
                 }
                 VGap(18)
                 Eyebrow("Its own screen")
@@ -810,6 +821,13 @@ struct ProfileScreen: View {
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.horizontal, 8)
         }
         .modifier(RenameAlert(shown: $rename, current: s.room, onDone: onRoom))
+        .alert("Name this companion", isPresented: $nameBoard) {
+            TextField("Name", text: $nameDraft)
+            Button("Save") { onSend("NAME," + boardNameOf(nameDraft)) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Saved on the companion itself, so every paired phone sees it. It is not broadcast: nearby phones still see only a generic name.")
+        }
         .alert("Clear the log?", isPresented: $confirmClear) {
             Button("Clear", role: .destructive) { onClearLog() }
             Button("Keep", role: .cancel) {}
@@ -864,6 +882,19 @@ struct DebugScreen: View {
                         .onSubmit(sendCmd)
                     PillButton("Send", sendCmd, style: .light)
                 }
+                // Traffic per busy transmitter (FEAT), per second of listening on its channel
+                if !s.feats.isEmpty {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("addr      ch  dBm  fr/s null/s rcpt/s kB/s").font(.system(size: 11, design: .monospaced)).foregroundStyle(TextHi)
+                        ForEach(s.feats, id: \.self) { t in
+                            Text(String(format: "%@ %3d %4d %5.0f %6.0f %6.0f %4.1f", String(t.mac.suffix(8)), t.ch, t.rssi,
+                                        t.perS(t.frames), t.perS(t.nulls), t.perS(t.receipts), t.perS(t.bytes) / 1000))
+                                .font(.system(size: 11, design: .monospaced)).foregroundStyle(TextMid)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+                    .background(Card, in: RoundedRectangle(cornerRadius: 18))
+                }
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 1) {
@@ -884,5 +915,87 @@ struct DebugScreen: View {
     private func sendCmd() {
         let c = cmd.trimmingCharacters(in: .whitespaces)
         if !c.isEmpty { onSend(c); cmd = "" }
+    }
+}
+
+// ---------------------------------------------------------------- follow check (Follow.swift)
+
+/// Sweep's card for the follow check: start it (Normal or Demo), or see how it's going.
+struct FollowCard: View {
+    let onOpen: () -> Void
+    var body: some View {
+        let f = FollowCheck.shared
+        let warnings = f.tracks.filter { $0.level == .warning }.count
+        GlassCard(pad: 16) {
+            HStack {
+                Eyebrow("Follow check", TextHi); Spacer()
+                if f.running { Text(f.preset.name).ts(.label, TextMid) }
+            }
+            VGap(8)
+            if f.running {
+                Text(warnings > 0 ? "Something may be following you" : f.tracks.isEmpty ? "Nothing with you so far" : "Watching \(f.tracks.count) tracker\(f.tracks.count == 1 ? "" : "s")")
+                    .ts(.titleMedium, warnings > 0 ? AccentText : TextHi)
+                Text("\(f.stopCount) stop\(f.stopCount == 1 ? "" : "s") · \(f.atStop == nil ? "moving" : "stopped")" +
+                     (f.locationDenied ? " · location off, using Wi-Fi places" : "")).ts(.bodySmall)
+                VGap(10)
+                HStack(spacing: 10) {
+                    PillButton("Details", onOpen, wide: true, style: .light)
+                    PillButton("Stop", { f.stop() }, wide: true, style: .light)
+                }
+            } else {
+                Text("Checks whether an unknown tracker stays with you as you move between places.").ts(.bodySmall)
+                VGap(10)
+                HStack(spacing: 10) {
+                    PillButton("Start", { f.start(.normal); onOpen() }, wide: true, style: .light, icon: .locate)
+                    PillButton("Demo", { f.start(.demo); onOpen() }, wide: true, style: .light)
+                }
+            }
+        }
+    }
+}
+
+/// The follow check's details: every tracker that has been with the user, with its time and stops.
+struct FollowScreen: View {
+    let onBack: () -> Void
+    let onFind: (String) -> Void
+    @State private var picked: FollowTrack?
+
+    var body: some View {
+        let f = FollowCheck.shared, p = f.preset
+        Page(alert: f.tracks.contains { $0.level == .warning }) {
+            Header("Follow check · \(p.name)", "Following", onBack: onBack)
+            GlassCard(pad: 16) {
+                Text(f.running ? "\(f.stopCount) stop\(f.stopCount == 1 ? "" : "s") so far · \(f.atStop == nil ? "moving" : "stopped")" : "Not running").ts(.titleMedium)
+                VGap(4)
+                Text("A tag away from its owner is flagged after \(Int(p.awayTimeS / 60)) min with you across \(p.awayStops) stops; other trackers get a note after \(Int(p.tagTimeS / 60)) min across \(p.tagStops) stops. A stop is \(Int(p.stopDwellS / 60) > 0 ? "\(Int(p.stopDwellS / 60)) min" : "\(Int(p.stopDwellS)) s") in one place. Tags with their owner nearby never count.")
+                    .ts(.bodySmall)
+            }
+            if f.tracks.isEmpty {
+                GlassCard { Text(f.running ? "No unknown tracker with you yet. Keep the app open and carry the companion." : "Start a check from Sweep.").ts(.bodySmall) }
+            } else {
+                GlassCard(pad: 14) {
+                    ForEach(Array(f.tracks.enumerated()), id: \.element.id) { i, t in
+                        if i > 0 { HLine() }
+                        RowItem(.bt, t.name, "\(Int(t.timeWithS / 60)) min with you · \(t.stops) stop\(t.stops == 1 ? "" : "s") · \(t.rssi) dBm",
+                                onClick: { picked = t },
+                                iconBg: t.level == .warning ? Accent : t.level == .note ? Warn.opacity(0.25) : Color.black.opacity(0.35),
+                                iconTint: t.level == .note ? Warn : TextHi) {
+                            if t.level == .warning { Text("FOLLOWING?").font(.system(size: 11, weight: .bold)).foregroundStyle(AccentText) }
+                            else if t.level == .note { Text("NOTE").font(.system(size: 11, weight: .bold)).foregroundStyle(Warn) }
+                            HGap(6); Chevron()
+                        }
+                    }
+                }
+            }
+            Text("A lead, not proof: find it and look before you decide.").ts(.bodySmall, TextMid)
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+        }
+        .confirmationDialog(picked?.name ?? "", isPresented: Binding(get: { picked != nil }, set: { if !$0 { picked = nil } }), presenting: picked) { t in
+            Button("Find it") { onFind(t.mac) }
+            Button(t.kind == "away" ? "It's mine" : "It's mine or a friend's") {
+                KnownDevices.shared.add(Cand(mac: t.mac, radio: "B", rssi: t.rssi, weight: 0, age: 0, name: t.name), label: t.name)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { t in Text("Seen with you for \(Int(t.timeWithS / 60)) min at \(t.stops) stops.") }
     }
 }
