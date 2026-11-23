@@ -68,7 +68,7 @@ CLI="/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/
   --fqbn esp32:esp32:XIAO_ESP32S3:CDCOnBoot=default,USBMode=hwcdc,PSRAM=opi <sketch folder>
 ```
 
-- Core: arduino-esp32 3.3.x. `CDCOnBoot=cdc` means *disabled* in this core; use `default` + `hwcdc`. `PSRAM=opi` is required: the touch screen's canvas (3 × 150 kB) lives in PSRAM; without it the screen stays on the splash and serial says so.
+- Core: arduino-esp32 **3.3.12** (pinned 2026-11-23: a 3.3.11 build of the same commit crashed the board when an unpaired Mac tried to write; 3.3.12 times the pairing out cleanly; see CHANGELOG). Check with `"$CLI" core list`; upgrade with `"$CLI" core install esp32:esp32@3.3.12`. `CDCOnBoot=cdc` means *disabled* in this core; use `default` + `hwcdc`. `PSRAM=opi` is required: the touch screen's canvas (3 × 150 kB) lives in PSRAM; without it the screen stays on the splash and serial says so.
 - Libraries: Adafruit MLX90640, U8g2, Adafruit ILI9341 + Adafruit GFX (touch screen; the FT6336 touch driver is 20 lines in `tft_ui.h`), BLE (built into the core, NimBLE on the S3).
 - Free the serial port first (`lsof /dev/cu.usbmodem*`). Reset with the physical R button.
 - Thermal laptop side: `.venv/bin/python thermal/thermal_host.py --port /dev/cu.usbmodem1101 --show`

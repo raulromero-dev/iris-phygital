@@ -5,6 +5,34 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-23 · Aaron · main · build: pin arduino-esp32 core to 3.3.12 (3.3.11 build crashes on an unpaired write)
+
+**Docs only (`CLAUDE.md` build section). No code change.**
+- Why: the board running Raul's build of `2affe28` (arduino-esp32 3.3.11)
+  was tested from a Mac with no pairing (bleak: connect, subscribe to TX
+  and the thermal characteristic for 12 s, then write `HELLO` to RX). The
+  pairing gate held (0 notifications), but the write made the board
+  `abort()` on core 0 and reboot. Anyone in Bluetooth range could keep
+  rebooting the device that way.
+- The same commit built here with 3.3.12 and flashed (app partition only,
+  settings and bonds kept) was tested twice the same way: the Mac could not
+  discover services before pairing, pairing timed out after 30 s
+  (`PAIR failed (status 7)`), clean disconnect, no crash. So the crash
+  follows the 3.3.11 core (its BLE library, the one whose
+  `onAuthenticationComplete` signature differs), not our code. Without the
+  3.3.11 ELF the backtrace was not decoded.
+- Every security feature from 2026-11-22 is present in `2affe28`: pairing
+  with a code on screen (bond, MITM, Secure Connections), nothing sent and
+  no command accepted before pairing, serial-only bench commands, CONFIRM
+  refused in dev mode, backups excluded in both apps, bridge on localhost.
+**Tested:** as above, on the screen board (/dev/cu.usbmodem101), board log
+over USB during each run.
+**Next:** Raul: `arduino-cli core install esp32:esp32@3.3.12` (or Boards
+Manager) and rebuild before flashing. Open: on 3.3.12 the board prints
+`BLE_INIT: Malloc failed` twice when anything connects (connection still
+works); likely internal RAM is tight with Wi-Fi + BLE + screen, not yet
+looked into. Pairing from a real phone is still untested on this firmware.
+
 ## 2026-11-23 · Raul · main · device: touch-screen pages restyled to the "Phygital-updated" Figma export
 
 **Device screen only (`tft_ui.h`). No detection, protocol or app changes.**
