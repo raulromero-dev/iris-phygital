@@ -5,6 +5,51 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-23 · Raul · main · device: touch-screen pages restyled to the "Phygital-updated" Figma export
+
+**Device screen only (`tft_ui.h`). No detection, protocol or app changes.**
+- `docs/design/updated-2026-11-23/`: the nine screens from Phygital-updated.zip
+  (landing, three Sweep states, Sweep with devices found, Locate, Log, Help,
+  Profile), renamed to plain ASCII. The device follows them; the app still
+  follows the 2026-11-19 set and has not been restyled yet.
+- Palette: rose `#E4557D` for anything found, dark green cards (`#14271E`),
+  white type, near-black tab bar with a pill on the active tab. The backdrop
+  is one flat colour, very dark green next to black (`#06110B`), no gradient:
+  Raul tried the export's rose-to-forest gradient in three strengths and
+  found any rose field looks cheap at 240x320, so on the device rose appears
+  only on what was found. (The gradient stays in the app.)
+- Header: a one-line eyebrow ("Scanning Wi-Fi + BLE", "Warm electronics",
+  "Targeting", "Away from owner"), the title, a dark status chip (dot, phone,
+  speaker). Eyebrows are sentence case, not the export's caps (team rule).
+- Sweep: the export's four-lobe clover replaces the round radar. The centre
+  disc turns rose with "High risk / n found"; quiet reads "Quiet / n devices"
+  (devTotal). Leads sit on the lobes by RSSI. The lead row shows four signal
+  bars and "Very close, Wi-Fi" instead of a badge and dBm, as in the export.
+- Heat: the thermal map uses the page's own ramp (dark green cold, moss, rose,
+  near-white hot) instead of inferno, so rose only ever means warm/found. The
+  ramp spans at least 6 C, so a flat room stays green and only a spot a few
+  degrees above its surroundings glows rose. Display only; `heat_rule.h` is
+  untouched. The verdict sits in a card; the strong verdict reads "Likely
+  camera" (was "Possible camera, strong") so it fits beside the temperature.
+- Locate: rose ring and Next pill on a translucent card, dark Auto pill.
+  Trackers: the verdict in its own dark card (white on black), rows with
+  rose/grey icon circles and High/Med/Low badges.
+- Touch targets, page indices, toasts, the self-heal and the OLED/app link
+  are unchanged.
+- `Phygital.ino`: Aaron's `LinkSecurity::onAuthenticationComplete` did not
+  compile on Raul's arduino-esp32 3.3.11, whose `BLESecurityCallbacks`
+  declares it as `(ble_gap_conn_desc *)` with no status argument (Aaron's
+  core has `(desc, int status)`). Both forms are now defined without
+  `override`, so whichever the core declares is the real override and the
+  other is an unused overload. No behaviour change on either core.
+**Tested:** every scene in `tools/tft_sim/scenes.txt` rendered through the
+simulator (gallery on :8793) and reviewed with Raul over four rounds; flashed
+to the screen board on /dev/cu.usbmodem1101 (PSRAM=opi) together with Aaron's
+2026-11-22 firmware (pairing, CONFIRM), `HELLO` answered `INFO,phygital,0.3,1,23`.
+Pairing itself was not re-tested from a phone after the callback change.
+**Next:** restyle the app (`Theme.kt`, `Ui.kt`, `Screens.kt`) to the same
+export if the team adopts it; the screen's VCC still has to move from 5V to
+3V3 for battery use (see the 2026-11-23 note in docs/HARDWARE.md once done).
 ## 2026-11-22 · Aaron · `main` · "Confirm this camera": light-stimulus test (both apps + CONFIRM)
 
 Integration step 3: the phone gives the stimulus, the board measures, the

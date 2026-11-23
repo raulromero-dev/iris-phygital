@@ -1,10 +1,10 @@
 // Phygital: the 2.8" touch screen (Haldzemo 240x320 IPS, ILI9341V over SPI,
 // FT6336G capacitive touch over I2C), added 2026-11-19. It is the device's main
 // standalone screen next to the expansion board's OLED, drawn in the app's
-// language (Figma "UI Iteration - Draft v1"): an ember glow top-left fading to
-// pale sky, frosted white cards, navy text, ember for anything alarming, risk
-// badges, a tab bar, the signal radar. Text is FreeSans (no 6x8 bitmap font),
-// sentence case, and as little of it as will do.
+// language (Figma "Phygital-updated" export, 2026-11-23): a rose haze at the top
+// sinking into forest green, charcoal-green cards, white text, rose for anything
+// found, risk badges, a near-black tab bar, the four-lobe signal clover. Text is
+// Roboto, sentence case, and as little of it as will do.
 //
 // Everything is drawn into a full-screen canvas in PSRAM and pushed to the panel
 // as finished rectangles, so the user never sees a clear-then-repaint flicker.
@@ -40,13 +40,17 @@ const uint32_t TFT_SPI_HZ = 40000000;    // clean on the bench harness at 40 MHz
 const bool TOUCH_SWAP_XY = false, TOUCH_FLIP_X = false, TOUCH_FLIP_Y = false;
 const char *const TFT_BUILD = __DATE__ " " __TIME__;   // printed at boot: proves which file the board runs
 
-// ---- palette (RGB565 from the app's Theme.kt)
+// ---- palette (RGB565 from the Figma "Phygital-updated" export, 2026-11-23): a rose haze at the
+// top sinking into forest green and near-black, charcoal-green cards, white type, rose for
+// anything found, a near-black tab bar.
 constexpr uint16_t c565(uint8_t r, uint8_t g, uint8_t b) { return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3); }
-const uint16_t C_NAVY = c565(0x0E, 0x2A, 0x5A), C_EMBER = c565(0xE8, 0x43, 0x1F), C_CREAM = c565(0xFD, 0xF3, 0xEA);
-const uint16_t C_MIST = c565(0xF2, 0xF7, 0xFD), C_SKY = c565(0xDC, 0xEB, 0xFB), C_SLATE = c565(0x5B, 0x6B, 0x85);
-const uint16_t C_FAINT = c565(0x8A, 0x97, 0xAD), C_LINE = c565(0xD9, 0xE2, 0xEF), C_WHITE = 0xFFFF, C_BLACK = 0;
-const uint16_t C_LEAF = c565(0x2D, 0xA6, 0x6B), C_AMBER = c565(0xC9, 0x8A, 0x1C), C_SKYBLUE = c565(0x2E, 0x7B, 0xE6);
-const uint16_t C_PALE_RED = c565(0xFF, 0xE0, 0xD9), C_PALE_BLUE = c565(0xE6, 0xED, 0xF7), C_PALE_AMBER = c565(0xFF, 0xF0, 0xCC);
+const uint16_t C_ROSE = c565(0xE4, 0x55, 0x7D), C_ROSE_PALE = c565(0xED, 0xA4, 0xC2), C_ROSE_DEEP = c565(0x8F, 0x2A, 0x48);
+const uint16_t C_HAZE = c565(0x4A, 0x3B, 0x43), C_MOSS = c565(0x1C, 0x33, 0x28), C_FOREST = c565(0x0C, 0x1F, 0x16);
+const uint16_t C_INK = c565(0x04, 0x0A, 0x07), C_BG = c565(0x06, 0x11, 0x0B), C_CARD = c565(0x14, 0x27, 0x1E), C_BAR = c565(0x03, 0x0A, 0x06), C_PILL = c565(0x24, 0x33, 0x2B);
+const uint16_t C_WHITE = 0xFFFF, C_BLACK = 0, C_TEXT = c565(0xF3, 0xF5, 0xF4), C_MUTED = c565(0xB4, 0xBE, 0xB8), C_DIM = c565(0x7F, 0x88, 0x84);
+const uint16_t C_INK_SOFT = c565(0x4A, 0x3A, 0x42), C_CIRCLE = c565(0x47, 0x5A, 0x50), C_LINE = c565(0x2C, 0x3B, 0x33), C_LEAF = c565(0x4F, 0xC2, 0x8E), C_AMBER = c565(0xE3, 0xA6, 0x3C);
+// names the older code used; kept so helpers read the same
+const uint16_t C_NAVY = C_TEXT, C_EMBER = C_ROSE, C_SLATE = C_MUTED, C_FAINT = C_DIM, C_SKYBLUE = C_LEAF;
 
 // ---- layout (portrait, 240 x 320)
 const int TW = 240, TH = 320;
@@ -85,31 +89,17 @@ inline uint16_t mix(uint16_t a, uint16_t b, float t) {
 }
 inline uint16_t &px(int x, int y) { return cv.buf()[y * TW + x]; }
 
-// The app's Backdrop: vertical cream -> mist -> sky, an ember glow top-left (stronger
-// when something was found), a sky glow bottom-right.
+// The backdrop: one flat colour, very dark green next to black (Raul, 2026-11-23: no
+// gradient on the device, a rose field looks cheap at this resolution). The "alert" page
+// is the same colour; rose appears only on what was found. Kept as two buffers so the
+// frame code is unchanged.
 void renderBackground(uint16_t *out, bool alert) {
-  const float wx = TW * 0.10f, wy = TH * 0.02f, wr = TW * 1.05f, cx = TW * 0.95f, cy = TH * 1.02f, cr = TW * 0.9f;
-  const uint16_t peach = c565(0xF6, 0xA7, 0x7B);
-  for (int y = 0; y < TH; y++) {
-    float t = y / (float)(TH - 1);
-    uint16_t base = t < 0.5f ? mix(C_CREAM, C_MIST, t * 2) : mix(C_MIST, C_SKY, (t - 0.5f) * 2);
-    for (int x = 0; x < TW; x++) {
-      uint16_t c = base;
-      float dw = sqrtf((x - wx) * (x - wx) + (y - wy) * (y - wy)) / wr;
-      if (dw < 1) {   // ember core fading through peach to nothing
-        float a = (1 - dw); a = a * a * (alert ? 0.95f : 0.62f);
-        uint16_t glow = dw < 0.45f ? mix(C_EMBER, peach, dw / 0.45f) : peach;
-        c = mix(c, glow, a);
-      }
-      float dc = sqrtf((x - cx) * (x - cx) + (y - cy) * (y - cy)) / cr;
-      if (dc < 1) c = mix(c, C_SKYBLUE, (1 - dc) * (1 - dc) * 0.38f);
-      out[y * TW + x] = c;
-    }
-  }
+  (void)alert;
+  for (int i = 0; i < TW * TH; i++) out[i] = C_BG;
 }
 
-// Frosted card: 85 % white over whatever is behind it, rounded corners
-void glass(int x, int y, int w, int h, int r = 14, float a = 0.85f, uint16_t tint = C_WHITE) {
+// Card: charcoal-green over whatever is behind it, rounded corners (the export's dark cards)
+void glass(int x, int y, int w, int h, int r = 14, float a = 0.92f, uint16_t tint = C_CARD) {
   for (int j = 0; j < h; j++)
     for (int i = 0; i < w; i++) {
       int dx = i < r ? r - i : i >= w - r ? i - (w - r - 1) : 0;
@@ -172,14 +162,18 @@ void pill(int x, int y, int w, int h, uint16_t fill, uint16_t edge = 0xFFFF) {
   cv.fillRoundRect(x, y, w, h, h / 2, fill);
   if (edge != 0xFFFF) cv.drawRoundRect(x, y, w, h, h / 2, edge);
 }
-// High / Med / Low badge for a rule weight (same bands as the app's riskOf)
+// High / Med / Low badge for a rule weight (same bands as the app's riskOf): rose when high
 void badge(int xRight, int y, uint8_t weight) {
   const char *t = weight >= 70 ? "High" : weight >= 50 ? "Med" : "Low";
-  uint16_t fg = weight >= 70 ? C_EMBER : weight >= 50 ? C_AMBER : C_SLATE;
-  uint16_t bg = weight >= 70 ? C_PALE_RED : weight >= 50 ? C_PALE_AMBER : C_PALE_BLUE;
+  bool high = weight >= 70;
   int w = textW(t, F_BADGE) + 18;
-  pill(xRight - w, y, w, 22, bg);
-  textAt(xRight - w + 9, y + 15, t, F_BADGE, fg);
+  pill(xRight - w, y, w, 22, high ? C_ROSE : C_PILL);
+  textAt(xRight - w + 9, y + 15, t, F_BADGE, high ? C_WHITE : weight >= 50 ? C_AMBER : C_MUTED);
+}
+// Four signal bars from an RSSI (the export shows bars, not dBm)
+void bars(int x, int yBottom, int rssi, uint16_t on) {
+  int lit = rssi > -50 ? 4 : rssi > -62 ? 3 : rssi > -75 ? 2 : 1;
+  for (int i = 0; i < 4; i++) cv.fillRoundRect(x + i * 5, yBottom - 4 - i * 3, 3, 4 + i * 3, 1, i < lit ? on : C_LINE);
 }
 
 // ---- icons: drawn at 2x into the scratch canvas and downsampled, like the text (Lucide-like)
@@ -248,7 +242,7 @@ void chevron(int x, int y, uint16_t c) {     // 6 x 9
   aaDraw(x, y, 6, 9, c, [](GFXcanvas1 &g) { thick(g, 1, 1, 9, 9); thick(g, 9, 9, 1, 17); });
 }
 void iconCircle(int cx, int cy, uint16_t bg, char kind, uint16_t fg) {
-  cv.fillCircle(cx, cy, 14, bg);
+  cv.fillCircle(cx, cy, 15, bg);
   if (kind == 'W') icoWifi(cx - 8, cy - 8, fg); else icoBt(cx - 8, cy - 8, fg);
 }
 
@@ -287,27 +281,30 @@ void push(int x, int y, int w, int h) {
 void beginFrame(bool alert) { memcpy(cv.buf(), alert ? bgAlert : bgQuiet, (size_t)TW * TH * 2); }
 
 // ---------------------------------------------------------------- header + tabs
-// One idea per page, big type, no captions: the title, a status chip, the content, the tabs.
+// One idea per page: an eyebrow, the title, a status chip, the content, the tabs.
+// White type everywhere on the flat dark page.
+const char *const EYEBROWS[] = {"Warm electronics", "Scanning Wi-Fi + BLE", "Targeting", "Away from owner"};
 void renderHeader() {
   bool alert = wifiAlert || tagAlert || heatLevel() >= 1;
-  textAt(12, 42, TAB_NAMES[page], F_PAGE, C_NAVY);
-  int cx = TW - 12 - 62;
-  glass(cx, 20, 62, 26, 13, 0.8f);   // dot, phone, speaker
-  cv.fillCircle(cx + 13, 33, 4, alert ? C_EMBER : C_LEAF);
-  icoPhone(cx + 23, 25, phoneConnected ? C_NAVY : C_FAINT);
-  icoSound(cx + 38, 25, soundOn, C_NAVY);
+  textAt(12, 20, EYEBROWS[page], F_SMALL, C_MUTED);
+  textAt(12, 46, TAB_NAMES[page], F_PAGE, C_WHITE);
+  int cx = TW - 12 - 64;
+  pill(cx, 20, 64, 26, C_CARD);   // dot, phone, speaker
+  cv.fillCircle(cx + 13, 33, 4, alert ? C_ROSE : C_LEAF);
+  icoPhone(cx + 24, 25, phoneConnected ? C_TEXT : C_DIM);
+  icoSound(cx + 40, 25, soundOn, C_TEXT);
 }
 
 void renderTabs() {
-  cv.fillRect(0, TAB_Y, TW, TAB_H, C_MIST);
+  cv.fillRect(0, TAB_Y, TW, TAB_H, C_BAR);
   cv.drawFastHLine(0, TAB_Y, TW, C_LINE);
   for (int i = 0; i < NUM_PAGES; i++) {
     int x = i * 60; bool on = i == page;
-    uint16_t c = on ? C_NAVY : C_FAINT;
-    if (on) pill(x + 9, TAB_Y + 4, 42, 22, C_PALE_BLUE);
-    int ix = x + 22, iy = TAB_Y + 7;
+    uint16_t c = on ? C_WHITE : C_DIM;
+    if (on) pill(x + 8, TAB_Y + 4, 44, 24, C_PILL);
+    int ix = x + 22, iy = TAB_Y + 8;
     if (i == 0) icoThermo(ix, iy, c); else if (i == 1) icoRadar(ix, iy, c); else if (i == 2) icoLocate(ix, iy, c); else icoBt(ix, iy, c);
-    textCenter(x + 30, TAB_Y + 40, TAB_NAMES[i], F_SMALL, c);
+    textCenter(x + 30, TAB_Y + 41, TAB_NAMES[i], F_SMALL, c);
   }
 }
 
@@ -315,7 +312,9 @@ void renderTabs() {
 const int IMG_SCALE = 7, IMG_X = 8, IMG_Y_TFT = 58;   // 224 x 168
 // Bilinear upscale of the 32x24 frame (no blocks): each output pixel blends its four nearest readings
 void renderHeatImage() {
-  float span = max(tMax - tMin, 0.1f);
+  // The ramp spans at least 6 C: a flat room stays in the greens and only something a few
+  // degrees warmer than its surroundings climbs into rose (rose means "found" on every page).
+  float span = max(tMax - tMin, 6.0f);
   const int OW = W * IMG_SCALE, OH = H * IMG_SCALE;
   for (int oy = 0; oy < OH; oy++) {
     float v = constrain((oy + 0.5f) / IMG_SCALE - 0.5f, 0.0f, H - 1.0f);
@@ -339,69 +338,71 @@ void renderHeatImage() {
 void renderHeat() {
   char buf[32];
   if (!thermalOk) {
-    textAt(12, 100, "No camera", F_TITLE, C_NAVY);
-    textAt(12, 122, "Plug it into a Grove port.", F_TEXT, C_SLATE);
+    glass(8, 96, TW - 16, 72);
+    textAt(24, 128, "No camera", F_TITLE, C_TEXT);
+    textAt(24, 152, "Plug it into a Grove port.", F_TEXT, C_MUTED);
     return;
   }
   renderHeatImage();
   // one verdict about cameras: the board's own R rule standalone, the phone's R/A/S when linked
   int v = heatLevel();
-  const char *t = v >= 2 ? "Possible camera, strong" : v == 1 ? "Possible camera" : "Nothing warm";
+  const char *t = v >= 2 ? "Likely camera" : v == 1 ? "Possible camera" : "Nothing warm";
   int hx, hy; float hdc;
   bool sp = heatSpot(hx, hy, hdc);
   if (sp) snprintf(buf, sizeof(buf), "+%.1f C", hdc); else snprintf(buf, sizeof(buf), "%.0f C", tMax);
+  glass(8, 232, TW - 16, 40);
   int rw = textW(buf, F_TEXT);
-  textFit(12, 256, t, F_TITLE, v >= 1 ? C_EMBER : C_NAVY, TW - 24 - rw - 10);
-  textRight(TW - 12, 256, buf, F_TEXT, sp ? C_NAVY : C_SLATE);
+  textFit(22, 258, t, F_BOLD, v >= 1 ? C_ROSE : C_TEXT, TW - 44 - rw - 10);
+  textRight(TW - 22, 258, buf, F_TEXT, sp ? C_TEXT : C_MUTED);
 }
 
 // ---------------------------------------------------------------- sweep: verdict, radar, the top lead
 int sweepRows = 0; int8_t sweepIdx[5];
 const int SWEEP_ROW_Y = 226, SWEEP_ROW_H = 48;
 
+// The export's four-lobe clover: four translucent discs around a centre disc that turns
+// rose when something was found. Leads sit on the clover by signal strength.
 void radar(int cx, int cy, int R, bool alert) {
-  const uint16_t inner = c565(0x5A, 0x47, 0x45), outer = c565(0x2E, 0x26, 0x26);
-  for (int y = -R; y <= R; y++)
-    for (int x = -R; x <= R; x++) {
+  const int L = R * 0.78f, off = R * 0.92f;
+  const int lx[4] = {0, off, 0, -off}, ly[4] = {-off, 0, off, 0};
+  for (int k = 0; k < 4; k++)
+    for (int y = -L; y <= L; y++)
+      for (int x = -L; x <= L; x++) {
+        float d = sqrtf(x * x + y * y);
+        if (d > L + 0.5f) continue;
+        uint16_t &p = px(cx + lx[k] + x, cy + ly[k] + y);
+        p = d > L - 1.2f ? mix(p, C_WHITE, 0.35f) : mix(p, C_WHITE, alert ? 0.10f : 0.05f);
+      }
+  for (int y = -R - 6; y <= R + 6; y++)
+    for (int x = -R - 6; x <= R + 6; x++) {
       float d = sqrtf(x * x + y * y);
-      if (d > R + 0.5f) continue;
-      float t = d / R;
-      uint16_t c = mix(inner, outer, t);
-      float ang = atan2f(y, x);
-      if (ang > -2.0944f && ang < -1.0472f) c = mix(c, C_WHITE, 0.16f);   // facing cone
-      if (alert) c = mix(c, C_EMBER, 0.45f * (1 - t));
-      float ring = fabsf(d - R / 3.0f); ring = min(ring, fabsf(d - 2 * R / 3.0f)); ring = min(ring, fabsf(d - R));
-      if (ring < 0.7f) c = mix(c, C_WHITE, 0.5f);
-      else if (d > R - 0.7f) c = mix(c, C_WHITE, 0.3f);
-      px(cx + x, cy + y) = c;
+      uint16_t &p = px(cx + x, cy + y);
+      if (d <= R) p = alert ? mix(C_ROSE, C_ROSE_DEEP, d / R * 0.25f) : mix(p, C_CARD, 0.9f);
+      else if (alert && fabsf(d - R - 5) < 1.2f) p = mix(p, C_ROSE, 0.9f);   // the rose halo ring
     }
-  for (int i = 0; i < 12; i++) {
-    float a = i * PI / 6;
-    cv.drawLine(cx, cy, cx + R * cosf(a), cy + R * sinf(a), mix(outer, C_WHITE, 0.14f));
-  }
   int n = min(candCount, 8);
   for (int i = 0; i < n; i++) {   // distance from the centre follows RSSI; the angle means nothing
     const Cand &c = cands[i];
-    float a = -PI / 2 + 2 * PI * i / n + (n > 1 ? 0.3f : 0);
-    float dist = R * (0.18f + 0.76f * (1 - constrain((c.rssi + 90) / 60.0f, 0.0f, 1.0f)));
+    if (c.weight < VENDOR_ALERT_PCT) continue;
+    float a = -PI / 2 + 2 * PI * i / n + 0.5f;
+    float dist = R + 4 + (off - 4) * (1 - constrain((c.rssi + 90) / 60.0f, 0.0f, 1.0f));
     int dx = cx + dist * cosf(a), dy = cy + dist * sinf(a);
-    uint16_t col = c.weight >= 70 ? C_EMBER : c.weight >= VENDOR_ALERT_PCT ? C_AMBER : c565(0xBF, 0xC7, 0xD5);
-    if (c.weight >= 70) cv.fillCircle(dx, dy, 9, mix(outer, C_EMBER, 0.4f));
-    cv.fillCircle(dx, dy, c.weight >= VENDOR_ALERT_PCT ? 6 : 4, col);
+    cv.fillCircle(dx, dy, 6, C_WHITE); cv.fillCircle(dx, dy, 4, c.weight >= 70 ? C_ROSE : C_AMBER);
   }
-  int s = 9;
-  cv.fillTriangle(cx, cy - s * 1.4f, cx + s, cy + s, cx, cy + s * 0.45f, C_WHITE);
-  cv.fillTriangle(cx, cy - s * 1.4f, cx - s, cy + s, cx, cy + s * 0.45f, C_WHITE);
 }
 
 void renderSweep() {
   char buf[40];
   int suspects = 0; for (int i = 0; i < candCount; i++) if (cands[i].weight >= VENDOR_ALERT_PCT) suspects++;
   bool alert = suspects > 0;
-  textAt(12, 82, alert ? "Something is here" : candCount ? "Looks quiet" : "Listening", F_TITLE, alert ? C_EMBER : C_NAVY);
-  snprintf(buf, sizeof(buf), "%d lead%s, %d device%s", suspects, suspects == 1 ? "" : "s", candCount, candCount == 1 ? "" : "s");
-  textAt(12, 102, buf, F_TEXT, C_SLATE);
-  radar(120, 164, 52, alert);
+  int cx = 120, cy = 138, R = 36;
+  radar(cx, cy, R, alert);
+  // the verdict lives in the centre disc, like the export's "High risk / 2 devices found"
+  const char *t = alert ? "High risk" : candCount ? "Quiet" : "Listening";
+  textCenter(cx, cy + 2, t, F_TITLE, C_WHITE);
+  int seenN = devTotal > candCount ? devTotal : candCount;
+  if (alert) snprintf(buf, sizeof(buf), "%d found", suspects); else snprintf(buf, sizeof(buf), "%d devices", seenN);
+  textCenter(cx, cy + 20, buf, F_SMALL, alert ? C_WHITE : C_MUTED);
   // the top lead, one row, tap to locate
   sweepRows = 0;
   for (int pass = 0; pass < 2 && sweepRows < 1; pass++)
@@ -411,11 +412,12 @@ void renderSweep() {
   const Cand &c = cands[sweepIdx[0]];
   bool lead = c.weight >= VENDOR_ALERT_PCT, hot = lead && c.weight >= 70;
   glass(8, SWEEP_ROW_Y - 2, TW - 16, SWEEP_ROW_H);
-  iconCircle(32, SWEEP_ROW_Y + 22, hot ? C_PALE_RED : C_PALE_BLUE, c.radio, hot ? C_EMBER : lead ? C_NAVY : C_FAINT);
-  int bw = lead ? textW(c.weight >= 70 ? "High" : c.weight >= 50 ? "Med" : "Low", F_BADGE) + 26 : 0;
-  textFit(54, SWEEP_ROW_Y + 29, c.name, F_BOLD, lead ? C_NAVY : C_FAINT, TW - 54 - 34 - bw);
-  if (lead) badge(TW - 34, SWEEP_ROW_Y + 11, c.weight);
-  chevron(TW - 26, SWEEP_ROW_Y + 18, C_FAINT);
+  iconCircle(32, SWEEP_ROW_Y + 22, hot ? C_ROSE : C_CIRCLE, c.radio, C_WHITE);
+  textFit(56, SWEEP_ROW_Y + 21, c.name, F_BOLD, lead ? C_TEXT : C_MUTED, TW - 56 - 34 - 26);
+  snprintf(buf, sizeof(buf), "%s, %s", c.rssi > -50 ? "Very close" : c.rssi > -62 ? "Close" : c.rssi > -75 ? "Near" : "Far", c.radio == 'W' ? "Wi-Fi" : "Bluetooth");
+  textAt(56, SWEEP_ROW_Y + 39, buf, F_SMALL, C_MUTED);
+  bars(TW - 56, SWEEP_ROW_Y + 32, c.rssi, hot ? C_ROSE : C_TEXT);   // the export shows bars, the icon colour says high
+  chevron(TW - 26, SWEEP_ROW_Y + 18, C_DIM);
 }
 
 // ---------------------------------------------------------------- locate: the number
@@ -437,23 +439,24 @@ void renderLocate() {
   char buf[40];
   float r, w, b; bool ws, bs;
   bool seen = getTarget(r, w, b, ws, bs);
-  if (!target.has) textAt(12, 84, target.mode == TM_NONE ? "No target" : "No lead yet", F_TITLE, C_NAVY);
-  else textFit(12, 84, target.name, F_TITLE, C_NAVY, TW - 24);
   int cx = TW / 2, cy = 150, R = 52;
   float pct = seen ? constrain((r - RSSI_FAR) / (float)(RSSI_CLOSE - RSSI_FAR), 0.0f, 1.0f) : 0;
   bool close = seen && r > -55;
+  glass(8, 62, TW - 16, 174, 18);
+  if (!target.has) textCenter(cx, 86, target.mode == TM_NONE ? "No target" : "No lead yet", F_BOLD, C_TEXT);
+  else textFit(cx - min(textW(target.name, F_BOLD), TW - 40) / 2, 86, target.name, F_BOLD, C_TEXT, TW - 40);
   for (int y = -R; y <= R; y++) for (int x = -R; x <= R; x++) {
     float d = sqrtf(x * x + y * y) / R; if (d >= 1) continue;
-    uint16_t &p = px(cx + x, cy + y); p = mix(p, close ? C_EMBER : C_SKYBLUE, (1 - d) * (0.05f + 0.3f * pct));
+    uint16_t &p = px(cx + x, cy + y); p = mix(p, close ? C_ROSE : C_LEAF, (1 - d) * (0.05f + 0.35f * pct));
   }
-  ring(cx, cy, R, pct, close ? C_EMBER : C_NAVY, C_LINE);
+  ring(cx, cy, R, pct, close ? C_ROSE : C_LEAF, C_LINE);
   if (seen) snprintf(buf, sizeof(buf), "%d", (int)lroundf(r)); else strcpy(buf, "...");
-  textCenter(cx, cy + 12, buf, F_BIG, close ? C_EMBER : C_NAVY);
+  textCenter(cx, cy + 12, buf, F_BIG, C_WHITE);
   const char *lab = !target.has ? "Pick a lead on Sweep" : seen ? proximityLabel(r) : "Not heard, move slowly";
   snprintf(buf, sizeof(buf), "%s", lab); for (char *p = buf + 1; *p; p++) *p = tolower(*p);
-  textCenter(cx, 230, buf, target.has && seen ? F_TITLE : F_TEXT, close ? C_EMBER : C_NAVY);
-  pill(12, 244, 132, 30, C_NAVY); textCenter(78, 265, "Next", F_TITLE, C_WHITE);
-  glass(152, 244, 76, 30, 15, 0.9f); textCenter(190, 265, "Auto", F_TITLE, target.mode == TM_AUTO ? C_FAINT : C_NAVY);
+  textCenter(cx, 226, buf, target.has && seen ? F_TITLE : F_TEXT, close ? C_ROSE : C_TEXT);
+  pill(12, 244, 132, 30, C_ROSE); textCenter(78, 265, "Next", F_TITLE, C_WHITE);
+  pill(152, 244, 76, 30, C_CARD); textCenter(190, 265, "Auto", F_TITLE, target.mode == TM_AUTO ? C_DIM : C_TEXT);
 }
 
 // ---------------------------------------------------------------- trackers: verdict and up to three rows
@@ -463,21 +466,22 @@ void renderTrackers() {
   char buf[40];
   tftTagCount = tagSnapshot(tftTags, SHOW_TAG);
   int away = 0; for (int i = 0; i < tftTagCount; i++) if (tagSuspect(tftTags[i])) away++;
-  textAt(12, 82, away ? "A tracker is here" : tftTagCount ? "Only owned tags" : "No trackers", F_TITLE, away ? C_EMBER : C_NAVY);
-  snprintf(buf, sizeof(buf), "%d heard, %d away from owner", tftTagCount, away);
-  textAt(12, 102, buf, F_TEXT, C_SLATE);
+  glass(8, 62, TW - 16, 48);   // the verdict in its own dark card, white on black
+  textAt(22, 84, away ? "A tracker is here" : tftTagCount ? "Only owned tags" : "No trackers", F_TITLE, C_WHITE);
+  snprintf(buf, sizeof(buf), "%d heard, %d away", tftTagCount, away);
+  textAt(22, 103, buf, F_SMALL, C_MUTED);
   int n = min(tftTagCount, 3);
   if (n == 0) return;
   glass(8, TAG_ROW_Y - 4, TW - 16, n * TAG_ROW_H + 4);
   for (int i = 0; i < n; i++) {
     const Tag &t = tftTags[i]; int y = TAG_ROW_Y + i * TAG_ROW_H; bool sus = tagSuspect(t);
     if (i) cv.drawFastHLine(20, y - 2, TW - 40, C_LINE);
-    iconCircle(32, y + 22, sus ? C_PALE_RED : C_PALE_BLUE, 'B', sus ? C_EMBER : C_FAINT);
-    textFit(54, y + 19, TAG_NAMES[t.kind], F_BOLD, sus ? C_NAVY : C_FAINT, TW - 54 - 34 - 56);
+    iconCircle(32, y + 22, sus ? C_ROSE : C_CIRCLE, 'B', C_WHITE);
+    textFit(56, y + 19, TAG_NAMES[t.kind], F_BOLD, sus ? C_TEXT : C_MUTED, TW - 56 - 34 - 56);
     snprintf(buf, sizeof(buf), "%s, %d dBm", STATE_NAMES[t.state], t.rssi);
-    textAt(54, y + 38, buf, F_TEXT, C_FAINT);
+    textAt(56, y + 38, buf, F_SMALL, C_MUTED);
     badge(TW - 34, y + 11, tagWeight(t));
-    chevron(TW - 26, y + 18, C_FAINT);
+    chevron(TW - 26, y + 18, C_DIM);
   }
 }
 
@@ -489,7 +493,7 @@ void renderToast() {
   snprintf(buf, sizeof(buf), "%s", toastMsg);
   for (char *p = buf + 1; *p; p++) *p = tolower(*p);   // the OLED's "SOUND OFF" reads "Sound off" here
   int w = textW(buf, F_TITLE) + 40;
-  pill((TW - w) / 2, TOAST_Y + 4, w, 40, C_NAVY);
+  pill((TW - w) / 2, TOAST_Y + 4, w, 40, C_CARD, C_ROSE);
   textAt((TW - w) / 2 + 20, TOAST_Y + 31, buf, F_TITLE, C_WHITE);
 }
 
@@ -598,7 +602,7 @@ void tftSetup() {
   tft.begin(TFT_SPI_HZ);
   tft.setRotation(TFT_ROTATION);
   tft.invertDisplay(true);                          // this IPS panel shows inverted colours without INVON (Raul, 2026-11-20)
-  tft.fillScreen(C_CREAM);
+  tft.fillScreen(C_BG);
   cv.alloc();
   bgQuiet = (uint16_t *)ps_malloc((size_t)TW * TH * 2);
   bgAlert = (uint16_t *)ps_malloc((size_t)TW * TH * 2);
@@ -609,9 +613,9 @@ void tftSetup() {
   aa = new GFXcanvas1(AA_W, AA_H);                  // 7.7 kB internal RAM
   renderBackground(bgQuiet, false);
   renderBackground(bgAlert, true);
-  for (int i = 0; i < 64; i++) {   // inferno-like ramp, the app's STOPS
-    static const uint8_t st[5][3] = {{0x1B, 0x0C, 0x41}, {0x78, 0x1C, 0x6D}, {0xCF, 0x44, 0x46}, {0xF9, 0x9E, 0x1B}, {0xFC, 0xFF, 0xA4}};
-    float v = i / 63.0f * 4; int k = min((int)v, 3); float t = v - k;
+  for (int i = 0; i < 64; i++) {   // the page's own ramp: cold is the backdrop's dark green, warm climbs through rose to white
+    static const uint8_t st[6][3] = {{0x05, 0x0D, 0x09}, {0x12, 0x30, 0x22}, {0x3C, 0x55, 0x48}, {0x8F, 0x2A, 0x48}, {0xE4, 0x55, 0x7D}, {0xFF, 0xE6, 0xEE}};
+    float v = i / 63.0f * 5; int k = min((int)v, 4); float t = v - k;
     heatLut[i] = c565(st[k][0] + (st[k + 1][0] - st[k][0]) * t, st[k][1] + (st[k + 1][1] - st[k][1]) * t, st[k][2] + (st[k + 1][2] - st[k][2]) * t);
   }
   delay(200);                                        // FT6336 needs ~200 ms after reset before it answers
@@ -623,9 +627,9 @@ void tftSetup() {
                 touchOk ? "found" : "NOT found", TOUCH_ADDR);
   // splash in the app's words
   beginFrame(false);
-  glass(24, 118, TW - 48, 84, 18, 0.85f);
-  textAt(40, 160, "phygital", F_BIG, C_NAVY);
-  textAt(40, 184, "Listens. Never joins.", F_TEXT, C_SLATE);
+  glass(24, 118, TW - 48, 84, 18);
+  textAt(40, 160, "phygital", F_BIG, C_WHITE);
+  textAt(40, 184, "Listens. Never joins.", F_TEXT, C_MUTED);
   push(0, 0, TW, TH);
 }
 

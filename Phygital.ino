@@ -1055,11 +1055,16 @@ class LinkSecurity : public BLESecurityCallbacks {
     Serial.println("PAIR code shown on the screen");
   }
 #if defined(CONFIG_NIMBLE_ENABLED)
-  void onAuthenticationComplete(ble_gap_conn_desc *desc, int status) override {
+  // The core's BLESecurityCallbacks declares this with (desc, status) on some arduino-esp32
+  // 3.3.x releases and with (desc) alone on others (3.3.11 on Raul's Mac, 2026-11-23). Both
+  // forms are defined here without `override`, so whichever one the core has is the real
+  // override and the other is an unused overload; the status comes from desc either way.
+  void onAuthenticationComplete(ble_gap_conn_desc *desc, int status) {
     linkSecure = status == 0 && desc && desc->sec_state.encrypted && desc->sec_state.authenticated;
     showToast(linkSecure ? "APP LINKED" : "PAIRING FAILED");
     Serial.printf("PAIR %s (status %d)\n", linkSecure ? "ok: link encrypted" : "failed", status);
   }
+  void onAuthenticationComplete(ble_gap_conn_desc *desc) { onAuthenticationComplete(desc, desc ? 0 : -1); }
 #endif
 };
 
