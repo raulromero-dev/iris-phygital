@@ -56,6 +56,7 @@ object AppState {
     val lastLineAt = MutableStateFlow(0L)             // when the companion last said anything ("synced 2 s ago")
     val room = MutableStateFlow("This room")          // the user's name for where they are; goes into the log
     val sweepStep = MutableStateFlow(0)               // sweep guide position (manual: tap "next")
+    val picking = MutableStateFlow(false)             // the companion picker is open (MainActivity.pair / switchCompanion)
 
     private val pending = ArrayList<Cand>()
     private val pendingFeat = ArrayList<Feat>()

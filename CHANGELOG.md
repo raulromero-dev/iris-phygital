@@ -5,6 +5,89 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-23 · Aaron · feat/companion-picker-demo-reset → main · demo reset: 5 s button hold forgets phones; apps forget + auto-reconnect
+
+Why: for a demo we want to show the whole pairing (picker, code on the
+board, code typed on the phone), but a bonded phone reconnects silently, and
+undoing that needed a laptop (`PAIR,FORGET`). Also a drop (board reboot,
+out of range) left the app on "Not paired" until tapped.
+- **Firmware:** holding the button 5 s on any page forgets every bonded
+  phone and drops the connected one (`forgetPhones()`, shared with
+  `PAIR,FORGET`, run in loop context from a flag the button task sets).
+  At 0.7 s on a non-locator page the board toasts "KEEP HOLDING: FORGET" so
+  the long hold is never a surprise; LOCATOR keeps its 0.7 s next-target.
+  Holding the board is the same proof as reading its code, so this adds no
+  remote way in. Not offered in dev mode (no pairing to forget).
+- **Apps (iOS + Android):** Profile → "Forget this companion" (confirm)
+  stops remembering the board, then explains the two steps the app can't do:
+  the 5 s hold, and forgetting "Phygital" in the phone's Bluetooth settings.
+  The Bluetooth link now reconnects to the same board after a drop; after 3
+  drops in a row that never reached the text lines (pairing failed or
+  cancelled) it stops, so a refused code doesn't loop.
+- Demo script: Profile → Forget this companion; hold the board's button 5 s;
+  Settings → Bluetooth → Phygital → Forget This Device; Sweep → tap the
+  flower → pick the board → type the code.
+**Tested:** firmware and both apps build; board flashed. Not yet tested on
+the phone: the hold, the forget flow and auto-reconnect (iPhone was locked).
+
+## 2026-11-23 · Aaron · feat/companion-picker-demo-reset → main · firmware: 1 s Bluetooth scan rounds (pairing failed for lack of RAM)
+
+**`Phygital.ino`: `BLE_SCAN_S` 5 → 1. One constant; no detection rule changed.**
+- Symptom: the board showed the pairing code but the iPhone never asked for
+  it, and dropped ~28 s later (`PAIR failed (status 7/13)`); the board
+  logged `BLE_INIT: Malloc failed` at every connect. Renaming then failed too.
+- Cause, measured with a throwaway build printing `heap_caps` (not
+  committed): internal RAM sat at 0-5 kB (PSRAM 7.9 MB free). With the
+  tracker scan paused (`SCAN,0`) it held at ~56 kB, so it is not the
+  thermal camera, Wi-Fi or the screen: the core's `BLEScan` stores a heap
+  copy of every advertiser heard until the round ends (its `m_maxResults`
+  is private, no setter), and this room has 30+ trackers and phones. A 5 s
+  round filled internal RAM, leaving nothing for pairing (Secure
+  Connections needs a few kB).
+- 1 s rounds: low point 17-21 kB, median ~27 kB. Our own tag tables are
+  filled from `onResult` and don't depend on the round length; 19-31
+  trackers still reported in the same room.
+**Tested:** screen board, iPhone 16 Pro with the new Iris build: code
+prompt shown, `PAIR ok: link encrypted`, then `NAME -> "Alpha"` from the
+Profile pencil. Board flashed with this build (app partition only).
+**Next:** the margin is still thin in a very busy place; if `Malloc failed`
+comes back, the real fix is a scan that doesn't keep results (NimBLE-Arduino
+directly with `setMaxResults(0)`). Moving more compute to the phone would not
+help this one; it's the Bluetooth library's cache, not our processing.
+
+## 2026-11-23 · Aaron · feat/companion-picker-demo-reset → main · apps: choose your companion, its name on Sweep, tap the flower to pair
+
+**Both apps (iOS + Android). No firmware or protocol change.**
+- Why: the apps paired with the first board they heard. With two boards on
+  the bench (and teammates' boards in the studio) that is a coin toss, and
+  the board's name was only visible behind a hidden tap in Profile.
+- **Companion picker:** Pair (header pill, Profile, or the flower) reconnects
+  to the board this phone remembers; with none remembered it opens a list of
+  every companion advertising nearby, closest first (signal in words). Boards
+  still advertise only "Phygital", so a board paired before shows its
+  remembered name and the rest "Iris companion · <4 chars of the id>"
+  (iOS: CoreBluetooth identifier; Android: the board's address).
+  `Companions` + `BoardScanner` in `Link.swift`/`Link.kt`, `CompanionPicker`
+  in `Screens.swift`/`Screens.kt`. The phone stores the chosen board and the
+  name each board reported in INFO (UserDefaults / SharedPreferences), never
+  sent anywhere. `BleLink` now connects only to the chosen board.
+- **Profile:** "Switch companion" opens the picker; the name has a pencil
+  (tap to rename, as before) and shows the remembered name while away.
+- **Sweep:** the header pill shows the board's name while connected (cut to
+  14 characters); not connected, tapping the flower (iOS) / the radar card
+  (Android) pairs, and it reads "Tap here to pair" (was "Tap Pair to start").
+  While searching it names the board it is looking for.
+- The picker ends with a hint for the failure seen today: an iPhone that
+  still holds a pairing the board forgot (Raul's reflash wiped the board's
+  bonds) connects and drops after ~11 s (`PAIR failed (status 7)`) without
+  asking for a code; forgetting "Phygital" in Bluetooth settings fixes it.
+**Tested:** both apps build (Xcode, `./gradlew assembleDebug`); iOS simulator:
+the flower reads "Tap here to pair" and opens the picker ("Looking for
+companions…": the simulator has no Bluetooth). Not yet tested: the list
+with real boards on the iPhone, and the Android app on a phone.
+**Next:** test the picker with two boards in range; first launch after this
+update asks once which board to use (nothing was remembered before).
+
 ## 2026-11-23 · Aaron · main · build: pin arduino-esp32 core to 3.3.12 (3.3.11 build crashes on an unpaired write)
 
 **Docs only (`CLAUDE.md` build section). No code change.**

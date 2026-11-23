@@ -48,16 +48,45 @@ final class Controller: LinkListener {
 
     func send(_ line: String) { link?.send(line) }
 
+    // Pair: reconnect to the companion this phone remembers, or let the user pick one first
+    // (2026-11-23; was: the first board heard). iOS asks for Bluetooth permission itself the
+    // first time a CBCentralManager starts.
     func pair() {
         stop()
-        startLink()      // iOS asks for Bluetooth permission itself the first time CBCentralManager starts
+        if AppState.shared.transport == "bridge" { startLink(nil) }
+        else if let id = Companions.shared.chosen { startLink(id) }
+        else { AppState.shared.picking = true }
     }
 
-    private func startLink() {
+    /// From the picker: remember this board and connect to it.
+    func choose(_ id: UUID) {
+        AppState.shared.picking = false
+        Companions.shared.chosen = id
+        stop()
+        startLink(id)
+    }
+
+    /// Profile → "Forget this companion": drop the link and stop remembering the board, so the
+    /// next Pair opens the picker. The pairing keys live in iOS and on the board; the app can't
+    /// remove them (Profile tells the user how: Settings, and the board's 5 s button hold).
+    func forgetCompanion() {
+        stop()
+        Companions.shared.chosen = nil
+    }
+
+    /// Profile → "Switch companion": drop the link (so that board advertises again) and open the picker.
+    func switchCompanion() {
+        stop()
+        AppState.shared.picking = true
+    }
+
+    private var current: UUID?                    // the board the BLE link is for, to file its name
+
+    private func startLink(_ id: UUID?) {
         AppState.shared.clear()
-        link = AppState.shared.transport == "bridge"
-            ? BridgeLink(hostPort: AppState.shared.bridgeHost, listener: self)
-            : BleLink(listener: self)
+        current = id
+        if let id { link = BleLink(listener: self, target: id) }
+        else { link = BridgeLink(hostPort: AppState.shared.bridgeHost, listener: self) }
         link?.connect()
     }
 
@@ -107,7 +136,12 @@ final class Controller: LinkListener {
         if st.link != s { st.link = s }
     }
 
-    func onLine(_ line: String) { AppState.shared.onLine(line) }
+    func onLine(_ line: String) {
+        AppState.shared.onLine(line)
+        // the board's name (INFO, after HELLO and after every NAME) is filed under its identifier,
+        // so the picker and Profile can show it while the board is away
+        if line.hasPrefix("INFO,"), let id = current, let d = AppState.shared.device { Companions.shared.setName(id, d.name) }
+    }
 
     // Each frame: show it, run the detectors off the main thread, answer the board with DET.
     func onFrame(_ frame: [Float]) {
@@ -178,7 +212,9 @@ struct RootView: View {
                         }
                     case "Log": LogScreen(onExport: { if let u = ctl.exportURL() { share = ShareItem(url: u) } })
                     case "Help": HelpScreen(onDial: { ctl.dial($0) })
-                    case "Profile": ProfileScreen(onPair: { ctl.pair() }, onStop: { ctl.stop() }, onSend: { ctl.send($0) },
+                    case "Profile": ProfileScreen(onPair: { ctl.pair() }, onStop: { ctl.stop() }, onSwitch: { ctl.switchCompanion() },
+                                                  onForget: { ctl.forgetCompanion() },
+                                                  onSend: { ctl.send($0) },
                                                   onClearLog: { EvidenceLog.shared.clear() }, onRoom: { ctl.setRoom($0) })
                     default: DebugScreen(onConnect: { ctl.pair() }, onSend: { ctl.send($0) }, hasSpire: ctl.hasSpire)
                     }
@@ -197,6 +233,9 @@ struct RootView: View {
         // Light: the page tops are pale pink, so the status bar needs dark text
         .preferredColorScheme(.light)
         .sheet(item: $share) { ActivityView(items: [$0.url]) }
+        .sheet(isPresented: Binding(get: { s.picking }, set: { s.picking = $0 })) {
+            CompanionPicker(onPick: { ctl.choose($0) })
+        }
     }
 }
 

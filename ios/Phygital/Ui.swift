@@ -63,7 +63,8 @@ struct StatusChip<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             Dot(color)
-            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(TextHi)
+            // one line: the companion pill now carries the board's name (CompanionPill shortens it)
+            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(TextHi).lineLimit(1)
             trailing
         }
         .padding(.horizontal, 14).padding(.vertical, 9)

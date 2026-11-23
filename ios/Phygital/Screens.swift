@@ -58,12 +58,23 @@ struct HeaderButton: View {
     }
 }
 
-/// The companion's state as the header pill: "● Companion", "● Searching", "○ Pair".
+/// The companion's name as the user sees it: what the board reports while connected, else
+/// what this phone remembers for the chosen board (Companions in Link.swift); nil if unnamed.
+func companionName() -> String? {
+    if let n = AppState.shared.device?.name.trimmingCharacters(in: .whitespaces), !n.isEmpty { return n }
+    return Companions.shared.chosen.flatMap { Companions.shared.name($0) }
+}
+
+/// A name cut to fit the header pill beside the page title.
+func short(_ s: String, _ max: Int = 14) -> String { s.count <= max ? s : String(s.prefix(max - 1)) + "…" }
+
+/// The companion's state as the header pill: "● Aaron's" (its name, 2026-11-23; "Companion"
+/// if it has none), "● Searching", "○ Pair".
 struct CompanionPill: View {
     let onPair: () -> Void; let onOpen: () -> Void
     var body: some View {
         let link = AppState.shared.link
-        StatusChip(link == .connected ? "Companion" : link == .searching ? "Searching" : "Pair",
+        StatusChip(link == .connected ? short(companionName() ?? "Companion") : link == .searching ? "Searching" : "Pair",
                    link == .connected ? Good : link == .searching ? Warn : TextLo,
                    onClick: { if link == .off { onPair() } else { onOpen() } }) {
             Ico(.device, TextHi, 15)
@@ -182,8 +193,11 @@ struct SweepScreen: View {
             && !around.contains { $0.radio == "B" && $0.weight >= EvidenceLog.SUSPECT }
         let alert = st?.wifiAlert == true || (st?.tagAlert == true && !btOwnOnly) || heat >= 1
         let step = s.sweepStep
+        // Not connected, the flower itself is the pair button (2026-11-23; was "Tap Pair to start",
+        // pointing at the small header pill)
         let mode: FlowerMode = !connected
-            ? .idle(link == .searching ? "Searching" : "Not paired", link == .searching ? "for the companion" : "Tap Pair to start")
+            ? .idle(link == .searching ? "Searching" : "Not paired",
+                    link == .searching ? "for " + (companionName() ?? "the companion") : "Tap here to pair")
             : top.map { .risk($0, risks.count) } ?? .progress(CGFloat(step) / CGFloat(GUIDE.count))
 
         Page(alert: alert) {
@@ -193,6 +207,9 @@ struct SweepScreen: View {
 
             Flower(mode: mode)
                 .padding(.horizontal, 2)
+                .contentShape(Circle())
+                .onTapGesture { if link == .off { onPair() } }
+                .accessibilityAddTraits(link == .off ? .isButton : [])
 
             // Date and room above the list, as in the design; the room name stays editable
             HStack(spacing: 6) {
@@ -730,19 +747,24 @@ struct HelpScreen: View {
 struct ProfileScreen: View {
     let onPair: () -> Void
     let onStop: () -> Void
+    let onSwitch: () -> Void                     // "Switch companion": the picker (2026-11-23)
+    let onForget: () -> Void                     // "Forget this companion" (2026-11-23)
     let onSend: (String) -> Void
     let onClearLog: () -> Void
     let onRoom: (String) -> Void
     @State private var rename = false
     @State private var confirmClear = false
     @State private var nameBoard = false
+    @State private var confirmForget = false
+    @State private var forgotten = false         // then: how to clear the pairing on both sides
     @State private var nameDraft = ""
 
     var body: some View {
         let s = AppState.shared
         let link = s.link, st = s.status, dev = s.device
-        let boardName = (dev?.name).flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
         let connected = link == .connected
+        // its own name while connected, the remembered one while it's away (Companions)
+        let boardName = connected ? (dev?.name).flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } : companionName()
         let transportName = s.transport == "bridge" ? "Laptop bridge" : "Bluetooth"
         let nEntries = EvidenceLog.shared.entries.count
 
@@ -760,8 +782,12 @@ struct ProfileScreen: View {
                 HStack(spacing: 14) {
                     IconCircle(.device, Solid, TextHi, 48, square: true)
                     VStack(alignment: .leading, spacing: 2) {
-                        // the board's own name (NAME command); tap to rename while connected
-                        Text(boardName ?? "Iris companion").ts(.titleMedium)
+                        // the board's own name (NAME command); tap to rename while connected. The
+                        // pencil (2026-11-23) shows that it can be renamed: it used to be a hidden tap.
+                        HStack(spacing: 8) {
+                            Text(boardName ?? "Iris companion").ts(.titleMedium).lineLimit(1)
+                            if connected { Ico(.edit, TextMid, 16).accessibilityLabel("Rename") }
+                        }
                         // TimelineView: "synced 2 s ago" keeps ticking between lines
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             Text(connected ? "\(transportName) · synced \(ago(s.lastLineAt))" : s.lastLineAt > 0 ? "Last seen \(ago(s.lastLineAt))" : "Pair to start a sweep").ts(.bodySmall)
@@ -800,6 +826,17 @@ struct ProfileScreen: View {
                         PillButton(link == .searching ? "Searching…" : "Pair companion", onPair, wide: true, style: .light, icon: .device, enabled: link == .off)
                     }
                 }
+                // another board (a teammate's, a spare): the picker lists every companion in range
+                if s.transport == "ble" {
+                    VGap(10)
+                    PillButton("Switch companion", onSwitch, wide: true, style: .ghost, icon: .scan)
+                    if Companions.shared.chosen != nil {
+                        VGap(4)
+                        Text("Forget this companion").font(.system(size: 14, weight: .semibold)).foregroundStyle(AccentText)
+                            .frame(maxWidth: .infinity).padding(.vertical, 8)
+                            .tappable { confirmForget = true }
+                    }
+                }
             }
 
             GlassCard(pad: 14) {
@@ -822,6 +859,19 @@ struct ProfileScreen: View {
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.horizontal, 8)
         }
         .modifier(RenameAlert(shown: $rename, current: s.room, onDone: onRoom))
+        .alert("Forget \(boardName ?? "this companion")?", isPresented: $confirmForget) {
+            Button("Forget", role: .destructive) { onForget(); forgotten = true }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Iris stops connecting to it. Your log stays.")
+        }
+        // The pairing itself is kept by iOS and by the board, out of the app's reach: to show
+        // the whole pairing again (a demo), both sides have to drop it.
+        .alert("To pair from scratch", isPresented: $forgotten) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("1. Hold the companion's button for 5 seconds until it says Phones forgotten.\n2. In Settings → Bluetooth, tap ⓘ next to Phygital and choose Forget This Device.\nThen tap the flower on Sweep: it will ask for a new code.")
+        }
         .alert("Name this companion", isPresented: $nameBoard) {
             TextField("Name", text: $nameDraft)
             Button("Save") { onSend("NAME," + boardNameOf(nameDraft)) }
@@ -1059,3 +1109,61 @@ struct ConfirmScreen: View {
         }
     }
 }
+
+// ---------------------------------------------------------------- companion picker (2026-11-23)
+/// Every companion advertising nearby, closest first; tap one to pair with it and make it this
+/// phone's companion (Controller.choose). Boards advertise no name, so a board this phone has
+/// paired before shows its remembered name and the rest "Iris companion" plus a short tag from
+/// the identifier, to tell two apart. Port of CompanionPicker in Screens.kt.
+struct CompanionPicker: View {
+    let onPick: (UUID) -> Void
+    @State private var scanner = BoardScanner()
+
+    var body: some View {
+        let chosen = Companions.shared.chosen
+        // 10 dB steps, then first seen: closest first without rows trading places every second
+        let boards = scanner.found.sorted { ($0.rssi / 10, -$0.first) > ($1.rssi / 10, -$1.first) }
+        VStack(alignment: .leading, spacing: 0) {
+            Eyebrow("Companions near you")
+            VGap(6)
+            Text("Choose your companion").ts(.titleLarge)
+            VGap(6)
+            Text("Turn it on and keep it close. You'll type the code its screen shows.").ts(.bodySmall, TextMid)
+            VGap(18)
+            if boards.isEmpty {
+                HStack(spacing: 12) {
+                    ProgressView().tint(TextHi)
+                    Text("Looking for companions…").ts(.body, TextMid)
+                }
+                .padding(.vertical, 14)
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(boards) { b in
+                        let tag = String(b.id.uuidString.suffix(4))
+                        let name = Companions.shared.name(b.id)
+                        RowItem(.device, name ?? "Iris companion · \(tag)",
+                                signalWord(b.rssi) + (b.id == chosen ? " · last used" : name != nil ? " · paired before" : ""),
+                                onClick: { onPick(b.id) }, square: true) { Chevron() }
+                        HLine()
+                    }
+                }
+            }
+            Spacer(minLength: 12)
+            // the usual cause of "it connects, then drops": iOS still holds a pairing the board
+            // has forgotten (reflashed, or PAIR,FORGET), and only Settings can remove it
+            Text("Pairing keeps failing? In Settings → Bluetooth, tap ⓘ next to Phygital, choose Forget This Device, then try again.")
+                .ts(.label, TextMid)
+        }
+        .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(TabBg)
+        .preferredColorScheme(.dark)
+        .onAppear { scanner.start() }
+        .onDisappear { scanner.stop() }
+    }
+}
+
+/// Signal as words, for people rather than dBm.
+func signalWord(_ rssi: Int) -> String { rssi > -60 ? "Very close" : rssi > -75 ? "Nearby" : "Farther away" }

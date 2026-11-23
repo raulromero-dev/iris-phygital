@@ -82,6 +82,7 @@ WATCH,<mac>|OFF       WATCH line for one transmitter
 DEVLINK,<0|1>         1 = dev access: phones connect without a code; 0 = pairing required (default).
                       Saved in flash; the board restarts to apply it
 PAIR,FORGET           forget every paired phone (each must pair again with a new code)
+                      and drop the connected one; also a 5 s hold of the board's button
 ```
 
 ## B. Sensor node ↔ host protocol

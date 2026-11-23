@@ -25,8 +25,68 @@ let NUS_RX = CBUUID(string: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E")     // phone
 let NUS_TX = CBUUID(string: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E")     // board → phone: text lines (notify)
 let THERM = CBUUID(string: "6E400004-B5A3-F393-E0A9-E50E24DCCA9E")      // board → phone: thermal chunks (notify)
 
+// ---------------------------------------------------------------- which companion (2026-11-23)
+// Several boards can be in range (the team has more than one), and they all advertise the
+// same generic "Phygital": a board's own name (NAME) is deliberately not broadcast. So the
+// user picks one once from a list (CompanionPicker in Screens.swift), and the phone remembers
+// it by CoreBluetooth's identifier for that board, plus the name it reported (INFO) after
+// pairing, to show in the list and on Sweep/Profile while it is away.
+// The identifier is per phone (iOS makes it up), so this stays on the phone. Same as Link.kt.
+final class Companions {
+    static let shared = Companions()
+    private let d = UserDefaults.standard
+
+    var chosen: UUID? {
+        get { d.string(forKey: "companion").flatMap(UUID.init) }
+        set { d.set(newValue?.uuidString, forKey: "companion") }
+    }
+
+    func name(_ id: UUID) -> String? {
+        let n = (d.dictionary(forKey: "companionNames") as? [String: String])?[id.uuidString] ?? ""
+        return n.isEmpty ? nil : n
+    }
+
+    func setName(_ id: UUID, _ n: String) {
+        var m = d.dictionary(forKey: "companionNames") as? [String: String] ?? [:]
+        m[id.uuidString] = n
+        d.set(m, forKey: "companionNames")
+    }
+}
+
+/// Lists the companions advertising nearby, for the picker. Its own short-lived central:
+/// started when the picker opens, stopped when it closes (BleLink is stopped first, so a
+/// board this phone was connected to advertises again and shows up too).
+@Observable
+final class BoardScanner: NSObject, CBCentralManagerDelegate {
+    struct Found: Identifiable { let id: UUID; var rssi: Int; let first: Int64 }
+    var found: [Found] = []
+    @ObservationIgnored private var central: CBCentralManager?
+
+    func start() { found = []; central = CBCentralManager(delegate: self, queue: nil) }
+    func stop() { central?.stopScan(); central = nil }
+
+    func centralManagerDidUpdateState(_ c: CBCentralManager) {
+        // duplicates on: the signal keeps updating while the list is open
+        if c.state == .poweredOn {
+            c.scanForPeripherals(withServices: [NUS_SERVICE], options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
+        }
+    }
+
+    func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi: NSNumber) {
+        let r = rssi.intValue
+        guard r < 0 else { return }                  // 127 = "not available"
+        if let i = found.firstIndex(where: { $0.id == p.identifier }) {
+            // smoothed so the order doesn't jump with every advertisement
+            found[i].rssi = (found[i].rssi * 3 + r) / 4
+        } else {
+            found.append(Found(id: p.identifier, rssi: r, first: nowMs()))
+        }
+    }
+}
+
 final class BleLink: NSObject, Link, CBCentralManagerDelegate, CBPeripheralDelegate {
     private weak var l: LinkListener?
+    private let target: UUID                         // the companion the user picked (Companions.chosen)
     private var central: CBCentralManager!
     private var peripheral: CBPeripheral?
     private var rx: CBCharacteristic?
@@ -37,9 +97,16 @@ final class BleLink: NSObject, Link, CBCentralManagerDelegate, CBPeripheralDeleg
     private var writes: [Data] = []
     private var wantScan = false
     private var announced = false
+    // Auto-reconnect (2026-11-23): a dropped link (board rebooted, walked out of range) searches
+    // for the same board again instead of going to "Not paired". Only when the user didn't stop
+    // it, and not after 3 tries in a row that never got as far as the text lines (a failed or
+    // cancelled pairing would otherwise reconnect and ask for a code forever).
+    private var misses = 0
+    private static let MAX_MISSES = 3
 
-    init(listener: LinkListener) {
+    init(listener: LinkListener, target: UUID) {
         l = listener
+        self.target = target
         super.init()
         // queue nil = main: every callback lands on the main thread, where AppState lives
         central = CBCentralManager(delegate: self, queue: nil)
@@ -48,6 +115,7 @@ final class BleLink: NSObject, Link, CBCentralManagerDelegate, CBPeripheralDeleg
     func connect() {
         l?.onState(.searching)
         wantScan = true
+        misses = 0
         if central.state == .poweredOn { scan() }    // otherwise centralManagerDidUpdateState starts it
     }
 
@@ -96,7 +164,8 @@ final class BleLink: NSObject, Link, CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi: NSNumber) {
-        guard peripheral == nil else { return }
+        // only the chosen board: another companion in range is someone else's (was: the first one heard)
+        guard peripheral == nil, p.identifier == target else { return }
         c.stopScan()
         peripheral = p
         p.delegate = self
@@ -107,12 +176,18 @@ final class BleLink: NSObject, Link, CBCentralManagerDelegate, CBPeripheralDeleg
         p.discoverServices([NUS_SERVICE])
     }
 
-    func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
-        reset(); l?.onState(.off)
-    }
+    func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) { dropped() }
 
-    func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
-        reset(); l?.onState(.off)
+    func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) { dropped() }
+
+    private func dropped() {
+        misses = announced ? 0 : misses + 1
+        reset()
+        if wantScan && misses < BleLink.MAX_MISSES && central.state == .poweredOn {
+            l?.onState(.searching); scan()
+        } else {
+            wantScan = false; l?.onState(.off)
+        }
     }
 
     // ---- peripheral

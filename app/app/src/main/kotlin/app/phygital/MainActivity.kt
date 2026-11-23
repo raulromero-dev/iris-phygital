@@ -48,7 +48,16 @@ class MainActivity : ComponentActivity(), LinkListener {
     private val prefs by lazy { getSharedPreferences("phygital", MODE_PRIVATE) }
 
     private val perms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r.values.all { it }) startLink()
+        if (r.values.all { it }) afterPerms()
+    }
+    private var afterPerms: () -> Unit = {}
+
+    // Bluetooth scan/connect permissions, then `then` (pairing, or the picker, which scans too)
+    private fun withBlePerms(then: () -> Unit) {
+        val need = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        if (need.all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) then()
+        else { afterPerms = then; perms.launch(need) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +67,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         Walk.onQuarter = { buzz() }               // a tick every 90° of a room-map turn
         Log.init(this)
         KnownDevices.init(this)
+        Companions.init(this)
         ConfirmRun.init(this); ConfirmRun.send = { link?.send(it) }
         AppState.room.value = prefs.getString("room", "This room") ?: "This room"
         var scripted = false
@@ -101,11 +111,14 @@ class MainActivity : ComponentActivity(), LinkListener {
                             }
                             "Log" -> LogScreen(onExport = ::export)
                             "Help" -> HelpScreen(onDial = ::dial)
-                            "Profile" -> ProfileScreen(onPair = { pair() }, onStop = { stop() }, onSend = { link?.send(it) },
+                            "Profile" -> ProfileScreen(onPair = { pair() }, onStop = { stop() }, onSwitch = { switchCompanion() }, onForget = { forgetCompanion() },
+                                onSend = { link?.send(it) },
                                 onClearLog = { Log.clear() }, onRoom = ::setRoom)
                             "Debug" -> DebugScreen(onConnect = { pair() }, onSend = { link?.send(it) })
                         }
                         TabBar(tabs, tab, Modifier.align(Alignment.BottomCenter)) { tab = it; sub = null }
+                        val picking by AppState.picking.collectAsStateWithLifecycle()
+                        if (picking) CompanionPicker(onPick = ::choose, onDismiss = { AppState.picking.value = false })
                     }
                 }
             }
@@ -137,18 +150,43 @@ class MainActivity : ComponentActivity(), LinkListener {
         // a board on the USB-C cable wins over Bluetooth: no pairing, and it powers the board
         if (AppState.transport.value == "ble" && UsbLink.available(this)) AppState.transport.value = "usb"
         if (AppState.transport.value != "ble") { startLink(); return }
-        val need = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-        else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        if (need.all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) startLink()
-        else perms.launch(need)
+        withBlePerms(::pairBle)
     }
 
-    private fun startLink() {
+    // Bluetooth: reconnect to the companion this phone remembers, or let the user pick one
+    // first (2026-11-23; was: the first board heard). The picker needs the scan permission too.
+    private fun pairBle() {
+        val id = Companions.chosen.value
+        if (id != null) startLink(id) else AppState.picking.value = true
+    }
+
+    /** From the picker: remember this board and connect to it. */
+    private fun choose(addr: String) {
+        AppState.picking.value = false
+        Companions.choose(addr)
+        stop()
+        startLink(addr)
+    }
+
+    /** Profile → "Forget this companion": drop the link and stop remembering the board, so the next
+     *  Pair opens the picker. The pairing keys live in Android and on the board, out of the app's reach. */
+    private fun forgetCompanion() { stop(); Companions.forget() }
+
+    /** Profile → "Switch companion": drop the link (so that board advertises again) and open the picker. */
+    private fun switchCompanion() {
+        stop()
+        withBlePerms { AppState.picking.value = true }
+    }
+
+    private var current: String? = null          // the board the BLE link is for, to file its name
+
+    private fun startLink(addr: String? = null) {
         AppState.clear()
+        current = addr
         link = when (AppState.transport.value) {
             "bridge" -> BridgeLink(AppState.bridgeHost.value, this)
             "usb" -> UsbLink(this, this)
-            else -> BleLink(this, this)
+            else -> BleLink(this, this, addr ?: return)
         }
         link?.connect()
     }
@@ -180,7 +218,12 @@ class MainActivity : ComponentActivity(), LinkListener {
         AppState.link.value = s
     }
 
-    override fun onLine(line: String) { AppState.onLine(line) }
+    override fun onLine(line: String) {
+        AppState.onLine(line)
+        // the board's name (INFO, after HELLO and after every NAME) is filed under its address,
+        // so the picker and Profile can show it while the board is away
+        if (line.startsWith("INFO,")) current?.let { a -> AppState.device.value?.let { Companions.setName(a, it.name) } }
+    }
 
     // Each frame: show it, run the detectors off the UI thread, answer the board with DET.
     override fun onFrame(frame: FloatArray) {

@@ -76,6 +76,7 @@ const int      RSSI_FAR       = -90;    // empty bar
 const int      RSSI_CLOSE     = -30;    // full bar
 const uint32_t TARGET_TIMEOUT = 5000;   // "not seen" after this many ms without a frame
 const uint32_t LONG_MS        = 700;    // button hold = next target (locator page)
+const uint32_t FORGET_MS      = 5000;   // button hold = forget every paired phone (any page)
 const uint32_t LOC_MS         = 250;    // LOC line rate while a target is set
 const uint32_t STATUS_MS      = 1000;   // STATUS line rate
 
@@ -90,7 +91,12 @@ const char *BLE_NAME    = "Phygital";
 // ======================= Bluetooth tracker settings =============
 // Passive scan: the board only listens, it never connects or sends anything.
 const uint32_t TAG_TIMEOUT = 60000;   // forget trackers not heard for 60 s
-const int      BLE_SCAN_S  = 5;       // one scan round, then the library's list is cleared
+// One scan round, then the library's list is cleared. 1 s since 2026-11-23 (was 5 s): the core's
+// BLEScan keeps a heap copy of every advertiser heard until the round ends (no public way to turn
+// that off), in internal RAM. In a busy room (30+ trackers and phones) a 5 s round drained internal
+// RAM to ~0 kB, so pairing failed (BLE_INIT: Malloc failed, no code prompt on the phone). With 1 s
+// rounds the low point is ~17-21 kB and pairing works; our own tables (onResult) are unaffected.
+const int      BLE_SCAN_S  = 1;
 
 // ======================= Hardware ===============================
 Adafruit_MLX90640 mlx;
@@ -285,8 +291,13 @@ volatile uint16_t bleMtu = 23;
 // Dev mode: `DEVLINK,1` over USB (saved in flash, applies after the restart it
 // triggers) opens the link without a code, as before, for team testing; `DEVLINK,0`
 // restores pairing. Bench radio commands stay refused over Bluetooth in both modes.
-// `PAIR,FORGET` over USB forgets every paired phone.
-bool devLink = false;                 // loaded from flash in setup(); fixed until restart
+// `PAIR,FORGET` over USB, or holding the button FORGET_MS (2026-11-23), forgets every
+// paired phone and drops the one connected. The button needs the board in hand, like
+// reading the code, so it is no weaker than pairing itself; it lets a demo show the
+// whole pairing again without a laptop.
+bool devLink = false;
+BLEServer *linkServer = NULL;          // set in startLink(); forgetPhones() drops the phone through it
+volatile bool forgetReq = false;       // set by the button task, done in loop context                 // loaded from flash in setup(); fixed until restart
 volatile bool linkSecure = false;     // this connection is encrypted + authenticated
 char pairMsg[20];                     // "CODE 123456" for the toast
 bool linkOpen() { return devLink || linkSecure; }
@@ -329,11 +340,23 @@ volatile uint32_t toastMs = TOAST_MS;   // per message: the pairing code stays u
 
 void showToast(const char *msg, uint32_t ms = TOAST_MS) { toastMsg = msg; toastMs = ms; toastAt = millis(); }
 
+// Forget every bonded phone (PAIR,FORGET or a 5 s button hold) and drop the one connected,
+// so the next connection pairs from scratch with a new code. The phone keeps its half of
+// the old pairing until it is forgotten there too (iOS: Settings > Bluetooth; the app says so).
+void forgetPhones(const char *why) {
+#if defined(CONFIG_NIMBLE_ENABLED)
+  ble_store_clear();
+#endif
+  if (phoneConnected && linkServer) linkServer->disconnect(linkServer->getConnId());
+  Serial.printf("PAIR -> all paired phones forgotten (%s)\n", why);
+  showToast("PHONES FORGOTTEN", 3000);
+}
+
 void buttonTask(void *) {
   int last = buttonIdle;
   uint32_t lastChange = 0, firstPress = 0, pressedAt = 0;
   int presses = 0;
-  bool longFired = false;
+  bool longFired = false, forgetFired = false;
   while (true) {
     int now = digitalRead(BUTTON_PIN);
     uint32_t t = millis();
@@ -341,12 +364,19 @@ void buttonTask(void *) {
     if (now != last && t - lastChange > 50) {
       lastChange = t;
       last = now;
-      if (down) { pressedAt = t; longFired = false; if (presses++ == 0) firstPress = t; }
+      if (down) { pressedAt = t; longFired = false; forgetFired = false; if (presses++ == 0) firstPress = t; }
     }
     if (down && !longFired && t - pressedAt > LONG_MS) {         // held
       longFired = true;
       presses = 0;
       if (page == 2) { nextTarget = true; Serial.println("BUTTON hold -> next target"); }
+      // say what a longer hold does, so it is never a surprise (the locator keeps its own toast)
+      else if (!devLink) showToast("KEEP HOLDING: FORGET", FORGET_MS - LONG_MS);
+    }
+    if (down && !forgetFired && t - pressedAt > FORGET_MS) {     // held long: forget phones
+      forgetFired = true;
+      forgetReq = true;                                           // NimBLE calls stay in loop context
+      Serial.println("BUTTON hold 5 s -> forget phones");
     }
     if (presses && !down && t - firstPress > DOUBLE_MS) {         // window closed: act
       if (presses >= 2) {
@@ -656,11 +686,7 @@ void handleLine(const char *line, bool fromPhone = false) {
     Serial.printf("DEVLINK -> %s, restarting\n", line[8] == '1' ? "dev (no code)" : "paired (code required)");
     Serial.flush(); delay(200); ESP.restart();
   } else if (!strncmp(line, "PAIR,FORGET", 11)) {
-#if defined(CONFIG_NIMBLE_ENABLED)
-    ble_store_clear();
-#endif
-    Serial.println("PAIR -> all paired phones forgotten");
-    showToast("PHONES FORGOTTEN");
+    forgetPhones("serial");
   } else if (!strncmp(line, "TFT,", 4)) {
     tftCommand(line + 4);                             // bench tuning of the touch screen (tft_ui.h)
   } else if (!strncmp(line, "PING", 4)) {
@@ -686,6 +712,7 @@ void readHost() {
       line[n++] = c;
     }
   }
+  if (forgetReq) { forgetReq = false; forgetPhones("button"); }
   CmdLine cmd;
   while (cmdQueue && xQueueReceive(cmdQueue, &cmd, 0) == pdTRUE) handleLine(cmd.s, true);   // from the phone
 }
@@ -1083,6 +1110,7 @@ void startLink() {
     rxSecure = BLECharacteristic::PROPERTY_WRITE_ENC | BLECharacteristic::PROPERTY_WRITE_AUTHEN;
   }
   BLEServer *server = BLEDevice::createServer();
+  linkServer = server;
   server->setCallbacks(&serverCb);
   BLEService *svc = server->createService(NUS_SERVICE);
   txChar = svc->createCharacteristic(NUS_TX, BLECharacteristic::PROPERTY_NOTIFY);

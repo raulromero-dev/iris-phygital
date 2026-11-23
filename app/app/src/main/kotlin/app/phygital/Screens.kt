@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -197,6 +198,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
     var editing by remember { mutableStateOf<Known?>(null) }
     var acting by remember { mutableStateOf<Cand?>(null) }      // long press on a Wi-Fi lead: Confirm or Mine
     val connected = link == LinkState.CONNECTED
+    val boardName = companionName()
     // The user's own devices (Known.kt) leave "Around you", the radar and the count;
     // the board still hears them and they stay listed under Mine.
     val mineKeys = known.map { KnownDevices.key(it.mac, it.radio) }.toSet()
@@ -223,19 +225,21 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
     editing?.let { k -> EditMineDialog(k, { KnownDevices.rename(k, it) }, { KnownDevices.remove(k) }, { editing = null }) }
     Page(alert) {
         Header(
-            eyebrow = when (link) { LinkState.CONNECTED -> "● Scanning"; LinkState.SEARCHING -> "● Looking for companion"; else -> "○ Not connected" },
+            eyebrow = when (link) { LinkState.CONNECTED -> "● Scanning"; LinkState.SEARCHING -> "● Looking for ${boardName ?: "companion"}"; else -> "○ Not connected" },
             eyebrowColor = when (link) { LinkState.CONNECTED -> Sky; LinkState.SEARCHING -> Amber; else -> Slate },
             title = room, onTitle = { rename = true },
         ) {
-            StatusChip(when (link) { LinkState.CONNECTED -> "Companion"; LinkState.SEARCHING -> "Searching"; else -> "Pair" },
+            // the board's name while connected (2026-11-23; was always "Companion")
+            StatusChip(when (link) { LinkState.CONNECTED -> short(boardName ?: "Companion"); LinkState.SEARCHING -> "Searching"; else -> "Pair" },
                 when (link) { LinkState.CONNECTED -> Leaf; LinkState.SEARCHING -> Amber; else -> Faint },
                 onClick = { if (link == LinkState.OFF) onPair() else onCompanion() }) {
                 Ico(Ic.DEVICE, Navy, 14.dp)
             }
         }
 
-        // What the companion hears, as a radar: closeness, not direction.
-        GlassCard {
+        // What the companion hears, as a radar: closeness, not direction. Not connected, the
+        // card itself is the pair button (2026-11-23, like the iOS flower).
+        GlassCard(Modifier.clickable(enabled = link == LinkState.OFF) { onPair() }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Eyebrow("Nearby")
                 Spacer(Modifier.weight(1f))
@@ -245,7 +249,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
                     style = MaterialTheme.typography.bodySmall, color = if (alert) Ember else Slate, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(10.dp))
-            Text(when { !connected -> "Pair the companion to start"; alert -> "Something is here"; else -> "Looks quiet so far" },
+            Text(when { !connected -> "Tap here to pair"; alert -> "Something is here"; else -> "Looks quiet so far" },
                 style = MaterialTheme.typography.titleLarge, color = if (alert) Ember else Navy)
             Text(when { !connected -> "Listens for cameras, trackers and warm electronics."
                 alert -> "A place to look, not proof." ; else -> "Keep sweeping." },
@@ -671,7 +675,7 @@ fun HelpScreen(onDial: (String) -> Unit) {
 
 // ---------------------------------------------------------------- profile + companion device
 @Composable
-fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Unit, onClearLog: () -> Unit, onRoom: (String) -> Unit) {
+fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSwitch: () -> Unit, onForget: () -> Unit, onSend: (String) -> Unit, onClearLog: () -> Unit, onRoom: (String) -> Unit) {
     val link by AppState.link.collectAsStateWithLifecycle()
     val st by AppState.status.collectAsStateWithLifecycle()
     val dev by AppState.device.collectAsStateWithLifecycle()
@@ -683,9 +687,14 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
     var rename by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var nameBoard by remember { mutableStateOf(false) }
+    var confirmForget by remember { mutableStateOf(false) }
+    var forgotten by remember { mutableStateOf(false) }       // then: how to clear the pairing on both sides
+    val chosen by Companions.chosen.collectAsStateWithLifecycle()
     val connected = link == LinkState.CONNECTED
     val transportName = when (transport) { "usb" -> "USB-C cable"; "bridge" -> "Laptop bridge"; else -> "Bluetooth" }
-    val boardName = dev?.name?.takeIf { it.isNotBlank() }
+    // its own name while connected, the remembered one while it's away (Companions in Link.kt)
+    val remembered = companionName()
+    val boardName = if (connected) dev?.name?.takeIf { it.isNotBlank() } else remembered
 
     // the board's own name (NAME command, saved on the board, never broadcast)
     if (nameBoard) {
@@ -701,6 +710,20 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
             confirmButton = { TextButton(onClick = { onSend("NAME," + boardNameOf(v)); nameBoard = false }) { Text("Save", color = Navy) } },
             dismissButton = { TextButton(onClick = { nameBoard = false }) { Text("Cancel", color = Slate) } })
     }
+
+    if (confirmForget) AlertDialog(onDismissRequest = { confirmForget = false }, containerColor = Paper,
+        title = { Text("Forget ${boardName ?: "this companion"}?", style = MaterialTheme.typography.titleLarge) },
+        text = { Text("Phygital stops connecting to it. Your log stays.", style = MaterialTheme.typography.bodySmall) },
+        confirmButton = { TextButton(onClick = { onForget(); confirmForget = false; forgotten = true }) { Text("Forget", color = Ember) } },
+        dismissButton = { TextButton(onClick = { confirmForget = false }) { Text("Cancel", color = Slate) } })
+    // The pairing itself is kept by Android and by the board, out of the app's reach: to show
+    // the whole pairing again (a demo), both sides have to drop it.
+    if (forgotten) AlertDialog(onDismissRequest = { forgotten = false }, containerColor = Paper,
+        title = { Text("To pair from scratch", style = MaterialTheme.typography.titleLarge) },
+        text = { Text("1. Hold the companion's button for 5 seconds until it says Phones forgotten.\n" +
+            "2. In the phone's Bluetooth settings, forget Phygital.\nThen tap Pair: it will ask for a new code.",
+            style = MaterialTheme.typography.bodySmall) },
+        confirmButton = { TextButton(onClick = { forgotten = false }) { Text("OK", color = Navy) } })
 
     if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
     if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false }, containerColor = Paper,
@@ -724,7 +747,11 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
                 modifier = Modifier.clickable(enabled = connected) { nameBoard = true }) {
                 IconCircle(Ic.DEVICE, Navy, Paper, 44)
                 Column(Modifier.weight(1f)) {
-                    Text(boardName ?: "Phygital companion", style = MaterialTheme.typography.titleMedium)
+                    // the pencil (2026-11-23) shows the name can be changed: it used to be a hidden tap
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(boardName ?: "Phygital companion", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        if (connected) Ico(Ic.EDIT, Slate, 16.dp)
+                    }
                     Text(if (connected) "$transportName · synced ${ago(lastAt)}" else if (lastAt > 0) "Last seen ${ago(lastAt)}" else "Pair to start a sweep",
                         style = MaterialTheme.typography.bodySmall)
                 }
@@ -753,6 +780,17 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSend: (String) -> Un
                     PillButton("Find device", { onSend("PING") }, Modifier.weight(1f), filled = false, icon = Ic.VIBRATE)
                     PillButton("Unpair", onStop, Modifier.weight(1f), filled = false, icon = Ic.LINK)
                 } else PillButton(if (link == LinkState.SEARCHING) "Searching…" else "Pair companion", onPair, Modifier.fillMaxWidth(), icon = Ic.DEVICE, enabled = link == LinkState.OFF)
+            }
+            // another board (a teammate's, a spare): the picker lists every companion in range
+            if (transport == "ble") {
+                Spacer(Modifier.height(10.dp))
+                PillButton("Switch companion", onSwitch, Modifier.fillMaxWidth(), filled = false, icon = Ic.SCAN)
+                if (chosen != null) {
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(onClick = { confirmForget = true }, Modifier.fillMaxWidth()) {
+                        Text("Forget this companion", color = Ember, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
 
@@ -885,4 +923,58 @@ fun ConfirmScreen(onBack: () -> Unit) {
         if (phase == ConfirmRun.Phase.DONE || phase == ConfirmRun.Phase.FAILED)
             PillButton("Run again", { ConfirmRun.start(ConfirmRun.mac, ConfirmRun.name) }, Modifier.fillMaxWidth(), filled = false)
     }
+}
+
+// ---------------------------------------------------------------- companion picker (2026-11-23)
+/** The companion's name as the user sees it: what the board reports while connected, else
+ *  what this phone remembers for the chosen board (Companions in Link.kt); null if unnamed. */
+@Composable
+fun companionName(): String? {
+    val dev by AppState.device.collectAsStateWithLifecycle()
+    val chosen by Companions.chosen.collectAsStateWithLifecycle()
+    val names by Companions.names.collectAsStateWithLifecycle()
+    return dev?.name?.takeIf { it.isNotBlank() } ?: chosen?.let { names[it] }?.takeIf { it.isNotBlank() }
+}
+
+/** A name cut to fit the header pill. */
+fun short(s: String, max: Int = 14) = if (s.length <= max) s else s.take(max - 1) + "…"
+
+/** Signal as words, for people rather than dBm. */
+fun signalWord(rssi: Int) = when { rssi > -60 -> "Very close"; rssi > -75 -> "Nearby"; else -> "Farther away" }
+
+/** Every companion advertising nearby, closest first; tap one to pair with it and make it this
+ *  phone's companion. Boards advertise no name, so one this phone has paired before shows its
+ *  remembered name and the rest "Phygital companion" plus the end of its address, to tell two
+ *  apart. Port of CompanionPicker in Screens.swift. */
+@Composable
+fun CompanionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scanner = remember { BoardScanner(ctx) }
+    DisposableEffect(Unit) { scanner.start(); onDispose { scanner.stop() } }
+    val found by scanner.found.collectAsStateWithLifecycle()
+    val chosen by Companions.chosen.collectAsStateWithLifecycle()
+    val names by Companions.names.collectAsStateWithLifecycle()
+    // 10 dB steps, then first seen: closest first without rows trading places every second
+    val boards = found.sortedWith(compareByDescending<BoardScanner.Found> { it.rssi / 10 }.thenBy { it.first })
+    AlertDialog(onDismissRequest = onDismiss, containerColor = Paper,
+        title = { Text("Choose your companion", style = MaterialTheme.typography.titleLarge) },
+        text = { Column {
+            Text("Turn it on and keep it close. You'll type the code its screen shows.", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(12.dp))
+            if (boards.isEmpty()) Text("Looking for companions…", style = MaterialTheme.typography.bodyMedium, color = Slate)
+            boards.forEachIndexed { i, b ->
+                if (i > 0) Divider()
+                val name = names[b.addr]?.takeIf { it.isNotBlank() }
+                RowItem(Ic.DEVICE, name ?: "Phygital companion · ${b.addr.takeLast(5)}",
+                    signalWord(b.rssi) + when { b.addr == chosen -> " · last used"; name != null -> " · paired before"; else -> "" },
+                    onClick = { onPick(b.addr) }, square = true) { Chevron() }
+            }
+            Spacer(Modifier.height(12.dp))
+            // the usual cause of "it connects, then drops": the phone still holds a pairing the
+            // board has forgotten (reflashed, or PAIR,FORGET), and only Settings can remove it
+            Text("Pairing keeps failing? Forget \"Phygital\" in the phone's Bluetooth settings, then try again.",
+                style = MaterialTheme.typography.labelMedium)
+        } },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Slate) } })
 }

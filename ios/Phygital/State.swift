@@ -76,6 +76,7 @@ final class AppState {
     var room = "This room"                // the user's name for where they are; goes into the log
     var sweepStep = 0                     // sweep guide position (manual: tap "next")
     var toast: String?                    // iOS has no Toast: a short message over the tab bar
+    var picking = false                   // the companion picker is open (Controller.pair / switchCompanion)
 
     @ObservationIgnored private var pending: [Cand] = []
     @ObservationIgnored private var pendingFeat: [Feat] = []
