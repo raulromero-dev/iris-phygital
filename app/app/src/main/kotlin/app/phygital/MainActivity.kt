@@ -88,7 +88,8 @@ class MainActivity : ComponentActivity(), LinkListener {
                 }
                 val debug by AppState.debug.collectAsStateWithLifecycle()
                 var tab by remember { mutableIntStateOf(0) }
-                var sub by remember { mutableStateOf<String?>(null) }   // "heat", "locate" or "map", opened from Sweep
+                var sub by remember { mutableStateOf<String?>(null) }   // "heat", "locate", "map" or "device", opened from Sweep
+                var picked by remember { mutableStateOf<Cand?>(null) }  // the lead shown on "device" (What is this?)
                 val tabs = listOf("Sweep" to Ic.SWEEP, "Log" to Ic.LOG, "Help" to Ic.HELP, "Profile" to Ic.PROFILE) +
                     if (debug) listOf("Debug" to Ic.INFO) else emptyList()
                 if (tab >= tabs.size) tab = 0
@@ -101,13 +102,17 @@ class MainActivity : ComponentActivity(), LinkListener {
                             "Sweep" -> when (sub) {
                                 "heat" -> HeatScreen(onBack = { sub = null })
                                 "confirm" -> ConfirmScreen(onBack = { sub = null })
+                                // tapping a lead opens its card first (2026-11-23); Locate is one button away
+                                "device" -> picked?.let { c -> DeviceScreen(c, onBack = { sub = null },
+                                    onLocate = { link?.send("TARGET,${c.mac}"); sub = "locate" },
+                                    onConfirm = { ConfirmRun.start(c.mac, c.name); sub = "confirm" }) } ?: run { sub = null }
                                 "locate" -> LocateScreen(onBack = { sub = null }, onSound = { link?.send("SOUND,${if (it) 1 else 0}") },
                                     onAuto = { link?.send("TARGET,AUTO") })
                                 "map" -> MapScreen(onBack = { sub = null }, onTarget = { mac -> link?.send("TARGET,$mac") },
                                     onFind = { sub = "locate" }, onSave = { saveWalk() },
                                     motionStart = { motion.start() }, motionStop = { motion.stop() })
                                 else -> SweepScreen(onPair = { pair() }, onCompanion = { tab = 3 },
-                                    onPick = { c -> link?.send("TARGET,${c.mac}"); sub = "locate" }, onOpen = { sub = it }, onRoom = ::setRoom)
+                                    onPick = { c -> picked = c; sub = "device" }, onOpen = { sub = it }, onRoom = ::setRoom)
                             }
                             "Log" -> LogScreen(onExport = ::export)
                             "Help" -> HelpScreen(onDial = ::dial)

@@ -103,6 +103,7 @@ class Sim:
             ["00:00:00:13:4A:AE", "W", -48, 95, "TK mini spy camera (iWFCam app)"],
             ["5C:8A:AE:11:22:33", "B", -62, 85, "AirTag away"],
             ["08:FB:EA:44:55:66", "W", -71, 15, "AMPAK Technology Inc."],
+            ["74:AB:93:12:34:56", "W", -58, 70, "Blink by Amazon"],   # for the "What is this?" card
             ["E4:22:33:44:55:66", "B", -66, 60, "Tile ?"],
         ]
         self.mode, self.mac, self.sound, self.page, self.t0 = "auto", self.devs[0][0], 1, 0, time.time()
@@ -144,6 +145,15 @@ class Sim:
                     kind = "away" if d[4].endswith("away") else "tag"
                     broadcast(f"SEEN,{d[0]},B,{kind},{d[2]},{d[4]}")
             broadcast("PLACE,F4:00:00:00:00:01,F4:00:00:00:00:02,F4:00:00:00:00:03")
+            # FEAT (upload traffic per Wi-Fi device, before STATUS like the board): the spy camera
+            # streams (~60 kB/s), the Blink uploads a clip 10 s on / 10 s off, the AMPAK chip idles.
+            # The app's "Sending now" line reads these (DeviceGuide.kt / DeviceGuide.swift).
+            clip = int(t / 10) % 2 == 0                      # wall clock: the replay loop resets k
+            rates = {"00:00:00:13:4A:AE": 60000, "74:AB:93:12:34:56": 45000 if clip else 600, "08:FB:EA:44:55:66": 150}
+            for d in self.devs:
+                if d[0] in rates:
+                    b = int(rates[d[0]] * random.uniform(0.7, 1.3))   # per second of listening, 8 dwells x 0.12 s
+                    broadcast(f"FEAT,{d[0]},6,{d[2]},{max(1, b // 900)},{int(b * 0.96)},0,{b // 1400},8,5000,{b // 1400},0")
         if k % 2 == 0:
             broadcast(f"STATUS,{self.page},{self.sound},1,1,1,17,{len(self.devs)},{self.mode},{self.mac},{self.name()}")
         if self.mac != "-":

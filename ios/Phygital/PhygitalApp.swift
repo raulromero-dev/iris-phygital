@@ -172,7 +172,8 @@ private struct ShareItem: Identifiable { let id = UUID(); let url: URL }
 struct RootView: View {
     @AppStorage("welcomed") private var welcomed = false
     @State private var tab = 0
-    @State private var sub: String?            // "heat", "locate" or "map", opened from Sweep
+    @State private var sub: String?            // "heat", "locate", "map" or "device", opened from Sweep
+    @State private var picked: Cand?           // the lead shown on "device" (What is this?)
     @State private var share: ShareItem?
 
     var body: some View {
@@ -200,6 +201,11 @@ struct RootView: View {
                         switch sub {
                         case "heat": HeatScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil })
                         case "confirm": ConfirmScreen(onBack: { sub = nil })
+                        // tapping a lead opens its card first (2026-11-23); Find it is one button away
+                        case "device" where picked != nil:
+                            DeviceScreen(c: picked!, onBack: { sub = nil },
+                                         onLocate: { ctl.send("TARGET,\(picked!.mac)"); sub = "locate" },
+                                         onConfirm: { ConfirmRun.shared.start(mac: picked!.mac, name: picked!.name); sub = "confirm" })
                         case "follow": FollowScreen(onBack: { sub = nil }, onFind: { mac in ctl.send("TARGET,\(mac)"); sub = "locate" })
                         // v2: Locate is the room map + walk guide, with the hot/cold dial below (was two screens in v1)
                         case "locate": LocateScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil },
@@ -207,7 +213,7 @@ struct RootView: View {
                                                     onSound: { ctl.send("SOUND,\($0 ? 1 : 0)") }, onAuto: { ctl.send("TARGET,AUTO") },
                                                     motionStart: { ctl.motion.start() }, motionStop: { ctl.motion.stop() })
                         default: SweepScreen(onPair: { ctl.pair() }, onCompanion: { tab = 3 },
-                                             onPick: { c in ctl.send("TARGET,\(c.mac)"); sub = "locate" }, onOpen: { sub = $0 },
+                                             onPick: { c in picked = c; sub = "device" }, onOpen: { sub = $0 },
                                              onRoom: { ctl.setRoom($0) })
                         }
                     case "Log": LogScreen(onExport: { if let u = ctl.exportURL() { share = ShareItem(url: u) } })

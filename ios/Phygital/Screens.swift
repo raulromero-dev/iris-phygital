@@ -1167,3 +1167,158 @@ struct CompanionPicker: View {
 
 /// Signal as words, for people rather than dBm.
 func signalWord(_ rssi: Int) -> String { rssi > -60 ? "Very close" : rssi > -75 ? "Nearby" : "Farther away" }
+
+// ---------------------------------------------------------------- device info (from Sweep)
+/// "What is this?" (2026-11-23, pinup feedback): tap a lead on Sweep to see what that kind of
+/// device can see, hear and send (DeviceGuide.swift), whether it is sending right now (our FEAT
+/// measurement), and what to do. Find / Confirm / Mine are buttons here. Port of DeviceScreen
+/// in Screens.kt.
+struct DeviceScreen: View {
+    let c: Cand
+    let onBack: () -> Void
+    let onLocate: () -> Void
+    let onConfirm: () -> Void
+    @State private var marking = false
+    @State private var draft = ""
+
+    var body: some View {
+        let s = AppState.shared
+        let live = s.cands.first { $0.mac.caseInsensitiveCompare(c.mac) == .orderedSame && $0.radio == c.radio } ?? c  // fresh RSSI
+        let p = DeviceGuide.of(c)
+        let (sending, kbps) = DeviceGuide.sending(s.feats.first { $0.mac.caseInsensitiveCompare(c.mac) == .orderedSame })
+        let high = c.weight >= 70
+
+        Page(alert: high) {
+            Header("", "What is this?", onBack: onBack)
+            GlassCard {
+                HStack(spacing: 12) {
+                    IconCircle(p?.camera == true ? .camera : c.radio == "B" ? .bt : .wifi, high ? Accent : Tile, TextHi, 46, square: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p?.title ?? c.name).ts(.titleLarge)
+                        Text(p?.kind ?? (c.radio == "B" ? "Bluetooth device" : "Wi-Fi device")).ts(.bodySmall)
+                    }
+                    Spacer(minLength: 0)
+                    if c.weight >= EvidenceLog.SUSPECT { RiskBadge(riskOf(c.weight)) }
+                }
+                VGap(12)
+                Text("\(signalWord(live.rssi)) · \(live.rssi) dBm · \(c.radio == "W" ? "Wi-Fi" : "Bluetooth")").ts(.label, TextMid)
+                Text("\(c.name) · \(c.mac)").ts(.label)
+                VGap(8)
+                Text((p?.basis ?? "We only know who made its radio.")).ts(.bodySmall)
+            }
+
+            // Sending now: our own measurement, the most concrete thing we can say
+            if c.radio == "W" {
+                GlassCard {
+                    Eyebrow("Sending now")
+                    VGap(8)
+                    HStack(spacing: 10) {
+                        Dot(sending == .heavy ? Accent : sending == .some ? Warn : sending == .quiet ? Good : Rule, 10)
+                        Text(sending.words).ts(.titleMedium, sending == .heavy ? AccentText : TextHi)
+                    }
+                    if sending != .unknown {
+                        VGap(4)
+                        Text("About \(kbps >= 10 ? String(format: "%.0f", kbps) : f1(kbps)) kB/s over the last 5 s").ts(.label)
+                    }
+                    if sending == .heavy && p?.camera == true {
+                        VGap(6)
+                        Text("If this is a camera, someone may be watching live or it is uploading a clip.").ts(.bodySmall)
+                    }
+                }
+            }
+
+            if let p {
+                if p.camera {
+                    GlassCard {
+                        Eyebrow("What it can see")
+                        VGap(8)
+                        FovFan(minDeg: p.fovMin, maxDeg: p.fovMax).frame(height: 130)
+                        VGap(8)
+                        Text(p.fovMin == p.fovMax ? "About \(p.fovMin)° wide" : "About \(p.fovMin)–\(p.fovMax)° wide").ts(.titleMedium)
+                        Text("Typical for this maker; it sees whatever it faces. We can't tell which way it points.").ts(.label)
+                        VGap(10)
+                        Fact(ic: .camera, title: "Picture", text: p.sees)
+                    }
+                }
+                GlassCard {
+                    Eyebrow("What it does")
+                    VGap(8)
+                    if !p.camera { Fact(ic: .camera, title: "Picture", text: p.sees) }
+                    Fact(ic: .sound, title: "Sound", text: p.hears)
+                    Fact(ic: .link, title: "Where its data goes", text: p.sends)
+                    Fact(ic: .scan, title: "What it looks like", text: p.spot)
+                }
+                GlassCard {
+                    Eyebrow("What you can do")
+                    VGap(8)
+                    ForEach(Array(p.steps.enumerated()), id: \.offset) { i, step in
+                        HStack(alignment: .top, spacing: 10) {
+                            Text("\(i + 1)").font(.system(size: 12, weight: .bold)).foregroundStyle(CocoBlack)
+                                .frame(width: 22, height: 22).background(LightPill, in: Circle())
+                            Text(step).ts(.bodySmall, TextHi).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            } else {
+                GlassCard {
+                    Text("We don't have a card for this maker yet.").ts(.titleMedium)
+                    Text("Use Find it to locate it and see what it is.").ts(.bodySmall)
+                }
+            }
+
+            PillButton("Find it", onLocate, wide: true, style: .light, trailing: .locate)
+            HStack(spacing: 10) {
+                if c.radio == "W" { PillButton("Confirm camera", onConfirm, wide: true, style: .ghost) }
+                PillButton("This is mine", { draft = p?.title ?? c.name; marking = true }, wide: true, style: .ghost)
+            }
+        }
+        .alert("This is mine", isPresented: $marking) {
+            TextField("Name", text: $draft)
+            Button("Mark as mine") { KnownDevices.shared.add(c, label: draft.trimmingCharacters(in: .whitespaces)); onBack() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It stays listed under Mine and no longer raises an alert. The companion still hears it.")
+        }
+    }
+}
+
+private struct Fact: View {
+    let ic: Ic; let title: String; let text: String
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Ico(ic, TextMid, 18)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).ts(.label)
+                Text(text).ts(.bodySmall, TextHi).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.vertical, 5)
+    }
+}
+
+/// A camera at the bottom and its view fanning out: the narrow edge of the typical range solid,
+/// the wide edge faint. Illustration only: no direction, no distance.
+private struct FovFan: View {
+    let minDeg: Int; let maxDeg: Int
+    var body: some View {
+        Canvas { ctx, size in
+            let o = CGPoint(x: size.width / 2, y: size.height - 6), r = size.height - 14
+            func wedge(_ deg: Int, _ rr: CGFloat) -> Path {
+                var p = Path(); p.move(to: o)
+                p.addArc(center: o, radius: rr, startAngle: .degrees(-90 - Double(deg) / 2), endAngle: .degrees(-90 + Double(deg) / 2), clockwise: false)
+                p.closeSubpath(); return p
+            }
+            ctx.fill(wedge(maxDeg, r), with: .color(Accent.opacity(0.18)))
+            ctx.fill(wedge(minDeg, r), with: .color(Accent.opacity(0.32)))
+            ctx.stroke(wedge(minDeg, r), with: .color(AccentText.opacity(0.8)), lineWidth: 1.5)
+            for k in 1...2 {
+                var a = Path()
+                a.addArc(center: o, radius: r * CGFloat(k) / 3, startAngle: .degrees(-90 - Double(maxDeg) / 2), endAngle: .degrees(-90 + Double(maxDeg) / 2), clockwise: false)
+                ctx.stroke(a, with: .color(Rule), lineWidth: 1)
+            }
+            ctx.fill(Path(ellipseIn: CGRect(x: o.x - 7, y: o.y - 7, width: 14, height: 14)), with: .color(LightPill))
+            ctx.fill(Path(ellipseIn: CGRect(x: o.x - 3, y: o.y - 3, width: 6, height: 6)), with: .color(CocoBlack))
+        }
+    }
+}

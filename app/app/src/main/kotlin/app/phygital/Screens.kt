@@ -472,6 +472,139 @@ fun LocateScreen(onBack: () -> Unit, onSound: (Boolean) -> Unit, onAuto: () -> U
     }
 }
 
+// ---------------------------------------------------------------- device info (from sweep)
+// "What is this?" (2026-11-23, pinup feedback): tap a lead on Sweep to see what that kind of
+// device can see, hear and send (DeviceGuide.kt), whether it is sending right now (our FEAT
+// measurement), and what to do. Locate / Confirm / Mine moved here as buttons.
+@Composable
+fun DeviceScreen(c: Cand, onBack: () -> Unit, onLocate: () -> Unit, onConfirm: () -> Unit) {
+    val feats by AppState.feats.collectAsStateWithLifecycle()
+    val all by AppState.cands.collectAsStateWithLifecycle()
+    val live = all.firstOrNull { it.mac.equals(c.mac, true) && it.radio == c.radio } ?: c   // fresh RSSI while open
+    val p = DeviceGuide.of(c)
+    val (sending, kbps) = DeviceGuide.sending(feats.firstOrNull { it.mac.equals(c.mac, true) })
+    var marking by remember { mutableStateOf(false) }
+    if (marking) MarkMineDialog(c) { label -> if (label != null) { KnownDevices.add(c, label); onBack() }; marking = false }
+    val high = c.weight >= 70
+
+    Page(high) {
+        SubHeader("What is this?", onBack)
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconCircle(when { p?.camera == true -> Ic.CAMERA; c.radio == 'B' -> Ic.BT; else -> Ic.WIFI },
+                    if (high) Color(0xFFFFE0D9) else Color(0xFFE6EDF7), if (high) Ember else Navy, 44, square = true)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(p?.title ?: c.name, style = MaterialTheme.typography.titleLarge)
+                    Text(p?.kind ?: if (c.radio == 'B') "Bluetooth device" else "Wi-Fi device", style = MaterialTheme.typography.bodySmall)
+                }
+                if (c.weight >= Log.SUSPECT) RiskBadge(riskOf(c.weight))
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("${signalWord(live.rssi)} · ${live.rssi} dBm · ${if (c.radio == 'W') "Wi-Fi" else "Bluetooth"}",
+                style = MaterialTheme.typography.labelMedium)
+            Text(c.name + " · " + c.mac, style = MaterialTheme.typography.labelMedium, color = Faint)
+            Spacer(Modifier.height(8.dp))
+            Text((p?.basis ?: "We only know who made its radio."),
+                style = MaterialTheme.typography.bodySmall)
+        }
+
+        // Sending now: our own measurement, the most concrete thing we can say
+        if (c.radio == 'W') GlassCard {
+            Eyebrow("Sending now")
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Dot(when (sending) { DeviceGuide.Sending.HEAVY -> Ember; DeviceGuide.Sending.SOME -> Amber
+                    DeviceGuide.Sending.QUIET -> Leaf; else -> Line }, 10)
+                Text(sending.words, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
+                    color = if (sending == DeviceGuide.Sending.HEAVY) Ember else Navy)
+            }
+            if (sending != DeviceGuide.Sending.UNKNOWN) Text("About ${if (kbps >= 10) "%.0f".format(kbps) else "%.1f".format(kbps)} kB/s over the last 5 s",
+                style = MaterialTheme.typography.labelMedium)
+            if (sending == DeviceGuide.Sending.HEAVY && p?.camera == true) {
+                Spacer(Modifier.height(6.dp))
+                Text("If this is a camera, someone may be watching live or it is uploading a clip.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        if (p != null) {
+            if (p.camera) GlassCard {
+                Eyebrow("What it can see")
+                Spacer(Modifier.height(8.dp))
+                FovFan(p.fovMin, p.fovMax)
+                Spacer(Modifier.height(8.dp))
+                Text(if (p.fovMin == p.fovMax) "About ${p.fovMin}° wide" else "About ${p.fovMin}–${p.fovMax}° wide",
+                    style = MaterialTheme.typography.titleMedium)
+                Text("Typical for this maker; it sees whatever it faces. We can't tell which way it points.",
+                    style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.height(10.dp))
+                Fact(Ic.CAMERA, "Picture", p.sees)
+            }
+            GlassCard {
+                Eyebrow("What it does")
+                Spacer(Modifier.height(8.dp))
+                if (!p.camera) Fact(Ic.CAMERA, "Picture", p.sees)
+                Fact(Ic.SOUND, "Sound", p.hears)
+                Fact(Ic.LINK, "Where its data goes", p.sends)
+                Fact(Ic.SCAN, "What it looks like", p.spot)
+            }
+            GlassCard {
+                Eyebrow("What you can do")
+                Spacer(Modifier.height(8.dp))
+                p.steps.forEachIndexed { i, s ->
+                    Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(22.dp).background(Navy, CircleShape), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", color = Paper, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(s, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        } else GlassCard {
+            Text("We don't have a card for this maker yet.", style = MaterialTheme.typography.titleMedium)
+            Text("Use Locate to find it and see what it is.", style = MaterialTheme.typography.bodySmall)
+        }
+
+        PillButton("Find it", onLocate, Modifier.fillMaxWidth(), trailing = Ic.LOCATE)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (c.radio == 'W') PillButton("Confirm camera", onConfirm, Modifier.weight(1f), filled = false)
+            PillButton("This is mine", { marking = true }, Modifier.weight(1f), filled = false)
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun Fact(ic: Ic, title: String, body: String) {
+    Row(Modifier.padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Ico(ic, Slate, 18.dp)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.labelMedium)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = Navy)
+        }
+    }
+}
+
+// A camera at the bottom and its view fanning out: the narrow edge of the typical range solid,
+// the wide edge faint. Illustration only: no direction, no distance.
+@Composable
+private fun FovFan(minDeg: Int, maxDeg: Int) {
+    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
+        val o = Offset(size.width / 2, size.height - 6 * density); val r = size.height - 14 * density
+        fun wedge(deg: Int) = Path().apply {
+            moveTo(o.x, o.y)
+            arcTo(androidx.compose.ui.geometry.Rect(o.x - r, o.y - r, o.x + r, o.y + r), -90f - deg / 2f, deg.toFloat(), false); close()
+        }
+        drawPath(wedge(maxDeg), Ember.copy(alpha = 0.12f))
+        drawPath(wedge(minDeg), Ember.copy(alpha = 0.22f))
+        drawPath(wedge(minDeg), Ember.copy(alpha = 0.6f), style = Stroke(1.5f * density))
+        for (k in 1..2) drawArc(Line, -90f - maxDeg / 2f, maxDeg.toFloat(), false, Offset(o.x - r * k / 3, o.y - r * k / 3),
+            Size(2 * r * k / 3, 2 * r * k / 3), style = Stroke(density))
+        drawCircle(Navy, 7 * density, o)
+        drawCircle(Paper, 3 * density, o)
+    }
+}
+
 // ---------------------------------------------------------------- heat (from sweep)
 private val STOPS = listOf(
     0f to Color(0xFF1B0C41), 0.25f to Color(0xFF781C6D), 0.5f to Color(0xFFCF4446),

@@ -5,6 +5,45 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-23 · Aaron · main · "What is this?" device cards (pinup feedback)
+
+Why: pinup feedback asked, "if we know a Blink is watching me, tell me what it
+can see and what it sends". A list of vendor names doesn't tell a non-expert
+what to do next.
+- **Apps (iOS + Android):** tapping a lead on Sweep now opens a "What is this?"
+  card instead of going straight to Locate. It shows: what kind of device it
+  is and how we know (the maker of its radio, never the model; Aaron asked to
+  drop the "A lead, not proof." suffix on this card); **Sending now** from the board's own FEAT measurement (quiet /
+  some / a lot, with kB/s; Wi-Fi only); for cameras, a typical field of view
+  drawn as a fan (e.g. Blink about 110°, mini spy cameras 90–150°) with "we
+  can't tell which way it points"; picture, sound, where its data goes, what
+  it looks like; and numbered "what you can do" steps (photograph it, cover
+  rather than unplug, report to the platform, leave if unsafe; for trackers:
+  check bags/car, NFC tap, battery). Find it / Confirm camera / This is mine
+  are buttons on the card.
+- Profiles live in `DeviceGuide.kt` / `DeviceGuide.swift` (same wording, same
+  match order; change both). Matched on the DEV name: trackers by tag name,
+  then camera brands (Blink, Ring, Wyze, Hikvision, Dahua, EZVIZ, Imilab, YI,
+  plus one card for other brands), spy-camera chips, glasses, cellular
+  modules, then generic Wi-Fi chips (says "most likely not a camera").
+  Field of view / audio / storage are typical figures from product pages,
+  written as ranges, not measured. The Swift type is `DeviceGuide` because
+  `DeviceInfo` already means the board's INFO line there.
+- "Sending now" levels (30 kB/s = a lot, 2 kB/s = some) are display only and
+  UNCALIBRATED; they don't change what counts as a suspect (weights and
+  thresholds on the board are untouched).
+- `tools/bridge.py --replay` now also fakes a Blink camera and sends FEAT
+  lines (spy camera ~60 kB/s, Blink uploading a clip 10 s on / 10 s off,
+  AMPAK chip idle) so the card can be demoed without a board.
+**Tested:** both apps build. iOS Simulator (iPhone 17) against
+`bridge.py --replay --tcp 8768`: Blink card (quiet state, 110° fan, steps),
+spy-camera card ("sending a lot", 76 kB/s, 90–150° fan), Tile card (no
+Sending-now card for Bluetooth), Find it → Locate targeting the Tile, back
+to Sweep. Android not run (no emulator installed on this Mac); the Compose
+screen is a straight port and builds, but nobody has looked at it yet.
+**Next:** check the Android screen on a phone or emulator; measure real
+upload rates from the TK camera and a Blink to calibrate the two levels.
+
 ## 2026-11-23 · Aaron · feat/companion-picker-demo-reset → main · demo reset: 5 s button hold forgets phones; apps forget + auto-reconnect
 
 Why: for a demo we want to show the whole pairing (picker, code on the
