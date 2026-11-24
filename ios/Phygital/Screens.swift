@@ -202,11 +202,7 @@ struct SweepScreen: View {
 
         Page(alert: alert) {
             Header("Scanning Wi-Fi + BLE", "Sweep", right: {
-                HStack(spacing: 8) {
-                    // discreet mode on: one tap turns the app into the weather decoy (Discreet.swift)
-                    if Discreet.shared.enabled { HeaderButton(ic: .lock) { Discreet.shared.hide() }.accessibilityLabel("Hide") }
-                    CompanionPill(onPair: onPair, onOpen: onCompanion)
-                }
+                CompanionPill(onPair: onPair, onOpen: onCompanion)
             })
 
             Flower(mode: mode)
@@ -1334,9 +1330,6 @@ private struct FovFan: View {
 /// city, or hide right now. See Discreet.swift for how it works and what it doesn't protect.
 struct DiscreetCard: View {
     @State private var askCode = false
-    @State private var code = ""
-    @State private var again = ""
-    @State private var codeError = false
     @State private var askCity = false
     @State private var cityDraft = ""
 
@@ -1345,7 +1338,7 @@ struct DiscreetCard: View {
         GlassCard(pad: 14) {
             RowItem(.lock, "Discreet mode", d.enabled ? "Opens as a weather app" : "Disguise Iris as a weather app", square: true) {
                 PToggle(d.enabled, { on in
-                    if on { code = ""; again = ""; askCode = true } else { d.enabled = false }
+                    if on { askCode = true } else { d.enabled = false }
                 })
             }
             if d.enabled {
@@ -1353,7 +1346,7 @@ struct DiscreetCard: View {
                 RowItem(.pin, "Weather city", d.city, onClick: { cityDraft = d.city; askCity = true }, square: true) { Chevron() }
                 HLine()
                 RowItem(.edit, "Change code", "Type it in the weather search to get back in",
-                        onClick: { code = ""; again = ""; askCode = true }, square: true) { Chevron() }
+                        onClick: { askCode = true }, square: true) { Chevron() }
                 VGap(10)
                 PillButton("Hide now", { d.hide() }, wide: true, style: .light, icon: .lock)
             }
@@ -1363,23 +1356,7 @@ struct DiscreetCard: View {
                  : "For when someone might look at your phone. Iris opens as a weather app; searching for your code brings it back.")
                 .ts(.label, TextMid).fixedSize(horizontal: false, vertical: true)
         }
-        .alert("Choose a code", isPresented: $askCode) {
-            SecureField("4 to 8 digits", text: $code).keyboardType(.numberPad)
-            SecureField("Same code again", text: $again).keyboardType(.numberPad)
-            Button("Save") {
-                if Discreet.validCode(code) && code == again { d.setCode(code); d.enabled = true }
-                else { codeError = true }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("You'll type it into the weather app's search box to open Iris.")
-        }
-        .alert("Codes didn't match", isPresented: $codeError) {
-            Button("Try again") { code = ""; again = ""; askCode = true }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Use 4 to 8 digits, the same in both boxes.")
-        }
+        .modifier(DiscreetCodeAlert(shown: $askCode, hideAfter: false))
         .alert("Weather city", isPresented: $askCity) {
             TextField("City", text: $cityDraft)
             Button("Save") { let v = cityDraft.trimmingCharacters(in: .whitespaces); if !v.isEmpty { d.city = v } }
@@ -1387,5 +1364,42 @@ struct DiscreetCard: View {
         } message: {
             Text("The city the weather screen shows first.")
         }
+    }
+}
+
+/// "Choose a code" (twice, 4-8 digits), shared by Profile's Discreet mode switch and the tab
+/// bar's Hide item. hideAfter: the Hide item turns discreet mode on and hides at once.
+struct DiscreetCodeAlert: ViewModifier {
+    @Binding var shown: Bool
+    let hideAfter: Bool
+    @State private var code = ""
+    @State private var again = ""
+    @State private var error = false
+
+    func body(content: Content) -> some View {
+        let d = Discreet.shared
+        content
+            .onChange(of: shown) { _, on in if on { code = ""; again = "" } }
+            .alert("Choose a code", isPresented: $shown) {
+                SecureField("4 to 8 digits", text: $code).keyboardType(.numberPad)
+                SecureField("Same code again", text: $again).keyboardType(.numberPad)
+                Button(hideAfter ? "Save and hide" : "Save") {
+                    if Discreet.validCode(code) && code == again {
+                        d.setCode(code); d.enabled = true
+                        if hideAfter { d.hide() }
+                    } else { error = true }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(hideAfter
+                     ? "Iris will turn into a weather app. To get back in, type this code in its search box."
+                     : "You'll type it into the weather app's search box to open Iris.")
+            }
+            .alert("Codes didn't match", isPresented: $error) {
+                Button("Try again") { shown = true }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Use 4 to 8 digits, the same in both boxes.")
+            }
     }
 }

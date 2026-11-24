@@ -183,6 +183,7 @@ struct RootView: View {
     @State private var sub: String?            // "heat", "locate", "map" or "device", opened from Sweep
     @State private var picked: Cand?           // the lead shown on "device" (What is this?)
     @State private var share: ShareItem?
+    @State private var setupDiscreet = false   // Hide tapped before a discreet-mode code exists
 
     var body: some View {
         // discreet mode: the weather decoy covers everything, welcome screen included
@@ -199,6 +200,10 @@ struct RootView: View {
         let s = AppState.shared, ctl = Controller.shared
         let tabs: [(String, Ic)] = [("Sweep", .sweep), ("Log", .log), ("Help", .help), ("Profile", .profile)]
             + (s.debug ? [("Debug", .info)] : [])
+        // Discreet mode's Hide (2026-11-23): last item of the tab bar, which floats over every
+        // screen, so it is one tap from anywhere. Not a page: it turns Iris into the weather
+        // decoy (Discreet.swift), or asks for a code first if none is set.
+        let bar = tabs + [("Hide", .lock)]
         let current = tab < tabs.count ? tab : 0
         // the user's own devices (Known.swift) don't count as leads
         let leads = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT && !KnownDevices.shared.isKnown($0) }.count
@@ -244,12 +249,17 @@ struct RootView: View {
                         .padding(.bottom, TabBar.height + 12).transition(.opacity)
                 }
             }
-            TabBar(tabs: tabs, selected: current, badge: leads) { tab = $0; sub = nil }
+            TabBar(tabs: bar, selected: current, badge: leads) { i in
+                if i == tabs.count {
+                    if Discreet.shared.enabled { Discreet.shared.hide() } else { setupDiscreet = true }
+                } else { tab = i; sub = nil }
+            }
         }
         .background(TabBg)
         // Light: the page tops are pale pink, so the status bar needs dark text
         .preferredColorScheme(.light)
         .sheet(item: $share) { ActivityView(items: [$0.url]) }
+        .modifier(DiscreetCodeAlert(shown: $setupDiscreet, hideAfter: true))
         .sheet(isPresented: Binding(get: { s.picking }, set: { s.picking = $0 })) {
             CompanionPicker(onPick: { ctl.choose($0) })
         }

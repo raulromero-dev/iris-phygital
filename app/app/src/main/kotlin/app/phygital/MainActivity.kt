@@ -125,7 +125,15 @@ class MainActivity : ComponentActivity(), LinkListener {
                                 onClearLog = { Log.clear() }, onRoom = ::setRoom)
                             "Debug" -> DebugScreen(onConnect = { pair() }, onSend = { link?.send(it) })
                         }
-                        TabBar(tabs, tab, Modifier.align(Alignment.BottomCenter)) { tab = it; sub = null }
+                        // Discreet mode's Hide (2026-11-23): last item of the tab bar, which floats over every
+                        // screen, so it is one tap from anywhere. Not a page: it turns the app into the weather
+                        // decoy (Discreet.kt), or asks for a code first if none is set.
+                        var setupDiscreet by remember { mutableStateOf(false) }
+                        TabBar(tabs + ("Hide" to Ic.LOCK), tab, Modifier.align(Alignment.BottomCenter)) { i ->
+                            if (i == tabs.size) { if (Discreet.enabled.value) Discreet.hide() else setupDiscreet = true }
+                            else { tab = i; sub = null }
+                        }
+                        if (setupDiscreet) DiscreetCodeDialog(hideAfter = true) { setupDiscreet = false }
                         val picking by AppState.picking.collectAsStateWithLifecycle()
                         if (picking) CompanionPicker(onPick = ::choose, onDismiss = { AppState.picking.value = false })
                     }

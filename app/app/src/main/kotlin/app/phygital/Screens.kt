@@ -229,13 +229,6 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
             eyebrowColor = when (link) { LinkState.CONNECTED -> Sky; LinkState.SEARCHING -> Amber; else -> Slate },
             title = room, onTitle = { rename = true },
         ) {
-            // discreet mode on: one tap turns the app into the weather decoy (Discreet.kt)
-            val discreetOn by Discreet.enabled.collectAsStateWithLifecycle()
-            if (discreetOn) {
-                Box(Modifier.size(36.dp).background(Glass, CircleShape).border(1.dp, GlassEdge, CircleShape).clickable { Discreet.hide() },
-                    contentAlignment = Alignment.Center) { Ico(Ic.LOCK, Navy, 18.dp) }
-                Spacer(Modifier.width(8.dp))
-            }
             // the board's name while connected (2026-11-23; was always "Companion")
             StatusChip(when (link) { LinkState.CONNECTED -> short(boardName ?: "Companion"); LinkState.SEARCHING -> "Searching"; else -> "Pair" },
                 when (link) { LinkState.CONNECTED -> Leaf; LinkState.SEARCHING -> Amber; else -> Faint },
@@ -1122,6 +1115,37 @@ fun CompanionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
 }
 
 // ---------------------------------------------------------------- discreet mode (Profile)
+/** "Choose a code" (twice, 4-8 digits), shared by Profile's Discreet mode switch and the tab
+ *  bar's Hide item. hideAfter: the Hide item turns discreet mode on and hides at once.
+ *  Port of DiscreetCodeAlert in Screens.swift. */
+@Composable
+fun DiscreetCodeDialog(hideAfter: Boolean, onClose: () -> Unit) {
+    var code by remember { mutableStateOf("") }
+    var again by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    val digits = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword)
+    val dots = androidx.compose.ui.text.input.PasswordVisualTransformation()
+    AlertDialog(onDismissRequest = onClose, containerColor = Paper,
+        title = { Text("Choose a code", style = MaterialTheme.typography.titleLarge) },
+        text = { Column {
+            Text(if (hideAfter) "Iris will turn into a weather app. To get back in, type this code in its search box."
+                 else "You'll type it into the weather app's search box to open Iris.", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("4 to 8 digits") },
+                keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(again, { again = it.filter(Char::isDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("Same code again") },
+                keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
+            if (error) Text("Use 4 to 8 digits, the same in both boxes.", style = MaterialTheme.typography.bodySmall, color = Ember)
+        } },
+        confirmButton = { TextButton(onClick = {
+            if (Discreet.validCode(code) && code == again) {
+                Discreet.setCode(code); Discreet.setEnabled(true); onClose()
+                if (hideAfter) Discreet.hide()
+            } else error = true
+        }) { Text(if (hideAfter) "Save and hide" else "Save", color = Navy) } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = Slate) } })
+}
+
 /** Turn the weather disguise on (choosing a code first), change the code, pick the decoy's
  *  city, or hide right now. See Discreet.kt for how it works and what it doesn't protect.
  *  Port of DiscreetCard in Screens.swift. */
@@ -1132,28 +1156,7 @@ fun DiscreetCard() {
     var askCode by remember { mutableStateOf(false) }
     var askCity by remember { mutableStateOf(false) }
 
-    if (askCode) {
-        var code by remember { mutableStateOf("") }
-        var again by remember { mutableStateOf("") }
-        var error by remember { mutableStateOf(false) }
-        val digits = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword)
-        val dots = androidx.compose.ui.text.input.PasswordVisualTransformation()
-        AlertDialog(onDismissRequest = { askCode = false }, containerColor = Paper,
-            title = { Text("Choose a code", style = MaterialTheme.typography.titleLarge) },
-            text = { Column {
-                Text("You'll type it into the weather app's search box to open Iris.", style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(code, { code = it.filter(Char::isDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("4 to 8 digits") },
-                    keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(again, { again = it.filter(Char::isDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("Same code again") },
-                    keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
-                if (error) Text("Use 4 to 8 digits, the same in both boxes.", style = MaterialTheme.typography.bodySmall, color = Ember)
-            } },
-            confirmButton = { TextButton(onClick = {
-                if (Discreet.validCode(code) && code == again) { Discreet.setCode(code); Discreet.setEnabled(true); askCode = false } else error = true
-            }) { Text("Save", color = Navy) } },
-            dismissButton = { TextButton(onClick = { askCode = false }) { Text("Cancel", color = Slate) } })
-    }
+    if (askCode) DiscreetCodeDialog(hideAfter = false) { askCode = false }
     if (askCity) {
         var v by remember { mutableStateOf(city) }
         AlertDialog(onDismissRequest = { askCity = false }, containerColor = Paper,

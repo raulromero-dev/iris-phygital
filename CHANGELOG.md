@@ -5,6 +5,22 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-23 · Aaron · main · discreet mode: Hide in the tab bar
+
+Why: Aaron wanted hiding to be reachable from anywhere, not only after turning
+discreet mode on in Profile.
+- **Apps (iOS + Android):** the floating tab bar now ends with **Hide** (lock
+  icon). It's on every screen, sub-screens included. With discreet mode set
+  up it turns Iris into the weather app at once; without a code it asks for
+  one ("Save and hide"), turns discreet mode on and hides. The Sweep header
+  lock button from the previous commit is gone (the tab bar covers it, and the
+  companion pill gets its full width back).
+- The code dialog is shared: `DiscreetCodeAlert` (Screens.swift) /
+  `DiscreetCodeDialog` (Screens.kt), used by Profile and by Hide.
+**Tested:** both apps build. iOS Simulator: Hide with discreet mode on hides
+at once; with it off, asks for a code, then hides; the code still unlocks.
+Android not run.
+
 ## 2026-11-23 · Aaron · main · discreet mode: the app disguises itself as a weather app
 
 Why: pinup feedback asked what happens if the person you're hiding from picks
