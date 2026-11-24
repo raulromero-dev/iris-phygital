@@ -5,6 +5,43 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-24 · Aaron · main · discreet mode on the board: it poses as a power bank
+
+Why: pinup feedback asked what happens if the person you're hiding from finds
+the device. The apps already pose as a weather app; this does the same for the board.
+- **Firmware:** **three quick presses** (or `DISCREET,1`) switch the board to a
+  power bank decoy. The OLED (and the touch screen, when fitted) show a battery
+  and a percentage for 10 s after a press or a tap, then go dark. While it's on,
+  the buzzer is silent whatever `SOUND` says, no toasts are drawn (so no
+  pairing code and no "APP LINKED"), the link glyph is hidden, and touches and
+  holds do nothing except light the battery (so no next target and no 5 s
+  forget). One or two presses only light the battery. The radios, the reports
+  and a bonded phone's link keep running. A new phone can't pair, because the
+  code isn't shown. The mode is saved in flash (`discreet` in the `phygital`
+  namespace) and read before the screens start, so a board left in discreet
+  mode boots straight to the battery, never to the "phygital" splash. Three
+  presses again (or `DISCREET,0`) bring the normal screens back with a
+  "DISCREET OFF" toast.
+- Button timing: the press window is now measured from the **last** press,
+  not the first, so three presses fit comfortably. A single press still acts
+  450 ms after it. A double press now acts 450 ms after its second press
+  (before, 450 ms after the first).
+- A power bank, not a clock: the board has no clock without a phone or
+  network. The percentage is made up but steady (86 %, −1 % every 7 min,
+  stops at 17 %; red under 20 %).
+- `DISCREET,<0|1>` is accepted from USB and from the paired phone (PROTOCOL.md),
+  so the app's Hide can disguise the board later. The apps don't send it yet.
+- `tools/tft_sim`: new `discreet` / `decoy` scene keys, scenes 20–22.
+**Tested:** the sketch compiles (core 3.3.12) and is flashed on the base
+board (no touch screen). `DISCREET,1` over USB is logged as on. Touch-screen
+decoy checked in tft_sim (86 %, 18 %, dark). Aaron checked the OLED decoy
+on the base board and it looks and behaves right.
+**Next:** a generic Bluetooth name while discreet (the advert still says
+"Phygital"; the apps scan by the UART service UUID, not the name, so
+renaming should not break them). Have the apps' Hide send
+`DISCREET,1`. Note: `.venv` has no Pillow, so `tools/tft_sim/run.sh` fails at
+the PNG step (system `python3` has it).
+
 ## 2026-11-23 · Aaron · main · discreet mode: Hide in the tab bar
 
 Why: Aaron wanted hiding to be reachable from anywhere, not only after turning

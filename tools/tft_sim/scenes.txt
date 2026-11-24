@@ -11,6 +11,8 @@
 #   app 0|1  /  sound 0|1   app linked, sound on
 #   toast TEXT              a toast over the page
 #   devices N               "N devices" count on Sweep
+#   discreet 0|1            discreet mode (power bank decoy) on top of whatever page is set
+#   decoy PCT|asleep        the decoy's battery percentage, or its screen gone dark
 
 scene 01-heat-quiet
 page 0
@@ -62,3 +64,19 @@ sound 0
 alert wifi
 cand W -43 95 TK mini spy camera (iWFCam app)
 toast SOUND OFF
+
+scene 20-discreet-awake
+page 1
+alert wifi
+app 1
+cand W -43 95 TK mini spy camera (iWFCam app)
+toast APP LINKED
+discreet 1
+
+scene 21-discreet-low
+discreet 1
+decoy 18
+
+scene 22-discreet-asleep
+discreet 1
+decoy asleep

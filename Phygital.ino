@@ -321,9 +321,10 @@ struct CmdLine { char s[48]; };
 QueueHandle_t cmdQueue;              // lines written by the phone, read in loop context
 
 // ======================= Button =================================
-// One press: sound on/off. Two presses within DOUBLE_MS: next page. Hold
-// LONG_MS on the locator page: next target. Presses count on release, so a
-// hold does not also toggle the sound.
+// One press: sound on/off. Two presses, each within DOUBLE_MS of the last: next
+// page. Three: discreet mode on/off (power bank decoy, below). Hold LONG_MS on the
+// locator page: next target. Presses count on release, so a hold does not also
+// toggle the sound.
 // Checked every 10 ms in its own task, so it works while the thermal read blocks.
 const uint32_t DOUBLE_MS = 450;
 const char *const PAGE_NAMES[] = {"HEAT", "WIFI", "LOCATOR", "TRACKERS"};
@@ -340,6 +341,39 @@ volatile uint32_t toastMs = TOAST_MS;   // per message: the pairing code stays u
 
 void showToast(const char *msg, uint32_t ms = TOAST_MS) { toastMsg = msg; toastMs = ms; toastAt = millis(); }
 
+// ---- discreet mode (2026-11-24, pinup feedback: "what if the person you fear finds it?")
+// Three quick presses (or DISCREET,1 from USB / the paired app) turn the board into a
+// plain power bank: the OLED (and the touch screen, when fitted) show only a battery
+// level for DECOY_WAKE_MS after a press or a tap, then go dark, like a real power bank.
+// While it's on: no buzzer, no toasts (so no pairing code, no "APP LINKED"), no link
+// glyph, touches and holds do nothing, one or two presses just light the battery. The
+// radios and the phone link keep running underneath, so a bonded phone still sees
+// everything. Saved in flash: a power cycle comes back as the power bank, never as a
+// splash that says phygital. Three quick presses again (or DISCREET,0) bring it back.
+// A power bank, not a clock: the board has no clock to show without a phone or network.
+// The percentage is fake but steady (starts at 86 %, loses 1 % every 7 minutes, stops at 17).
+// Not done here: the Bluetooth name still says "Phygital" to anyone scanning (BLE_NAME).
+volatile bool discreet = false;
+volatile uint32_t decoyWakeAt = 0;      // last press/tap (0 at boot: shows the battery on power-up)
+const uint32_t DECOY_WAKE_MS = 10000;
+bool decoyAwake() { return millis() - decoyWakeAt < DECOY_WAKE_MS; }
+int decoyPercent() { int p = 86 - (int)(millis() / 420000UL); return p < 17 ? 17 : p; }
+void setDiscreet(bool on, const char *why) {
+  if (on == discreet) return;
+  discreet = on;
+  if (on) { toastAt = 0; decoyWakeAt = millis(); }   // drop any toast already up; light the battery once
+  else showToast("DISCREET OFF");
+  Serial.printf("DISCREET -> %s (%s)\n", on ? "on: power bank decoy" : "off", why);
+  // flash write happens in loop context (saveDiscreet), not in the button task's small stack
+}
+void saveDiscreet() {
+  static int8_t saved = -1;                           // what flash holds; read once at boot
+  if (saved < 0) saved = discreet;
+  if (saved == (int8_t)discreet) return;
+  Preferences p; p.begin("phygital", false); p.putBool("discreet", discreet); p.end();
+  saved = discreet;
+}
+
 // Forget every bonded phone (PAIR,FORGET or a 5 s button hold) and drop the one connected,
 // so the next connection pairs from scratch with a new code. The phone keeps its half of
 // the old pairing until it is forgotten there too (iOS: Settings > Bluetooth; the app says so).
@@ -354,7 +388,7 @@ void forgetPhones(const char *why) {
 
 void buttonTask(void *) {
   int last = buttonIdle;
-  uint32_t lastChange = 0, firstPress = 0, pressedAt = 0;
+  uint32_t lastChange = 0, lastPress = 0, pressedAt = 0;
   int presses = 0;
   bool longFired = false, forgetFired = false;
   while (true) {
@@ -364,12 +398,13 @@ void buttonTask(void *) {
     if (now != last && t - lastChange > 50) {
       lastChange = t;
       last = now;
-      if (down) { pressedAt = t; longFired = false; forgetFired = false; if (presses++ == 0) firstPress = t; }
+      if (down) { pressedAt = t; longFired = false; forgetFired = false; presses++; lastPress = t; }
     }
     if (down && !longFired && t - pressedAt > LONG_MS) {         // held
       longFired = true;
       presses = 0;
-      if (page == 2) { nextTarget = true; Serial.println("BUTTON hold -> next target"); }
+      if (discreet) { decoyWakeAt = t; forgetFired = true; }      // a power bank: holding only lights it
+      else if (page == 2) { nextTarget = true; Serial.println("BUTTON hold -> next target"); }
       // say what a longer hold does, so it is never a surprise (the locator keeps its own toast)
       else if (!devLink) showToast("KEEP HOLDING: FORGET", FORGET_MS - LONG_MS);
     }
@@ -378,8 +413,14 @@ void buttonTask(void *) {
       forgetReq = true;                                           // NimBLE calls stay in loop context
       Serial.println("BUTTON hold 5 s -> forget phones");
     }
-    if (presses && !down && t - firstPress > DOUBLE_MS) {         // window closed: act
-      if (presses >= 2) {
+    // window closed: act. Measured from the LAST press (was the first until 2026-11-24) so
+    // three presses fit without racing; a single press still acts DOUBLE_MS after it.
+    if (presses && !down && t - lastPress > DOUBLE_MS) {
+      if (presses >= 3) {
+        setDiscreet(!discreet, "button");
+      } else if (discreet) {
+        decoyWakeAt = t;                                          // one or two presses: show the battery
+      } else if (presses == 2) {
         page = (page + 1) % NUM_PAGES;
         showToast(PAGE_NAMES[page]);
         Serial.printf("BUTTON double -> page %s\n", PAGE_NAMES[page]);
@@ -398,7 +439,7 @@ void buttonTask(void *) {
 // A small phone glyph in a corner of every page while the app is connected, so the
 // standalone screen shows the same "companion linked" state the app shows for it.
 void drawLinkGlyph(int x, int y) {
-  if (!phoneConnected) return;
+  if (!phoneConnected || discreet) return;
   oled.drawFrame(x, y, 6, 9);
   oled.drawPixel(x + 2, y + 7);
   oled.drawPixel(x + 3, y + 7);
@@ -406,7 +447,7 @@ void drawLinkGlyph(int x, int y) {
 
 // Draws the toast (if recent) and sends the frame to the OLED.
 void finishScreen() {
-  if (toastAt && millis() - toastAt < toastMs) {
+  if (!discreet && toastAt && millis() - toastAt < toastMs) {
     oled.setFont(u8g2_font_7x14B_tr);
     int w = oled.getStrWidth(toastMsg) + 12;
     oled.setDrawColor(0);
@@ -616,6 +657,9 @@ void handleLine(const char *line, bool fromPhone = false) {
     showToast(PAGE_NAMES[page]);
   } else if (!strncmp(line, "SOUND,", 6)) {
     soundOn = line[6] == '1';
+  } else if (!strncmp(line, "DISCREET,", 9)) {
+    // allowed from the paired phone too, so the app's Hide can disguise the board as well
+    setDiscreet(line[9] == '1', fromPhone ? "app" : "serial");
   } else if (!strncmp(line, "THERM,", 6)) {
     thermStream = line[6] == '1';
   } else if (!strncmp(line, "CH,", 3)) {
@@ -693,7 +737,7 @@ void handleLine(const char *line, bool fromPhone = false) {
     // the app's "Find device": a toast on the board's own screen and, unless the
     // user chose silence (discreet mode = SOUND,0), a short chirp
     showToast("APP: HERE");
-    if (soundOn) tone(BUZZER_PIN, 2600, 120);
+    if (soundOn && !discreet) tone(BUZZER_PIN, 2600, 120);   // a power bank doesn't chirp
     Serial.println("PING -> toast APP: HERE");
   }
 }
@@ -713,6 +757,7 @@ void readHost() {
     }
   }
   if (forgetReq) { forgetReq = false; forgetPhones("button"); }
+  saveDiscreet();
   CmdLine cmd;
   while (cmdQueue && xQueueReceive(cmdQueue, &cmd, 0) == pdTRUE) handleLine(cmd.s, true);   // from the phone
 }
@@ -1247,7 +1292,7 @@ void beepTask(void *) {
     float r, w, b; bool ws, bs;
     bool seen = getTarget(r, w, b, ws, bs);
     int tagRssi;
-    if (!soundOn) {
+    if (!soundOn || discreet) {                     // discreet mode: silent whatever SOUND says
       vTaskDelay(pdMS_TO_TICKS(100));
     } else if (BEEP_HOST && page == 0 && heatLevel() >= 2) {
       tone(BUZZER_PIN, 3200, 30);
@@ -1737,6 +1782,23 @@ void drawTrackers() {
   finishScreen();
 }
 
+// Discreet mode on the OLED: a battery and a percentage while awake, otherwise dark.
+// No toast, no link glyph: nothing on it says phygital.
+void drawDecoy() {
+  oled.clearBuffer();
+  if (decoyAwake()) {
+    int p = decoyPercent();
+    oled.drawRFrame(8, 20, 50, 26, 3);              // battery body
+    oled.drawRFrame(9, 21, 48, 24, 2);              // 2 px outline
+    oled.drawBox(58, 28, 4, 10);                    // nub
+    oled.drawBox(12, 24, 42 * p / 100, 18);         // charge
+    char buf[8]; snprintf(buf, sizeof(buf), "%d%%", p);
+    oled.setFont(u8g2_font_logisoso20_tr);
+    oled.drawStr(124 - oled.getStrWidth(buf), 44, buf);
+  }
+  oled.sendBuffer();
+}
+
 // The 2.8" touch screen draws from the same globals; its pages mirror the app
 #include "tft_ui.h"
 
@@ -1852,6 +1914,9 @@ void setup() {
   delay(5);
   buttonIdle = digitalRead(BUTTON_PIN);
   Serial.printf("Button idle level: %s\n", buttonIdle ? "HIGH" : "LOW");
+  // read before the screens start, so a board left in discreet mode never shows the splash
+  { Preferences p; p.begin("phygital", true); discreet = p.getBool("discreet", false); p.end(); }
+  Serial.printf("DISCREET at boot: %s\n", discreet ? "on (power bank decoy)" : "off");
   xTaskCreatePinnedToCore(buttonTask, "btn", 2048, NULL, 1, NULL, 1);
   cmdQueue = xQueueCreate(8, sizeof(CmdLine));
 
@@ -1897,7 +1962,8 @@ void loop() {
   static uint32_t lastDraw = 0;
   if (ok || millis() - lastDraw >= OLED_MS) {   // a new heat frame shows at once
     lastDraw = millis();
-    if (page == 0)      drawThermal();
+    if (discreet)       drawDecoy();
+    else if (page == 0) drawThermal();
     else if (page == 1) drawWiFi();
     else if (page == 2) drawLocator();
     else                drawTrackers();

@@ -58,6 +58,11 @@ volatile uint32_t toastAt = 0; const char *volatile toastMsg = "";
 const uint32_t TOAST_MS = 1500; volatile uint32_t toastMs = TOAST_MS;
 void showToast(const char *m, uint32_t ms = TOAST_MS) { toastMsg = m; toastMs = ms; toastAt = simNow; }
 const int BUZZER_PIN = 0;
+volatile bool discreet = false; volatile uint32_t decoyWakeAt = 0;   // discreet mode, as in Phygital.ino
+const uint32_t DECOY_WAKE_MS = 10000;
+bool decoyAwake() { return millis() - decoyWakeAt < DECOY_WAKE_MS; }
+int simPercent = 86;
+int decoyPercent() { return simPercent; }
 
 #include "../../tft_ui.h"
 
@@ -81,6 +86,7 @@ static void syntheticFrame(bool warmSpot) {
 static void resetScene() {
   page = 0; soundOn = true; phoneConnected = false; wifiAlert = tagAlert = false; candCount = 0; devTotal = 0;
   target = Target{TM_AUTO, false, {0}, 0, 0, 0, 0, -1, ""}; simRssi = -48; simSeen = true; simTagN = 0; toastAt = 0;
+  discreet = false; decoyWakeAt = simNow; simPercent = 86;
   host = HostDet{false, false, false, -1, -1, 0, 0, 0};
   syntheticFrame(false);
 }
@@ -118,6 +124,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(key, "sound")) soundOn = atoi(arg);
     else if (!strcmp(key, "toast")) { static char t[64]; snprintf(t, sizeof(t), "%s", arg); showToast(t); }
     else if (!strcmp(key, "devices")) devTotal = atoi(arg);
+    else if (!strcmp(key, "discreet")) discreet = atoi(arg);
+    else if (!strcmp(key, "decoy")) { if (!strcmp(arg, "asleep")) decoyWakeAt = simNow - DECOY_WAKE_MS - 1; else simPercent = atoi(arg); }
     else fprintf(stderr, "scenes.txt: unknown key '%s'\n", key);
   }
   if (open) save(scene);

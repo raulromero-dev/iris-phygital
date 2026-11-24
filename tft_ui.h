@@ -497,8 +497,26 @@ void renderToast() {
   textAt((TW - w) / 2 + 20, TOAST_Y + 31, buf, F_TITLE, C_WHITE);
 }
 
+// ---------------------------------------------------------------- discreet mode: a power bank
+// (2026-11-24, see setDiscreet in Phygital.ino). Black screen, a battery and a percentage while
+// awake, black otherwise. Nothing from the app's palette, words or tabs.
+void renderDecoy() {
+  for (int i = 0; i < TW * TH; i++) cv.buf()[i] = C_BLACK;
+  if (!decoyAwake()) return;
+  int p = decoyPercent();
+  const uint16_t edge = c565(0xC8, 0xC8, 0xC8), fill = p < 20 ? c565(0xE0, 0x4A, 0x3A) : c565(0x3C, 0xC8, 0x5A);
+  const int bx = 46, by = 112, bw = 140, bh = 64;
+  for (int k = 0; k < 3; k++) cv.drawRoundRect(bx + k, by + k, bw - 2 * k, bh - 2 * k, 10 - k, edge);
+  cv.fillRoundRect(bx + bw + 2, by + 20, 8, bh - 40, 2, edge);
+  int inner = bw - 16;
+  cv.fillRoundRect(bx + 8, by + 8, max(inner * p / 100, 6), bh - 16, 5, fill);
+  char buf[8]; snprintf(buf, sizeof(buf), "%d%%", p);
+  textCenter(TW / 2, 238, buf, F_BIG, C_WHITE);
+}
+
 // ---------------------------------------------------------------- frame
 void renderAll() {
+  if (discreet) { renderDecoy(); return; }
   beginFrame(wifiAlert || tagAlert || heatLevel() >= 1);
   renderHeader();
   switch (page) { case 0: renderHeat(); break; case 1: renderSweep(); break; case 2: renderLocate(); break; default: renderTrackers(); break; }
@@ -527,6 +545,7 @@ uint32_t headerSignature() {
 
 // ---------------------------------------------------------------- touch handling
 void tftTap(int x, int y) {
+  if (discreet) { decoyWakeAt = millis(); return; }   // power bank: a tap only lights the battery
   if (y >= TAB_Y) {                                   // tab bar: switch page (same as PAGE,n / the button)
     int p = constrain(x / 60, 0, NUM_PAGES - 1);
     if (p != page) { page = p; Serial.printf("TOUCH tab -> page %s\n", PAGE_NAMES[page]); }
@@ -625,6 +644,7 @@ void tftSetup() {
   tftOk = true;
   Serial.printf("TFT started (ILI9341 %d x %d, canvas in PSRAM, build %s), touch %s at 0x%02X\n", TW, TH, TFT_BUILD,
                 touchOk ? "found" : "NOT found", TOUCH_ADDR);
+  if (discreet) { renderDecoy(); push(0, 0, TW, TH); return; }   // booted in discreet mode: no splash
   // splash in the app's words
   beginFrame(false);
   glass(24, 118, TW - 48, 84, 18);
@@ -656,6 +676,12 @@ void tftLoop(bool newFrame) {
     contentSig = contentSignature(); headerSig = headerSignature(); drawnPage = page; lastDraw = now;
     toastWasUp = toastUp();
     return;
+  }
+  if (discreet) {                                       // power bank: repaint when it wakes, sleeps or the % changes
+    static uint32_t decoySig = 0;
+    uint32_t s = sigAdd(sigAdd(2166136261u, decoyAwake()), decoyPercent());
+    if (s != decoySig || drawnPage != 254) { decoySig = s; renderAll(); push(0, 0, TW, TH); drawnPage = 254; }
+    return;                                             // 254: leaving discreet mode forces a full page repaint
   }
   bool full = drawnPage != page;
   bool toastNow = toastUp();

@@ -130,6 +130,15 @@ button (D1), **two quick presses** go to the next page and **one press**
 turns the sound on or off; the OLED and the touch screen always show the same
 page, as does the app's Profile → "Its own screen".
 
+**Discreet mode** (2026-11-24): **three quick presses** turn the board into a
+plain power bank. Both screens show only a battery and a percentage for 10 s
+after a press or a tap, then go dark. The buzzer is silent, and there are no
+toasts and no phone glyph. Touches and holds do nothing. The radios and a
+bonded phone keep working underneath. The mode is saved, so the board restarts
+as the power bank. Three quick presses again (or `DISCREET,0`) bring it back.
+The percentage is made up (it starts at 86 % and slowly drops), and the
+Bluetooth name still says "Phygital".
+
 | Page | Shows | Sound |
 |---|---|---|
 | HEAT | thermal image and the heat verdict: `CAMERA?` (a lead) from the board's own R rule, or the phone/laptop's verdict (`CAMERA!` when strong) with R/A/S flags underneath | one chirp on a lead, two when strong |
