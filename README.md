@@ -193,8 +193,11 @@ four tabs:
   room name, data & privacy (clear the log), the **Debug** switch that
   adds a fifth tab (raw lines, a command box, the transport choice, the S
   model), and **Discreet mode**. With discreet mode on, the app opens as a
-  fake weather app (saved cities to swipe between, hourly and 10-day
-  forecasts, pull to refresh). The launcher shows it as "Weather" with a
+  weather app (saved cities to swipe between, hourly and 10-day forecasts,
+  pull to refresh). Each of 71 built-in cities has its own local time, day or
+  night sky and typical climate. With *Live weather* on (the default), saved
+  cities from that list show real weather from Open-Meteo: only their
+  coordinates are sent, never a name or a search. The launcher shows it as "Weather" with a
   weather icon (Android; on iOS only the icon changes). Typing the code in its
   city search opens the app. **Hide** (last tab) disguises the app and the
   board together. An **emergency contact** with a *help city* can be set:

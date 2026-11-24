@@ -1158,6 +1158,7 @@ fun DiscreetCard() {
     val contactName by Discreet.contactName.collectAsStateWithLifecycle()
     val contactPhone by Discreet.contactPhone.collectAsStateWithLifecycle()
     val helpCity by Discreet.helpCity.collectAsStateWithLifecycle()
+    val live by LiveWeather.enabled.collectAsStateWithLifecycle()
     var askCode by remember { mutableStateOf(false) }
     var askCities by remember { mutableStateOf(false) }
     var editContact by remember { mutableStateOf(false) }
@@ -1184,6 +1185,11 @@ fun DiscreetCard() {
         if (on) {
             Divider()
             RowItem(Ic.PIN, "Weather cities", cities.joinToString(", "), onClick = { askCities = true }, square = true) { Chevron() }
+            Divider()
+            // Weather.kt: real weather for saved cities (coordinates only go to Open-Meteo), or built in only
+            RowItem(Ic.LINK, "Live weather", if (live) "Real weather for saved cities. Goes online" else "Built-in weather only. Never goes online", square = true) {
+                Toggle(live, { LiveWeather.setEnabled(it) })
+            }
             Divider()
             RowItem(Ic.PHONE, "Emergency contact",
                 if (Discreet.hasContact()) "${contactName.ifEmpty { contactPhone }} · search $helpCity" else "Text someone from the weather app",

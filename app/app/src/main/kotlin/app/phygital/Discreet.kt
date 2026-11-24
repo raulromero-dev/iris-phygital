@@ -262,94 +262,8 @@ object Discreet {
 }
 
 // ---------------------------------------------------------------- the decoy
-// Fake but steady weather: the numbers come from the date, the hour and the city name, so the
-// screen looks the same if it's opened twice in a row, changes through the day, and is roughly
-// right for the season in the northern hemisphere. No network: the app still never goes online.
-class FakeWeather(city: String, now: Calendar = Calendar.getInstance()) {
-    data class Hour(val label: String, val icon: String, val temp: Int, val rain: Int)
-    data class Day(val label: String, val icon: String, val lo: Int, val hi: Int, val rain: Int)
-    val unit = "°"
-    private val us = Locale.getDefault().country in setOf("US", "LR", "MM")
-    val windUnit = if (us) "mph" else "km/h"
-    val temp: Int; val hi: Int; val lo: Int; val condition: String; val icon: String
-    val feels: Int; val humidity: Int; val wind: Int
-    val hours: List<Hour>; val days: List<Day>
-    val weekLo: Int; val weekHi: Int                             // ends of the per-day bars
-    val sunrise: String; val sunset: String; val pressure: String; val visibility: String; val summary: String
-
-    private companion object {
-        val CONDITIONS = listOf("Sunny" to "☀️", "Mostly Sunny" to "🌤️", "Partly Cloudy" to "⛅",
-            "Cloudy" to "☁️", "Light Rain" to "🌦️", "Showers" to "🌧️")
-        // typical daily high by month, °C (a temperate city; the decoy only has to look plausible)
-        val MONTH_HI = doubleArrayOf(3.0, 4.0, 9.0, 15.0, 21.0, 26.0, 29.0, 28.0, 24.0, 17.0, 11.0, 6.0)
-        // sunrise / sunset by month around 42° N, local clock time in minutes (DST from March to October)
-        val SUNRISE = intArrayOf(430, 410, 370, 375, 335, 310, 320, 350, 385, 420, 395, 425)
-        val SUNSET = intArrayOf(1000, 1040, 1075, 1165, 1195, 1220, 1215, 1185, 1135, 1085, 995, 975)
-    }
-
-    init {
-        fun dayAt(off: Int) = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, off) }
-        fun seed(off: Int): Long {
-            val d = dayAt(off)
-            var h = -3750763034362895579L                          // FNV-1a over city + date
-            for (b in "${city.lowercase()}|${d.get(Calendar.YEAR)}-${d.get(Calendar.MONTH) + 1}-${d.get(Calendar.DAY_OF_MONTH)}".toByteArray())
-                h = (h xor (b.toLong() and 0xff)) * 1099511628211L
-            return h
-        }
-        fun rnd(s: Long, k: Long) = (((s + k * -7046029254386353131L) ushr 11) % 1000).toDouble() / 1000
-        fun conv(c: Double) = (if (us) c * 9 / 5 + 32 else c).roundToInt()
-        fun dayHiLo(off: Int): Triple<Double, Double, Int> {
-            val s = seed(off)
-            val hiC = MONTH_HI[dayAt(off).get(Calendar.MONTH)] + (rnd(s, 1) - 0.5) * 8
-            val loC = hiC - 6 - rnd(s, 2) * 5
-            return Triple(hiC, loC, (rnd(s, 3) * CONDITIONS.size).toInt() % CONDITIONS.size)
-        }
-        // chance of rain: high on rain days, a little on cloudy ones, none when sunny
-        fun rainChance(ci: Int, s: Long, k: Long): Int {
-            val base = if (ci >= 4) 45.0 else if (ci == 3) 10.0 else 0.0
-            val spread = if (ci >= 4) 45.0 else if (ci == 3) 20.0 else 0.0
-            return ((base + rnd(s, k) * spread) / 10).toInt().coerceIn(0, 10) * 10
-        }
-        // daily curve: coldest around 5 am, warmest around 3 pm
-        fun at(hour: Double, hiC: Double, loC: Double) = loC + (hiC - loC) * (cos((hour - 15) / 24 * 2 * Math.PI) + 1) / 2
-        val (hiC, loC, ci) = dayHiLo(0)
-        val h = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0
-        val nowC = at(h, hiC, loC)
-        temp = conv(nowC); hi = conv(hiC); lo = conv(loC)
-        condition = CONDITIONS[ci].first; icon = CONDITIONS[ci].second
-        val s0 = seed(0)
-        feels = conv(nowC - 1 - rnd(s0, 4) * 2); humidity = 45 + (rnd(s0, 5) * 40).toInt() + (if (ci >= 4) 10 else 0)
-        wind = ((3 + (rnd(s0, 6) * 15).toInt()) * (if (us) 1.0 else 1.6)).toInt()
-        val hPa = 1004 + rnd(s0, 7) * 22 - (if (ci >= 4) 8 else 0)
-        pressure = if (us) String.format(Locale.US, "%.2f inHg", hPa * 0.02953) else String.format(Locale.US, "%.0f hPa", hPa)
-        val visKm = if (ci >= 4) 6 + rnd(s0, 8) * 8 else 16.0
-        visibility = if (us) "${(visKm * 0.621).roundToInt()} mi" else "${visKm.roundToInt()} km"
-        val m = now.get(Calendar.MONTH)
-        val tf = DateFormat.getTimeInstance(DateFormat.SHORT)
-        fun clock(mins: Int) = tf.format((now.clone() as Calendar).apply {
-            set(Calendar.HOUR_OF_DAY, mins / 60); set(Calendar.MINUTE, mins % 60) }.time)
-        val rise = SUNRISE[m] + (rnd(s0, 9) * 4).toInt(); val set = SUNSET[m] - (rnd(s0, 10) * 4).toInt()
-        sunrise = clock(rise); sunset = clock(set)
-        val hf = SimpleDateFormat("ha", Locale.US)
-        hours = (0 until 12).map { i ->
-            val t = (now.clone() as Calendar).apply { add(Calendar.HOUR_OF_DAY, i) }
-            val hr = t.get(Calendar.HOUR_OF_DAY)
-            val night = hr * 60 < rise || hr * 60 >= set
-            val ic = if (night && ci <= 1) "🌙" else if (night && ci == 2) "☁️" else icon
-            // "Now" repeats the big number (it uses the minutes too), so the two never disagree
-            Hour(if (i == 0) "Now" else hf.format(t.time), ic, if (i == 0) temp else conv(at(hr.toDouble(), hiC, loC)), rainChance(ci, s0, 20L + i))
-        }
-        val df = SimpleDateFormat("EEE", Locale.getDefault())
-        days = (0 until 10).map { i ->
-            val (h2, l2, c2) = dayHiLo(i)
-            Day(if (i == 0) "Today" else df.format(dayAt(i).time), CONDITIONS[c2].second, conv(l2), conv(h2), rainChance(c2, seed(i), 11))
-        }
-        weekLo = days.minOf { it.lo }; weekHi = max(days.maxOf { it.hi }, weekLo + 1)
-        val wet = hours.firstOrNull { it.rain >= 40 }
-        summary = if (wet != null) "Rain likely around ${if (wet.label == "Now") "now" else wet.label}. Wind gusts up to ${wind * 3 / 2} $windUnit."
-                  else "$condition for the next few hours. Wind gusts up to ${wind * 3 / 2} $windUnit."
-    }
-}
+// The numbers come from Weather.kt: each city's own clock and climate built in, real weather for
+// saved cities when Profile → Live weather is on.
 
 private val RainBlue = Color(0xFF8CD9FF)
 
@@ -367,7 +281,8 @@ fun WeatherDecoy() {
     val focus = LocalFocusManager.current
     val ctx = LocalContext.current
     val white = Color.White; val dim = Color.White.copy(alpha = 0.7f)
-    LaunchedEffect(Unit) { Discreet.warmLocation() }
+    val liveVersion by LiveWeather.version.collectAsStateWithLifecycle()   // a fetch landed: redraw
+    LaunchedEffect(Unit) { Discreet.warmLocation(); LiveWeather.refresh(cities) }
     BackHandler(enabled = searched != null) { searched = null }
 
     fun titled(q: String) = q.split(" ").joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
@@ -385,7 +300,17 @@ fun WeatherDecoy() {
         else notFound = q.isNotEmpty()
     }
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF4A87D6), Color(0xFF8CBDED))))) {
+    // the sky follows the city on screen: blue by day, grey when it rains, navy at night
+    val shown = remember(searched, pager.currentPage, cities, liveVersion) {
+        LiveWeather.forecast(searched ?: cities.getOrElse(pager.currentPage) { cities.first() })
+    }
+    val sky = when {
+        shown.night && shown.sky == Forecast.Sky.CLEAR -> listOf(Color(0xFF0D1738), Color(0xFF2B3D6E))
+        shown.night -> listOf(Color(0xFF212636), Color(0xFF454D5E))
+        shown.sky == Forecast.Sky.CLEAR -> listOf(Color(0xFF4A87D6), Color(0xFF8CBDED))
+        else -> listOf(Color(0xFF667A94), Color(0xFF9EADC2))
+    }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(sky))) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             val s = searched
             if (s != null) {
@@ -394,11 +319,11 @@ fun WeatherDecoy() {
                     Spacer(Modifier.weight(1f))
                     if (cities.none { it.equals(s, true) })
                         Text("Add", color = white, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable {
-                            Discreet.addCity(s); searched = null
+                            Discreet.addCity(s); searched = null; LiveWeather.refresh(listOf(s))
                             scope.launch { delay(50); pager.scrollToPage(Discreet.cities.value.size - 1) }
                         })
                 }
-                CityWeather(s, updated) { updated = it }
+                CityWeather(s, updated, liveVersion) { updated = it }
             } else {
                 Row(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp).fillMaxWidth()
                     .background(white.copy(alpha = 0.18f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
@@ -417,7 +342,7 @@ fun WeatherDecoy() {
                 if (notFound) Text("No results", color = white.copy(alpha = 0.85f), fontSize = 15.sp,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
                 Box(Modifier.weight(1f)) {
-                    HorizontalPager(pager, Modifier.fillMaxSize()) { i -> CityWeather(cities[i], updated) { updated = it } }
+                    HorizontalPager(pager, Modifier.fillMaxSize()) { i -> CityWeather(cities[i], updated, liveVersion) { updated = it } }
                     if (cities.size > 1) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         cities.indices.forEach { i ->
                             Box(Modifier.size(7.dp).background(if (i == pager.currentPage) white else white.copy(alpha = 0.4f), CircleShape))
@@ -432,19 +357,21 @@ fun WeatherDecoy() {
 /** One city's page: the big number, hourly, 10-day, and the tiles. Pull down to "refresh". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CityWeather(city: String, updated: Long, onRefreshed: (Long) -> Unit) {
-    val w = remember(city) { FakeWeather(city) }
+private fun CityWeather(city: String, updated: Long, liveVersion: Int, onRefreshed: (Long) -> Unit) {
+    val w = remember(city, liveVersion, updated) { LiveWeather.forecast(city) }
     val white = Color.White; val dim = Color.White.copy(alpha = 0.7f)
     var refreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     PullToRefreshBox(refreshing, onRefresh = {
         refreshing = true
-        scope.launch { delay(900); onRefreshed(System.currentTimeMillis()); refreshing = false }   // a real app would be fetching
+        // live: fetch this city now; built in: just look like a refresh
+        LiveWeather.refresh(listOf(city), force = true) { scope.launch { delay(400); onRefreshed(System.currentTimeMillis()); refreshing = false } }
     }, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 44.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(city, color = white, fontSize = 32.sp)
+                w.localTime?.let { Text(it, color = white.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.Medium) }
                 Text("${w.temp}${w.unit}", color = white, fontSize = 96.sp, fontWeight = FontWeight.Thin)
                 Text(w.condition, color = white, fontSize = 20.sp, fontWeight = FontWeight.Medium)
                 Text("H:${w.hi}${w.unit}  L:${w.lo}${w.unit}", color = white, fontSize = 20.sp, fontWeight = FontWeight.Medium)
@@ -489,7 +416,7 @@ private fun CityWeather(city: String, updated: Long, onRefreshed: (Long) -> Unit
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DecoyTile("💨  WIND", "${w.wind} ${w.windUnit}", Modifier.weight(1f))
-                DecoyTile("☀️  UV INDEX", if (w.icon == "☀️" || w.icon == "🌤️") "3" else "1", Modifier.weight(1f))
+                DecoyTile("☀️  UV INDEX", w.uv, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DecoyTile("🌅  SUNRISE", w.sunrise, Modifier.weight(1f), foot = "Sunset: ${w.sunset}")
@@ -497,9 +424,10 @@ private fun CityWeather(city: String, updated: Long, onRefreshed: (Long) -> Unit
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DecoyTile("👁️  VISIBILITY", w.visibility, Modifier.weight(1f))
-                DecoyTile("☔  PRECIPITATION", if (w.days[0].rain >= 30) "${w.days[0].rain}%" else "0%", Modifier.weight(1f), foot = "Chance today")
+                DecoyTile("☔  PRECIPITATION", "${w.days.firstOrNull()?.rain ?: 0}%", Modifier.weight(1f), foot = "Chance today")
             }
-            val mins = ((System.currentTimeMillis() - updated) / 60_000).toInt()
+            val at = LiveWeather.fetchedAt(city)?.takeIf { w.live } ?: updated
+            val mins = ((System.currentTimeMillis() - at) / 60_000).toInt()
             Text(if (mins < 1) "Updated just now" else "Updated $mins min ago", color = dim, fontSize = 12.sp)
         }
     }
@@ -507,7 +435,7 @@ private fun CityWeather(city: String, updated: Long, onRefreshed: (Long) -> Unit
 
 /** The day's low-to-high span on a track that runs from the week's coldest to its warmest. */
 @Composable
-private fun RangeBar(d: FakeWeather.Day, w: FakeWeather) {
+private fun RangeBar(d: Forecast.Day, w: Forecast) {
     val span = (w.weekHi - w.weekLo).toFloat()
     val a = (d.lo - w.weekLo) / span; val b = (d.hi - w.weekLo) / span
     BoxWithConstraints(Modifier.width(96.dp).height(5.dp).background(Color.White.copy(alpha = 0.25f), RoundedCornerShape(3.dp))) {

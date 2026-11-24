@@ -181,101 +181,8 @@ final class Discreet: NSObject, CLLocationManagerDelegate {
 }
 
 // ---------------------------------------------------------------- the decoy
-// Fake but steady weather: the numbers come from the date, the hour and the city name, so the
-// screen looks the same if it's opened twice in a row, changes through the day, and is roughly
-// right for the season in the northern hemisphere. No network: the app still never goes online.
-struct FakeWeather {
-    struct Hour { let label: String; let symbol: String; let temp: Int; let rain: Int }
-    struct Day { let label: String; let symbol: String; let lo: Int; let hi: Int; let rain: Int }
-    let temp: Int, hi: Int, lo: Int, condition: String, symbol: String, feels: Int, humidity: Int, wind: Int
-    let hours: [Hour], days: [Day]
-    let weekLo: Int, weekHi: Int                         // ends of the per-day bars
-    let sunrise: String, sunset: String, pressure: String, visibility: String, summary: String
-    let unit = "°"
-    let windUnit: String
-
-    private static let CONDITIONS = [("Sunny", "sun.max.fill"), ("Mostly Sunny", "sun.max.fill"), ("Partly Cloudy", "cloud.sun.fill"),
-                                     ("Cloudy", "cloud.fill"), ("Light Rain", "cloud.drizzle.fill"), ("Showers", "cloud.rain.fill")]
-    // typical daily high by month, °C (a temperate city; the decoy only has to look plausible)
-    private static let MONTH_HI: [Double] = [3, 4, 9, 15, 21, 26, 29, 28, 24, 17, 11, 6]
-    // sunrise / sunset by month around 42° N, local clock time in minutes (DST from March to October)
-    private static let SUNRISE = [430, 410, 370, 375, 335, 310, 320, 350, 385, 420, 395, 425]
-    private static let SUNSET = [1000, 1040, 1075, 1165, 1195, 1220, 1215, 1185, 1135, 1085, 995, 975]
-
-    init(city: String, now: Date = .now) {
-        let cal = Calendar.current
-        let us = Locale.current.measurementSystem == .us
-        windUnit = us ? "mph" : "km/h"
-        func seed(_ dayOffset: Int) -> UInt64 {
-            let day = cal.date(byAdding: .day, value: dayOffset, to: now)!
-            let c = cal.dateComponents([.year, .month, .day], from: day)
-            var h: UInt64 = 1469598103934665603                    // FNV-1a over city + date
-            for b in "\(city.lowercased())|\(c.year!)-\(c.month!)-\(c.day!)".utf8 { h = (h ^ UInt64(b)) &* 1099511628211 }
-            return h
-        }
-        func rnd(_ s: UInt64, _ k: UInt64) -> Double { Double((s &+ k &* 0x9E3779B97F4A7C15) >> 11 % 1000) / 1000 }
-        func conv(_ c: Double) -> Int { Int((us ? c * 9 / 5 + 32 : c).rounded()) }
-        func dayHiLo(_ off: Int) -> (Double, Double, Int) {
-            let s = seed(off)
-            let m = cal.component(.month, from: cal.date(byAdding: .day, value: off, to: now)!) - 1
-            let hiC = Self.MONTH_HI[m] + (rnd(s, 1) - 0.5) * 8
-            let loC = hiC - 6 - rnd(s, 2) * 5
-            return (hiC, loC, Int(rnd(s, 3) * Double(Self.CONDITIONS.count)) % Self.CONDITIONS.count)
-        }
-        // chance of rain: high on rain days, a little on cloudy ones, none when sunny
-        func rainChance(_ ci: Int, _ s: UInt64, _ k: UInt64) -> Int {
-            let base = ci >= 4 ? 45.0 : ci == 3 ? 10.0 : 0.0
-            let spread = ci >= 4 ? 45.0 : ci == 3 ? 20.0 : 0.0
-            return Int((base + rnd(s, k) * spread) / 10).clamped(0, 10) * 10
-        }
-        // daily curve: coldest around 5 am, warmest around 3 pm
-        func at(_ hour: Double, _ hiC: Double, _ loC: Double) -> Double {
-            let x = cos((hour - 15) / 24 * 2 * .pi)
-            return loC + (hiC - loC) * (x + 1) / 2
-        }
-        let (hiC, loC, ci) = dayHiLo(0)
-        let h = Double(cal.component(.hour, from: now)) + Double(cal.component(.minute, from: now)) / 60
-        let nowC = at(h, hiC, loC)
-        temp = conv(nowC); hi = conv(hiC); lo = conv(loC)
-        (condition, symbol) = Self.CONDITIONS[ci]
-        let s0 = seed(0)
-        feels = conv(nowC - 1 - rnd(s0, 4) * 2); humidity = 45 + Int(rnd(s0, 5) * 40) + (ci >= 4 ? 10 : 0)
-        wind = Int(Double(3 + Int(rnd(s0, 6) * 15)) * (us ? 1 : 1.6))
-        let hPa = 1004 + rnd(s0, 7) * 22 - (ci >= 4 ? 8 : 0)
-        pressure = us ? String(format: "%.2f inHg", hPa * 0.02953) : String(format: "%.0f hPa", hPa)
-        let visKm = ci >= 4 ? 6 + rnd(s0, 8) * 8 : 16.0
-        visibility = us ? "\(Int((visKm * 0.621).rounded())) mi" : "\(Int(visKm.rounded())) km"
-        let m = cal.component(.month, from: now) - 1
-        let tf = DateFormatter(); tf.timeStyle = .short
-        func clock(_ mins: Int) -> String { tf.string(from: cal.date(bySettingHour: mins / 60, minute: mins % 60, second: 0, of: now)!) }
-        let rise = Self.SUNRISE[m] + Int(rnd(s0, 9) * 4), set = Self.SUNSET[m] - Int(rnd(s0, 10) * 4)
-        sunrise = clock(rise); sunset = clock(set)
-        let hf = DateFormatter(); hf.dateFormat = "ha"
-        hours = (0..<12).map { i in
-            let t = cal.date(byAdding: .hour, value: i, to: now)!
-            let hr = Double(cal.component(.hour, from: t))
-            let mins = Int(hr) * 60
-            let night = mins < rise || mins >= set
-            let sym = night && Self.CONDITIONS[ci].1.hasPrefix("sun") ? "moon.stars.fill"
-                    : night && Self.CONDITIONS[ci].1 == "cloud.sun.fill" ? "cloud.moon.fill" : Self.CONDITIONS[ci].1
-            // "Now" repeats the big number (it uses the minutes too), so the two never disagree
-            return Hour(label: i == 0 ? "Now" : hf.string(from: t), symbol: sym,
-                        temp: i == 0 ? conv(nowC) : conv(at(hr, hiC, loC)), rain: rainChance(ci, s0, 20 + UInt64(i)))
-        }
-        let df = DateFormatter(); df.dateFormat = "EEE"
-        days = (0..<10).map { i in
-            let (h2, l2, c2) = dayHiLo(i)
-            return Day(label: i == 0 ? "Today" : df.string(from: cal.date(byAdding: .day, value: i, to: now)!),
-                       symbol: Self.CONDITIONS[c2].1, lo: conv(l2), hi: conv(h2), rain: rainChance(c2, seed(i), 11))
-        }
-        weekLo = days.map(\.lo).min() ?? lo; weekHi = max(days.map(\.hi).max() ?? hi, (days.map(\.lo).min() ?? lo) + 1)
-        let wet = hours.first(where: { $0.rain >= 40 })
-        summary = wet != nil ? "Rain likely around \(wet!.label == "Now" ? "now" : wet!.label). Wind gusts up to \(wind * 3 / 2) \(windUnit)."
-                             : "\(condition) for the next few hours. Wind gusts up to \(wind * 3 / 2) \(windUnit)."
-    }
-}
-
-private extension Int { func clamped(_ a: Int, _ b: Int) -> Int { Swift.min(Swift.max(self, a), b) } }
+// The numbers come from Weather.swift: each city's own clock and climate built in, real weather
+// for saved cities when Profile → Live weather is on.
 
 /// The weather app the user sees in discreet mode. Its own look (sky blue, system font, SF
 /// Symbols) and nothing from Phygital's palette or wording.
@@ -285,21 +192,24 @@ struct WeatherDecoy: View {
     @State private var searched: String?                    // a searched city, shown with Cancel / Add
     @State private var notFound = false
     @State private var page = 0
-    @State private var updated = Date().addingTimeInterval(-7 * 60)   // "Updated 7 min ago" on open
+    @State private var updated = Date().addingTimeInterval(-7 * 60)   // built-in only: "Updated 7 min ago" on open
+    let live = LiveWeather.shared
     @State private var sms: SmsDraft?
     @FocusState private var searching: Bool
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.29, green: 0.53, blue: 0.84), Color(red: 0.55, green: 0.74, blue: 0.93)],
-                           startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            // the sky follows the city on screen: blue by day, grey when it rains, navy at night
+            let shown = live.forecast(searched ?? (d.cities.indices.contains(page) ? d.cities[page] : d.city))
+            LinearGradient(colors: skyColors(shown), startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+                .animation(.easeInOut(duration: 0.4), value: page)
             VStack(spacing: 0) {
                 if let s = searched {
                     HStack {
                         Button("Cancel") { searched = nil }
                         Spacer()
                         if !d.cities.contains(where: { $0.caseInsensitiveCompare(s) == .orderedSame }) {
-                            Button("Add") { d.addCity(s); page = d.cities.count - 1; searched = nil }.fontWeight(.semibold)
+                            Button("Add") { d.addCity(s); page = d.cities.count - 1; searched = nil; live.refresh([s]) }.fontWeight(.semibold)
                         }
                     }
                     .foregroundStyle(.white).font(.body).padding(.horizontal, 20).padding(.vertical, 12)
@@ -317,7 +227,7 @@ struct WeatherDecoy: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { d.warmLocation() }
+        .onAppear { d.warmLocation(); live.refresh(d.cities) }
         .sheet(item: $sms) { s in MessageComposer(draft: s).ignoresSafeArea() }
     }
 
@@ -335,6 +245,15 @@ struct WeatherDecoy: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func skyColors(_ f: Forecast) -> [Color] {
+        switch (f.night, f.sky) {
+        case (true, .clear): return [Color(red: 0.05, green: 0.09, blue: 0.22), Color(red: 0.17, green: 0.24, blue: 0.43)]
+        case (true, _): return [Color(red: 0.13, green: 0.15, blue: 0.21), Color(red: 0.27, green: 0.30, blue: 0.37)]
+        case (false, .clear): return [Color(red: 0.29, green: 0.53, blue: 0.84), Color(red: 0.55, green: 0.74, blue: 0.93)]
+        case (false, _): return [Color(red: 0.40, green: 0.48, blue: 0.58), Color(red: 0.62, green: 0.68, blue: 0.76)]
+        }
     }
 
     private func search() {
@@ -367,11 +286,12 @@ private struct CityWeather: View {
     @Binding var updated: Date
 
     var body: some View {
-        let w = FakeWeather(city: city)
+        let w = LiveWeather.shared.forecast(city)
         ScrollView {
             VStack(spacing: 18) {
                 VStack(spacing: 2) {
                     Text(city).font(.system(size: 32, weight: .regular))
+                    if let t = w.localTime { Text(t).font(.subheadline.weight(.medium)).opacity(0.85) }
                     Text("\(w.temp)\(w.unit)").font(.system(size: 96, weight: .thin))
                     Text(w.condition).font(.system(size: 20, weight: .medium))
                     Text("H:\(w.hi)\(w.unit)  L:\(w.lo)\(w.unit)").font(.system(size: 20, weight: .medium))
@@ -425,7 +345,7 @@ private struct CityWeather: View {
                 }
                 HStack(spacing: 12) {
                     card { tile("wind", "WIND", "\(w.wind) \(w.windUnit)") }
-                    card { tile("sun.max", "UV INDEX", w.symbol.hasPrefix("sun") ? "3" : "1") }
+                    card { tile("sun.max", "UV INDEX", w.uv) }
                 }
                 HStack(spacing: 12) {
                     card { tile("sunrise.fill", "SUNRISE", w.sunrise, foot: "Sunset: \(w.sunset)") }
@@ -433,26 +353,29 @@ private struct CityWeather: View {
                 }
                 HStack(spacing: 12) {
                     card { tile("eye.fill", "VISIBILITY", w.visibility) }
-                    card { tile("drop.fill", "PRECIPITATION", w.days[0].rain >= 30 ? "\(w.days[0].rain)%" : "0%", foot: "Chance today") }
+                    card { tile("drop.fill", "PRECIPITATION", "\(w.days.first?.rain ?? 0)%", foot: "Chance today") }
                 }
-                Text(updatedText).font(.caption).foregroundStyle(.white.opacity(0.7)).padding(.top, 4)
+                Text(updatedText(LiveWeather.shared.fetchedAt(city).flatMap { w.live ? $0 : nil } ?? updated))
+                    .font(.caption).foregroundStyle(.white.opacity(0.7)).padding(.top, 4)
             }
             .padding(.horizontal, 16).padding(.bottom, 44)
         }
         .scrollDismissesKeyboard(.immediately)
         .refreshable {
-            try? await Task.sleep(nanoseconds: 900_000_000)   // a real app would be fetching
+            // live: fetch this city now; built in: just look like a refresh
+            await withCheckedContinuation { c in LiveWeather.shared.refresh([city], force: true) { c.resume() } }
+            try? await Task.sleep(nanoseconds: 400_000_000)
             updated = .now
         }
     }
 
-    private var updatedText: String {
-        let m = Int(Date().timeIntervalSince(updated) / 60)
+    private func updatedText(_ at: Date) -> String {
+        let m = Int(Date().timeIntervalSince(at) / 60)
         return m < 1 ? "Updated just now" : "Updated \(m) min ago"
     }
 
     /// The day's low-to-high span on a track that runs from the week's coldest to its warmest.
-    private func rangeBar(_ day: FakeWeather.Day, _ w: FakeWeather) -> some View {
+    private func rangeBar(_ day: Forecast.Day, _ w: Forecast) -> some View {
         let span = CGFloat(w.weekHi - w.weekLo)
         let a = CGFloat(day.lo - w.weekLo) / span, b = CGFloat(day.hi - w.weekLo) / span
         return GeometryReader { g in

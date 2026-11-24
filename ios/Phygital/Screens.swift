@@ -1348,6 +1348,12 @@ struct DiscreetCard: View {
                 RowItem(.pin, "Weather cities", d.cities.joined(separator: ", "),
                         onClick: { citiesDraft = d.cities.joined(separator: ", "); askCities = true }, square: true) { Chevron() }
                 HLine()
+                // Weather.swift: real weather for saved cities (coordinates only go to Open-Meteo), or built in only
+                RowItem(.link, "Live weather", LiveWeather.shared.enabled ? "Real weather for saved cities. Goes online" : "Built-in weather only. Never goes online",
+                        square: true) {
+                    PToggle(LiveWeather.shared.enabled, { LiveWeather.shared.enabled = $0 })
+                }
+                HLine()
                 RowItem(.phone, "Emergency contact",
                         d.hasContact ? "\(d.contactName.isEmpty ? d.contactPhone : d.contactName) · search \(d.helpCity)" : "Text someone from the weather app",
                         onClick: { editContact = true }, square: true) { Chevron() }

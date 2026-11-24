@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         KnownDevices.init(this)
         Companions.init(this)
         Discreet.init(this)                       // discreet mode: may open on the weather decoy (Discreet.kt)
+        LiveWeather.init(this)                    // the decoy's live weather setting and cache (Weather.kt)
         Discreet.sendToBoard = { link?.send(it) } // Hide also disguises the board (DISCREET,1); the code turns it back
         Discreet.askLocation = {                  // emergency text's location: asked from its dialog only
             afterPerms = {}; perms.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))

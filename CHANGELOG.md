@@ -5,6 +5,49 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-24 · Aaron · main · discreet mode: each city's own time and climate, live weather for saved cities
+
+Why: on Aaron's phone the weather didn't match the cities. Every city used
+the phone's clock and one temperate climate (Tokyo showed day at night,
+Los Angeles was as cold as Boston), and nothing matched the sky outside.
+Aaron chose the middle option: live weather for saved cities, built-in data
+for everything else.
+- **New `Weather.swift` / `Weather.kt`** (the old FakeWeather moved out of
+  Discreet.*):
+  - A table of 71 big cities: time zone, coordinates, mean daily high per
+    month, day–night range, and rain-day tenths per month, plus other names
+    (NYC, LA, São Paulo, Cambridge → Boston). Rounded typical values from
+    memory, not a dataset.
+  - Built-in model: each city's local clock drives "Now", the hour labels and
+    day or night. Sunrise/sunset come from its latitude (NOAA approximation).
+    Weather is drawn from its month's climate (snow below ~2 °C), and UV from
+    latitude and season. Cities not in the table get the old generic climate
+    on the phone's clock.
+  - Live: Open-Meteo (`api.open-meteo.com/v1/forecast`, free, no account) for
+    saved cities that are in the table. Only the coordinates (2 decimals) and
+    time zone are sent: no city name, nothing typed, no identifiers;
+    ephemeral session on iOS. Fetched when the weather screen opens (at most
+    every 30 min per city), when a city is added, and on pull to refresh.
+    The cache is used for 6 h, then the built-in model takes over again. No
+    signal or an error falls back silently. WMO weather codes map to the same
+    words and icons as the built-in model.
+- **Weather screen:** the background follows the city on screen (blue by
+  day, grey when cloudy or wet, navy at night). A city in another time zone
+  shows its local time under its name. UV and precipitation come from the
+  forecast. "Updated n min ago" shows the real fetch time for live cities.
+- **Profile → Discreet mode → Live weather** switch (on by default): "Real
+  weather for saved cities. Goes online" / "Built-in weather only. Never
+  goes online".
+- Privacy trade-off (discussed with Aaron): with live weather on, the app
+  goes online; Open-Meteo sees the phone's IP and which saved cities, and the
+  phone's own network reports list Iris contacting it. Searches, the unlock
+  code and the help city are never sent.
+**Tested:** both apps build. iOS Simulator with saved Boston, Tokyo, London,
+Sydney: all four fetched and cached. Boston at 6:34 PM shows a navy night sky
+and live temperatures. Tokyo shows "8:34 AM", a day sky, and a forecast
+starting Thursday (already Wednesday there). On Aaron's iPhone it looks
+right (Aaron checked). Android not run.
+
 ## 2026-11-24 · Aaron · main · discreet mode: the unlock code can be a word
 
 Why: Aaron asked for it. Typing digits into a city search looks a little odd;
