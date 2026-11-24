@@ -39,6 +39,7 @@
 #include <Preferences.h>
 #if defined(CONFIG_NIMBLE_ENABLED)
 #include <host/ble_store.h>    // ble_store_clear(): PAIR,FORGET
+#include <services/gap/ble_svc_gap.h>   // ble_svc_gap_device_name_set(): discreet mode's name
 #endif
 #include <freertos/queue.h>
 #include <algorithm>
@@ -83,6 +84,10 @@ const uint32_t STATUS_MS      = 1000;   // STATUS line rate
 // ======================= Phone link settings ====================
 const char *FW_VERSION  = "0.3";
 const char *BLE_NAME    = "Phygital";
+// Discreet mode's Bluetooth name (2026-11-24): what a stranger's scanner sees instead of
+// "Phygital", in the advert and in the GAP device-name characteristic. Matches the power-bank
+// decoy on the screens. The apps find the board by NUS_SERVICE, not by name, so they still connect.
+const char *DISCREET_BLE_NAME = "Power Bank";
 #define NUS_SERVICE "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
 #define NUS_RX      "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"   // phone -> board: command lines
 #define NUS_TX      "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"   // board -> phone: text lines (notify)
@@ -352,7 +357,8 @@ void showToast(const char *msg, uint32_t ms = TOAST_MS) { toastMsg = msg; toastM
 // splash that says phygital. Three quick presses again (or DISCREET,0) bring it back.
 // A power bank, not a clock: the board has no clock to show without a phone or network.
 // The percentage is fake but steady (starts at 86 %, loses 1 % every 7 minutes, stops at 17).
-// Not done here: the Bluetooth name still says "Phygital" to anyone scanning (BLE_NAME).
+// The Bluetooth name follows too: DISCREET_BLE_NAME while on, BLE_NAME otherwise (applyAdvert).
+// A phone that already paired keeps showing its own cached name ("Phygital") in its settings.
 volatile bool discreet = false;
 volatile uint32_t decoyWakeAt = 0;      // last press/tap (0 at boot: shows the battery on power-up)
 const uint32_t DECOY_WAKE_MS = 10000;
@@ -366,8 +372,12 @@ void setDiscreet(bool on, const char *why) {
   Serial.printf("DISCREET -> %s (%s)\n", on ? "on: power bank decoy" : "off", why);
   // flash write happens in loop context (saveDiscreet), not in the button task's small stack
 }
+bool linkReady = false;                               // startLink() finished: advertising can change
+void applyAdvert();
 void saveDiscreet() {
   static int8_t saved = -1;                           // what flash holds; read once at boot
+  static int8_t advertised = -1;                      // which name the advert carries
+  if (linkReady && advertised != (int8_t)discreet) { applyAdvert(); advertised = discreet; }
   if (saved < 0) saved = discreet;
   if (saved == (int8_t)discreet) return;
   Preferences p; p.begin("phygital", false); p.putBool("discreet", discreet); p.end();
@@ -1163,10 +1173,33 @@ void startLink() {
   BLECharacteristic *rx = svc->createCharacteristic(NUS_RX, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR | rxSecure);
   rx->setCallbacks(&rxCb);
   svc->start();
+  BLEDevice::getAdvertising()->setScanResponse(true);
+  applyAdvert();
+  linkReady = true;
+}
+
+// The advert: flags + the NUS service in the packet, the name in the scan response (phones ask
+// for it). Built by hand (2026-11-24) instead of the library's default so the name can change at
+// run time: the library's own rebuild appends the service UUID again on every rebuild, which
+// overflows the 31-byte packet. Also sets the GAP device-name characteristic. Loop context (or
+// startLink); while a phone is connected the new advert is used from the next disconnect.
+void applyAdvert() {
+  const char *name = discreet ? DISCREET_BLE_NAME : BLE_NAME;
   BLEAdvertising *adv = BLEDevice::getAdvertising();
-  adv->addServiceUUID(NUS_SERVICE);
-  adv->setScanResponse(true);
-  BLEDevice::startAdvertising();
+  BLEAdvertisementData ad, sr;
+  ad.setFlags(0x06);                                  // LE general discoverable, no BR/EDR
+  ad.setCompleteServices(BLEUUID(NUS_SERVICE));
+  sr.setName(name);
+  adv->stop();
+  adv->setAdvertisementData(ad);
+  adv->setScanResponseData(sr);
+#if defined(CONFIG_NIMBLE_ENABLED)
+  ble_svc_gap_device_name_set(name);
+#else
+  esp_ble_gap_set_device_name(name);
+#endif
+  if (!phoneConnected) BLEDevice::startAdvertising();
+  Serial.printf("BLE name -> %s\n", name);
 }
 
 // Thermal frame to the phone as int16 centi-degrees, chunked to the MTU:

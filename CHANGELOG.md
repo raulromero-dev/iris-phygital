@@ -5,6 +5,30 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-24 · Aaron · main · discreet mode: the board's Bluetooth name becomes "Power Bank"
+
+Why: in discreet mode the screens looked like a power bank, but anyone with a
+Bluetooth scanner still saw "Phygital".
+- **Firmware:** while discreet mode is on, the board advertises as
+  `DISCREET_BLE_NAME` = "Power Bank", and sets the GAP device-name
+  characteristic to match. Back to "Phygital" when it's off. It switches right
+  away (loop context, `saveDiscreet()` → `applyAdvert()`); if a phone is
+  connected, the new name is used from the next disconnect. At boot the saved
+  mode decides the name before advertising starts.
+- The advert is now built by hand (`applyAdvert()`): flags + NUS service UUID
+  in the packet, the name in the scan response (phones request it). The
+  library's own rebuild appends the service UUID again on every rebuild, which
+  would overflow the 31-byte packet after a rename.
+- The apps find the board by the NUS service UUID, not by name, so they
+  connect either way. A phone that already paired keeps showing the name it
+  saved ("Phygital") in its Bluetooth settings; the board can't change that.
+**Tested:** compiles; flashed on the base board. Over USB, `DISCREET,1` logs
+`BLE name -> Power Bank` and `DISCREET,0` logs `BLE name -> Phygital`, with no
+errors. **Not checked over the air:** the Mac's Bluetooth scan (bleak) was
+refused by macOS privacy settings, so the name a phone sees still needs a check
+with nRF Connect or LightBlue, and so does the app connecting while it's
+"Power Bank".
+
 ## 2026-11-24 · Aaron · main · discreet mode: Hide disguises the board, help city, better weather app
 
 Why: Aaron asked for the app's Hide to disguise the board as well, a more

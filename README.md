@@ -136,8 +136,9 @@ after a press or a tap, then go dark. The buzzer is silent, and there are no
 toasts and no phone glyph. Touches and holds do nothing. The radios and a
 bonded phone keep working underneath. The mode is saved, so the board restarts
 as the power bank. Three quick presses again (or `DISCREET,0`) bring it back.
-The percentage is made up (it starts at 86 % and slowly drops), and the
-Bluetooth name still says "Phygital". The apps' **Hide** sends `DISCREET,1`
+The percentage is made up (it starts at 86 % and slowly drops). Its
+Bluetooth name changes too: strangers scanning see "Power Bank" instead of
+"Phygital" (a phone that already paired keeps its own saved name). The apps' **Hide** sends `DISCREET,1`
 too, and typing the unlock code sends `DISCREET,0`, but only if Hide was what
 disguised the board.
 
