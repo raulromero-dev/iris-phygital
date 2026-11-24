@@ -153,8 +153,14 @@ final class FollowCheck: NSObject, CLLocationManagerDelegate {
     private func warn(_ t: FollowTrack) {
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
         let c = UNMutableNotificationContent()
-        c.title = "An unknown tracker may be following you"
-        c.body = "\(t.name) has been with you at \(t.stops) places over \(Int(t.timeWithS / 60)) min. Open Iris to find it."
+        if Discreet.shared.enabled {
+            // discreet mode: the lock screen shows a weather alert, not "a tracker is following you"
+            c.title = "Weather alert"
+            c.body = "Conditions are changing near you. Open the app for details."
+        } else {
+            c.title = "An unknown tracker may be following you"
+            c.body = "\(t.name) has been with you at \(t.stops) places over \(Int(t.timeWithS / 60)) min. Open Iris to find it."
+        }
         c.sound = .default
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "follow-\(t.mac)", content: c, trigger: nil))
     }

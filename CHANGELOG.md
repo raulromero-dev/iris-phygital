@@ -5,6 +5,40 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-23 · Aaron · main · discreet mode: the app disguises itself as a weather app
+
+Why: pinup feedback asked what happens if the person you're hiding from picks
+up your phone. The board's own decoy screen comes next (planned 2026-11-24).
+- **Apps (iOS + Android):** Profile → Discreet mode. Turning it on asks for a
+  4–8 digit code. From then on Iris opens as a plain weather app, and goes back
+  to it every time it goes to the background (iOS scenePhase .background,
+  Android onStop; not on inactive/pause, because the Bluetooth pairing prompt
+  and permission dialogs cause those too). The way back in is typing the code
+  into the weather app's "Search for a city" box. A word shows that city's
+  "weather", anything else shows "No results". Profile also has Weather city,
+  Change code and Hide now. Sweep gets a lock button in the header while it's
+  on. The board link keeps running underneath.
+- The weather is fake but steady (seeded by city + date, seasonal highs, daily
+  curve), with no network calls. Its own look: sky blue, SF Symbols on iOS,
+  emoji on Android, nothing from Iris's palette or wording.
+- iOS follow-check notifications read "Weather alert / Conditions are changing
+  near you" while discreet mode is on. Android has no follow notifications yet.
+- The old Profile row "Discreet mode" (companion sound off) is now called
+  "Silent companion", so the name means one thing.
+- Code: salted SHA-256 in UserDefaults / SharedPreferences. This is not a
+  security boundary against someone with the phone's files (a short PIN can be
+  brute-forced offline); it is for a glance over the shoulder. Forgotten code:
+  reinstall (also deletes the log), which Profile says.
+- Files: `Discreet.swift` / `Discreet.kt` (state, code, fake weather, decoy
+  screen); `DiscreetCard` in both Screens files.
+**Tested:** both apps build. iOS Simulator: set code 2468; Home → reopen shows
+the weather; "Chicago" shows Chicago; "1111" shows No results; "2468" opens
+Profile where it was, link still synced; fresh launch opens on the weather;
+the Sweep lock button hides. Android not run (no emulator on this Mac).
+**Next:** the app's icon and home-screen name still say Iris (iOS alternate
+icons can change the icon but not the name; Android can do both with an
+activity-alias). The board's decoy screen.
+
 ## 2026-11-23 · Aaron · main · "What is this?" device cards (pinup feedback)
 
 Why: pinup feedback asked, "if we know a Blink is watching me, tell me what it

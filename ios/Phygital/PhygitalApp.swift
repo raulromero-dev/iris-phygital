@@ -13,7 +13,15 @@ import UIKit
 @main
 struct PhygitalApp: App {
     init() { _ = Controller.shared }
-    var body: some Scene { WindowGroup { RootView() } }
+    @Environment(\.scenePhase) private var phase
+    var body: some Scene {
+        WindowGroup { RootView() }
+            // Discreet mode (Discreet.swift): back to the weather decoy whenever Iris goes to the
+            // background (home, app switch, lock). Not on .inactive: the Bluetooth pairing-code
+            // prompt and permission alerts make the app inactive too, and hiding then would
+            // throw the user out mid-pairing.
+            .onChange(of: phase) { _, p in if p == .background { Discreet.shared.hide() } }
+    }
 }
 
 /// The glue Android keeps in MainActivity: owns the link, feeds frames to the heat
@@ -177,7 +185,10 @@ struct RootView: View {
     @State private var share: ShareItem?
 
     var body: some View {
-        if !welcomed && !Controller.shared.scripted {
+        // discreet mode: the weather decoy covers everything, welcome screen included
+        if Discreet.shared.hidden {
+            WeatherDecoy()
+        } else if !welcomed && !Controller.shared.scripted {
             WelcomeScreen { welcomed = true }
         } else {
             main

@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         Log.init(this)
         KnownDevices.init(this)
         Companions.init(this)
+        Discreet.init(this)                       // discreet mode: may open on the weather decoy (Discreet.kt)
         ConfirmRun.init(this); ConfirmRun.send = { link?.send(it) }
         AppState.room.value = prefs.getString("room", "This room") ?: "This room"
         var scripted = false
@@ -81,6 +82,9 @@ class MainActivity : ComponentActivity(), LinkListener {
         }
         setContent {
             PhygitalTheme {
+                // discreet mode: the weather decoy covers everything, welcome screen included
+                val hidden by Discreet.hidden.collectAsStateWithLifecycle()
+                if (hidden) { WeatherDecoy(); return@PhygitalTheme }
                 var welcomed by remember { mutableStateOf(scripted || prefs.getBoolean("welcomed", false)) }
                 if (!welcomed) {
                     WelcomeScreen { prefs.edit().putBoolean("welcomed", true).apply(); welcomed = true }
@@ -248,6 +252,11 @@ class MainActivity : ComponentActivity(), LinkListener {
             } finally { busy.set(false) }
         }
     }
+
+    // Discreet mode: back to the weather decoy whenever the app leaves the screen. onStop, not
+    // onPause: permission dialogs and the Bluetooth pairing prompt pause the activity too, and
+    // hiding then would throw the user out mid-pairing.
+    override fun onStop() { Discreet.hide(); super.onStop() }
 
     override fun onDestroy() { stop(); worker.shutdown(); super.onDestroy() }
 }

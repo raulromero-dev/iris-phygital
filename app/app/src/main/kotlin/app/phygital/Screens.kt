@@ -229,6 +229,13 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
             eyebrowColor = when (link) { LinkState.CONNECTED -> Sky; LinkState.SEARCHING -> Amber; else -> Slate },
             title = room, onTitle = { rename = true },
         ) {
+            // discreet mode on: one tap turns the app into the weather decoy (Discreet.kt)
+            val discreetOn by Discreet.enabled.collectAsStateWithLifecycle()
+            if (discreetOn) {
+                Box(Modifier.size(36.dp).background(Glass, CircleShape).border(1.dp, GlassEdge, CircleShape).clickable { Discreet.hide() },
+                    contentAlignment = Alignment.Center) { Ico(Ic.LOCK, Navy, 18.dp) }
+                Spacer(Modifier.width(8.dp))
+            }
             // the board's name while connected (2026-11-23; was always "Companion")
             StatusChip(when (link) { LinkState.CONNECTED -> short(boardName ?: "Companion"); LinkState.SEARCHING -> "Searching"; else -> "Pair" },
                 when (link) { LinkState.CONNECTED -> Leaf; LinkState.SEARCHING -> Amber; else -> Faint },
@@ -928,7 +935,8 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSwitch: () -> Unit, 
         }
 
         GlassCard(pad = 12) {
-            RowItem(Ic.VIBRATE, "Discreet mode", "No chirps or clicks", square = true) {
+            // was called "Discreet mode" until 2026-11-23; that name now means the app disguise below
+            RowItem(Ic.VIBRATE, "Silent companion", "No chirps or clicks", square = true) {
                 Toggle(st?.sound == false, { onSend("SOUND,${if (it) 0 else 1}") }, enabled = connected)
             }
             Divider()
@@ -942,6 +950,7 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSwitch: () -> Unit, 
                 Toggle(debug, { AppState.debug.value = it })
             }
         }
+        DiscreetCard()
         Text("Listens only. A lead is a place to look, not proof.",
             style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
         Spacer(Modifier.height(4.dp))
@@ -1110,4 +1119,65 @@ fun CompanionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
         } },
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Slate) } })
+}
+
+// ---------------------------------------------------------------- discreet mode (Profile)
+/** Turn the weather disguise on (choosing a code first), change the code, pick the decoy's
+ *  city, or hide right now. See Discreet.kt for how it works and what it doesn't protect.
+ *  Port of DiscreetCard in Screens.swift. */
+@Composable
+fun DiscreetCard() {
+    val on by Discreet.enabled.collectAsStateWithLifecycle()
+    val city by Discreet.city.collectAsStateWithLifecycle()
+    var askCode by remember { mutableStateOf(false) }
+    var askCity by remember { mutableStateOf(false) }
+
+    if (askCode) {
+        var code by remember { mutableStateOf("") }
+        var again by remember { mutableStateOf("") }
+        var error by remember { mutableStateOf(false) }
+        val digits = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword)
+        val dots = androidx.compose.ui.text.input.PasswordVisualTransformation()
+        AlertDialog(onDismissRequest = { askCode = false }, containerColor = Paper,
+            title = { Text("Choose a code", style = MaterialTheme.typography.titleLarge) },
+            text = { Column {
+                Text("You'll type it into the weather app's search box to open Iris.", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(code, { code = it.filter(Char::isDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("4 to 8 digits") },
+                    keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(again, { again = it.filter(Char::isDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("Same code again") },
+                    keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
+                if (error) Text("Use 4 to 8 digits, the same in both boxes.", style = MaterialTheme.typography.bodySmall, color = Ember)
+            } },
+            confirmButton = { TextButton(onClick = {
+                if (Discreet.validCode(code) && code == again) { Discreet.setCode(code); Discreet.setEnabled(true); askCode = false } else error = true
+            }) { Text("Save", color = Navy) } },
+            dismissButton = { TextButton(onClick = { askCode = false }) { Text("Cancel", color = Slate) } })
+    }
+    if (askCity) {
+        var v by remember { mutableStateOf(city) }
+        AlertDialog(onDismissRequest = { askCity = false }, containerColor = Paper,
+            title = { Text("Weather city", style = MaterialTheme.typography.titleLarge) },
+            text = { OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("City") }, modifier = Modifier.fillMaxWidth()) },
+            confirmButton = { TextButton(onClick = { v.trim().takeIf { it.isNotEmpty() }?.let(Discreet::setCity); askCity = false }) { Text("Save", color = Navy) } },
+            dismissButton = { TextButton(onClick = { askCity = false }) { Text("Cancel", color = Slate) } })
+    }
+
+    GlassCard(pad = 12) {
+        RowItem(Ic.LOCK, "Discreet mode", if (on) "Opens as a weather app" else "Disguise Iris as a weather app", square = true) {
+            Toggle(on, { if (it) askCode = true else Discreet.setEnabled(false) })
+        }
+        if (on) {
+            Divider()
+            RowItem(Ic.PIN, "Weather city", city, onClick = { askCity = true }, square = true) { Chevron() }
+            Divider()
+            RowItem(Ic.EDIT, "Change code", "Type it in the weather search to get back in", onClick = { askCode = true }, square = true) { Chevron() }
+            Spacer(Modifier.height(10.dp))
+            PillButton("Hide now", { Discreet.hide() }, Modifier.fillMaxWidth(), icon = Ic.LOCK)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(if (on) "Iris goes back to the weather screen every time you leave it. To get back in, search for your code. The companion keeps listening underneath. Forgot the code? Clearing Iris's storage or reinstalling clears it, and your log with it."
+             else "For when someone might look at your phone. Iris opens as a weather app; searching for your code brings it back.",
+            style = MaterialTheme.typography.labelMedium)
+    }
 }

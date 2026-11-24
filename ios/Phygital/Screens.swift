@@ -202,7 +202,11 @@ struct SweepScreen: View {
 
         Page(alert: alert) {
             Header("Scanning Wi-Fi + BLE", "Sweep", right: {
-                CompanionPill(onPair: onPair, onOpen: onCompanion)
+                HStack(spacing: 8) {
+                    // discreet mode on: one tap turns the app into the weather decoy (Discreet.swift)
+                    if Discreet.shared.enabled { HeaderButton(ic: .lock) { Discreet.shared.hide() }.accessibilityLabel("Hide") }
+                    CompanionPill(onPair: onPair, onOpen: onCompanion)
+                }
             })
 
             Flower(mode: mode)
@@ -840,7 +844,8 @@ struct ProfileScreen: View {
             }
 
             GlassCard(pad: 14) {
-                RowItem(.vibrate, "Discreet mode", "No chirps or clicks from the companion", square: true) {
+                // was called "Discreet mode" until 2026-11-23; that name now means the app disguise below
+                RowItem(.vibrate, "Silent companion", "No chirps or clicks from the companion", square: true) {
                     PToggle(st?.sound == false, { onSend("SOUND,\($0 ? 0 : 1)") }, enabled: connected)
                 }
                 HLine()
@@ -855,6 +860,7 @@ struct ProfileScreen: View {
                     PToggle(s.debug, { s.debug = $0 })
                 }
             }
+            DiscreetCard()
             Text("Listens only. A lead is a place to look, not proof.").ts(.bodySmall, TextMid)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.horizontal, 8)
         }
@@ -1319,6 +1325,67 @@ private struct FovFan: View {
             }
             ctx.fill(Path(ellipseIn: CGRect(x: o.x - 7, y: o.y - 7, width: 14, height: 14)), with: .color(LightPill))
             ctx.fill(Path(ellipseIn: CGRect(x: o.x - 3, y: o.y - 3, width: 6, height: 6)), with: .color(CocoBlack))
+        }
+    }
+}
+
+// ---------------------------------------------------------------- discreet mode (Profile)
+/// Turn the weather disguise on (choosing a code first), change the code, pick the decoy's
+/// city, or hide right now. See Discreet.swift for how it works and what it doesn't protect.
+struct DiscreetCard: View {
+    @State private var askCode = false
+    @State private var code = ""
+    @State private var again = ""
+    @State private var codeError = false
+    @State private var askCity = false
+    @State private var cityDraft = ""
+
+    var body: some View {
+        let d = Discreet.shared
+        GlassCard(pad: 14) {
+            RowItem(.lock, "Discreet mode", d.enabled ? "Opens as a weather app" : "Disguise Iris as a weather app", square: true) {
+                PToggle(d.enabled, { on in
+                    if on { code = ""; again = ""; askCode = true } else { d.enabled = false }
+                })
+            }
+            if d.enabled {
+                HLine()
+                RowItem(.pin, "Weather city", d.city, onClick: { cityDraft = d.city; askCity = true }, square: true) { Chevron() }
+                HLine()
+                RowItem(.edit, "Change code", "Type it in the weather search to get back in",
+                        onClick: { code = ""; again = ""; askCode = true }, square: true) { Chevron() }
+                VGap(10)
+                PillButton("Hide now", { d.hide() }, wide: true, style: .light, icon: .lock)
+            }
+            VGap(8)
+            Text(d.enabled
+                 ? "Iris goes back to the weather screen every time you leave it. To get back in, search for your code. The companion keeps listening underneath. Forgot the code? Reinstalling Iris clears it, and your log with it."
+                 : "For when someone might look at your phone. Iris opens as a weather app; searching for your code brings it back.")
+                .ts(.label, TextMid).fixedSize(horizontal: false, vertical: true)
+        }
+        .alert("Choose a code", isPresented: $askCode) {
+            SecureField("4 to 8 digits", text: $code).keyboardType(.numberPad)
+            SecureField("Same code again", text: $again).keyboardType(.numberPad)
+            Button("Save") {
+                if Discreet.validCode(code) && code == again { d.setCode(code); d.enabled = true }
+                else { codeError = true }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You'll type it into the weather app's search box to open Iris.")
+        }
+        .alert("Codes didn't match", isPresented: $codeError) {
+            Button("Try again") { code = ""; again = ""; askCode = true }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Use 4 to 8 digits, the same in both boxes.")
+        }
+        .alert("Weather city", isPresented: $askCity) {
+            TextField("City", text: $cityDraft)
+            Button("Save") { let v = cityDraft.trimmingCharacters(in: .whitespaces); if !v.isEmpty { d.city = v } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The city the weather screen shows first.")
         }
     }
 }
