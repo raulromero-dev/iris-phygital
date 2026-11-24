@@ -8,7 +8,11 @@
     <!-- older Android: scanning needs location -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <!-- location: Bluetooth scanning on Android 11 and older, and (2026-11-24, all versions) the
+         optional map link in discreet mode's emergency text, asked for only when the user turns
+         "Add my location" on -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- debug bridge: TCP to the laptop (the emulator has no Bluetooth) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- room map: a short buzz every quarter of a turn (normal permission, no prompt) -->
@@ -30,10 +34,6 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- offer to open the app when the board is plugged in; grants USB permission -->
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
@@ -41,5 +41,31 @@
             <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/device_filter" />
         </activity>
+        <!-- The launcher entry (2026-11-24): two aliases of MainActivity, one enabled at a time.
+             Discreet mode (Discreet.kt applyLauncher) swaps to "Weather" with a weather icon and
+             back. The scripted launch (am start -n app.phygital/.MainActivity) still works. -->
+        <activity-alias
+            android:name=".LauncherDefault"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherWeather"
+            android:targetActivity=".MainActivity"
+            android:label="Weather"
+            android:icon="@mipmap/ic_weather"
+            android:roundIcon="@mipmap/ic_weather"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

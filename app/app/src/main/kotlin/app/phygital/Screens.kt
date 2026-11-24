@@ -1140,30 +1140,39 @@ fun DiscreetCodeDialog(hideAfter: Boolean, onClose: () -> Unit) {
         confirmButton = { TextButton(onClick = {
             if (Discreet.validCode(code) && code == again) {
                 Discreet.setCode(code); Discreet.setEnabled(true); onClose()
-                if (hideAfter) Discreet.hide()
+                if (hideAfter) Discreet.hideAll()
             } else error = true
         }) { Text(if (hideAfter) "Save and hide" else "Save", color = Navy) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = Slate) } })
 }
 
-/** Turn the weather disguise on (choosing a code first), change the code, pick the decoy's
- *  city, or hide right now. See Discreet.kt for how it works and what it doesn't protect.
- *  Port of DiscreetCard in Screens.swift. */
+/** Turn the weather disguise on (choosing a code first), change the code, edit the decoy's
+ *  cities, set the emergency contact and help city, or hide right now. See Discreet.kt for how
+ *  it works and what it doesn't protect. Port of DiscreetCard in Screens.swift. */
 @Composable
 fun DiscreetCard() {
     val on by Discreet.enabled.collectAsStateWithLifecycle()
-    val city by Discreet.city.collectAsStateWithLifecycle()
+    val cities by Discreet.cities.collectAsStateWithLifecycle()
+    val contactName by Discreet.contactName.collectAsStateWithLifecycle()
+    val contactPhone by Discreet.contactPhone.collectAsStateWithLifecycle()
+    val helpCity by Discreet.helpCity.collectAsStateWithLifecycle()
     var askCode by remember { mutableStateOf(false) }
-    var askCity by remember { mutableStateOf(false) }
+    var askCities by remember { mutableStateOf(false) }
+    var editContact by remember { mutableStateOf(false) }
 
     if (askCode) DiscreetCodeDialog(hideAfter = false) { askCode = false }
-    if (askCity) {
-        var v by remember { mutableStateOf(city) }
-        AlertDialog(onDismissRequest = { askCity = false }, containerColor = Paper,
-            title = { Text("Weather city", style = MaterialTheme.typography.titleLarge) },
-            text = { OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("City") }, modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { TextButton(onClick = { v.trim().takeIf { it.isNotEmpty() }?.let(Discreet::setCity); askCity = false }) { Text("Save", color = Navy) } },
-            dismissButton = { TextButton(onClick = { askCity = false }) { Text("Cancel", color = Slate) } })
+    if (editContact) EmergencyContactDialog { editContact = false }
+    if (askCities) {
+        var v by remember { mutableStateOf(cities.joinToString(", ")) }
+        AlertDialog(onDismissRequest = { askCities = false }, containerColor = Paper,
+            title = { Text("Weather cities", style = MaterialTheme.typography.titleLarge) },
+            text = { Column {
+                Text("The weather screen shows these, first one first. You can also add one from its search.", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(v, { v = it }, label = { Text("Cities, separated by commas") }, modifier = Modifier.fillMaxWidth())
+            } },
+            confirmButton = { TextButton(onClick = { Discreet.setCities(v.split(",")); askCities = false }) { Text("Save", color = Navy) } },
+            dismissButton = { TextButton(onClick = { askCities = false }) { Text("Cancel", color = Slate) } })
     }
 
     GlassCard(pad = 12) {
@@ -1172,15 +1181,65 @@ fun DiscreetCard() {
         }
         if (on) {
             Divider()
-            RowItem(Ic.PIN, "Weather city", city, onClick = { askCity = true }, square = true) { Chevron() }
+            RowItem(Ic.PIN, "Weather cities", cities.joinToString(", "), onClick = { askCities = true }, square = true) { Chevron() }
+            Divider()
+            RowItem(Ic.PHONE, "Emergency contact",
+                if (Discreet.hasContact()) "${contactName.ifEmpty { contactPhone }} · search $helpCity" else "Text someone from the weather app",
+                onClick = { editContact = true }, square = true) { Chevron() }
             Divider()
             RowItem(Ic.EDIT, "Change code", "Type it in the weather search to get back in", onClick = { askCode = true }, square = true) { Chevron() }
             Spacer(Modifier.height(10.dp))
-            PillButton("Hide now", { Discreet.hide() }, Modifier.fillMaxWidth(), icon = Ic.LOCK)
+            PillButton("Hide now", { Discreet.hideAll() }, Modifier.fillMaxWidth(), icon = Ic.LOCK)
         }
         Spacer(Modifier.height(8.dp))
-        Text(if (on) "Iris goes back to the weather screen every time you leave it. To get back in, search for your code. The companion keeps listening underneath. Forgot the code? Clearing Iris's storage or reinstalling clears it, and your log with it."
+        Text(if (on) "Iris goes back to the weather screen every time you leave it, and your home screen shows it as Weather (re-add the shortcut if it disappears). To get back in, search for your code. Hide also turns the companion into a power bank; your code turns it back. The companion keeps listening underneath. Forgot the code? Clearing Iris's storage or reinstalling clears it, and your log with it."
              else "For when someone might look at your phone. Iris opens as a weather app; searching for your code brings it back.",
             style = MaterialTheme.typography.labelMedium)
     }
+}
+
+/** Emergency contact for discreet mode: who gets the help text, what it says, whether it carries
+ *  the phone's location, and the "help city" that opens it from the weather search.
+ *  Port of EmergencyContactSheet in Screens.swift. */
+@Composable
+fun EmergencyContactDialog(onClose: () -> Unit) {
+    var name by remember { mutableStateOf(Discreet.contactName.value) }
+    var phone by remember { mutableStateOf(Discreet.contactPhone.value) }
+    var city by remember { mutableStateOf(Discreet.helpCity.value) }
+    var message by remember { mutableStateOf(Discreet.message.value) }
+    var location by remember { mutableStateOf(Discreet.shareLocation.value) }
+    val cityOk = city.isEmpty() || Discreet.validHelpCity(city)
+    val clash = Discreet.cities.value.any { it.equals(city.trim(), true) }
+    val canSave = phone.count { it.isDigit() } >= 3 && Discreet.validHelpCity(city) && !clash
+    AlertDialog(onDismissRequest = onClose, containerColor = Paper,
+        title = { Text("Emergency contact", style = MaterialTheme.typography.titleLarge) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(phone, { phone = it }, singleLine = true, label = { Text("Phone number") },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(city, { city = it }, singleLine = true, label = { Text("Help city, e.g. Lisbon") }, modifier = Modifier.fillMaxWidth())
+            Text(if (!cityOk) "Use letters only, 3 or more."
+                 else if (clash) "Pick a city that isn't in your weather list."
+                 else "Search for this city in the weather app to open a text to your contact with the message below. You still press Send. Afterwards the screen shows that city's weather, like any search.",
+                style = MaterialTheme.typography.bodySmall, color = if (!cityOk || clash) Ember else Slate)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(message, { message = it }, label = { Text("Message") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Add my location", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Toggle(location, { location = it })
+            }
+            Text("With location on, the text ends with a map link to where your phone last was. It stays on this phone until you send it.",
+                style = MaterialTheme.typography.bodySmall)
+            if (Discreet.hasContact()) TextButton(onClick = { Discreet.setContact("", "", "", Discreet.message.value, false); onClose() }) {
+                Text("Remove emergency contact", color = Ember)
+            }
+        } },
+        confirmButton = { TextButton(enabled = canSave, onClick = {
+            Discreet.setContact(name, phone, city, message, location)
+            if (location) Discreet.askLocation?.invoke()          // asked here, never from the weather screen
+            onClose()
+        }) { Text("Save", color = if (canSave) Navy else Slate) } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = Slate) } })
 }

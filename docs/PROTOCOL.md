@@ -64,7 +64,8 @@ TARGET,NONE           no target
 PAGE,<0-3>            OLED page: 0 heat, 1 wifi, 2 locator, 3 trackers
 SOUND,<0|1>           buzzer on/off
 DISCREET,<0|1>        discreet mode (2026-11-24): the board poses as a power bank (battery + % on both screens,
-                      silent, no toasts), saved in flash; same as three quick presses. USB or the paired phone. No reply
+                      silent, no toasts), saved in flash; same as three quick presses. USB or the paired phone (the apps'
+                      Hide sends 1; the unlock code sends 0 if Hide sent the 1). No reply
 THERM,<0|1>           stream thermal frames over BLE
 SURVEY,<0|1>          survey mode ([ADV]/[DEV] lines for tools/survey.py); USB serial only
 DET,<r>,<a>,<s>,<x>,<y>,<dC>,<heat>   heat detector result from the laptop or phone: heat 0 none, 1 lead, 2 strong;

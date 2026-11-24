@@ -69,6 +69,10 @@ class MainActivity : ComponentActivity(), LinkListener {
         KnownDevices.init(this)
         Companions.init(this)
         Discreet.init(this)                       // discreet mode: may open on the weather decoy (Discreet.kt)
+        Discreet.sendToBoard = { link?.send(it) } // Hide also disguises the board (DISCREET,1); the code turns it back
+        Discreet.askLocation = {                  // emergency text's location: asked from its dialog only
+            afterPerms = {}; perms.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
         ConfirmRun.init(this); ConfirmRun.send = { link?.send(it) }
         AppState.room.value = prefs.getString("room", "This room") ?: "This room"
         var scripted = false
@@ -130,7 +134,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                         // decoy (Discreet.kt), or asks for a code first if none is set.
                         var setupDiscreet by remember { mutableStateOf(false) }
                         TabBar(tabs + ("Hide" to Ic.LOCK), tab, Modifier.align(Alignment.BottomCenter)) { i ->
-                            if (i == tabs.size) { if (Discreet.enabled.value) Discreet.hide() else setupDiscreet = true }
+                            if (i == tabs.size) { if (Discreet.enabled.value) Discreet.hideAll() else setupDiscreet = true }
                             else { tab = i; sub = null }
                         }
                         if (setupDiscreet) DiscreetCodeDialog(hideAfter = true) { setupDiscreet = false }

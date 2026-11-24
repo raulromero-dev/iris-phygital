@@ -1326,12 +1326,14 @@ private struct FovFan: View {
 }
 
 // ---------------------------------------------------------------- discreet mode (Profile)
-/// Turn the weather disguise on (choosing a code first), change the code, pick the decoy's
-/// city, or hide right now. See Discreet.swift for how it works and what it doesn't protect.
+/// Turn the weather disguise on (choosing a code first), change the code, edit the decoy's
+/// cities, set the emergency contact and help city, or hide right now. See Discreet.swift for
+/// how it works and what it doesn't protect.
 struct DiscreetCard: View {
     @State private var askCode = false
-    @State private var askCity = false
-    @State private var cityDraft = ""
+    @State private var askCities = false
+    @State private var citiesDraft = ""
+    @State private var editContact = false
 
     var body: some View {
         let d = Discreet.shared
@@ -1343,26 +1345,96 @@ struct DiscreetCard: View {
             }
             if d.enabled {
                 HLine()
-                RowItem(.pin, "Weather city", d.city, onClick: { cityDraft = d.city; askCity = true }, square: true) { Chevron() }
+                RowItem(.pin, "Weather cities", d.cities.joined(separator: ", "),
+                        onClick: { citiesDraft = d.cities.joined(separator: ", "); askCities = true }, square: true) { Chevron() }
+                HLine()
+                RowItem(.phone, "Emergency contact",
+                        d.hasContact ? "\(d.contactName.isEmpty ? d.contactPhone : d.contactName) · search \(d.helpCity)" : "Text someone from the weather app",
+                        onClick: { editContact = true }, square: true) { Chevron() }
                 HLine()
                 RowItem(.edit, "Change code", "Type it in the weather search to get back in",
                         onClick: { askCode = true }, square: true) { Chevron() }
                 VGap(10)
-                PillButton("Hide now", { d.hide() }, wide: true, style: .light, icon: .lock)
+                PillButton("Hide now", { d.hideAll() }, wide: true, style: .light, icon: .lock)
             }
             VGap(8)
             Text(d.enabled
-                 ? "Iris goes back to the weather screen every time you leave it. To get back in, search for your code. The companion keeps listening underneath. Forgot the code? Reinstalling Iris clears it, and your log with it."
+                 ? "Iris goes back to the weather screen every time you leave it. To get back in, search for your code. Hide also turns the companion into a power bank; your code turns it back. The companion keeps listening underneath. Forgot the code? Reinstalling Iris clears it, and your log with it."
                  : "For when someone might look at your phone. Iris opens as a weather app; searching for your code brings it back.")
                 .ts(.label, TextMid).fixedSize(horizontal: false, vertical: true)
         }
         .modifier(DiscreetCodeAlert(shown: $askCode, hideAfter: false))
-        .alert("Weather city", isPresented: $askCity) {
-            TextField("City", text: $cityDraft)
-            Button("Save") { let v = cityDraft.trimmingCharacters(in: .whitespaces); if !v.isEmpty { d.city = v } }
+        .alert("Weather cities", isPresented: $askCities) {
+            TextField("Cities, separated by commas", text: $citiesDraft)
+            Button("Save") {
+                let list = citiesDraft.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+                if !list.isEmpty { d.cities = []; list.forEach(d.addCity) }
+            }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The city the weather screen shows first.")
+            Text("The weather screen shows these, first one first. You can also add one from its search.")
+        }
+        .sheet(isPresented: $editContact) { EmergencyContactSheet() }
+    }
+}
+
+/// Emergency contact for discreet mode: who gets the help text, what it says, whether it carries
+/// the phone's location, and the "help city" that opens it from the weather search.
+struct EmergencyContactSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = Discreet.shared.contactName
+    @State private var phone = Discreet.shared.contactPhone
+    @State private var city = Discreet.shared.helpCity
+    @State private var message = Discreet.shared.message
+    @State private var location = Discreet.shared.shareLocation
+
+    var body: some View {
+        let d = Discreet.shared
+        let cityOk = city.isEmpty || Discreet.validHelpCity(city)
+        let clash = d.cities.contains { $0.caseInsensitiveCompare(city.trimmingCharacters(in: .whitespaces)) == .orderedSame }
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $name).textContentType(.name)
+                    TextField("Phone number", text: $phone).keyboardType(.phonePad).textContentType(.telephoneNumber)
+                } header: { Text("Who to text") }
+                Section {
+                    TextField("A city name, e.g. Lisbon", text: $city).autocorrectionDisabled().textInputAutocapitalization(.words)
+                } header: { Text("Help city") } footer: {
+                    Text(!cityOk ? "Use letters only, 3 or more."
+                         : clash ? "Pick a city that isn't in your weather list."
+                         : "Search for this city in the weather app to open a text to your contact with the message below. You still press Send. Afterwards the screen shows that city's weather, like any search.")
+                }
+                Section {
+                    TextField("Message", text: $message, axis: .vertical).lineLimit(2...5)
+                    Toggle("Add my location", isOn: $location)
+                } header: { Text("Message") } footer: {
+                    Text("With location on, the text ends with a map link to where your phone last was. It stays on this phone until you send it.")
+                }
+                if d.hasContact {
+                    Section {
+                        Button("Remove emergency contact", role: .destructive) {
+                            d.contactName = ""; d.contactPhone = ""; d.helpCity = ""; d.shareLocation = false; dismiss()
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Emergency contact").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        d.contactName = name.trimmingCharacters(in: .whitespaces)
+                        d.contactPhone = phone.trimmingCharacters(in: .whitespaces)
+                        d.helpCity = city.trimmingCharacters(in: .whitespaces)
+                        d.message = message.trimmingCharacters(in: .whitespacesAndNewlines)
+                        d.shareLocation = location
+                        if location { d.askLocation() }      // asked here, never from the weather screen
+                        dismiss()
+                    }
+                    .disabled(phone.filter(\.isNumber).count < 3 || !Discreet.validHelpCity(city) || clash)
+                }
+            }
         }
     }
 }
@@ -1386,7 +1458,7 @@ struct DiscreetCodeAlert: ViewModifier {
                 Button(hideAfter ? "Save and hide" : "Save") {
                     if Discreet.validCode(code) && code == again {
                         d.setCode(code); d.enabled = true
-                        if hideAfter { d.hide() }
+                        if hideAfter { d.hideAll() }
                     } else { error = true }
                 }
                 Button("Cancel", role: .cancel) {}

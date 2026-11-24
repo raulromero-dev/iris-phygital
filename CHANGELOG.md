@@ -5,6 +5,65 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-24 · Aaron · main · discreet mode: Hide disguises the board, help city, better weather app
+
+Why: Aaron asked for the app's Hide to disguise the board as well, a more
+convincing weather app, and a discreet way to reach an emergency contact.
+- **Hide → board (iOS + Android):** Hide (tab bar, Profile → Hide now, Save
+  and hide) now sends `DISCREET,1`, so the board becomes its power bank.
+  Typing the unlock code sends `DISCREET,0`, but only if Hide was what
+  disguised the board (`boardHidden`, saved). A board the user disguised with
+  three presses stays disguised. Going to the background still hides only the
+  app, because that also happens on every screen lock and the board shouldn't
+  flip each time. If no board is connected when Hide is tapped, the board
+  isn't disguised (three presses do it).
+- **Emergency contact + help city (iOS + Android):** Profile → Discreet mode →
+  Emergency contact: name, number, a message (default "I need help. Please
+  call me or come find me."), "Add my location", and a **help city** (letters
+  only, not one of the weather cities). Typing the help city in the weather
+  search opens a text to the contact with the message, plus a Google Maps
+  link to the last location (under an hour old) if allowed. The user still
+  presses Send. The screen then shows that city's weather like any search.
+  iOS uses the in-app Messages composer, so the user stays inside the weather
+  app. Where that isn't available (the Simulator), it falls back to the
+  Messages app, which shows "◂ Iris" in the status bar. Android opens the
+  Messages app (`ACTION_SENDTO smsto:`). Location permission is asked for
+  only when the toggle is turned on in that dialog, never from the weather
+  screen. While the decoy shows, one fresh location fix is requested in the
+  background. Android: `ACCESS_FINE_LOCATION` lost its `maxSdkVersion="30"`,
+  and `ACCESS_COARSE_LOCATION` was added. iOS: the location usage string
+  mentions the help text.
+- **Weather app:** saved cities you swipe between (page dots), seeded as
+  your old city + New York + Los Angeles and editable in Profile → Weather
+  cities. A searched city shows Cancel / Add. Also new: pull to refresh with
+  "Updated n min ago", chance of rain per hour and per day, a 10-day forecast
+  with each day's bar placed on the week's range, and sunrise/sunset,
+  pressure, visibility and precipitation tiles. Still fake, seeded by
+  city + date, no network.
+- **Home-screen icon/name:** Android has two launcher `activity-alias`es
+  (`LauncherDefault`, `LauncherWeather` = "Weather" + weather icon).
+  Discreet mode on/off swaps which one is enabled; the launcher may take a
+  few seconds, and a home-screen shortcut has to be re-added. iOS gets an
+  alternate icon `WeatherIcon` (asset + `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`).
+  iOS can't rename the app, and it shows its own alert naming "Iris" on every
+  icon change. So the icon only changes while Iris is showing (Profile's
+  switch, or the first unlock after a first-time Save and hide), never over
+  the decoy. Icon art is generated in code (sun + cloud), copied from nothing.
+- `tools/bridge.py --replay` prints `DISCREET -> on/off` when the app sends it.
+**Tested:** both apps build. iOS Simulator (iPhone Air) against
+`bridge.py --replay --tcp 8769`: Hide asks for a code → weather screen, the
+bridge logs `DISCREET -> on`, the icon changes (this run showed the "Iris"
+alert over the decoy, which led to the only-while-showing fix above). The
+code unlocks and the bridge logs `DISCREET -> off`. Emergency contact sheet
+saved; Hide now → `DISCREET -> on`; searching "lisbon" opens Messages with
+the number and message filled in. Not checked: the in-app composer (needs a
+real iPhone), the location link (no permission given), swiping cities and
+pull to refresh by hand. **Android not run** (no emulator or phone on this
+Mac): the launcher alias swap, the pager, pull to refresh and the SMS intent
+are compile-checked only.
+**Next:** run the Android build on a phone. Note: on this Mac `brew` isn't on
+the shell's PATH, so use `JAVA_HOME=$(/usr/libexec/java_home -v 17)` for gradle.
+
 ## 2026-11-24 · Aaron · main · discreet mode on the board: it poses as a power bank
 
 Why: pinup feedback asked what happens if the person you're hiding from finds

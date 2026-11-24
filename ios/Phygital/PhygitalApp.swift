@@ -51,6 +51,8 @@ final class Controller: LinkListener {
         self.scripted = scripted
         let haptic = UIImpactFeedbackGenerator(style: .medium)
         Walk.shared.onQuarter = { haptic.impactOccurred() }    // a tick every 90° of a room-map turn
+        // discreet mode's Hide also disguises the board (DISCREET,1); unlocking turns it back
+        Discreet.shared.sendToBoard = { [weak self] line in self?.send(line) }
         if d.bool(forKey: "autoconnect") { DispatchQueue.main.async { self.pair() } }
     }
 
@@ -251,7 +253,7 @@ struct RootView: View {
             }
             TabBar(tabs: bar, selected: current, badge: leads) { i in
                 if i == tabs.count {
-                    if Discreet.shared.enabled { Discreet.shared.hide() } else { setupDiscreet = true }
+                    if Discreet.shared.enabled { Discreet.shared.hideAll() } else { setupDiscreet = true }
                 } else { tab = i; sub = nil }
             }
         }

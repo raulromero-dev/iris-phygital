@@ -137,7 +137,9 @@ toasts and no phone glyph. Touches and holds do nothing. The radios and a
 bonded phone keep working underneath. The mode is saved, so the board restarts
 as the power bank. Three quick presses again (or `DISCREET,0`) bring it back.
 The percentage is made up (it starts at 86 % and slowly drops), and the
-Bluetooth name still says "Phygital".
+Bluetooth name still says "Phygital". The apps' **Hide** sends `DISCREET,1`
+too, and typing the unlock code sends `DISCREET,0`, but only if Hide was what
+disguised the board.
 
 | Page | Shows | Sound |
 |---|---|---|
@@ -186,10 +188,17 @@ four tabs:
   "synced n s ago", model, firmware (from `INFO`), sensors, link; the page
   the board's own screen is on (HEAT / WIFI / LOCATOR / TRACKERS, tap to
   switch = `PAGE,n`), *Find device* (`PING`: toast + chirp on the board) and
-  *Unpair*. Below it: *Discreet mode* (= `SOUND,0`, the board stays silent),
-  room name, data & privacy (clear the log), and the **Debug** switch that
+  *Unpair*. Below it: *Silent companion* (= `SOUND,0`, the board stays silent),
+  room name, data & privacy (clear the log), the **Debug** switch that
   adds a fifth tab (raw lines, a command box, the transport choice, the S
-  model).
+  model), and **Discreet mode**. With discreet mode on, the app opens as a
+  fake weather app (saved cities to swipe between, hourly and 10-day
+  forecasts, pull to refresh). The launcher shows it as "Weather" with a
+  weather icon (Android; on iOS only the icon changes). Typing the code in its
+  city search opens the app. **Hide** (last tab) disguises the app and the
+  board together. An **emergency contact** with a *help city* can be set:
+  searching that city opens a text to the contact with the user's message
+  (and a map link if they allowed location). The user still presses Send.
 
 A first-launch welcome screen explains the app and that the log never leaves
 the phone. There is no account: the design's log-in screen is not built.

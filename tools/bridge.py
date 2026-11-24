@@ -122,6 +122,8 @@ class Sim:
             self.sound = int(line[6] == "1")
         elif line.startswith("PAGE,"):
             self.page = int(line[5:])
+        elif line.startswith("DISCREET,"):                # discreet mode (2026-11-24): the app's Hide / unlock
+            print(f"DISCREET -> {'on (power bank)' if line[9:10] == '1' else 'off'}", flush=True)
         elif line.startswith("HELLO"):
             broadcast("INFO,phygital,sim,1,517")
         elif line.startswith("DET,"):
