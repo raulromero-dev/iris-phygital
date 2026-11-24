@@ -55,7 +55,10 @@ final class Discreet: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored var sendToBoard: ((String) -> Void)?
     @ObservationIgnored private let lm = CLLocationManager()
 
-    static let MIN_CODE = 4, MAX_CODE = 8              // digits
+    // The code: 4-20 letters and/or digits (a word since 2026-11-24: in a city search a word looks
+    // like any other search, digits look a little odd). Compared without case or surrounding
+    // spaces, because the search box capitalises words; old digit codes hash the same as before.
+    static let MIN_CODE = 4, MAX_CODE = 20
     static let DEFAULT_MESSAGE = "I need help. Please call me or come find me."
     static let ICON = "WeatherIcon"                    // Assets.xcassets/WeatherIcon.appiconset
 
@@ -81,7 +84,23 @@ final class Discreet: NSObject, CLLocationManagerDelegate {
     var hasCode: Bool { d.string(forKey: "discreet.hash") != nil }
     var hasContact: Bool { !contactPhone.filter(\.isNumber).isEmpty && !helpCity.isEmpty }
 
-    static func validCode(_ c: String) -> Bool { (MIN_CODE...MAX_CODE).contains(c.count) && c.allSatisfy(\.isNumber) }
+    static func validCode(_ c: String) -> Bool {
+        let t = c.trimmingCharacters(in: .whitespaces)
+        return (MIN_CODE...MAX_CODE).contains(t.count) && t.allSatisfy { $0.isLetter || $0.isNumber }
+    }
+    static func norm(_ c: String) -> String { c.trimmingCharacters(in: .whitespaces).lowercased() }
+    /// Why a code can't be used, or nil: it would clash with what the same search already does.
+    func codeClash(_ c: String) -> String? {
+        let n = Self.norm(c)
+        if !helpCity.isEmpty && n == Self.norm(helpCity) { return "That's your help city. Pick a different code." }
+        if cities.contains(where: { Self.norm($0) == n }) { return "That's one of your weather cities. Pick a different code." }
+        return nil
+    }
+    /// True if this text is the current code (used to keep the help city different from it).
+    func matchesCode(_ text: String) -> Bool {
+        guard let h = d.string(forKey: "discreet.hash"), let salt = d.string(forKey: "discreet.salt") else { return false }
+        return Self.hash(Self.norm(text), salt) == h
+    }
     /// A help city has to read like a city: letters (spaces, dots, dashes allowed), 3 or more.
     static func validHelpCity(_ c: String) -> Bool {
         let t = c.trimmingCharacters(in: .whitespaces)
@@ -91,14 +110,12 @@ final class Discreet: NSObject, CLLocationManagerDelegate {
     func setCode(_ code: String) {
         let salt = UUID().uuidString
         d.set(salt, forKey: "discreet.salt")
-        d.set(Self.hash(code, salt), forKey: "discreet.hash")
+        d.set(Self.hash(Self.norm(code), salt), forKey: "discreet.hash")
     }
 
     /// From the decoy's search box: true (and unhide) only for the exact code.
     func unlock(_ text: String) -> Bool {
-        let t = text.trimmingCharacters(in: .whitespaces)
-        guard enabled, let h = d.string(forKey: "discreet.hash"), let salt = d.string(forKey: "discreet.salt"),
-              Self.hash(t, salt) == h else { return false }
+        guard enabled, matchesCode(text) else { return false }
         hidden = false
         if boardHidden { sendToBoard?("DISCREET,0"); boardHidden = false }
         applyIcon()                                    // catches up if it changed while hidden

@@ -104,7 +104,10 @@ import kotlin.math.roundToInt
 // for a glance over the shoulder or a quick look through the phone. Forgotten code: clear the
 // app's storage or reinstall (which also deletes the log), said in Profile.
 object Discreet {
-    const val MIN_CODE = 4; const val MAX_CODE = 8              // digits
+    // The code: 4-20 letters and/or digits (a word since 2026-11-24: in a city search a word looks
+    // like any other search). Compared without case or surrounding spaces; old digit codes hash
+    // the same as before.
+    const val MIN_CODE = 4; const val MAX_CODE = 20
     const val DEFAULT_MESSAGE = "I need help. Please call me or come find me."
     val enabled = MutableStateFlow(false)
     val hidden = MutableStateFlow(false)                        // showing the decoy right now
@@ -154,22 +157,34 @@ object Discreet {
     }
     private fun setBoardHidden(v: Boolean) { boardHidden = v; prefs?.edit()?.putBoolean("boardHidden", v)?.apply() }
 
-    fun validCode(c: String) = c.length in MIN_CODE..MAX_CODE && c.all { it.isDigit() }
+    fun validCode(c: String) = c.trim().let { t -> t.length in MIN_CODE..MAX_CODE && t.all { it.isLetterOrDigit() } }
+    fun norm(c: String) = c.trim().lowercase()
+    /** Why a code can't be used, or null: it would clash with what the same search already does. */
+    fun codeClash(c: String): String? {
+        val n = norm(c)
+        if (helpCity.value.isNotEmpty() && n == norm(helpCity.value)) return "That's your help city. Pick a different code."
+        if (cities.value.any { norm(it) == n }) return "That's one of your weather cities. Pick a different code."
+        return null
+    }
+    /** True if this text is the current code (keeps the help city different from it). */
+    fun matchesCode(text: String): Boolean {
+        val p = prefs ?: return false
+        val h = p.getString("hash", null) ?: return false
+        val salt = p.getString("salt", null) ?: return false
+        return hash(norm(text), salt) == h
+    }
     /** A help city has to read like a city: letters (spaces, dots, dashes allowed), 3 or more. */
     fun validHelpCity(c: String) = c.trim().let { t -> t.length >= 3 && t.all { it.isLetter() || it in " .-'" } }
     fun hasContact() = contactPhone.value.any { it.isDigit() } && helpCity.value.isNotEmpty()
 
     fun setCode(code: String) {
         val salt = UUID.randomUUID().toString()
-        prefs?.edit()?.putString("salt", salt)?.putString("hash", hash(code, salt))?.apply()
+        prefs?.edit()?.putString("salt", salt)?.putString("hash", hash(norm(code), salt))?.apply()
     }
 
     /** From the decoy's search box: true (and unhide) only for the exact code. */
     fun unlock(text: String): Boolean {
-        val p = prefs ?: return false
-        val h = p.getString("hash", null) ?: return false
-        val salt = p.getString("salt", null) ?: return false
-        if (!enabled.value || hash(text.trim(), salt) != h) return false
+        if (!enabled.value || !matchesCode(text)) return false
         hidden.value = false
         if (boardHidden) { sendToBoard?.invoke("DISCREET,0"); setBoardHidden(false) }
         return true

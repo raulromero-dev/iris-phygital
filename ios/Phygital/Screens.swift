@@ -1392,6 +1392,7 @@ struct EmergencyContactSheet: View {
         let d = Discreet.shared
         let cityOk = city.isEmpty || Discreet.validHelpCity(city)
         let clash = d.cities.contains { $0.caseInsensitiveCompare(city.trimmingCharacters(in: .whitespaces)) == .orderedSame }
+        let isCode = !city.isEmpty && d.matchesCode(city)
         NavigationStack {
             Form {
                 Section {
@@ -1403,6 +1404,7 @@ struct EmergencyContactSheet: View {
                 } header: { Text("Help city") } footer: {
                     Text(!cityOk ? "Use letters only, 3 or more."
                          : clash ? "Pick a city that isn't in your weather list."
+                         : isCode ? "That's your unlock code. Pick a different city."
                          : "Search for this city in the weather app to open a text to your contact with the message below. You still press Send. Afterwards the screen shows that city's weather, like any search.")
                 }
                 Section {
@@ -1432,14 +1434,14 @@ struct EmergencyContactSheet: View {
                         if location { d.askLocation() }      // asked here, never from the weather screen
                         dismiss()
                     }
-                    .disabled(phone.filter(\.isNumber).count < 3 || !Discreet.validHelpCity(city) || clash)
+                    .disabled(phone.filter(\.isNumber).count < 3 || !Discreet.validHelpCity(city) || clash || isCode)
                 }
             }
         }
     }
 }
 
-/// "Choose a code" (twice, 4-8 digits), shared by Profile's Discreet mode switch and the tab
+/// "Choose a code" (twice, 4-20 letters or digits), shared by Profile's Discreet mode switch and the tab
 /// bar's Hide item. hideAfter: the Hide item turns discreet mode on and hides at once.
 struct DiscreetCodeAlert: ViewModifier {
     @Binding var shown: Bool
@@ -1447,19 +1449,21 @@ struct DiscreetCodeAlert: ViewModifier {
     @State private var code = ""
     @State private var again = ""
     @State private var error = false
+    @State private var errorText = ""
 
     func body(content: Content) -> some View {
         let d = Discreet.shared
         content
             .onChange(of: shown) { _, on in if on { code = ""; again = "" } }
             .alert("Choose a code", isPresented: $shown) {
-                SecureField("4 to 8 digits", text: $code).keyboardType(.numberPad)
-                SecureField("Same code again", text: $again).keyboardType(.numberPad)
+                SecureField("A word or number", text: $code).textInputAutocapitalization(.never).autocorrectionDisabled()
+                SecureField("Same code again", text: $again).textInputAutocapitalization(.never).autocorrectionDisabled()
                 Button(hideAfter ? "Save and hide" : "Save") {
-                    if Discreet.validCode(code) && code == again {
+                    if let clash = d.codeClash(code) { errorText = clash; error = true }
+                    else if Discreet.validCode(code) && Discreet.norm(code) == Discreet.norm(again) {
                         d.setCode(code); d.enabled = true
                         if hideAfter { d.hideAll() }
-                    } else { error = true }
+                    } else { errorText = "Use 4 to 20 letters or numbers, the same in both boxes."; error = true }
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
@@ -1467,11 +1471,11 @@ struct DiscreetCodeAlert: ViewModifier {
                      ? "Iris will turn into a weather app. To get back in, type this code in its search box."
                      : "You'll type it into the weather app's search box to open Iris.")
             }
-            .alert("Codes didn't match", isPresented: $error) {
+            .alert("Can't use that code", isPresented: $error) {
                 Button("Try again") { shown = true }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Use 4 to 8 digits, the same in both boxes.")
+                Text(errorText)
             }
     }
 }

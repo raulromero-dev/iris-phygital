@@ -5,6 +5,23 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-24 · Aaron · main · discreet mode: the unlock code can be a word
+
+Why: Aaron asked for it. Typing digits into a city search looks a little odd;
+a word looks like any other search.
+- **Apps (iOS + Android):** the code is now 4–20 letters and/or digits
+  ("sunflower", "blue42"). It's compared without case or surrounding spaces,
+  because the search box capitalises words. Existing digit codes still work
+  (same hash) and don't need setting again. "Choose a code" uses the normal
+  keyboard, with no auto-capitalise or autocorrect.
+- The code can't be the help city or one of the weather cities, and the help
+  city can't be the code (checked against the stored hash). Either would
+  clash with what that search already does.
+- A real city name as the code would unlock Iris for anyone who searched it,
+  so the dialog's placeholder just says "A word or number" and the choice is
+  the user's.
+**Tested:** both apps build. On Aaron's iPhone a word code works (Aaron checked). Android not run.
+
 ## 2026-11-24 · Aaron · main · discreet mode: the board's Bluetooth name becomes "Power Bank"
 
 Why: in discreet mode the screens looked like a power bank, but anyone with a

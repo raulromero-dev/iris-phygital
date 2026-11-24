@@ -1115,15 +1115,15 @@ fun CompanionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
 }
 
 // ---------------------------------------------------------------- discreet mode (Profile)
-/** "Choose a code" (twice, 4-8 digits), shared by Profile's Discreet mode switch and the tab
+/** "Choose a code" (twice, 4-20 letters or digits), shared by Profile's Discreet mode switch and the tab
  *  bar's Hide item. hideAfter: the Hide item turns discreet mode on and hides at once.
  *  Port of DiscreetCodeAlert in Screens.swift. */
 @Composable
 fun DiscreetCodeDialog(hideAfter: Boolean, onClose: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf(false) }
-    val digits = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword)
+    var error by remember { mutableStateOf<String?>(null) }
+    val digits = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, autoCorrectEnabled = false)
     val dots = androidx.compose.ui.text.input.PasswordVisualTransformation()
     AlertDialog(onDismissRequest = onClose, containerColor = Paper,
         title = { Text("Choose a code", style = MaterialTheme.typography.titleLarge) },
@@ -1131,17 +1131,19 @@ fun DiscreetCodeDialog(hideAfter: Boolean, onClose: () -> Unit) {
             Text(if (hideAfter) "Iris will turn into a weather app. To get back in, type this code in its search box."
                  else "You'll type it into the weather app's search box to open Iris.", style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("4 to 8 digits") },
+            OutlinedTextField(code, { code = it.filter(Char::isLetterOrDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("A word or number") },
                 keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(again, { again = it.filter(Char::isDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("Same code again") },
+            OutlinedTextField(again, { again = it.filter(Char::isLetterOrDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("Same code again") },
                 keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
-            if (error) Text("Use 4 to 8 digits, the same in both boxes.", style = MaterialTheme.typography.bodySmall, color = Ember)
+            error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Ember) }
         } },
         confirmButton = { TextButton(onClick = {
-            if (Discreet.validCode(code) && code == again) {
+            val clash = Discreet.codeClash(code)
+            if (clash != null) error = clash
+            else if (Discreet.validCode(code) && Discreet.norm(code) == Discreet.norm(again)) {
                 Discreet.setCode(code); Discreet.setEnabled(true); onClose()
                 if (hideAfter) Discreet.hideAll()
-            } else error = true
+            } else error = "Use 4 to 20 letters or numbers, the same in both boxes."
         }) { Text(if (hideAfter) "Save and hide" else "Save", color = Navy) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = Slate) } })
 }
@@ -1210,7 +1212,8 @@ fun EmergencyContactDialog(onClose: () -> Unit) {
     var location by remember { mutableStateOf(Discreet.shareLocation.value) }
     val cityOk = city.isEmpty() || Discreet.validHelpCity(city)
     val clash = Discreet.cities.value.any { it.equals(city.trim(), true) }
-    val canSave = phone.count { it.isDigit() } >= 3 && Discreet.validHelpCity(city) && !clash
+    val isCode = city.isNotEmpty() && Discreet.matchesCode(city)
+    val canSave = phone.count { it.isDigit() } >= 3 && Discreet.validHelpCity(city) && !clash && !isCode
     AlertDialog(onDismissRequest = onClose, containerColor = Paper,
         title = { Text("Emergency contact", style = MaterialTheme.typography.titleLarge) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -1222,8 +1225,9 @@ fun EmergencyContactDialog(onClose: () -> Unit) {
             OutlinedTextField(city, { city = it }, singleLine = true, label = { Text("Help city, e.g. Lisbon") }, modifier = Modifier.fillMaxWidth())
             Text(if (!cityOk) "Use letters only, 3 or more."
                  else if (clash) "Pick a city that isn't in your weather list."
+                 else if (isCode) "That's your unlock code. Pick a different city."
                  else "Search for this city in the weather app to open a text to your contact with the message below. You still press Send. Afterwards the screen shows that city's weather, like any search.",
-                style = MaterialTheme.typography.bodySmall, color = if (!cityOk || clash) Ember else Slate)
+                style = MaterialTheme.typography.bodySmall, color = if (!cityOk || clash || isCode) Ember else Slate)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(message, { message = it }, label = { Text("Message") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
