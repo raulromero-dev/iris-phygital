@@ -5,6 +5,26 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-29 · Aaron · ios/smooth-locator-ring · iOS: the locator ring glides between readings
+
+Why: on Locate, the hot/cold ring in `FindCard` jumped on every `LOC` line
+(one every 250 ms, `LOC_MS` in Phygital.ino), so "warmer" read as flicker
+rather than a trend. Found in a motion review of the iOS app.
+- **`Screens.swift` `FindCard`:** the ring now glides to each new reading over
+  250 ms at a steady speed (`.animation(.linear(duration: 0.25), value: pct)`),
+  matched to the LOC rate so it keeps moving without falling behind. The colour
+  change at arm's reach (above −55 dBm) fades over 0.2 s instead of flashing.
+- The dBm number stays instant on purpose: rolling digits at 4 updates a
+  second never settle long enough to read.
+- **iOS only for now (Aaron's call):** `Screens.kt` `FindCard` is unchanged, so
+  the two apps differ here. The Compose version is
+  `animateFloatAsState(pct, tween(250, easing = LinearEasing))` for the ring
+  and `animateColorAsState(..., tween(200))` for its colour.
+
+Tested: the iOS app builds for the simulator (Xcode 27.2, iPhone 18 Pro). Not
+yet watched with live LOC data; check on Locate with the board, or with
+`tools/bridge.py --replay` and the app's bridge transport.
+
 ## 2026-11-24 · Aaron · main · discreet mode: each city's own time and climate, live weather for saved cities
 
 Why: on Aaron's phone the weather didn't match the cities. Every city used

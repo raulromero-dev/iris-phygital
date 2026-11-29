@@ -472,6 +472,13 @@ struct FindCard: View {
                     Circle().stroke(Color.white.opacity(0.14), lineWidth: 8)
                     Circle().trim(from: 0, to: pct).stroke(close ? Accent : TextHi, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                         .rotationEffect(.degrees(-90))
+                        // Smooth the ring between LOC lines (2026-11-29, iOS only for now): the board
+                        // sends one every 250 ms (LOC_MS in Phygital.ino), so a linear glide of the same
+                        // length keeps it moving without lagging behind, and "warmer" reads as a trend
+                        // instead of flicker. The colour change at arm's reach fades rather than flashes.
+                        // The dBm number below stays instant on purpose: rolling digits at 4 Hz never settle.
+                        .animation(.linear(duration: 0.25), value: pct)
+                        .animation(.easeOut(duration: 0.2), value: close)
                     VStack(spacing: 0) {
                         Text(fused.map { "\($0)" } ?? "…").font(.system(size: 38, weight: .medium)).foregroundStyle(close ? AccentText : TextHi)
                         Text("dBm").ts(.label)
