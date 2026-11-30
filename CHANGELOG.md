@@ -5,6 +5,29 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-30 · Aaron · docs/block-a-results · Block A camera results (Wi-Fi 6 hotspot)
+
+Why: first labelled camera recordings (RECORDINGS.md Block A), so the next
+sessions and any rule change start from measured numbers. **Docs only; no
+rule, threshold or weight changed.**
+- **`docs/RECORDINGS.md` "Block A results":** TK and Blink, idle / live
+  (Blink also motion clips), 1–2 runs each, on Raul's Wi-Fi 6 hotspot, with
+  a both-off baseline. Findings: idle cameras are heard once and dropped
+  after 60 s; the TK's live video is invisible (all empty frames, 0.2–0.3
+  kB/s, no STREAMING) but its receipts are 50–61/s vs 0 idle; the Blink's
+  clips and live view are caught (STREAMING in 2/3 of reports, 74–78 kB/s);
+  the camera's Wi-Fi generation decides, not the network's; the TK was
+  helped by being the locator's AUTO target (channel favoured). Phone
+  look-alike attempt: the iPhone joined 5 GHz and was never heard.
+- Three proposals written down, not built (Aaron's call): keep
+  maker-matched cameras listed longer than 60 s, a receipt rule for Wi-Fi 6
+  cameras once look-alikes are measured on 2.4 GHz, extra listening on
+  channels where maker-matched devices were heard.
+- Status line updated. Raw logs and `runs.csv` stay local
+  (`data/recordings/2026-11-30/`).
+**Next person:** the Wi-Fi 4 / 2.4 GHz router session (look-alikes and the
+other half of Block A), repeats, Block 0 with the glasses out.
+
 ## 2026-11-30 · Aaron · board/touch-hide · touch screen: a Hide (lock) button in the header
 
 Why: the app has Hide one tap away (tab bar), but the board's touch screen
