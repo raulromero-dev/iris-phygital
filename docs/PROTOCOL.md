@@ -51,6 +51,9 @@ is complete when 768 pixels of one `seq` have arrived. Sent only after
 ```
 HELLO                 reply INFO
 PING                  "find device": toast APP: HERE on the OLED and a chirp (unless SOUND,0)
+HAPTIC,<0|1|T>        vibration motors (2026-11-29) off / on (default on, not saved), or T = buzz front, left, right,
+                      back in turn (placement check). Vibration follows the locator on LOCATE and the nearest away
+                      tracker on TRACKERS, independent of SOUND and DISCREET. USB or the phone; no reply line
 CONFIRM,<mac>|OFF     "confirm this camera": park on that Wi-Fi device's channel (looked up by the board), pause the
                       BLE scan, stream its WATCH line to the phone every second. Releases itself 20 s after the last
                       CONFIRM (the app renews it every 8 s). Paired phone or USB only; refused in dev mode.

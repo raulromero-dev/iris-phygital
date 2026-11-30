@@ -5,6 +5,46 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-29 · Raul · main · board: four vibration motors, hot/cold by touch
+
+**`Phygital.ino` + `config.h`. No detection rule, threshold or weight changed.**
+- Hardware (Raul): a haptic hub on the Grove I2C bus, a TCA9548A multiplexer at
+  0x70 with one DRV2605L driver and motor per channel: **0 front, 2 left,
+  4 right, 7 back**. An I2C scan on the board confirmed it (DRV2605L device
+  id 7 on those four channels; the throwaway scanner is not committed).
+- `hapticTask()`: on LOCATE it follows the locator target, on TRACKERS the
+  nearest away-from-owner tracker (the same two cases the buzzer clicks for).
+  Closer = stronger (RTP amplitude from `HAPTIC_MIN_AMP` up to full), faster
+  (pulses every 1000 ms down to 120 ms, the clicks' rhythm) and more motors,
+  one per distance band from the screen's words, added in Raul's wiring order:
+  FAR front only, NEAR + left, CLOSE + right, VERY CLOSE all four, steady.
+  Other pages are still. It ignores SOUND and discreet mode on purpose:
+  vibration is the silent cue.
+- Drivers are run in real-time playback (one register = strength), no effect
+  library and no new Arduino library. ERM motors in open loop by default, as
+  the sensor-node firmware used them (`HAPTIC_LRA = true` in `config.h` for
+  linear resonant motors). Only this task selects mux channels; the screen,
+  OLED and thermal camera sit upstream of the mux, so they're never hidden.
+  If the hub is missing or a motor stops answering, the task keeps probing
+  every 5 s and the rest of the board carries on.
+- `HAPTIC,0|1` vibration off/on (default on, not saved), `HAPTIC,T` buzzes
+  front, left, right, back in turn to check the placement
+  (docs/PROTOCOL.md). Docs: HARDWARE.md part 5, CLAUDE.md.
+- Build: this Mac's esp32 core is now 3.3.12 (the pin from 2026-11-23); its
+  package index had to be refreshed first (`core update-index`).
+**Tested:** built with core 3.3.12 and flashed to the screen board: all four
+drivers found and set to RTP (`HAPTIC -> test, motors 0xF`), `HAPTIC,T` ran
+through front, left, right, back. With the motors running on LOCATE for 15 s
+the thermal camera kept its normal ~4 frames/s with no failed reads and LOC
+lines kept their 4/s. **Not yet confirmed by touch** (Claude can't feel it):
+whether each motor buzzes, sits where its name says, and whether ERM is the
+right motor type.
+**Next:** feel `HAPTIC,T`; tune `HAPTIC_MIN_AMP` / `HAPTIC_PULSE_MS` in the
+hand. The four positions could later carry direction (vibrate the side the
+signal is stronger on) once the board knows which way it faces; today it
+doesn't, so all bands count up from the front. 0x6B on the bus is not
+identified yet.
+
 ## 2026-11-24 · Aaron · main · discreet mode: each city's own time and climate, live weather for saved cities
 
 Why: on Aaron's phone the weather didn't match the cities. Every city used
