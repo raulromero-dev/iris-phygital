@@ -55,6 +55,7 @@ const uint16_t C_NAVY = C_TEXT, C_EMBER = C_ROSE, C_SLATE = C_MUTED, C_FAINT = C
 // ---- layout (portrait, 240 x 320)
 const int TW = 240, TH = 320;
 const int HDR_H = 56;
+const int HIDE_X = TW - 12 - 64 - 34, HIDE_W = 28;   // Hide button, left of the status pill
 const int TAB_Y = 276, TAB_H = TH - TAB_Y;
 const char *const TAB_NAMES[] = {"Heat", "Sweep", "Locate", "Trackers"};   // page 0..3 in the app's words
 // Fonts are generated at twice the size they appear at (tft_fonts.h); textAt() draws them
@@ -208,6 +209,12 @@ static void ring2(GFXcanvas1 &g, int cx, int cy, int r) { g.drawCircle(cx, cy, r
 void icoPhone(int x, int y, uint16_t c) {   // 10 x 16
   aaDraw(x, y, 10, 16, c, [](GFXcanvas1 &g) { g.drawRoundRect(0, 0, 20, 32, 6, 1); g.drawRoundRect(1, 1, 18, 30, 5, 1); g.fillRect(7, 26, 6, 2, 1); });
 }
+void icoLock(int x, int y, uint16_t c) {   // 12 x 16: the Hide button (discreet mode)
+  aaDraw(x, y, 12, 16, c, [](GFXcanvas1 &g) {
+    g.drawRoundRect(5, 0, 14, 20, 7, 1); g.drawRoundRect(6, 1, 12, 18, 6, 1);   // shackle
+    g.fillRoundRect(1, 13, 22, 19, 4, 1);                                       // body
+  });
+}
 void icoSound(int x, int y, bool on, uint16_t c) {   // 20 x 16
   if (on) aaDraw(x, y, 20, 16, c, [](GFXcanvas1 &g) {
     g.fillRect(0, 10, 8, 12, 1); g.fillTriangle(8, 10, 18, 2, 18, 30, 1);
@@ -293,6 +300,11 @@ void renderHeader() {
   cv.fillCircle(cx + 13, 33, 4, alert ? C_ROSE : C_LEAF);
   icoPhone(cx + 24, 25, phoneConnected ? C_TEXT : C_DIM);
   icoSound(cx + 40, 25, soundOn, C_TEXT);
+  // Hide (2026-11-30): the app's Hide, on the board itself. A tap turns discreet mode on (the
+  // power bank decoy), the same as three quick presses or DISCREET,1. Nothing on the decoy leads
+  // back: three presses or the app's unlock undo it.
+  pill(HIDE_X, 20, HIDE_W, 26, C_CARD);
+  icoLock(HIDE_X + 8, 25, C_TEXT);
 }
 
 void renderTabs() {
@@ -549,6 +561,11 @@ void tftTap(int x, int y) {
   if (y >= TAB_Y) {                                   // tab bar: switch page (same as PAGE,n / the button)
     int p = constrain(x / 60, 0, NUM_PAGES - 1);
     if (p != page) { page = p; Serial.printf("TOUCH tab -> page %s\n", PAGE_NAMES[page]); }
+    return;
+  }
+  if (y < HDR_H && x >= HIDE_X - 4 && x < HIDE_X + HIDE_W + 4) {   // header: Hide -> power bank decoy
+    Serial.println("TOUCH hide");
+    setDiscreet(true, "touch");
     return;
   }
   if (y < HDR_H && x >= TW - 46) {                    // header: speaker

@@ -5,6 +5,27 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-30 · Aaron · board/touch-hide · touch screen: a Hide (lock) button in the header
+
+Why: the app has Hide one tap away (tab bar), but the board's touch screen
+could only be disguised with three quick presses of the physical button,
+which a user under stress may not remember. Aaron asked for Hide on the
+touch screen too.
+- **`tft_ui.h`:** a lock button (`icoLock`, a 28 px round pill) in every
+  page's header, left of the dot/phone/speaker pill (`HIDE_X`). A tap calls
+  `setDiscreet(true, "touch")`: the same as three presses or `DISCREET,1`
+  (power bank decoy, silent, "Power Bank" Bluetooth name, saved in flash).
+- **Turning it off is unchanged:** three quick presses, or unlocking the app.
+  The decoy shows no way back on purpose; a tap on it only lights the battery.
+- `tools/tft_sim/sim.cpp`: a `setDiscreet()` stand-in so the simulator builds.
+- CLAUDE.md "Device behaviour" mentions the button.
+**Tested:** simulator renders all pages with the lock fitting beside the
+titles (on Sweep the eyebrow ends right at the lock's corner); firmware
+compiles (39 % of flash). **Not flashed or tapped on a real screen yet**
+(Alpha not connected). Note: `tools/tft_sim/run.sh` is zsh and its PNG step
+needs Pillow, which `.venv` doesn't have; the PNGs were converted with the
+system Python.
+
 ## 2026-11-30 · Aaron · ios/smooth-locator-ring · Android: follow check (port of the iOS one); walk test for the team
 
 Why: the follow check (FUSION.md §5b, built 2026-11-22) existed on iOS only

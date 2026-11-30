@@ -59,6 +59,7 @@ const uint32_t TOAST_MS = 1500; volatile uint32_t toastMs = TOAST_MS;
 void showToast(const char *m, uint32_t ms = TOAST_MS) { toastMsg = m; toastMs = ms; toastAt = simNow; }
 const int BUZZER_PIN = 0;
 volatile bool discreet = false; volatile uint32_t decoyWakeAt = 0;   // discreet mode, as in Phygital.ino
+void setDiscreet(bool on, const char *) { discreet = on; decoyWakeAt = simNow; }   // the header's Hide button (tft_ui.h)
 const uint32_t DECOY_WAKE_MS = 10000;
 bool decoyAwake() { return millis() - decoyWakeAt < DECOY_WAKE_MS; }
 int simPercent = 86;
