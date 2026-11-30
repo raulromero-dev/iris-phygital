@@ -10,6 +10,10 @@ import Observation
 struct Entry: Codable, Equatable {
     let at: Int64; let kind: String; let name: String; let mac: String; let weight: Int; let rssi: Int
     let room: String; let sweep: Int64
+    // "Found it" on Locate or in the manual check (2026-11-30, the team's flow chart: Locate →
+    // Signal found → Mark as threat → recorded in the log). "locate" or "hand"; nil for the
+    // automatic entries. Optional so older log lines (without the key) still decode.
+    var found: String? = nil
     var risk: Risk { riskOf(weight) }
 }
 
@@ -76,6 +80,27 @@ final class EvidenceLog {
                   room: room, sweep: current))
     }
 
+    /// The user says they found this device (Locate's "Found it", or the manual check). Always
+    /// logged, even if the automatic entry for it is already there: this one is the user's own
+    /// word, and it carries where they were. The rule weight is the board's, unchanged.
+    @discardableResult
+    func markFound(mac: String, radio: Character, name: String, weight: Int, rssi: Int, room: String, how: String) -> Entry {
+        let e = Entry(at: nowMs(), kind: radio == "W" ? "wifi" : "ble", name: name, mac: mac, weight: weight,
+                  rssi: rssi, room: room, sweep: current, found: how)
+        add(e)
+        return e
+    }
+
+    /// Undo for "Found it" (2026-11-30): a slip is one tap to take back, so the log stays the
+    /// user's own word. Removes that one entry and rewrites the file.
+    func remove(_ e: Entry) {
+        guard let i = entries.lastIndex(of: e) else { return }
+        entries.remove(at: i)
+        let enc = JSONEncoder()
+        let body = entries.compactMap { try? enc.encode($0) }.map { String(decoding: $0, as: UTF8.self) + "\n" }.joined()
+        try? body.write(to: logURL, atomically: true, encoding: .utf8)
+    }
+
     private func add(_ e: Entry) {
         entries.append(e)
         if let d = try? JSONEncoder().encode(e) { append(logURL, String(decoding: d, as: UTF8.self) + "\n") }
@@ -100,9 +125,9 @@ final class EvidenceLog {
         let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
         func t(_ ms: Int64) -> String { f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000)) }
         func q(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
-        var sb = "time,sweep_started,room,kind,name,address,rule_weight,risk,rssi_dbm\n"
+        var sb = "time,sweep_started,room,kind,name,address,rule_weight,risk,rssi_dbm,found_by_you\n"
         for e in entries.sorted(by: { $0.at < $1.at }) {
-            sb += "\(t(e.at)),\(t(e.sweep)),\(q(e.room)),\(e.kind),\(q(e.name)),\(e.mac),\(e.weight),\(e.risk.label),\(e.kind == "heat" ? "" : String(e.rssi))\n"
+            sb += "\(t(e.at)),\(t(e.sweep)),\(q(e.room)),\(e.kind),\(q(e.name)),\(e.mac),\(e.weight),\(e.risk.label),\(e.kind == "heat" ? "" : String(e.rssi)),\(e.found ?? "")\n"
         }
         return sb
     }

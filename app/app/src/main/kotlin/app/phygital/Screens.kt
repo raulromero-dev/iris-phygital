@@ -1,6 +1,13 @@
 package app.phygital
 
 import androidx.activity.compose.BackHandler
+import android.view.HapticFeedbackConstants
+import android.os.Build
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -65,22 +73,22 @@ val PAGE_NAMES = listOf("HEAT", "WIFI", "LOCATOR", "TRACKERS")   // the companio
 @Composable
 private fun Page(alert: Boolean = false, content: @Composable () -> Unit) {
     Backdrop(alert) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
-            .padding(top = 16.dp, bottom = TAB_BAR_SPACE),   // scrolls under the floating tab bar
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 18.dp)
+            .padding(top = 16.dp, bottom = TAB_BAR_SPACE),   // scrolls under the floating tab bar; the backdrop runs under the status bar
             verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
     }
 }
 
 @Composable
-private fun Header(eyebrow: String, title: String, eyebrowColor: Color = Slate, onTitle: (() -> Unit)? = null,
+private fun Header(eyebrow: String, title: String, eyebrowColor: Color = HeadInkSoft, onTitle: (() -> Unit)? = null,
                    right: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Eyebrow(eyebrow, eyebrowColor)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = if (onTitle != null) Modifier.clickable(onClick = onTitle) else Modifier) {
-                Text(title, style = MaterialTheme.typography.headlineMedium)
-                if (onTitle != null) Ico(Ic.EDIT, Faint, 16.dp)
+                Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                if (onTitle != null) Ico(Ic.EDIT, HeadInkSoft, 16.dp)
             }
         }
         right()
@@ -90,16 +98,15 @@ private fun Header(eyebrow: String, title: String, eyebrowColor: Color = Slate, 
 @Composable
 private fun SubHeader(title: String, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(40.dp).background(Glass, CircleShape).border(1.dp, GlassEdge, CircleShape).clickable(onClick = onBack),
-            contentAlignment = Alignment.Center) { Ico(Ic.BACK, Navy, 20.dp) }
-        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Box(Modifier.size(40.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) { Ico(Ic.BACK, HeadInk, 24.dp) }
+        Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
     }
 }
 
 @Composable
 fun RenameDialog(current: String, onDone: (String?) -> Unit) {
     var v by remember { mutableStateOf(current) }
-    AlertDialog(onDismissRequest = { onDone(null) }, containerColor = Paper,
+    AlertDialog(onDismissRequest = { onDone(null) }, containerColor = Solid,
         title = { Text("Where are you?", style = MaterialTheme.typography.titleLarge) },
         text = { OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("Room") }, modifier = Modifier.fillMaxWidth()) },
         confirmButton = { TextButton(onClick = { onDone(v.trim().ifBlank { "This room" }) }) { Text("Save", color = Navy) } },
@@ -110,7 +117,7 @@ fun RenameDialog(current: String, onDone: (String?) -> Unit) {
 @Composable
 fun MarkMineDialog(c: Cand, onDone: (String?) -> Unit) {
     var v by remember { mutableStateOf(c.name) }
-    AlertDialog(onDismissRequest = { onDone(null) }, containerColor = Paper,
+    AlertDialog(onDismissRequest = { onDone(null) }, containerColor = Solid,
         title = { Text("This is mine", style = MaterialTheme.typography.titleLarge) },
         text = { Column {
             OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
@@ -127,7 +134,7 @@ fun MarkMineDialog(c: Cand, onDone: (String?) -> Unit) {
 @Composable
 fun EditMineDialog(k: Known, onRename: (String) -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
     var v by remember { mutableStateOf(k.label) }
-    AlertDialog(onDismissRequest = onClose, containerColor = Paper,
+    AlertDialog(onDismissRequest = onClose, containerColor = Solid,
         title = { Text("Your device", style = MaterialTheme.typography.titleLarge) },
         text = { Column {
             OutlinedTextField(v, { v = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
@@ -183,7 +190,8 @@ private val GUIDE = listOf(
 )
 
 @Composable
-fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> Unit, onOpen: (String) -> Unit, onRoom: (String) -> Unit) {
+fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> Unit, onOpen: (String) -> Unit, onRoom: (String) -> Unit,
+                onFollow: (FollowPreset) -> Unit = {}) {
     val link by AppState.link.collectAsStateWithLifecycle()
     val st by AppState.status.collectAsStateWithLifecycle()
     val all by AppState.cands.collectAsStateWithLifecycle()
@@ -216,7 +224,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
     if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
     marking?.let { c -> MarkMineDialog(c) { label -> if (label != null) KnownDevices.add(c, label); marking = null } }
     acting?.let { c ->
-        AlertDialog(onDismissRequest = { acting = null }, containerColor = Paper,
+        AlertDialog(onDismissRequest = { acting = null }, containerColor = Solid,
             title = { Text(c.name, style = MaterialTheme.typography.titleLarge) },
             text = { Text("Confirm blinks your phone's light at it and checks whether its traffic follows (about 40 s).", style = MaterialTheme.typography.bodySmall) },
             confirmButton = { TextButton(onClick = { ConfirmRun.start(c.mac, c.name); acting = null; onOpen("confirm") }) { Text("Confirm it's a camera", color = Navy) } },
@@ -226,7 +234,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
     Page(alert) {
         Header(
             eyebrow = when (link) { LinkState.CONNECTED -> "● Scanning"; LinkState.SEARCHING -> "● Looking for ${boardName ?: "companion"}"; else -> "○ Not connected" },
-            eyebrowColor = when (link) { LinkState.CONNECTED -> Sky; LinkState.SEARCHING -> Amber; else -> Slate },
+            eyebrowColor = HeadInkSoft,   // on the pink top; the status pill carries the colour
             title = room, onTitle = { rename = true },
         ) {
             // the board's name while connected (2026-11-23; was always "Companion")
@@ -279,7 +287,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
                 RowItem(if (c.radio == 'W') Ic.WIFI else Ic.BT, c.name,
                     "${if (c.radio == 'W') "Wi-Fi" else "Bluetooth"} · ${c.rssi} dBm${if (c.age > 10) " · ${c.age} s ago" else ""}",
                     onClick = { onPick(c) }, onLongClick = { if (c.radio == 'W') acting = c else marking = c }, titleColor = if (lead) Navy else Faint,
-                    iconBg = if (lead && c.weight >= 70) Color(0xFFFFE0D9) else Color(0xFFE6EDF7), iconTint = if (lead && c.weight >= 70) Ember else Navy) {
+                    iconBg = if (lead && c.weight >= 70) Accent.copy(alpha = 0.22f) else Tile, iconTint = if (lead && c.weight >= 70) Ember else Navy) {
                     if (lead) RiskBadge(riskOf(c.weight)) else Text("${c.weight}", style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.width(8.dp)); Chevron()
                 }
@@ -312,7 +320,7 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
         GlassCard(pad = 14) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.clickable(enabled = connected) { onOpen("map") }) {
-                IconCircle(Ic.PIN, Navy, Paper, 40, square = true)
+                IconCircle(Ic.PIN, Solid, TextHi, 40, square = true)
                 Column(Modifier.weight(1f)) {
                     Text("Room map", style = MaterialTheme.typography.titleMedium, color = if (connected) Navy else Faint)
                     Text("Find where a lead is strongest", style = MaterialTheme.typography.labelMedium)
@@ -320,6 +328,9 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
                 Ico(Ic.CHEVRON, if (connected) Navy else Faint, 18.dp)
             }
         }
+
+        // Follow check (Follow.kt): has an unknown tracker stayed with you across places?
+        FollowCard(onOpen = { onOpen("follow") }, onStart = onFollow)
 
         // The two companion tools, as in the design's IR glint / Thermal cards
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -342,8 +353,8 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
             Spacer(Modifier.height(14.dp))
             val (title, body, next) = GUIDE[step]
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(28.dp).background(Navy, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("${step + 1}", color = Paper, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.size(28.dp).background(LightPill, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("${step + 1}", color = CocoBlack, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.titleMedium)
@@ -366,10 +377,10 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
 private fun ToolCard(ic: Ic, title: String, sub: String, modifier: Modifier, enabled: Boolean, hot: Boolean = false, onClick: () -> Unit) {
     Column(modifier.background(Glass, CardShape).border(1.dp, GlassEdge, CardShape).clickable(enabled = enabled, onClick = onClick).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconCircle(ic, if (hot) Ember else Navy, Paper, 36, square = true)
+            IconCircle(ic, if (hot) Accent else Solid, TextHi, 36, square = true)
             Spacer(Modifier.weight(1f))
             Text("COMPANION", fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = Slate,
-                modifier = Modifier.background(Color(0xFFE6EDF7), Pill).padding(horizontal = 8.dp, vertical = 3.dp))
+                modifier = Modifier.background(Tile, Pill).padding(horizontal = 8.dp, vertical = 3.dp))
         }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -403,7 +414,7 @@ fun Radar(cands: List<Cand>, alert: Boolean, live: Boolean) {
             val a = Math.toRadians(-90.0 + 360.0 * i / n + (if (n > 1) 17.0 else 0.0))
             val dist = r * (0.18f + 0.76f * (1f - rssiPct(d.rssi)))
             val p = Offset(c.x + dist * cos(a).toFloat(), c.y + dist * sin(a).toFloat())
-            val col = when { d.weight >= 70 -> Ember; d.weight >= Log.SUSPECT -> Amber; else -> Color(0xFFBFC7D5) }
+            val col = when { d.weight >= 70 -> Ember; d.weight >= Log.SUSPECT -> Amber; else -> Color.White.copy(alpha = 0.6f) }
             if (d.weight >= 70) drawCircle(col.copy(alpha = 0.3f), 11 * density, p)
             drawCircle(col, (if (d.weight >= Log.SUSPECT) 5.5f else 4f) * density, p)
         }
@@ -414,53 +425,130 @@ fun Radar(cands: List<Cand>, alert: Boolean, live: Boolean) {
 }
 
 // ---------------------------------------------------------------- locate (from sweep)
+// 2026-11-30: laid out like the touch screen's Locate page (tft_ui.h renderLocate), same as the
+// iPhone's FindCard: the target's name, a big ring with a glow that warms as you get closer (leaf
+// green, then ember within arm's reach), the number, the distance word, Next and Auto. Same scale
+// as the board (-90 empty .. -30 full) and the same -55 dBm "close" line. The ring glides between
+// LOC lines (one every 250 ms, LOC_MS) so "warmer" reads as a trend; the number stays instant.
+// Then the ending from the team's flow chart: Found it (logged as found by you, with Undo) or
+// Not found (check by hand, mark it as yours, or keep looking). Port of Screens.swift FindCard.
 @Composable
-fun LocateScreen(onBack: () -> Unit, onSound: (Boolean) -> Unit, onAuto: () -> Unit) {
+fun LocateScreen(onBack: () -> Unit, onSound: (Boolean) -> Unit, onAuto: () -> Unit, onTarget: (String) -> Unit,
+                 onLog: () -> Unit, onInfo: (Cand) -> Unit) {
     val loc by AppState.loc.collectAsStateWithLifecycle()
     val st by AppState.status.collectAsStateWithLifecycle()
+    val cands by AppState.cands.collectAsStateWithLifecycle()
     var hist by remember { mutableStateOf(listOf<Int>()) }
+    var saved by remember { mutableStateOf<Entry?>(null) }      // "Saved to your Log", with Undo
+    var notFound by remember { mutableStateOf(false) }
+    var manual by remember { mutableStateOf(false) }
+    val view = LocalView.current
     val fused = loc?.fused
     if (fused != null && (hist.lastOrNull() != fused)) hist = (hist + fused).takeLast(8)
     val trend = if (hist.size >= 6) hist.takeLast(3).average() - hist.dropLast(3).takeLast(3).average() else 0.0
     val close = fused != null && fused > -55
     val hasTarget = st?.mac?.isNotBlank() == true && st?.mac != "-"
+    // the target as a candidate (for the log and "It's mine"); it may have dropped off the board's list
+    val target: Cand? = st?.takeIf { hasTarget }?.let { s ->
+        cands.firstOrNull { it.mac.equals(s.mac, true) }
+            ?: Cand(s.mac, if (loc?.wifi != null) 'W' else 'B', fused ?: -100, 0, 0, s.name.ifBlank { "Device" })
+    }
+    val pct by animateFloatAsState(fused?.let { rssiPct(it) } ?: 0f, tween(250, easing = LinearEasing), label = "ring")
+    val tint by animateColorAsState(if (close) Ember else Leaf, tween(200), label = "tint")   // the board's rose / leaf
+
+    fun markFound(how: String) {
+        val t = target ?: return
+        saved = Log.markFound(t.mac, t.radio, t.name, t.weight, fused ?: t.rssi, AppState.room.value, how)
+        view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY)
+    }
+    // The board's Next (cycleTarget in Phygital.ino) from the phone: the candidate after the current
+    // one in the board's own order, AUTO after the last, as the board does.
+    fun next() {
+        val i = st?.takeIf { it.mode == "fixed" }?.let { s -> cands.indexOfFirst { it.mac.equals(s.mac, true) } } ?: -1
+        val n = i + 1
+        if (n >= cands.size) onAuto() else onTarget(cands[n].mac)
+    }
+
+    if (manual) {
+        BackHandler { manual = false }
+        ManualCheckScreen(onFound = { manual = false; markFound("hand") }, onDone = { manual = false })
+        return
+    }
+    saved?.let { e ->
+        AlertDialog(onDismissRequest = { saved = null }, containerColor = Solid,
+            title = { Text("Saved to your Log", style = MaterialTheme.typography.titleLarge) },
+            text = { Text("Marked as found by you, with the time, room and signal. Take a photo of it where it is before you touch it.",
+                style = MaterialTheme.typography.bodySmall) },
+            confirmButton = { Row {
+                TextButton(onClick = { Log.remove(e); saved = null }) { Text("Undo", color = Ember) }
+                TextButton(onClick = { saved = null; onLog() }) { Text("Open Log", color = Navy) }
+                TextButton(onClick = { saved = null }) { Text("OK", color = Navy) }
+            } })
+    }
+    if (notFound) {
+        AlertDialog(onDismissRequest = { notFound = false }, containerColor = Solid,
+            title = { Text("Not found yet?", style = MaterialTheme.typography.titleLarge) },
+            text = { Text("Signals bounce off walls and furniture, so the strongest spot isn't always where the device is.",
+                style = MaterialTheme.typography.bodySmall) },
+            confirmButton = { Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = { notFound = false; manual = true }) { Text("Check by hand", color = Navy) }
+                target?.let { t -> TextButton(onClick = { notFound = false; KnownDevices.add(t, "") }) { Text("It's mine", color = Navy) } }
+                TextButton(onClick = { notFound = false }) { Text("Keep looking", color = Slate) }
+            } })
+    }
 
     Page(close) {
         SubHeader("Locate", onBack)
         GlassCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Companion · ${st?.mode ?: "auto"} target"); Spacer(Modifier.weight(1f))
-                if (st?.mode == "fixed") Chip("Auto", false, onAuto)
+            Text(if (hasTarget) st?.name?.ifBlank { null } ?: "Device" else if (st?.mode == "none") "No target" else "No lead yet",
+                style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, maxLines = 1,
+                modifier = Modifier.fillMaxWidth())
+            // the item's info stays one tap away (the "What is this?" card it was opened from)
+            target?.let { t ->
+                Text("What is this?", color = Ember, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clickable { onInfo(t) }.padding(vertical = 2.dp))
             }
-            Spacer(Modifier.height(6.dp))
-            Text(st?.name?.ifBlank { null } ?: if (hasTarget) "Device" else "Pick a signal on Sweep", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.size(230.dp)) {
+                Canvas(Modifier.size(220.dp)) {
                     val r = size.minDimension / 2 - 10 * density
-                    val pct = fused?.let { rssiPct(it) } ?: 0f
-                    drawCircle(Brush.radialGradient(listOf((if (close) Ember else Sky).copy(alpha = 0.25f * pct + 0.05f), Color.Transparent), center, r), r, center)
-                    drawCircle(Line, r, center, style = Stroke(10 * density))
-                    drawArc(if (close) Ember else Navy, -90f, 360f * pct, false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r),
-                        style = Stroke(10 * density, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                    // the glow inside the ring: faint when far, warmer as you close in (board: 0.05 + 0.35 × pct)
+                    drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = 0.05f + 0.35f * pct), Color.Transparent), center, r), r, center)
+                    drawCircle(Line, r, center, style = Stroke(12 * density))
+                    drawArc(tint, -90f, 360f * pct, false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r),
+                        style = Stroke(12 * density, cap = androidx.compose.ui.graphics.StrokeCap.Round))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (fused != null) "$fused" else "…", fontSize = 64.sp, fontWeight = FontWeight.SemiBold, color = if (close) Ember else Navy)
+                    Text(if (fused != null) "$fused" else "…", fontSize = 60.sp, fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-1.5).sp, color = Navy)
                     Text("dBm", style = MaterialTheme.typography.labelMedium)
                 }
             }
             Spacer(Modifier.height(8.dp))
             Text(when {
-                fused == null -> if (hasTarget) "Not heard. Move slowly." else ""
+                !hasTarget -> "Pick a lead on Sweep"
+                fused == null -> "Not heard, move slowly"
                 trend > 1.5 -> "Warmer ↑"
                 trend < -1.5 -> "Colder ↓"
                 else -> loc?.label?.lowercase()?.replaceFirstChar { it.uppercase() } ?: ""
-            }, style = MaterialTheme.typography.titleMedium, color = if (trend > 1.5 || close) Ember else Navy, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(12.dp))
+            }, style = MaterialTheme.typography.titleLarge, color = if (hasTarget && (close || trend > 1.5)) Ember else Navy,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("Wi-Fi ${loc?.wifi ?: "–"} · Bluetooth ${loc?.ble ?: "–"}", style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(14.dp))
+            // the board's two buttons: Next (rose, wide) and Auto (dim while already on auto)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Chip("Wi-Fi ${loc?.wifi ?: "–"}", false, {}, Ic.WIFI)
-                Chip("Bluetooth ${loc?.ble ?: "–"}", false, {}, Ic.BT)
+                PillButton("Next", ::next, Modifier.weight(1f), color = Ember, enabled = st != null)
+                PillButton("Auto", onAuto, filled = false, enabled = st != null && st?.mode != "auto")
+            }
+            if (hasTarget) {
+                Spacer(Modifier.height(16.dp))
+                Text("Did you find it?", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PillButton("Found it", { markFound("locate") }, Modifier.weight(1f), icon = Ic.CHECK)
+                    PillButton("Not found", { notFound = true }, Modifier.weight(1f), filled = false)
+                }
             }
         }
         GlassCard(pad = 12) {
@@ -469,6 +557,129 @@ fun LocateScreen(onBack: () -> Unit, onSound: (Boolean) -> Unit, onAuto: () -> U
             }
         }
         Text("Above −55 dBm: within arm's reach.", style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+// ---------------------------------------------------------------- manual check (from Not found)
+// The flow chart's "Suggest manual check → Manual sweep guide" (2026-11-30): where small cameras
+// are usually hidden, and a flashlight check for a lens glint until the board can look for one
+// itself (IR glint isn't built). Found something → logged as found by hand. Same text as iOS.
+private val MANUAL_STEPS = listOf(
+    Triple(Ic.CAMERA, "Look where it can see you", "Facing the bed, the shower, the sofa or a desk. Start with what points at those."),
+    Triple(Ic.DEVICE, "Check things that are always plugged in", "Phone chargers, USB plugs, clocks, smoke detectors, speakers, TV boxes, air purifiers."),
+    Triple(Ic.SCAN, "Check small gaps", "Picture frames, plants, shelves, vents, books, tissue boxes, holes that look out of place."),
+    Triple(Ic.LOCATE, "Look for a lens glint", "Turn the lights off. Hold your phone's flashlight next to your eyes and sweep slowly: a lens shines back as a small blue or purple dot."),
+    Triple(Ic.HEAT, "Feel for warmth", "Cameras run warm. The Heat view on Sweep can help when the companion has its thermal camera."),
+)
+
+@Composable
+fun ManualCheckScreen(onFound: () -> Unit, onDone: () -> Unit) {
+    Page {
+        SubHeader("Check by hand", onDone)
+        Text("Go slowly, one wall at a time. Don't unplug or break anything you don't own: take photos instead.",
+            style = MaterialTheme.typography.bodyMedium)
+        GlassCard {
+            MANUAL_STEPS.forEachIndexed { i, (ic, t, d) ->
+                if (i > 0) Divider()
+                RowItem(ic, t, d)
+            }
+        }
+        PillButton("I found something", onFound, Modifier.fillMaxWidth(), color = Ember, icon = Ic.CHECK)
+        PillButton("Nothing found", onDone, Modifier.fillMaxWidth(), filled = false)
+        Text("A lead, not a verdict. If you feel unsafe, leave and get help first.", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+// ---------------------------------------------------------------- follow check (Follow.kt)
+// Android port of the iOS FollowCard / FollowScreen (2026-11-30), same wording.
+
+/** Sweep's card for the follow check: start it (Normal or Demo), or see how it's going. */
+@Composable
+fun FollowCard(onOpen: () -> Unit, onStart: (FollowPreset) -> Unit) {
+    val running by FollowCheck.running.collectAsStateWithLifecycle()
+    val preset by FollowCheck.preset.collectAsStateWithLifecycle()
+    val tracks by FollowCheck.tracks.collectAsStateWithLifecycle()
+    val stops by FollowCheck.stopCount.collectAsStateWithLifecycle()
+    val atStop by FollowCheck.atStop.collectAsStateWithLifecycle()
+    val denied by FollowCheck.locationDenied.collectAsStateWithLifecycle()
+    val warnings = tracks.count { it.level == FollowLevel.WARNING }
+    GlassCard(pad = 16) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("Follow check", TextHi); Spacer(Modifier.weight(1f))
+            if (running) Text(preset.name, style = MaterialTheme.typography.labelMedium, color = TextMid)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (running) {
+            Text(when { warnings > 0 -> "Something may be following you"; tracks.isEmpty() -> "Nothing with you so far"
+                        else -> "Watching ${tracks.size} tracker${if (tracks.size == 1) "" else "s"}" },
+                style = MaterialTheme.typography.titleMedium, color = if (warnings > 0) AccentText else TextHi)
+            Text("$stops stop${if (stops == 1) "" else "s"} · ${if (atStop == null) "moving" else "stopped"}" +
+                (if (denied) " · location off, using Wi-Fi places" else ""), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("Details", onOpen, Modifier.weight(1f), color = LightPill)
+                PillButton("Stop", { FollowCheck.stop() }, Modifier.weight(1f), color = LightPill)
+            }
+        } else {
+            Text("Checks whether an unknown tracker stays with you as you move between places.", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("Start", { onStart(FollowPreset.NORMAL); onOpen() }, Modifier.weight(1f), color = LightPill, icon = Ic.LOCATE)
+                PillButton("Demo", { onStart(FollowPreset.DEMO); onOpen() }, Modifier.weight(1f), color = LightPill)
+            }
+        }
+    }
+}
+
+/** The follow check's details: every tracker that has been with the user, with its time and stops. */
+@Composable
+fun FollowScreen(onBack: () -> Unit, onFind: (String) -> Unit) {
+    val running by FollowCheck.running.collectAsStateWithLifecycle()
+    val p by FollowCheck.preset.collectAsStateWithLifecycle()
+    val tracks by FollowCheck.tracks.collectAsStateWithLifecycle()
+    val stops by FollowCheck.stopCount.collectAsStateWithLifecycle()
+    val atStop by FollowCheck.atStop.collectAsStateWithLifecycle()
+    var picked by remember { mutableStateOf<FollowTrack?>(null) }
+    picked?.let { t ->
+        AlertDialog(onDismissRequest = { picked = null }, containerColor = Solid,
+            title = { Text(t.name, style = MaterialTheme.typography.titleLarge) },
+            text = { Text("Seen with you for ${(t.timeWithS / 60).toInt()} min at ${t.stops} stops.", style = MaterialTheme.typography.bodySmall) },
+            confirmButton = { Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = { picked = null; onFind(t.mac) }) { Text("Find it", color = Navy) }
+                TextButton(onClick = { picked = null; KnownDevices.add(Cand(t.mac, 'B', t.rssi, 0, 0, t.name), t.name) }) {
+                    Text(if (t.kind == "away") "It's mine" else "It's mine or a friend's", color = Navy) }
+                TextButton(onClick = { picked = null }) { Text("Cancel", color = Slate) }
+            } })
+    }
+    val stopTxt = if (p.stopDwellS >= 60) "${(p.stopDwellS / 60).toInt()} min" else "${p.stopDwellS.toInt()} s"
+    Page(tracks.any { it.level == FollowLevel.WARNING }) {
+        SubHeader("Following", onBack)
+        GlassCard(pad = 16) {
+            Text(if (running) "$stops stop${if (stops == 1) "" else "s"} so far · ${if (atStop == null) "moving" else "stopped"}" else "Not running",
+                style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text("A tag away from its owner is flagged after ${(p.awayTimeS / 60).toInt()} min with you across ${p.awayStops} stops; " +
+                "other trackers get a note after ${(p.tagTimeS / 60).toInt()} min across ${p.tagStops} stops. A stop is $stopTxt in one place. " +
+                "Tags with their owner nearby never count. Keep the screen on while it runs.", style = MaterialTheme.typography.bodySmall)
+        }
+        if (tracks.isEmpty()) GlassCard {
+            Text(if (running) "No unknown tracker with you yet. Keep the app open and carry the companion." else "Start a check from Sweep.",
+                style = MaterialTheme.typography.bodySmall)
+        } else GlassCard(pad = 14) {
+            tracks.forEachIndexed { i, t ->
+                if (i > 0) Divider()
+                RowItem(Ic.BT, t.name, "${(t.timeWithS / 60).toInt()} min with you · ${t.stops} stop${if (t.stops == 1) "" else "s"} · ${t.rssi} dBm",
+                    onClick = { picked = t },
+                    iconBg = when (t.level) { FollowLevel.WARNING -> Accent; FollowLevel.NOTE -> Warn.copy(alpha = 0.25f); else -> Color.Black.copy(alpha = 0.35f) },
+                    iconTint = if (t.level == FollowLevel.NOTE) Warn else TextHi) {
+                    if (t.level == FollowLevel.WARNING) Text("FOLLOWING?", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentText)
+                    else if (t.level == FollowLevel.NOTE) Text("NOTE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
+                    Spacer(Modifier.width(6.dp)); Chevron()
+                }
+            }
+        }
+        Text("A lead, not proof: find it and look before you decide.", style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -492,7 +703,7 @@ fun DeviceScreen(c: Cand, onBack: () -> Unit, onLocate: () -> Unit, onConfirm: (
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconCircle(when { p?.camera == true -> Ic.CAMERA; c.radio == 'B' -> Ic.BT; else -> Ic.WIFI },
-                    if (high) Color(0xFFFFE0D9) else Color(0xFFE6EDF7), if (high) Ember else Navy, 44, square = true)
+                    if (high) Accent.copy(alpha = 0.22f) else Tile, if (high) Ember else Navy, 44, square = true)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(p?.title ?: c.name, style = MaterialTheme.typography.titleLarge)
@@ -553,8 +764,8 @@ fun DeviceScreen(c: Cand, onBack: () -> Unit, onLocate: () -> Unit, onConfirm: (
                 Spacer(Modifier.height(8.dp))
                 p.steps.forEachIndexed { i, s ->
                     Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.size(22.dp).background(Navy, CircleShape), contentAlignment = Alignment.Center) {
-                            Text("${i + 1}", color = Paper, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Box(Modifier.size(22.dp).background(LightPill, CircleShape), contentAlignment = Alignment.Center) {
+                            Text("${i + 1}", color = CocoBlack, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                         Text(s, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     }
@@ -714,6 +925,8 @@ fun LogScreen(onExport: () -> Unit) {
                         if (i > 0) Divider()
                         RowItem(when (e.kind) { "wifi" -> Ic.CAMERA; "ble" -> Ic.BT; else -> Ic.THERMO },
                             "${e.name} · ${when (e.kind) { "wifi" -> "Wi-Fi"; "ble" -> "BLE"; else -> "Heat" }}",
+                            // "Found by you" first: the user's own word outranks the automatic entries
+                            (if (e.found != null) "Found by you · " else "") +
                             "${e.room} · ${timeFmt.format(Date(e.at))}${if (e.kind != "heat") " · ${e.rssi} dBm" else ""}") {
                             RiskBadge(e.risk)   // rows open nothing yet, so no chevron
                         }
@@ -750,7 +963,7 @@ private fun WeekBars(all: List<Entry>) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
         days.forEachIndexed { i, (d, n) ->
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.fillMaxWidth().height((6 + 30f * n / max).dp).background(if (n == 0) Line else if (i == 6) Navy else Color(0xFFB7C3D6), RoundedCornerShape(5.dp)))
+                Box(Modifier.fillMaxWidth().height((6 + 30f * n / max).dp).background(if (n == 0) Color.White.copy(alpha = 0.25f) else if (i == 6) Accent else Color.White.copy(alpha = 0.7f), RoundedCornerShape(5.dp)))
                 Spacer(Modifier.height(6.dp))
                 Text(d, style = MaterialTheme.typography.labelMedium, color = if (i == 6) Navy else Faint)
             }
@@ -770,9 +983,9 @@ private val LINES = listOf(
 fun HelpScreen(onDial: (String) -> Unit) {
     Page {
         Header("You are not alone", "Help")
-        GlassCard(fill = Paper.copy(alpha = 0.92f)) {
+        GlassCard {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconCircle(Ic.ALERT, Color(0xFFFFE0D9), Ember)
+                IconCircle(Ic.ALERT, Accent.copy(alpha = 0.22f), Ember)
                 Column(Modifier.weight(1f)) {
                     Text("In immediate danger?", style = MaterialTheme.typography.titleMedium)
                     Text("Call emergency services now. Say your address first if you can.", style = MaterialTheme.typography.bodySmall)
@@ -793,11 +1006,11 @@ fun HelpScreen(onDial: (String) -> Unit) {
                         Spacer(Modifier.height(3.dp))
                         Text(number, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     }
-                    Box(Modifier.size(44.dp).background(Navy, CircleShape).clickable { onDial(number) }, contentAlignment = Alignment.Center) { Ico(Ic.PHONE, Paper, 18.dp) }
+                    Box(Modifier.size(44.dp).background(LightPill, CircleShape).clickable { onDial(number) }, contentAlignment = Alignment.Center) { Ico(Ic.PHONE, CocoBlack, 18.dp) }
                 }
             }
         }
-        GlassCard(fill = Color(0xB3E6EDF7)) {
+        GlassCard(fill = Glass) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Ico(Ic.INFO, Slate, 18.dp)
                 Text("Calls show up in your phone's call history. Clear it if someone else might check your phone.", style = MaterialTheme.typography.bodySmall)
@@ -832,7 +1045,7 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSwitch: () -> Unit, 
     // the board's own name (NAME command, saved on the board, never broadcast)
     if (nameBoard) {
         var v by remember { mutableStateOf(boardName ?: "") }
-        AlertDialog(onDismissRequest = { nameBoard = false }, containerColor = Paper,
+        AlertDialog(onDismissRequest = { nameBoard = false }, containerColor = Solid,
             title = { Text("Name this companion", style = MaterialTheme.typography.titleLarge) },
             text = { Column {
                 OutlinedTextField(v, { v = it.take(24) }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
@@ -844,14 +1057,14 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSwitch: () -> Unit, 
             dismissButton = { TextButton(onClick = { nameBoard = false }) { Text("Cancel", color = Slate) } })
     }
 
-    if (confirmForget) AlertDialog(onDismissRequest = { confirmForget = false }, containerColor = Paper,
+    if (confirmForget) AlertDialog(onDismissRequest = { confirmForget = false }, containerColor = Solid,
         title = { Text("Forget ${boardName ?: "this companion"}?", style = MaterialTheme.typography.titleLarge) },
-        text = { Text("Phygital stops connecting to it. Your log stays.", style = MaterialTheme.typography.bodySmall) },
+        text = { Text("Iris stops connecting to it. Your log stays.", style = MaterialTheme.typography.bodySmall) },
         confirmButton = { TextButton(onClick = { onForget(); confirmForget = false; forgotten = true }) { Text("Forget", color = Ember) } },
         dismissButton = { TextButton(onClick = { confirmForget = false }) { Text("Cancel", color = Slate) } })
     // The pairing itself is kept by Android and by the board, out of the app's reach: to show
     // the whole pairing again (a demo), both sides have to drop it.
-    if (forgotten) AlertDialog(onDismissRequest = { forgotten = false }, containerColor = Paper,
+    if (forgotten) AlertDialog(onDismissRequest = { forgotten = false }, containerColor = Solid,
         title = { Text("To pair from scratch", style = MaterialTheme.typography.titleLarge) },
         text = { Text("1. Hold the companion's button for 5 seconds until it says Phones forgotten.\n" +
             "2. In the phone's Bluetooth settings, forget Phygital.\nThen tap Pair: it will ask for a new code.",
@@ -859,7 +1072,7 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSwitch: () -> Unit, 
         confirmButton = { TextButton(onClick = { forgotten = false }) { Text("OK", color = Navy) } })
 
     if (rename) RenameDialog(room) { it?.let(onRoom); rename = false }
-    if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false }, containerColor = Paper,
+    if (confirmClear) AlertDialog(onDismissRequest = { confirmClear = false }, containerColor = Solid,
         title = { Text("Clear the log?", style = MaterialTheme.typography.titleLarge) },
         text = { Text("Every sweep and reading on this phone is deleted. This cannot be undone.", style = MaterialTheme.typography.bodySmall) },
         confirmButton = { TextButton(onClick = { onClearLog(); confirmClear = false }) { Text("Clear", color = Ember) } },
@@ -878,11 +1091,11 @@ fun ProfileScreen(onPair: () -> Unit, onStop: () -> Unit, onSwitch: () -> Unit, 
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.clickable(enabled = connected) { nameBoard = true }) {
-                IconCircle(Ic.DEVICE, Navy, Paper, 44)
+                IconCircle(Ic.DEVICE, Solid, TextHi, 44)
                 Column(Modifier.weight(1f)) {
                     // the pencil (2026-11-23) shows the name can be changed: it used to be a hidden tap
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(boardName ?: "Phygital companion", style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        Text(boardName ?: "Iris companion", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                         if (connected) Ico(Ic.EDIT, Slate, 16.dp)
                     }
                     Text(if (connected) "$transportName · synced ${ago(lastAt)}" else if (lastAt > 0) "Last seen ${ago(lastAt)}" else "Pair to start a sweep",
@@ -1091,7 +1304,7 @@ fun CompanionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val names by Companions.names.collectAsStateWithLifecycle()
     // 10 dB steps, then first seen: closest first without rows trading places every second
     val boards = found.sortedWith(compareByDescending<BoardScanner.Found> { it.rssi / 10 }.thenBy { it.first })
-    AlertDialog(onDismissRequest = onDismiss, containerColor = Paper,
+    AlertDialog(onDismissRequest = onDismiss, containerColor = Solid,
         title = { Text("Choose your companion", style = MaterialTheme.typography.titleLarge) },
         text = { Column {
             Text("Turn it on and keep it close. You'll type the code its screen shows.", style = MaterialTheme.typography.bodySmall)
@@ -1100,7 +1313,7 @@ fun CompanionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
             boards.forEachIndexed { i, b ->
                 if (i > 0) Divider()
                 val name = names[b.addr]?.takeIf { it.isNotBlank() }
-                RowItem(Ic.DEVICE, name ?: "Phygital companion · ${b.addr.takeLast(5)}",
+                RowItem(Ic.DEVICE, name ?: "Iris companion · ${b.addr.takeLast(5)}",
                     signalWord(b.rssi) + when { b.addr == chosen -> " · last used"; name != null -> " · paired before"; else -> "" },
                     onClick = { onPick(b.addr) }, square = true) { Chevron() }
             }
@@ -1125,7 +1338,7 @@ fun DiscreetCodeDialog(hideAfter: Boolean, onClose: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     val digits = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, autoCorrectEnabled = false)
     val dots = androidx.compose.ui.text.input.PasswordVisualTransformation()
-    AlertDialog(onDismissRequest = onClose, containerColor = Paper,
+    AlertDialog(onDismissRequest = onClose, containerColor = Solid,
         title = { Text("Choose a code", style = MaterialTheme.typography.titleLarge) },
         text = { Column {
             Text(if (hideAfter) "Iris will turn into a weather app. To get back in, type this code in its search box."
@@ -1167,7 +1380,7 @@ fun DiscreetCard() {
     if (editContact) EmergencyContactDialog { editContact = false }
     if (askCities) {
         var v by remember { mutableStateOf(cities.joinToString(", ")) }
-        AlertDialog(onDismissRequest = { askCities = false }, containerColor = Paper,
+        AlertDialog(onDismissRequest = { askCities = false }, containerColor = Solid,
             title = { Text("Weather cities", style = MaterialTheme.typography.titleLarge) },
             text = { Column {
                 Text("The weather screen shows these, first one first. You can also add one from its search.", style = MaterialTheme.typography.bodySmall)
@@ -1220,7 +1433,7 @@ fun EmergencyContactDialog(onClose: () -> Unit) {
     val clash = Discreet.cities.value.any { it.equals(city.trim(), true) }
     val isCode = city.isNotEmpty() && Discreet.matchesCode(city)
     val canSave = phone.count { it.isDigit() } >= 3 && Discreet.validHelpCity(city) && !clash && !isCode
-    AlertDialog(onDismissRequest = onClose, containerColor = Paper,
+    AlertDialog(onDismissRequest = onClose, containerColor = Solid,
         title = { Text("Emergency contact", style = MaterialTheme.typography.titleLarge) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())

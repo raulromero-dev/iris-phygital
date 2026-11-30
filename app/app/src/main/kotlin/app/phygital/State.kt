@@ -91,6 +91,7 @@ object AppState {
                 else if (now - lastBatch > 15000) cands.value = emptyList()
                 status.value = Status(f[1].toInt(), f[2] == "1", f[3] == "1", f[4] == "1", f[5] == "1",
                     f[6].toInt(), f[7].toInt(), f[8], f[9], f.drop(10).joinToString(","))
+                FollowCheck.onBatch()                 // follow check: stop + sightings + rule, once a second
             }
             "LOC" -> if (f.size >= 6) {
                 val l = Loc(f[1], f[2].toIntOrNull(), f[3].toIntOrNull(), f[4].toIntOrNull(), f[5])
@@ -99,6 +100,9 @@ object AppState {
                 // the room-map turn needs each reading with the phone's heading at that moment
                 Walk.onLoc(System.currentTimeMillis(), l)
             }
+            // follow check (Follow.kt, 2026-11-30 port of the iOS one): SEEN,<mac>,B,<kind>,<rssi>,<name>
+            "SEEN" -> if (f.size >= 6) FollowCheck.onSeen(f[1], f[3], f[4].toIntOrNull() ?: -100, f.drop(5).joinToString(","))
+            "PLACE" -> FollowCheck.onPlace(f.drop(1))
             "CONFIRM" -> ConfirmRun.onConfirm(f)                // "Confirm this camera" (Confirm.kt)
             "WATCH" -> ConfirmRun.onWatch(f)
             "INFO" -> { info.value = line; if (f.size >= 5) device.value = Info(f[2], f[3] == "1", f[4].toIntOrNull() ?: 0,

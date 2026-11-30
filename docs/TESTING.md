@@ -23,8 +23,8 @@ and scenarios 3, 8 and 9 move from "should pass" to "partial". Added: which
 network and antenna to record, camera states, a phone look-alike check,
 repeats, and consent notes.
 
-**Devices we have:** Meta Ray-Ban glasses, Tracki, two spy cameras (one is
-the TK camera, iWFCam app), a Blink Mini 2K+ (mainstream plug-in camera), the
+**Devices we have:** Meta Ray-Ban glasses, Tracki, one spy camera (the TK
+camera, iWFCam app; corrected 2026-11-30, there is no second one), a Blink Mini 2K+ (mainstream plug-in camera), the
 iLab's CCTV cameras, an Android phone (Pixel, also our test hotspot), an
 iPhone 16 Pro (phone look-alike), AirTag, Samsung SmartTag, Tile.
 
@@ -65,9 +65,11 @@ address, not by its video traffic; that is the main thing to learn there.
 - pass, partial or fail against "What's expected", and anything surprising.
 
 Record a **raw serial log** of every line the board sends, timestamped, so a
-run can be replayed through new rules later (a small logger still has to be
-written: `tools/survey.py` switches the board to survey mode and keeps only
-its own lines). Add `thermal/thermal_host.py --log` where possible.
+run can be replayed through new rules later: `thermal/thermal_host.py
+--board-log … --frames … --log …` does this (every non-frame line with its
+time, plus the frames and the heat verdicts), with or without the thermal
+camera. Commands, file names and the run sheet are in
+[RECORDINGS.md](RECORDINGS.md).
 Recordings with other people's addresses stay local (see the rules in
 [CLAUDE.md](../CLAUDE.md)).
 
@@ -121,7 +123,7 @@ idle or upload only on motion: **idle** (armed, nothing moving), **motion**
 (someone walks in front of it), **live view** open. Run it on two networks if
 possible: a Wi-Fi 4 router and a modern Wi-Fi 6 one (e.g. the Pixel hotspot).
 
-**Devices used:** Both spy cameras, Blink Mini 2K+, Phygital, paired Android
+**Devices used:** The TK spy camera, Blink Mini 2K+, Phygital, paired Android
 phone.
 
 **What's expected:** Each camera is listed as a suspect within 60 seconds,
@@ -129,8 +131,8 @@ but for different reasons. The TK camera scores 0.95 from its placeholder
 address in every state; its video is invisible on a Wi-Fi 6 network. The
 Blink scores 0.70 from its maker in every state, and also shows STREAMING
 NEARBY during motion uploads and live view (its video is Wi-Fi 4); idle it
-sends only ~20 B/s. The second spy camera is untested: its result tells us
-how far the maker list reaches. The locator goes "warmer" as the tester
+sends only ~20 B/s. Both cameras are on our maker list, so this scenario
+can't show how an unlisted no-name camera does (we don't have one). The locator goes "warmer" as the tester
 approaches and never shows LOST for more than 5 seconds; an idle camera
 transmits rarely, so expect it to show LOST more often. Under about 30 cm the
 thermal view shows a steady warm spot.
@@ -171,6 +173,8 @@ empty frames (~25/s); only the count of receipts addressed to it was lower
 from cameras.
 
 ### 6. AirTag slipped into a bag
+
+Step-by-step for the follow check (both apps since 2026-11-30): [FOLLOW_TEST.md](FOLLOW_TEST.md).
 
 **Test case description:** Put an AirTag that belongs to someone else in the
 tester's bag. Its owner leaves, and the tester walks through at least three
@@ -236,11 +240,11 @@ shows the spot. The two runs must look clearly different to the tester.
 ### 9. Several devices at once
 
 **Test case description:** Stage one room with everything on our list at the
-same time: both spy cameras hidden and streaming, an AirTag away from its
+same time: the TK spy camera and the Blink hidden and streaming, an AirTag away from its
 owner in a bag, a person wearing the Meta glasses, and a person using the
 Android phone. The tester has to find them one by one.
 
-**Devices used:** Both spy cameras, AirTag, Meta Ray-Ban glasses, Android
+**Devices used:** TK spy camera, Blink Mini 2K+, AirTag, Meta Ray-Ban glasses, Android
 phone, Phygital, paired Android phone.
 
 Put the Android phone on the same Wi-Fi as the cameras, actively in use.
@@ -271,3 +275,7 @@ needs a consent form for outside participants.
 **What's expected:** At least 5 of 6 people find both devices within 10
 minutes. They understand that a flag is a lead, not proof. Nobody blames
 themselves for a miss.
+With the app (2026-11-30): each person ends Locate with **Found it** (the
+Log shows "Found by you" with the time, room and signal) or **Not found**
+(the "Check by hand" guide). Count how many reach Found it, and how many
+open the hand check after a miss.

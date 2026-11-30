@@ -5,6 +5,184 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · Android: follow check (port of the iOS one); walk test for the team
+
+Why: the follow check (FUSION.md §5b, built 2026-11-22) existed on iOS only
+and had never run with a real tracker; Raul and Lily will walk-test it
+tomorrow, possibly on Android. **No rule, threshold or weight changed:** same
+presets and numbers as `Follow.swift`.
+- **New `Follow.kt`:** line-by-line port of `Follow.swift`: Normal / Demo
+  presets, stops by GPS (accuracy ≤ 50 m, `LocationManager` GPS + network)
+  else by the board's PLACE set (Jaccard ≥ 0.3), time with you (gaps ≤ 60 s
+  bridged), stops, warning for `away` tags / note for `tag`, Mine skipped,
+  vibration + notification worded as a lead (a weather alert in discreet mode).
+- **`State.kt`:** parses `SEEN` and `PLACE`; `FollowCheck.onBatch()` on every
+  STATUS (as iOS).
+- **`Screens.kt`:** Follow check card on Sweep (Start / Demo; while running:
+  trackers, stops, moving/stopped, Details / Stop) and the Following screen
+  (time, stops, FOLLOWING? / NOTE; tap → Find it or It's mine).
+- **`MainActivity.kt`:** location and (Android 13+) notification permission
+  asked when a check starts; it starts either way (no location → Wi-Fi
+  places; no notifications → vibration and screen). Manifest:
+  `POST_NOTIFICATIONS`.
+- **`tools/bridge.py --replay`:** PLACE now cycles through three made-up
+  places, 45 s each, so a phone on the bench can reach 3 stops.
+- **New `docs/FOLLOW_TEST.md`:** the walk test for the team (Demo and Normal,
+  what to bring, checks before starting, what to write down, troubleshooting).
+  Linked from TESTING.md scenario 6 and CLAUDE.md.
+**Tested:** built and installed on Aaron's OnePlus (CPH2583), fake board over
+USB (`adb reverse`), location refused on purpose so stops came from the fake
+places, Demo preset: 1 stop at 60 s, 2 at 90 s, **3 stops at 120 s**, AirTag
+and Tile both at 1 min with you; then the phone locked itself (~150 s) before
+the 2 min threshold, so **the warning itself is not yet seen on Android**.
+Not run with a real tracker on either app.
+**Next person:** the walk test; set the screen timeout long first. Still not
+built on either app: background running, keeping the check across restarts.
+
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · survey mode lists recognised tags; first glasses recordings
+
+Why: the first Block F recording (Meta Ray-Ban glasses, borrowed) showed the
+survey couldn't see the glasses at all: `TagScan` sent an advert to the
+survey only if `classifyTag()` did *not* recognise it, so anything already
+counted as a tag (trackers, glasses) never reached `[ADV]` and the on/off diff
+couldn't learn its full advertisement.
+- **`Phygital.ino` `TagScan::onResult`:** in survey mode every advert goes to
+  `noteAdv()`, recognised tags included. **Bench tool only:** what counts as
+  a tag or a suspect, and every weight, is unchanged.
+- **`docs/RECORDINGS.md`:** Block F results. The Meta company-ID rule flagged
+  the glasses in every state (in the case, worn, ~5 m, through a wall);
+  **photos and video leave no trace over the air** (same advert rate, RSSI and
+  Wi-Fi as idle), so the board can say "glasses near you" but not "recording";
+  ~14 adverts/s in the case vs ~1.2 when out; a head costs about as much as
+  several metres; the address rotates; the board keeps listing a silent tag
+  with its last RSSI for minutes. Full advert: company 0x01AB + service UUID
+  0xFD5F (a possible tighter rule, not changed).
+**Tested:** compiled and flashed to Aaron's board (core 3.3.12, 39 % of
+flash); a 2 min survey with the glasses worn then showed their advert
+(`co=01AB:80 svc=FD5F`, 54 % of windows, −70 dBm) where the earlier survey
+showed nothing. Raw logs stay local (`data/recordings/2026-11-30/`).
+**Next person:** Alpha still runs the firmware without this fix (only matters
+for surveys). Media import untested (not our glasses).
+
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · docs: labelled bench recordings plan
+
+Why: camera finding works for known makers and Wi-Fi 4 streams, but every
+weight and threshold is still a guess, receipts (the Wi-Fi 6 camera signal)
+were never checked on a live stream, Confirm never ran on a camera, and heat
+was tested once at 20–30 cm. Aaron asked to plan the recordings that fit them
+(FUSION.md §7). **Docs only; no rule, threshold or weight changed.**
+- **New `docs/RECORDINGS.md`:** blocks 0 (empty room), A (camera states, on a
+  Wi-Fi 6 and a Wi-Fi 4 network), B (distance), C (look-alikes), D (heat
+  only), E (Confirm), F (Meta Ray-Ban glasses, which we have now: which states
+  the company-ID rule sees, Wi-Fi while importing, range), about 6 h; what each fits (`UPLOAD_BYTES`, `NEAR_RSSI`,
+  a receipt rule, P0/n, heat weights, Confirm's weight); setup checklist; the
+  run command (`thermal_host.py --board-log --frames --log`, which already
+  records every board line with its time, so no new logger is needed); the
+  run sheet `data/recordings/runs.csv`; what the scoring script will measure.
+- **Only one spy camera** (Aaron, 2026-11-30): TESTING.md listed two; fixed
+  there (devices list, scenarios 3 and 9) and in the plan. Both cameras we
+  have are on the maker list, so an unlisted camera is untested; buying a
+  cheap unbranded one is an open decision.
+- `.gitignore`: `data/recordings/` (neighbours' addresses stay local).
+- `docs/TESTING.md`: the "logger still has to be written" note now points to
+  the existing recorder and RECORDINGS.md. CLAUDE.md lists the new doc.
+**Next person:** borrow a smart plug and a Wi-Fi 4 (or b/g/n-mode) router;
+record Block 0 and Block A first; then the scoring script.
+
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · Android: the iPhone's look v2, named Iris
+
+Why: Aaron saw the Android app still in the v1 navy look (kept on purpose since
+2026-11-22 "until the team settles") next to the iPhone's v2, and asked for the
+restyle. **Look only: no screen, flow, rule or threshold changed.**
+- **`Theme.kt`:** the iPhone palette under the same names and values as
+  `Theme.swift` (CocoBlack, HeatherBerry, TextHi/Mid/Lo, HeadInk, Card, Tile,
+  Rule, Solid, Good, Warn, LightPill…). The v1 names the screens use (Navy,
+  Glass, Ember, Slate, Faint, Line, Leaf, Amber, Sky, Mist) now point at their
+  v2 roles, so every screen restyled without renaming hundreds of uses: read
+  Navy as "ink", Glass as "card". Type scale as on iOS (medium titles, white
+  on cards, dark ink for page titles). Dark colour scheme, so dialogs and text
+  fields are dark with white text. **Backdrop** = the iPhone's gradient, four
+  glows and the same film grain (same LCG and seed).
+- **`Ui.kt`:** components as in `Ui.swift`: 26 dp dark cards, caps tracked
+  eyebrows, the dark header pill, white selected chips, segmented control on a
+  card, caps risk badges in the iPhone's colours, 50 dp pill buttons
+  (`filled = false` = the faint tile; `color = LightPill` gets dark text), tile
+  icon circles, 17 sp row titles, a pink switch.
+- **Tab bar (`MainActivity.kt`):** a dark capsule with white icons (no blur in
+  Compose without a library, so a dark tint, not frosted).
+- **Edge to edge:** the backdrop runs under the status bar (dark icons on the
+  pink top) and the navigation bar, as on iOS; pages pad themselves.
+- **Screens:** page titles and back arrows in dark ink on the pink top;
+  numbered steps and call buttons white with dark text; the week bars' "today"
+  in pink; dialogs on Solid.
+- **Iris:** launcher label "Iris" and an adaptive icon made from the iPhone's
+  `AppIcon.png` (`drawable-nodpi/ic_iris_bg/fg.png`, `mipmap-anydpi-v26/ic_iris.xml`);
+  text the user reads says Iris ("Iris companion", the export subject, the
+  room-map guide). The board's Bluetooth name is still "Phygital", so the
+  "forget Phygital in Bluetooth settings" lines keep it.
+- **Unchanged on purpose:** the weather decoy (`Discreet.kt`, `Weather.kt`)
+  keeps its own colours and the "Weather" launcher alias.
+- Comments in `Theme.swift` and the `app/` line in CLAUDE.md updated.
+**Tested:** built and installed on Aaron's OnePlus (CPH2583): Sweep, Log, Help
+and Profile checked by screenshot. Not checked on the phone yet: Locate (needs
+the board paired), dialogs, the room map, the decoy (not opened: Hide would
+change discreet-mode state).
+
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · apps: Locate laid out like the board, with Found it / Not found
+
+Why: the board's touch-screen Locate page and the apps' Locate looked different
+(Aaron asked the app to match the board), and the team's information
+architecture has Locate end in "Signal found → Mark as threat → recorded in the
+log" or "Signal not found → Suggest manual check → Manual sweep guide", which
+the apps didn't have. Design pass with the apple-design skill (hierarchy,
+undo, feedback, reduced motion). **No detection rule, threshold or weight
+changed; the on-device buttons are unchanged (Aaron's call).**
+- **Locate card (`Screens.swift` FindCard, `Screens.kt` LocateScreen):** the
+  board's layout (`tft_ui.h` renderLocate): the target's name, a 200 pt ring
+  with the board's inner glow (leaf green, rose/ember above −55 dBm), the
+  number, the distance word, then **Next** (wide, rose) and **Auto**. Next does
+  what the board's does (`cycleTarget`): the next candidate in the board's own
+  DEV order, AUTO after the last, sent as `TARGET,<mac>` / `TARGET,AUTO` (no new
+  command). Kept from the old card: Warmer/Colder, Wi-Fi and Bluetooth readings,
+  the clicks switch, and the ring glide (now on Android too).
+- **"What is this?" link** under the target's name opens the device card it came from.
+- **Did you find it?** **Found it** writes a log entry marked found by you
+  (`found: "locate"`), with a success haptic and an alert offering Open Log,
+  **Undo** (removes that entry) or OK. **Not found** offers Check by hand,
+  It's mine (the existing "My devices"), or Keep looking.
+- **Check by hand** (new sheet/screen): where small cameras hide, a flashlight
+  lens-glint check (the manual stand-in for the IR glint that isn't built),
+  warmth; "I found something" logs it as found by hand (`found: "hand"`).
+- **Log (`Log.swift` / `Log.kt`):** optional `found` field (older lines still
+  load), rows say "Found by you", CSV gets a `found_by_you` column at the end.
+- **iOS Locate** opens on the card now (it was below the room map); the lead
+  picker and map follow for the walk.
+- **iOS tab bar fix:** with Debug on, six tabs needed ~444 pt and pushed every
+  page off both edges of a 402 pt iPhone 18 Pro. The selection pill narrows
+  with more than five tabs. Not a problem without Debug.
+- **Reduced Motion (iOS):** the ring steps instead of gliding.
+- `docs/TESTING.md` scenario 10: what to count now that Locate has an ending.
+**Tested:** iOS builds and runs in the simulator against Alpha over
+`tools/bridge.py` (port 8767; 8766 was taken): Next moved the target, the ring
+filled rose at −47 dBm "Close", Found it → alert → Open Log showed "Found by
+you", Not found → Check by hand opened the guide; pages fit with six tabs.
+Android builds (needed `./gradlew clean` after a stale-cache failure); **not
+yet run on an Android phone** (Aaron will test). Undo and It's mine not yet tapped.
+**Next person:** Android colours are the old palette (Ember/Leaf/Navy on
+white) until the app restyle; the layout already matches.
+
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · merge main (Raul's haptics) into the locator-ring branch
+
+Why: to bring PR #2 up to date with Raul's vibration motors before flashing the
+touch-screen board. Only conflict: both entries below were added at the top of
+this file; kept both, newest first. No code conflicts.
+**Tested:** the combined sketch builds with core 3.3.12 (39% of flash). Not
+flashed yet.
+**Next person:** Raul's board ("Alpha") runs a newer build than his commit
+(built 21:41, with a `TURN` command and "Ahead / To your left / To your right /
+Behind you" direction guidance, found by reading its flash). That code isn't in
+git yet; don't flash Alpha from this branch until it's pushed, or it's lost.
+
 ## 2026-11-29 · Raul · main · board: four vibration motors, hot/cold by touch
 
 **`Phygital.ino` + `config.h`. No detection rule, threshold or weight changed.**
@@ -44,6 +222,26 @@ hand. The four positions could later carry direction (vibrate the side the
 signal is stronger on) once the board knows which way it faces; today it
 doesn't, so all bands count up from the front. 0x6B on the bus is not
 identified yet.
+
+## 2026-11-29 · Aaron · ios/smooth-locator-ring · iOS: the locator ring glides between readings
+
+Why: on Locate, the hot/cold ring in `FindCard` jumped on every `LOC` line
+(one every 250 ms, `LOC_MS` in Phygital.ino), so "warmer" read as flicker
+rather than a trend. Found in a motion review of the iOS app.
+- **`Screens.swift` `FindCard`:** the ring now glides to each new reading over
+  250 ms at a steady speed (`.animation(.linear(duration: 0.25), value: pct)`),
+  matched to the LOC rate so it keeps moving without falling behind. The colour
+  change at arm's reach (above −55 dBm) fades over 0.2 s instead of flashing.
+- The dBm number stays instant on purpose: rolling digits at 4 updates a
+  second never settle long enough to read.
+- **iOS only for now (Aaron's call):** `Screens.kt` `FindCard` is unchanged, so
+  the two apps differ here. The Compose version is
+  `animateFloatAsState(pct, tween(250, easing = LinearEasing))` for the ring
+  and `animateColorAsState(..., tween(200))` for its colour.
+
+Tested: the iOS app builds for the simulator (Xcode 27.2, iPhone 18 Pro). Not
+yet watched with live LOC data; check on Locate with the board, or with
+`tools/bridge.py --replay` and the app's bridge transport.
 
 ## 2026-11-24 · Aaron · main · discreet mode: each city's own time and climate, live weather for saved cities
 

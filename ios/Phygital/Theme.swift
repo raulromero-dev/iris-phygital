@@ -3,8 +3,8 @@ import UIKit
 
 // Look v2 (Figma slide, 2026-11-22; exports in "Studio/Phygital/Design"): a grainy
 // pink-to-bottle-green backdrop, dark frosted cards with white text, Heather Berry pink
-// for anything that needs a look. iOS first; Android still has the v1 navy look
-// (app/…/Theme.kt) until the team settles on this one.
+// for anything that needs a look. Android has the same look since 2026-11-30 (app/…/Theme.kt,
+// same palette names and values): change a colour in both.
 extension Color {
     init(hex: UInt32, alpha: Double = 1) {
         self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,

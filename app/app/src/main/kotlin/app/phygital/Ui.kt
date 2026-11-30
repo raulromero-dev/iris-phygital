@@ -26,76 +26,78 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Building blocks shared by the screens, matching the Figma component sheet:
-// frosted cards, eyebrow labels, pills, risk badges, list rows.
+// Building blocks shared by the screens, look v2 (2026-11-30, same as Ui.swift): dark frosted
+// cards, caps eyebrows, pills, risk badges, list rows.
 
-val CardShape = RoundedCornerShape(22.dp)
+val CardShape = RoundedCornerShape(26.dp)
 val Pill = RoundedCornerShape(999.dp)
 
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, fill: Color = Glass, pad: Int = 16, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().background(fill, CardShape).border(1.dp, GlassEdge, CardShape).padding(pad.dp),
+        modifier.fillMaxWidth().background(fill, CardShape).border(1.dp, CardEdge, CardShape).padding(pad.dp),
         content = content,
     )
 }
 
 @Composable
-fun Eyebrow(text: String, color: Color = Slate) = Text(text, style = MaterialTheme.typography.labelSmall, color = color)
+fun Eyebrow(text: String, color: Color = TextLo) = Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = color)
 
 @Composable
 fun Dot(color: Color, size: Int = 8) = Box(Modifier.size(size.dp).background(color, CircleShape))
 
-// "● Connected" / "● Searching…": a status pill
+// "● Alpha" / "● Searching": the dark header pill
 @Composable
 fun StatusChip(text: String, color: Color, onClick: (() -> Unit)? = null, trailing: (@Composable RowScope.() -> Unit)? = null) {
     Row(
-        Modifier.background(Glass, Pill).border(1.dp, GlassEdge, Pill)
+        Modifier.background(Solid, Pill)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Dot(color)
-        Text(text, style = MaterialTheme.typography.bodySmall, color = Navy, fontWeight = FontWeight.Medium)
+        Text(text, fontSize = 14.sp, color = TextHi, fontWeight = FontWeight.Medium, maxLines = 1)
         trailing?.invoke(this)
     }
 }
 
-// A selectable pill: filled navy when chosen (the WI-FI/BLE · HEAT · IR GLINT chips)
+// A selectable pill: white when chosen, a faint tile otherwise
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit, icon: Ic? = null, enabled: Boolean = true) {
-    val fg = if (selected) Paper else if (enabled) Navy else Faint
+    val fg = if (selected) CocoBlack else if (enabled) TextHi else TextLo
     Row(
-        Modifier.background(if (selected) Navy else Glass, Pill).border(1.dp, if (selected) Navy else GlassEdge, Pill)
+        Modifier.background(if (selected) LightPill else Tile, Pill)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (icon != null) Ico(icon, fg, 16.dp)
-        Text(text, style = MaterialTheme.typography.bodySmall, color = fg, fontWeight = FontWeight.SemiBold)
+        Text(text, fontSize = 13.sp, color = fg, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
 // 24 h · 7 days · 30 days · All
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Glass, Pill).border(1.dp, GlassEdge, Pill).padding(4.dp)) {
+    Row(Modifier.fillMaxWidth().background(Card, Pill).padding(5.dp)) {
         options.forEachIndexed { i, o ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).background(if (on) Navy else Color.Transparent, Pill).clickable { onSelect(i) }.padding(vertical = 9.dp),
+                Modifier.weight(1f).background(if (on) Solid else Color.Transparent, Pill).clickable { onSelect(i) }.padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(o, style = MaterialTheme.typography.bodySmall, color = if (on) Paper else Slate, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium) }
+            ) { Text(o, fontSize = 15.sp, color = if (on) TextHi else TextMid, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal) }
         }
     }
 }
 
 enum class Risk(val label: String, val fg: Color, val bg: Color) {
-    HIGH("High", Ember, Color(0xFFFFE0D9)), MEDIUM("Medium", Amber, Color(0xFFFFF0CC)), LOW("Low", Slate, Color(0xFFE6EDF7))
+    HIGH("High", AccentText, Accent.copy(alpha = 0.22f)), MEDIUM("Medium", Warn, Warn.copy(alpha = 0.18f)),
+    LOW("Low", SilverFern, Color.White.copy(alpha = 0.08f))
 }
 
 // Rule weight → badge. 70+ is a known camera or a tracker away from its owner,
@@ -104,28 +106,30 @@ enum class Risk(val label: String, val fg: Color, val bg: Color) {
 fun riskOf(weight: Int) = when { weight >= 70 -> Risk.HIGH; weight >= 50 -> Risk.MEDIUM; else -> Risk.LOW }
 
 @Composable
-fun RiskBadge(r: Risk) = Text(r.label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = r.fg, letterSpacing = 0.2.sp,
-    modifier = Modifier.background(r.bg, Pill).padding(horizontal = 9.dp, vertical = 4.dp))
+fun RiskBadge(r: Risk) = Text(r.label.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = r.fg, letterSpacing = 1.sp,
+    modifier = Modifier.background(r.bg, Pill).padding(horizontal = 10.dp, vertical = 5.dp))
 
 @Composable
+// filled: a solid pill in `color` (Solid by default, Accent for the main action, LightPill for the
+// light style with dark text); not filled: the faint tile with white text (the iPhone's ghost style).
 fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = true, color: Color = NavyDeep,
                icon: Ic? = null, trailing: Ic? = null, enabled: Boolean = true) {
-    val fg = if (filled) Paper else color
+    val fg = if (filled && color == LightPill) CocoBlack else TextHi
     Row(
-        modifier.height(52.dp).background(if (filled) color else Glass, Pill).border(1.dp, if (filled) color else GlassEdge, Pill)
+        modifier.height(50.dp).alpha(if (enabled) 1f else 0.45f).background(if (filled) color else Tile, Pill)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) { Ico(icon, fg, 18.dp); Spacer(Modifier.width(10.dp)) }
-        Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = 0.2.sp)
+        Text(text, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
         if (trailing != null) { Spacer(Modifier.weight(1f)); Ico(trailing, fg, 18.dp) }
     }
 }
 
 // Icon tile: a circle on log rows, a rounded square on settings rows and tool cards (component sheet)
 @Composable
-fun IconCircle(ic: Ic, bg: Color = Color(0xFFE6EDF7), tint: Color = Navy, size: Int = 40, square: Boolean = false) {
-    Box(Modifier.size(size.dp).background(bg, if (square) RoundedCornerShape((size * 0.3).dp) else CircleShape), contentAlignment = Alignment.Center) {
+fun IconCircle(ic: Ic, bg: Color = Tile, tint: Color = TextHi, size: Int = 40, square: Boolean = false) {
+    Box(Modifier.size(size.dp).background(bg, if (square) RoundedCornerShape((size * 0.28).dp) else CircleShape), contentAlignment = Alignment.Center) {
         Ico(ic, tint, (size * 0.5).dp)
     }
 }
@@ -134,7 +138,7 @@ fun IconCircle(ic: Ic, bg: Color = Color(0xFFE6EDF7), tint: Color = Navy, size: 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 fun RowItem(ic: Ic, title: String, subtitle: String, onClick: (() -> Unit)? = null, titleColor: Color = Navy,
-            iconBg: Color = Color(0xFFE6EDF7), iconTint: Color = Navy, square: Boolean = false,
+            iconBg: Color = Tile, iconTint: Color = TextHi, square: Boolean = false,
             onLongClick: (() -> Unit)? = null,   // e.g. "this is mine" on the Sweep list
             trailing: @Composable RowScope.() -> Unit = {}) {
     val tap = when {
@@ -143,12 +147,12 @@ fun RowItem(ic: Ic, title: String, subtitle: String, onClick: (() -> Unit)? = nu
         else -> Modifier
     }
     Row(
-        Modifier.fillMaxWidth().then(tap).padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().then(tap).padding(vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IconCircle(ic, iconBg, iconTint, square = square)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = titleColor, fontWeight = FontWeight.SemiBold)
+            Text(title, fontSize = 17.sp, color = titleColor, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall)
         }
         trailing()
@@ -158,8 +162,8 @@ fun RowItem(ic: Ic, title: String, subtitle: String, onClick: (() -> Unit)? = nu
 @Composable
 fun Toggle(on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) = Switch(
     checked = on, onCheckedChange = onChange, enabled = enabled,
-    colors = SwitchDefaults.colors(checkedTrackColor = Navy, checkedThumbColor = Paper, uncheckedTrackColor = Line,
-        uncheckedThumbColor = Paper, uncheckedBorderColor = Line),
+    colors = SwitchDefaults.colors(checkedTrackColor = Accent, checkedThumbColor = TextHi, checkedBorderColor = Color.Transparent,
+        uncheckedTrackColor = Color.White.copy(alpha = 0.2f), uncheckedThumbColor = TextHi, uncheckedBorderColor = Color.Transparent),
 )
 
 @Composable
