@@ -55,6 +55,21 @@ class MainActivity : ComponentActivity(), LinkListener {
     }
     private var afterPerms: () -> Unit = {}
 
+    // Follow check (Follow.kt): location for stops and, on Android 13+, notifications for the
+    // warning. It starts whatever the answers: without location, stops come from the board's
+    // Wi-Fi place set; without notifications, the warning is the vibration and the screen.
+    private var followPreset = FollowPreset.NORMAL
+    private val followPerms = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        FollowCheck.start(followPreset)
+    }
+    private fun startFollow(p: FollowPreset) {
+        followPreset = p
+        val need = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) +
+            (if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList())
+        if (need.all { checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) FollowCheck.start(p)
+        else followPerms.launch(need.toTypedArray())
+    }
+
     // Bluetooth scan/connect permissions, then `then` (pairing, or the picker, which scans too)
     private fun withBlePerms(then: () -> Unit) {
         val need = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -73,6 +88,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         motion = Motion(this)
         Walk.onQuarter = { buzz() }               // a tick every 90° of a room-map turn
         Log.init(this)
+        FollowCheck.init(this)
         KnownDevices.init(this)
         Companions.init(this)
         Discreet.init(this)                       // discreet mode: may open on the weather decoy (Discreet.kt)
@@ -118,6 +134,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                         when (tabs[tab].first) {
                             "Sweep" -> when (sub) {
                                 "heat" -> HeatScreen(onBack = { sub = null })
+                                "follow" -> FollowScreen(onBack = { sub = null }, onFind = { mac -> link?.send("TARGET,$mac"); sub = "locate" })
                                 "confirm" -> ConfirmScreen(onBack = { sub = null })
                                 // tapping a lead opens its card first (2026-11-23); Locate is one button away
                                 "device" -> picked?.let { c -> DeviceScreen(c, onBack = { sub = null },
@@ -130,7 +147,8 @@ class MainActivity : ComponentActivity(), LinkListener {
                                     onFind = { sub = "locate" }, onSave = { saveWalk() },
                                     motionStart = { motion.start() }, motionStop = { motion.stop() })
                                 else -> SweepScreen(onPair = { pair() }, onCompanion = { tab = 3 },
-                                    onPick = { c -> picked = c; sub = "device" }, onOpen = { sub = it }, onRoom = ::setRoom)
+                                    onPick = { c -> picked = c; sub = "device" }, onOpen = { sub = it }, onRoom = ::setRoom,
+                                    onFollow = ::startFollow)
                             }
                             "Log" -> LogScreen(onExport = ::export)
                             "Help" -> HelpScreen(onDial = ::dial)

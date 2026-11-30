@@ -190,7 +190,8 @@ private val GUIDE = listOf(
 )
 
 @Composable
-fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> Unit, onOpen: (String) -> Unit, onRoom: (String) -> Unit) {
+fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> Unit, onOpen: (String) -> Unit, onRoom: (String) -> Unit,
+                onFollow: (FollowPreset) -> Unit = {}) {
     val link by AppState.link.collectAsStateWithLifecycle()
     val st by AppState.status.collectAsStateWithLifecycle()
     val all by AppState.cands.collectAsStateWithLifecycle()
@@ -327,6 +328,9 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onPick: (Cand) -> U
                 Ico(Ic.CHEVRON, if (connected) Navy else Faint, 18.dp)
             }
         }
+
+        // Follow check (Follow.kt): has an unknown tracker stayed with you across places?
+        FollowCard(onOpen = { onOpen("follow") }, onStart = onFollow)
 
         // The two companion tools, as in the design's IR glint / Thermal cards
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -583,6 +587,99 @@ fun ManualCheckScreen(onFound: () -> Unit, onDone: () -> Unit) {
         PillButton("I found something", onFound, Modifier.fillMaxWidth(), color = Ember, icon = Ic.CHECK)
         PillButton("Nothing found", onDone, Modifier.fillMaxWidth(), filled = false)
         Text("A lead, not a verdict. If you feel unsafe, leave and get help first.", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+// ---------------------------------------------------------------- follow check (Follow.kt)
+// Android port of the iOS FollowCard / FollowScreen (2026-11-30), same wording.
+
+/** Sweep's card for the follow check: start it (Normal or Demo), or see how it's going. */
+@Composable
+fun FollowCard(onOpen: () -> Unit, onStart: (FollowPreset) -> Unit) {
+    val running by FollowCheck.running.collectAsStateWithLifecycle()
+    val preset by FollowCheck.preset.collectAsStateWithLifecycle()
+    val tracks by FollowCheck.tracks.collectAsStateWithLifecycle()
+    val stops by FollowCheck.stopCount.collectAsStateWithLifecycle()
+    val atStop by FollowCheck.atStop.collectAsStateWithLifecycle()
+    val denied by FollowCheck.locationDenied.collectAsStateWithLifecycle()
+    val warnings = tracks.count { it.level == FollowLevel.WARNING }
+    GlassCard(pad = 16) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Eyebrow("Follow check", TextHi); Spacer(Modifier.weight(1f))
+            if (running) Text(preset.name, style = MaterialTheme.typography.labelMedium, color = TextMid)
+        }
+        Spacer(Modifier.height(8.dp))
+        if (running) {
+            Text(when { warnings > 0 -> "Something may be following you"; tracks.isEmpty() -> "Nothing with you so far"
+                        else -> "Watching ${tracks.size} tracker${if (tracks.size == 1) "" else "s"}" },
+                style = MaterialTheme.typography.titleMedium, color = if (warnings > 0) AccentText else TextHi)
+            Text("$stops stop${if (stops == 1) "" else "s"} · ${if (atStop == null) "moving" else "stopped"}" +
+                (if (denied) " · location off, using Wi-Fi places" else ""), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("Details", onOpen, Modifier.weight(1f), color = LightPill)
+                PillButton("Stop", { FollowCheck.stop() }, Modifier.weight(1f), color = LightPill)
+            }
+        } else {
+            Text("Checks whether an unknown tracker stays with you as you move between places.", style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton("Start", { onStart(FollowPreset.NORMAL); onOpen() }, Modifier.weight(1f), color = LightPill, icon = Ic.LOCATE)
+                PillButton("Demo", { onStart(FollowPreset.DEMO); onOpen() }, Modifier.weight(1f), color = LightPill)
+            }
+        }
+    }
+}
+
+/** The follow check's details: every tracker that has been with the user, with its time and stops. */
+@Composable
+fun FollowScreen(onBack: () -> Unit, onFind: (String) -> Unit) {
+    val running by FollowCheck.running.collectAsStateWithLifecycle()
+    val p by FollowCheck.preset.collectAsStateWithLifecycle()
+    val tracks by FollowCheck.tracks.collectAsStateWithLifecycle()
+    val stops by FollowCheck.stopCount.collectAsStateWithLifecycle()
+    val atStop by FollowCheck.atStop.collectAsStateWithLifecycle()
+    var picked by remember { mutableStateOf<FollowTrack?>(null) }
+    picked?.let { t ->
+        AlertDialog(onDismissRequest = { picked = null }, containerColor = Solid,
+            title = { Text(t.name, style = MaterialTheme.typography.titleLarge) },
+            text = { Text("Seen with you for ${(t.timeWithS / 60).toInt()} min at ${t.stops} stops.", style = MaterialTheme.typography.bodySmall) },
+            confirmButton = { Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = { picked = null; onFind(t.mac) }) { Text("Find it", color = Navy) }
+                TextButton(onClick = { picked = null; KnownDevices.add(Cand(t.mac, 'B', t.rssi, 0, 0, t.name), t.name) }) {
+                    Text(if (t.kind == "away") "It's mine" else "It's mine or a friend's", color = Navy) }
+                TextButton(onClick = { picked = null }) { Text("Cancel", color = Slate) }
+            } })
+    }
+    val stopTxt = if (p.stopDwellS >= 60) "${(p.stopDwellS / 60).toInt()} min" else "${p.stopDwellS.toInt()} s"
+    Page(tracks.any { it.level == FollowLevel.WARNING }) {
+        SubHeader("Following", onBack)
+        GlassCard(pad = 16) {
+            Text(if (running) "$stops stop${if (stops == 1) "" else "s"} so far · ${if (atStop == null) "moving" else "stopped"}" else "Not running",
+                style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text("A tag away from its owner is flagged after ${(p.awayTimeS / 60).toInt()} min with you across ${p.awayStops} stops; " +
+                "other trackers get a note after ${(p.tagTimeS / 60).toInt()} min across ${p.tagStops} stops. A stop is $stopTxt in one place. " +
+                "Tags with their owner nearby never count. Keep the screen on while it runs.", style = MaterialTheme.typography.bodySmall)
+        }
+        if (tracks.isEmpty()) GlassCard {
+            Text(if (running) "No unknown tracker with you yet. Keep the app open and carry the companion." else "Start a check from Sweep.",
+                style = MaterialTheme.typography.bodySmall)
+        } else GlassCard(pad = 14) {
+            tracks.forEachIndexed { i, t ->
+                if (i > 0) Divider()
+                RowItem(Ic.BT, t.name, "${(t.timeWithS / 60).toInt()} min with you · ${t.stops} stop${if (t.stops == 1) "" else "s"} · ${t.rssi} dBm",
+                    onClick = { picked = t },
+                    iconBg = when (t.level) { FollowLevel.WARNING -> Accent; FollowLevel.NOTE -> Warn.copy(alpha = 0.25f); else -> Color.Black.copy(alpha = 0.35f) },
+                    iconTint = if (t.level == FollowLevel.NOTE) Warn else TextHi) {
+                    if (t.level == FollowLevel.WARNING) Text("FOLLOWING?", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AccentText)
+                    else if (t.level == FollowLevel.NOTE) Text("NOTE", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Warn)
+                    Spacer(Modifier.width(6.dp)); Chevron()
+                }
+            }
+        }
+        Text("A lead, not proof: find it and look before you decide.", style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 

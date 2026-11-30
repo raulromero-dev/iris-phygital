@@ -174,6 +174,8 @@ from cameras.
 
 ### 6. AirTag slipped into a bag
 
+Step-by-step for the follow check (both apps since 2026-11-30): [FOLLOW_TEST.md](FOLLOW_TEST.md).
+
 **Test case description:** Put an AirTag that belongs to someone else in the
 tester's bag. Its owner leaves, and the tester walks through at least three
 places over a day. Repeat with a SmartTag and a Tile.

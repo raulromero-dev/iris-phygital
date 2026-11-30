@@ -146,7 +146,11 @@ class Sim:
                 if d[1] == "B":
                     kind = "away" if d[4].endswith("away") else "tag"
                     broadcast(f"SEEN,{d[0]},B,{kind},{d[2]},{d[4]}")
-            broadcast("PLACE,F4:00:00:00:00:01,F4:00:00:00:00:02,F4:00:00:00:00:03")
+            # PLACE moves through three made-up places, 45 s each (2026-11-30), so a phone on the
+            # bench (poor GPS indoors) sees separate stops and the Demo preset (stop = 20 s) can
+            # reach its 3 stops without a walk. Real APs from the board never look like this.
+            spot = int(t / 45) % 3
+            broadcast("PLACE," + ",".join(f"F4:00:00:00:0{spot}:0{i}" for i in range(1, 4)))
             # FEAT (upload traffic per Wi-Fi device, before STATUS like the board): the spy camera
             # streams (~60 kB/s), the Blink uploads a clip 10 s on / 10 s off, the AMPAK chip idles.
             # The app's "Sending now" line reads these (DeviceGuide.kt / DeviceGuide.swift).

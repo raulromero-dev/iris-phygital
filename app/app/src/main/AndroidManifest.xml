@@ -8,15 +8,18 @@
     <!-- older Android: scanning needs location -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <!-- location: Bluetooth scanning on Android 11 and older, and (2026-11-24, all versions) the
+    <!-- location: Bluetooth scanning on Android 11 and older, (2026-11-24, all versions) the
          optional map link in discreet mode's emergency text, asked for only when the user turns
-         "Add my location" on -->
+         "Add my location" on, and (2026-11-30) the follow check's stops, asked for when a check starts -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- debug bridge: TCP to the laptop (the emulator has no Bluetooth) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- room map: a short buzz every quarter of a turn (normal permission, no prompt) -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- follow check (Follow.kt, 2026-11-30): the "may be following you" notification, Android 13+;
+         asked for only when the user starts a check -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- USB-C cable to the board (phone as USB host) -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />

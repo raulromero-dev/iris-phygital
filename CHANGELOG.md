@@ -5,6 +5,40 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · Android: follow check (port of the iOS one); walk test for the team
+
+Why: the follow check (FUSION.md §5b, built 2026-11-22) existed on iOS only
+and had never run with a real tracker; Raul and Lily will walk-test it
+tomorrow, possibly on Android. **No rule, threshold or weight changed:** same
+presets and numbers as `Follow.swift`.
+- **New `Follow.kt`:** line-by-line port of `Follow.swift`: Normal / Demo
+  presets, stops by GPS (accuracy ≤ 50 m, `LocationManager` GPS + network)
+  else by the board's PLACE set (Jaccard ≥ 0.3), time with you (gaps ≤ 60 s
+  bridged), stops, warning for `away` tags / note for `tag`, Mine skipped,
+  vibration + notification worded as a lead (a weather alert in discreet mode).
+- **`State.kt`:** parses `SEEN` and `PLACE`; `FollowCheck.onBatch()` on every
+  STATUS (as iOS).
+- **`Screens.kt`:** Follow check card on Sweep (Start / Demo; while running:
+  trackers, stops, moving/stopped, Details / Stop) and the Following screen
+  (time, stops, FOLLOWING? / NOTE; tap → Find it or It's mine).
+- **`MainActivity.kt`:** location and (Android 13+) notification permission
+  asked when a check starts; it starts either way (no location → Wi-Fi
+  places; no notifications → vibration and screen). Manifest:
+  `POST_NOTIFICATIONS`.
+- **`tools/bridge.py --replay`:** PLACE now cycles through three made-up
+  places, 45 s each, so a phone on the bench can reach 3 stops.
+- **New `docs/FOLLOW_TEST.md`:** the walk test for the team (Demo and Normal,
+  what to bring, checks before starting, what to write down, troubleshooting).
+  Linked from TESTING.md scenario 6 and CLAUDE.md.
+**Tested:** built and installed on Aaron's OnePlus (CPH2583), fake board over
+USB (`adb reverse`), location refused on purpose so stops came from the fake
+places, Demo preset: 1 stop at 60 s, 2 at 90 s, **3 stops at 120 s**, AirTag
+and Tile both at 1 min with you; then the phone locked itself (~150 s) before
+the 2 min threshold, so **the warning itself is not yet seen on Android**.
+Not run with a real tracker on either app.
+**Next person:** the walk test; set the screen timeout long first. Still not
+built on either app: background running, keeping the check across restarts.
+
 ## 2026-11-30 · Aaron · ios/smooth-locator-ring · survey mode lists recognised tags; first glasses recordings
 
 Why: the first Block F recording (Meta Ray-Ban glasses, borrowed) showed the
