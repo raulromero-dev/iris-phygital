@@ -8,7 +8,7 @@ on (FUSION.md §7), and they also answer the open questions from
 [CHANGELOG.md](../CHANGELOG.md): do receipts separate a Wi-Fi 6 camera from a
 phone on a live stream, does Confirm work, how far can heat see.
 
-**Status:** Block F (glasses) partly recorded on 2026-11-30, results below. Blocks 0 and A–E not recorded yet.
+**Status (2026-11-30):** Block A partly recorded on the Wi-Fi 6 hotspot (TK and Blink, one or two runs per state) and Block F (glasses) partly recorded; results below. Block 0 (clean, glasses out), the Wi-Fi 4 half of A, and B–E not recorded yet.
 
 ## What each block answers
 
@@ -132,6 +132,73 @@ against `runs.csv` and measures, per lead:
   rule matches.
 - A Quest headset or another Meta device in range would be the look-alike, if
   anyone has one.
+
+## Block A results (2026-11-30, Wi-Fi 6 hotspot)
+
+Aaron and Raul, studio, Aaron's OLED board (no thermal camera) with the
+Taoglas FXP70 flex antenna, firmware `93e5442`, cameras about 1 m from the
+board. Network: Raul's Pixel hotspot (Wi-Fi 6; the cameras on 2.4 GHz,
+channel 1; the band can't be forced on this Pixel). TK viewed in iWFCam on
+the hotspot phone itself; Blink viewed in the Blink app on Aaron's phone over
+cellular. The borrowed Meta glasses lay in the same place for every run.
+Rates are **per second of listening on the camera's channel** (FEAT dwells ×
+0.12 s); "receipts" = ACKs + BlockAcks addressed to the camera.
+
+| Run | Repeats | Listed | Data | Empty frames/s | Receipts/s | STREAMING NEARBY |
+|---|---|---|---|---|---|---|
+| Both cameras off (baseline) | 1 | – | – | – | – | 0 |
+| TK idle | 2 | once, then **dropped after 60 s** | 0 | 0 | 0 | 0 |
+| TK live view | 2 | every report (weight 95) | **0.2–0.3 kB/s** | 7.3–8.9 (every frame) | **50–61** | **0** |
+| Blink idle | 1 | twice (one 94 B heartbeat), **dropped after 60 s** | heartbeat only | 0 | ~2 | 0 |
+| Blink motion clips | 1 | every report (weight 70) | 74 kB/s, 47 big frames/s | 0 | ~92 | 15 of 24 reports |
+| Blink live view | 1 | every report (weight 70) | 78 kB/s, 48 big frames/s | 0 | ~155 | 17 of 25 reports |
+
+What it means (two runs at most per state: leads for the next sessions, not
+fitted numbers):
+
+1. **Idle cameras disappear.** Both were heard once or twice right after they
+   connected, then not at all for the rest of the 2 minutes, so the board's
+   60 s memory dropped them. A sweep of a few minutes can miss an idle
+   camera entirely. The vendor rule would flag them (0.95 / 0.70) *if* the
+   board heard one frame, but while hopping 11 channels it rarely does.
+2. **The TK's video is invisible, its receipts aren't.** Every frame heard
+   was an empty frame; the byte-rate rule never fired (as on 2026-11-14).
+   Receipts were 50–61/s live vs 0 idle, steady in every 5 s report.
+3. **The Blink is caught while it sends.** Its clips and live view came
+   through as real data and STREAMING NEARBY fired in two thirds of reports,
+   even with only 3–4 dwells per report on its channel.
+4. **The camera's own Wi-Fi generation decides, not only the network's.**
+   Same Wi-Fi 6 hotspot: the Blink sends Wi-Fi 4 frames (decodable), the TK
+   Wi-Fi 6 data frames (not).
+5. **Part of the TK's visibility was the locator.** As the top candidate it
+   became the AUTO target and the board favoured its channel (23 dwells per
+   5 s report vs 3–4 for the Blink). A camera that isn't the target gets
+   about a fifth of that listening time.
+6. **Background:** with both cameras off, no Wi-Fi lead at all. Bluetooth
+   had other people's trackers: four AirTags "away" (one at −63 dBm), a Find
+   My item, three Tiles, a Google tag.
+
+**Phone look-alike (Block C, attempted):** Aaron's iPhone on the same hotspot
+scrolling Instagram Reels for 2 min was **never heard**: it joined on 5 GHz,
+the cameras on 2.4 GHz. So on a dual-band network a phone doesn't look like a
+camera (and a 5 GHz camera is just as invisible). Whether a phone's receipts
+overlap the TK's 50–61/s needs everything on 2.4 GHz: the borrowed Wi-Fi 4
+router session. On 2026-11-14 an iPhone that happened to be on 2.4 GHz showed
+~25 receipts/s while scrolling.
+
+**Proposals from these results (not built; each changes what the user sees,
+so Aaron's call):**
+- Keep a camera listed longer than 60 s once a maker rule has matched it
+  (e.g. 10 min, "last heard 3 min ago"), so an idle camera heard once stays
+  on the list for the rest of the sweep.
+- A receipt rule for Wi-Fi 6 cameras, e.g. "≥ 40 receipts/s with ≥ 5 empty
+  frames/s and almost no data = possibly streaming", once the phone and
+  laptop look-alikes are measured on 2.4 GHz.
+- Spend some extra listening on the channels where maker-matched devices
+  were heard, not only on the locator target's.
+
+**Still to do in Block A:** Blink idle and live repeats, a third repeat of
+everything, the Wi-Fi 4 router half, Block 0 with the glasses out of the room.
 
 ## Block F results (2026-11-30)
 
