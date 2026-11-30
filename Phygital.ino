@@ -1097,8 +1097,12 @@ class TagScan : public BLEAdvertisedDeviceCallbacks {
     noteTargetRssi(mac, dev.getRSSI(), true);        // any advertiser can be the target
     uint8_t kind, state;
     bool tag = classifyTag(dev.getPayload(), dev.getPayloadLength(), kind, state);
-    if (tag)         noteTag(mac, kind, state, dev.getRSSI());
-    else if (survey) noteAdv(mac, dev.getPayload(), dev.getPayloadLength(), dev.getRSSI());
+    if (tag)    noteTag(mac, kind, state, dev.getRSSI());
+    // Survey mode lists every advertiser, recognised tags included (2026-11-30): it used to skip
+    // anything classifyTag() matched, so a survey of the Meta glasses showed nothing of them and
+    // the on/off diff couldn't learn their full advertisement. Bench tool only: what counts as
+    // a tag or a suspect is unchanged.
+    if (survey) noteAdv(mac, dev.getPayload(), dev.getPayloadLength(), dev.getRSSI());
   }
 };
 

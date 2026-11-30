@@ -5,6 +5,56 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · survey mode lists recognised tags; first glasses recordings
+
+Why: the first Block F recording (Meta Ray-Ban glasses, borrowed) showed the
+survey couldn't see the glasses at all: `TagScan` sent an advert to the
+survey only if `classifyTag()` did *not* recognise it, so anything already
+counted as a tag (trackers, glasses) never reached `[ADV]` and the on/off diff
+couldn't learn its full advertisement.
+- **`Phygital.ino` `TagScan::onResult`:** in survey mode every advert goes to
+  `noteAdv()`, recognised tags included. **Bench tool only:** what counts as
+  a tag or a suspect, and every weight, is unchanged.
+- **`docs/RECORDINGS.md`:** Block F results. The Meta company-ID rule flagged
+  the glasses in every state (in the case, worn, ~5 m, through a wall);
+  **photos and video leave no trace over the air** (same advert rate, RSSI and
+  Wi-Fi as idle), so the board can say "glasses near you" but not "recording";
+  ~14 adverts/s in the case vs ~1.2 when out; a head costs about as much as
+  several metres; the address rotates; the board keeps listing a silent tag
+  with its last RSSI for minutes. Full advert: company 0x01AB + service UUID
+  0xFD5F (a possible tighter rule, not changed).
+**Tested:** compiled and flashed to Aaron's board (core 3.3.12, 39 % of
+flash); a 2 min survey with the glasses worn then showed their advert
+(`co=01AB:80 svc=FD5F`, 54 % of windows, −70 dBm) where the earlier survey
+showed nothing. Raw logs stay local (`data/recordings/2026-11-30/`).
+**Next person:** Alpha still runs the firmware without this fix (only matters
+for surveys). Media import untested (not our glasses).
+
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · docs: labelled bench recordings plan
+
+Why: camera finding works for known makers and Wi-Fi 4 streams, but every
+weight and threshold is still a guess, receipts (the Wi-Fi 6 camera signal)
+were never checked on a live stream, Confirm never ran on a camera, and heat
+was tested once at 20–30 cm. Aaron asked to plan the recordings that fit them
+(FUSION.md §7). **Docs only; no rule, threshold or weight changed.**
+- **New `docs/RECORDINGS.md`:** blocks 0 (empty room), A (camera states, on a
+  Wi-Fi 6 and a Wi-Fi 4 network), B (distance), C (look-alikes), D (heat
+  only), E (Confirm), F (Meta Ray-Ban glasses, which we have now: which states
+  the company-ID rule sees, Wi-Fi while importing, range), about 6 h; what each fits (`UPLOAD_BYTES`, `NEAR_RSSI`,
+  a receipt rule, P0/n, heat weights, Confirm's weight); setup checklist; the
+  run command (`thermal_host.py --board-log --frames --log`, which already
+  records every board line with its time, so no new logger is needed); the
+  run sheet `data/recordings/runs.csv`; what the scoring script will measure.
+- **Only one spy camera** (Aaron, 2026-11-30): TESTING.md listed two; fixed
+  there (devices list, scenarios 3 and 9) and in the plan. Both cameras we
+  have are on the maker list, so an unlisted camera is untested; buying a
+  cheap unbranded one is an open decision.
+- `.gitignore`: `data/recordings/` (neighbours' addresses stay local).
+- `docs/TESTING.md`: the "logger still has to be written" note now points to
+  the existing recorder and RECORDINGS.md. CLAUDE.md lists the new doc.
+**Next person:** borrow a smart plug and a Wi-Fi 4 (or b/g/n-mode) router;
+record Block 0 and Block A first; then the scoring script.
+
 ## 2026-11-30 · Aaron · ios/smooth-locator-ring · Android: the iPhone's look v2, named Iris
 
 Why: Aaron saw the Android app still in the v1 navy look (kept on purpose since

@@ -48,6 +48,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `docs/design/`: the Figma "UI Iteration · Draft v1" exports (five screens, tab bar, icon sheet, rows, badge, toggle; Phygital.zip from Figma, 2026-11-19): the reference for the app's screens. `docs/design/updated-2026-11-23/`: the newer "Phygital-updated" export (rose-to-forest backdrop, dark cards, four-lobe clover): the reference for the device's touch-screen pages; the app has not been restyled to it yet
 - `docs/VENDORS.md`: vendor list grouped by company
 - `docs/MAP.md`: room-map proposal (Aaron; where a lead is, sketched from one room photo by Gemini Flash); mock at `phygital/web/map.html` (simulated data and a saved Gemini answer, no network calls)
+- `docs/RECORDINGS.md`: labelled bench recordings plan (blocks 0, A–E, run sheet `data/recordings/runs.csv`, local only); what they fit
 - `docs/TESTING.md`: scenario test plan (ten real-life situations, devices used, what is expected); update "What's expected" when a capability or weight changes
 
 - `phygital/`: laptop dashboard package (`pip install -e .`, then `phygital serve --source sim` for mock data, `phygital update-oui` to download the IEEE registry into `data/`); web UI in `phygital/web/`
