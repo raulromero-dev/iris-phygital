@@ -271,3 +271,7 @@ needs a consent form for outside participants.
 **What's expected:** At least 5 of 6 people find both devices within 10
 minutes. They understand that a flag is a lead, not proof. Nobody blames
 themselves for a miss.
+With the app (2026-11-30): each person ends Locate with **Found it** (the
+Log shows "Found by you" with the time, room and signal) or **Not found**
+(the "Check by hand" guide). Count how many reach Found it, and how many
+open the hand check after a miss.

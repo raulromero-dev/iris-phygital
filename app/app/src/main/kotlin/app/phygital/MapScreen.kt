@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -105,14 +106,14 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
     val c = cap
 
     Backdrop(verdict?.hot == true) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
-            .padding(top = 16.dp, bottom = TAB_BAR_SPACE),   // scrolls under the floating tab bar
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 18.dp)
+            .padding(top = 16.dp, bottom = TAB_BAR_SPACE),   // scrolls under the floating tab bar; the backdrop runs under the status bar
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(40.dp).background(Glass, CircleShape).border(1.dp, GlassEdge, CircleShape).clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center) { Ico(Ic.BACK, Navy, 20.dp) }
+                Box(Modifier.size(40.dp).clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center) { Ico(Ic.BACK, HeadInk, 24.dp) }
                 Column {
-                    Eyebrow(if (link == LinkState.CONNECTED) "Walk the room" else "Pair the companion first", if (link == LinkState.CONNECTED) Slate else Amber)
+                    Eyebrow(if (link == LinkState.CONNECTED) "Walk the room" else "Pair the companion first", HeadInkSoft)
                     Text("Room map", style = MaterialTheme.typography.headlineMedium)
                 }
             }
@@ -132,7 +133,7 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
                 }
                 Spacer(Modifier.height(10.dp))
                 Canvas(Modifier.fillMaxWidth().aspectRatio((w + 0.6f) / (h + 0.6f))
-                    .background(Paper.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp))
                     .pointerInput(Unit) { detectTapGestures { o -> tap(o, Size(size.width.toFloat(), size.height.toFloat())) } }) {
                     val g = Geo(size, w, h)
                     drawMap(g, spots, verdict, target)
@@ -204,7 +205,7 @@ fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit
                     else -> {
                         Text(guide?.head ?: "Pick a lead above", style = MaterialTheme.typography.titleMedium,
                             color = if (guide?.close == true) Ember else Navy)
-                        Text(guide?.body ?: "Choosing one makes Phygital follow it.", style = MaterialTheme.typography.bodySmall)
+                        Text(guide?.body ?: "Choosing one makes Iris follow it.", style = MaterialTheme.typography.bodySmall)
                         // live direction: the arrow's bearing against where the phone faces now (same frame, both from yaw0),
                         // shown only near the spot the arrow belongs to, since it was measured there
                         val g = guide
@@ -264,9 +265,9 @@ private fun Progress(pct: Float, color: Color) {
 private fun Stepper(label: String, minus: () -> Unit, plus: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.background(Glass, Pill).border(1.dp, GlassEdge, Pill).padding(horizontal = 4.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(26.dp).background(Color(0xFFE6EDF7), CircleShape).clickable { minus() }, contentAlignment = Alignment.Center) { Text("–", color = Navy, fontWeight = FontWeight.Bold) }
+        Box(Modifier.size(26.dp).background(Tile, CircleShape).clickable { minus() }, contentAlignment = Alignment.Center) { Text("–", color = Navy, fontWeight = FontWeight.Bold) }
         Text(label, style = MaterialTheme.typography.labelMedium, color = Navy, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Box(Modifier.size(26.dp).background(Color(0xFFE6EDF7), CircleShape).clickable { plus() }, contentAlignment = Alignment.Center) { Text("+", color = Navy, fontWeight = FontWeight.Bold) }
+        Box(Modifier.size(26.dp).background(Tile, CircleShape).clickable { plus() }, contentAlignment = Alignment.Center) { Text("+", color = Navy, fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -311,7 +312,7 @@ private fun DrawScope.drawMap(g: Geo, spots: List<WalkSpot>, v: Verdict?, mac: S
     for ((cxm, cym) in listOf(0f to 0f, g.w to 0f, 0f to g.h, g.w to g.h)) {
         val done = spots.any { hypot(it.x - cxm, it.y - cym) < 1f }
         val p = g.px(cxm, cym)
-        drawCircle(if (done) Navy else Paper, 11f, p)
+        drawCircle(if (done) Good else Paper, 11f, p)
         drawCircle(if (done) Navy else Faint, 11f, p, style = Stroke(2f, pathEffect = if (done) null else PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
         if (done) { drawLine(Paper, p + Offset(-5f, 0f), p + Offset(-1f, 4f), 2.5f); drawLine(Paper, p + Offset(-1f, 4f), p + Offset(6f, -4f), 2.5f) }
     }

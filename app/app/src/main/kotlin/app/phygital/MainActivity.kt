@@ -8,6 +8,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.concurrent.Executors
@@ -62,6 +65,10 @@ class MainActivity : ComponentActivity(), LinkListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Look v2 (2026-11-30): draw under the system bars like the iPhone, dark status icons on the
+        // pale pink top, light navigation icons on the dark green bottom.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         thermal = HeatDetector(this)
         motion = Motion(this)
         Walk.onQuarter = { buzz() }               // a tick every 90° of a room-map turn
@@ -106,7 +113,8 @@ class MainActivity : ComponentActivity(), LinkListener {
                 // The tab bar floats over the pages (2026-11-22, like the iOS Liquid Glass bar):
                 // pages scroll underneath it and keep TAB_BAR_SPACE free at their end.
                 Scaffold(containerColor = Mist) { pad ->
-                    Box(Modifier.padding(top = pad.calculateTopPadding())) {
+                    // edge to edge (look v2): each page's backdrop runs under the status bar and pads itself
+                    Box(Modifier) {
                         when (tabs[tab].first) {
                             "Sweep" -> when (sub) {
                                 "heat" -> HeatScreen(onBack = { sub = null })
@@ -116,7 +124,8 @@ class MainActivity : ComponentActivity(), LinkListener {
                                     onLocate = { link?.send("TARGET,${c.mac}"); sub = "locate" },
                                     onConfirm = { ConfirmRun.start(c.mac, c.name); sub = "confirm" }) } ?: run { sub = null }
                                 "locate" -> LocateScreen(onBack = { sub = null }, onSound = { link?.send("SOUND,${if (it) 1 else 0}") },
-                                    onAuto = { link?.send("TARGET,AUTO") })
+                                    onAuto = { link?.send("TARGET,AUTO") }, onTarget = { link?.send("TARGET,$it") },
+                                    onLog = { tab = 1; sub = null }, onInfo = { picked = it; sub = "device" })
                                 "map" -> MapScreen(onBack = { sub = null }, onTarget = { mac -> link?.send("TARGET,$mac") },
                                     onFind = { sub = "locate" }, onSave = { saveWalk() },
                                     motionStart = { motion.start() }, motionStop = { motion.stop() })
@@ -157,7 +166,7 @@ class MainActivity : ComponentActivity(), LinkListener {
     // Evidence export: the CSV goes to whatever the user picks in the share sheet (mail, notes, files).
     private fun export() {
         val i = Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, "Phygital evidence log")
+            .putExtra(Intent.EXTRA_SUBJECT, "Iris evidence log")
             .putExtra(Intent.EXTRA_TEXT, Log.csv())
         runCatching { startActivity(Intent.createChooser(i, "Export evidence report")) }
     }
@@ -277,25 +286,25 @@ class MainActivity : ComponentActivity(), LinkListener {
 // Room the pages leave free at their end for the floating tab bar.
 val TAB_BAR_SPACE = 104.dp
 
-// Bottom tab bar as in the Figma component sheet: icon in a soft pill when selected, label under
-// it. Since 2026-11-22 a floating translucent capsule over the pages, like the iOS Liquid Glass bar
-// (Compose has no backdrop blur without a library, so it is see-through, not frosted).
+// Bottom tab bar: a floating dark capsule over the pages, like the iPhone's Liquid Glass bar (look
+// v2, 2026-11-30; Compose has no backdrop blur without a library, so it is a dark tint instead of
+// frosted glass). White icons, the selected one in a faint pill, label under it.
 @Composable
 fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     Row(
         modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()
             .shadow(12.dp, Pill, clip = false)
-            .background(Paper.copy(alpha = 0.72f), Pill).border(1.dp, Color.White.copy(alpha = 0.6f), Pill)
+            .background(Color(0xFF141917).copy(alpha = 0.86f), Pill).border(1.dp, Color.White.copy(alpha = 0.12f), Pill)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         tabs.forEachIndexed { i, (name, ic) ->
             val on = i == selected
             Column(Modifier.weight(1f).clickable { onSelect(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.background(if (on) Color(0xFFE6EDF7) else Color.Transparent, Pill).padding(horizontal = 18.dp, vertical = 5.dp)) {
-                    Ico(ic, if (on) Navy else Faint, 22.dp)
+                Box(Modifier.background(if (on) Color.White.copy(alpha = 0.12f) else Color.Transparent, Pill).padding(horizontal = 18.dp, vertical = 5.dp)) {
+                    Ico(ic, if (on) TextHi else TextMid, 22.dp)
                 }
-                Text(name, fontSize = 11.sp, color = if (on) Navy else Faint)
+                Text(name, fontSize = 12.sp, color = if (on) TextHi else TextMid, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
             }
         }
     }

@@ -5,6 +5,88 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · Android: the iPhone's look v2, named Iris
+
+Why: Aaron saw the Android app still in the v1 navy look (kept on purpose since
+2026-11-22 "until the team settles") next to the iPhone's v2, and asked for the
+restyle. **Look only: no screen, flow, rule or threshold changed.**
+- **`Theme.kt`:** the iPhone palette under the same names and values as
+  `Theme.swift` (CocoBlack, HeatherBerry, TextHi/Mid/Lo, HeadInk, Card, Tile,
+  Rule, Solid, Good, Warn, LightPill…). The v1 names the screens use (Navy,
+  Glass, Ember, Slate, Faint, Line, Leaf, Amber, Sky, Mist) now point at their
+  v2 roles, so every screen restyled without renaming hundreds of uses: read
+  Navy as "ink", Glass as "card". Type scale as on iOS (medium titles, white
+  on cards, dark ink for page titles). Dark colour scheme, so dialogs and text
+  fields are dark with white text. **Backdrop** = the iPhone's gradient, four
+  glows and the same film grain (same LCG and seed).
+- **`Ui.kt`:** components as in `Ui.swift`: 26 dp dark cards, caps tracked
+  eyebrows, the dark header pill, white selected chips, segmented control on a
+  card, caps risk badges in the iPhone's colours, 50 dp pill buttons
+  (`filled = false` = the faint tile; `color = LightPill` gets dark text), tile
+  icon circles, 17 sp row titles, a pink switch.
+- **Tab bar (`MainActivity.kt`):** a dark capsule with white icons (no blur in
+  Compose without a library, so a dark tint, not frosted).
+- **Edge to edge:** the backdrop runs under the status bar (dark icons on the
+  pink top) and the navigation bar, as on iOS; pages pad themselves.
+- **Screens:** page titles and back arrows in dark ink on the pink top;
+  numbered steps and call buttons white with dark text; the week bars' "today"
+  in pink; dialogs on Solid.
+- **Iris:** launcher label "Iris" and an adaptive icon made from the iPhone's
+  `AppIcon.png` (`drawable-nodpi/ic_iris_bg/fg.png`, `mipmap-anydpi-v26/ic_iris.xml`);
+  text the user reads says Iris ("Iris companion", the export subject, the
+  room-map guide). The board's Bluetooth name is still "Phygital", so the
+  "forget Phygital in Bluetooth settings" lines keep it.
+- **Unchanged on purpose:** the weather decoy (`Discreet.kt`, `Weather.kt`)
+  keeps its own colours and the "Weather" launcher alias.
+- Comments in `Theme.swift` and the `app/` line in CLAUDE.md updated.
+**Tested:** built and installed on Aaron's OnePlus (CPH2583): Sweep, Log, Help
+and Profile checked by screenshot. Not checked on the phone yet: Locate (needs
+the board paired), dialogs, the room map, the decoy (not opened: Hide would
+change discreet-mode state).
+
+## 2026-11-30 · Aaron · ios/smooth-locator-ring · apps: Locate laid out like the board, with Found it / Not found
+
+Why: the board's touch-screen Locate page and the apps' Locate looked different
+(Aaron asked the app to match the board), and the team's information
+architecture has Locate end in "Signal found → Mark as threat → recorded in the
+log" or "Signal not found → Suggest manual check → Manual sweep guide", which
+the apps didn't have. Design pass with the apple-design skill (hierarchy,
+undo, feedback, reduced motion). **No detection rule, threshold or weight
+changed; the on-device buttons are unchanged (Aaron's call).**
+- **Locate card (`Screens.swift` FindCard, `Screens.kt` LocateScreen):** the
+  board's layout (`tft_ui.h` renderLocate): the target's name, a 200 pt ring
+  with the board's inner glow (leaf green, rose/ember above −55 dBm), the
+  number, the distance word, then **Next** (wide, rose) and **Auto**. Next does
+  what the board's does (`cycleTarget`): the next candidate in the board's own
+  DEV order, AUTO after the last, sent as `TARGET,<mac>` / `TARGET,AUTO` (no new
+  command). Kept from the old card: Warmer/Colder, Wi-Fi and Bluetooth readings,
+  the clicks switch, and the ring glide (now on Android too).
+- **"What is this?" link** under the target's name opens the device card it came from.
+- **Did you find it?** **Found it** writes a log entry marked found by you
+  (`found: "locate"`), with a success haptic and an alert offering Open Log,
+  **Undo** (removes that entry) or OK. **Not found** offers Check by hand,
+  It's mine (the existing "My devices"), or Keep looking.
+- **Check by hand** (new sheet/screen): where small cameras hide, a flashlight
+  lens-glint check (the manual stand-in for the IR glint that isn't built),
+  warmth; "I found something" logs it as found by hand (`found: "hand"`).
+- **Log (`Log.swift` / `Log.kt`):** optional `found` field (older lines still
+  load), rows say "Found by you", CSV gets a `found_by_you` column at the end.
+- **iOS Locate** opens on the card now (it was below the room map); the lead
+  picker and map follow for the walk.
+- **iOS tab bar fix:** with Debug on, six tabs needed ~444 pt and pushed every
+  page off both edges of a 402 pt iPhone 18 Pro. The selection pill narrows
+  with more than five tabs. Not a problem without Debug.
+- **Reduced Motion (iOS):** the ring steps instead of gliding.
+- `docs/TESTING.md` scenario 10: what to count now that Locate has an ending.
+**Tested:** iOS builds and runs in the simulator against Alpha over
+`tools/bridge.py` (port 8767; 8766 was taken): Next moved the target, the ring
+filled rose at −47 dBm "Close", Found it → alert → Open Log showed "Found by
+you", Not found → Check by hand opened the guide; pages fit with six tabs.
+Android builds (needed `./gradlew clean` after a stale-cache failure); **not
+yet run on an Android phone** (Aaron will test). Undo and It's mine not yet tapped.
+**Next person:** Android colours are the old palette (Ember/Leaf/Navy on
+white) until the app restyle; the layout already matches.
+
 ## 2026-11-30 · Aaron · ios/smooth-locator-ring · merge main (Raul's haptics) into the locator-ring branch
 
 Why: to bring PR #2 up to date with Raul's vibration motors before flashing the

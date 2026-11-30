@@ -26,7 +26,9 @@
          be copied to Google Drive by Auto Backup. -->
     <application
         android:allowBackup="false"
-        android:label="phygital"
+        android:label="Iris"
+        android:icon="@mipmap/ic_iris"
+        android:roundIcon="@mipmap/ic_iris"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity

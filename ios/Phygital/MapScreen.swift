@@ -32,6 +32,8 @@ struct LocateScreen: View {
     let onSave: () -> Void
     let onSound: (Bool) -> Void
     let onAuto: () -> Void
+    let onLog: () -> Void                      // "Open Log" after Found it
+    let onInfo: (Cand) -> Void                 // "What is this?" for the target
     let motionStart: () -> Void
     let motionStop: () -> Void
     @State private var scanning = false        // LiDAR room scan (RoomScan.swift) on screen
@@ -56,6 +58,10 @@ struct LocateScreen: View {
                     VStack(alignment: .leading, spacing: 14) {
                         Header(name.map { "Targeting \($0)" } ?? (target == nil ? "Pick a lead to follow" : "Targeting a device"), "Locate",
                                onBack: onBack) { CompanionPill(onPair: onPair, onOpen: onCompanion) }
+
+                        // ring first, like the board's Locate page (2026-11-30); the lead picker and the
+                        // room map follow below for the walk
+                        FindCard(onSound: onSound, onAuto: onAuto, onTarget: onTarget, onLog: onLog, onInfo: onInfo).id("find")
 
                         // which lead to map: choosing one makes it the locator target (fine readings)
                         ScrollView(.horizontal, showsIndicators: false) {
@@ -202,8 +208,6 @@ struct LocateScreen: View {
                                 Text("A lead, not a verdict.").ts(.label)
                             }
                         }
-
-                        FindCard(onSound: onSound, onAuto: onAuto).id("find")
 
                         if plan != nil {
                             Text(ar.tracking == "good" ? "Tracking with LiDAR: the dot is where the phone is."

@@ -445,11 +445,52 @@ private struct ToolCard: View {
 }
 
 // ---------------------------------------------------------------- find (hot or cold), inside Locate
-/// The hot/cold dial kept from v1 (the design drops it; it's what finds the last metre).
+// 2026-11-30: laid out like the touch screen's Locate page (tft_ui.h renderLocate), so the board
+// and the phone look the same: the target's name, a big ring with a glow that warms as you get
+// closer (leaf green, rose within arm's reach), the number, the distance word, Next and Auto.
+// Same scale as the board (-90 empty .. -30 full) and the same -55 dBm "close" line.
+// The phone keeps what its bigger screen can afford: Warmer/Colder, the two radios, the sound switch.
+// Then the ending the team's flow chart asks for: Found it (logged as found by you) or Not found
+// (check by hand, mark it as yours, or keep looking). Port: Screens.kt LocateScreen.
 struct FindCard: View {
     let onSound: (Bool) -> Void
     let onAuto: () -> Void
+    let onTarget: (String) -> Void
+    let onLog: () -> Void
+    let onInfo: (Cand) -> Void                 // "What is this?" for the target (DeviceScreen)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hist: [Int] = []
+    @State private var saved = false           // "Saved to your Log"
+    @State private var lastSaved: Entry?       // for Undo
+    @State private var savedCount = 0          // drives the success haptic
+    @State private var notFound = false        // the Not found choices
+    @State private var manual = false          // the check-by-hand sheet
+
+    /// The board's Next (cycleTarget in Phygital.ino), done from the phone: the candidate after
+    /// the current one in the board's own order, and AUTO after the last, as the board does.
+    private func next(_ s: AppState) {
+        let cands = s.cands
+        let i = s.status.flatMap { st in st.mode == "fixed" ? cands.firstIndex { $0.mac.caseInsensitiveCompare(st.mac) == .orderedSame } : nil }
+        let n = i.map { $0 + 1 } ?? 0
+        if n >= cands.count { onAuto() } else { onTarget(cands[n].mac) }
+    }
+
+    /// The target as a candidate, for the log and "It's mine". It may have dropped off the
+    /// board's list (not heard for a while), so fall back to what STATUS and LOC say.
+    private func targetCand(_ s: AppState) -> Cand? {
+        guard let st = s.status, !st.mac.isEmpty, st.mac != "-" else { return nil }
+        if let c = s.cands.first(where: { $0.mac.caseInsensitiveCompare(st.mac) == .orderedSame }) { return c }
+        return Cand(mac: st.mac, radio: s.loc?.wifi != nil ? "W" : "B", rssi: s.loc?.fused ?? -100, weight: 0, age: 0,
+                    name: st.name.isEmpty ? "Device" : st.name)
+    }
+
+    private func markFound(_ s: AppState, how: String) {
+        guard let c = targetCand(s) else { return }
+        lastSaved = EvidenceLog.shared.markFound(mac: c.mac, radio: c.radio, name: c.name, weight: c.weight,
+                                                 rssi: s.loc?.fused ?? c.rssi, room: s.room, how: how)
+        savedCount += 1
+        saved = true
+    }
 
     var body: some View {
         let s = AppState.shared
@@ -460,41 +501,68 @@ struct FindCard: View {
         let close = fused.map { $0 > -55 } ?? false
         let hasTarget = st.map { !$0.mac.isEmpty && $0.mac != "-" } ?? false
         let pct = fused.map { rssiPct($0) } ?? 0
+        let tint = close ? Accent : Good                      // the board's C_ROSE / C_LEAF
+        let name = st.flatMap { $0.name.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0.name }
+        let title = hasTarget ? (name ?? "Device") : st?.mode == "none" ? "No target" : "No lead yet"
+        let word: String = !hasTarget ? "Pick a lead on Sweep"
+            : fused == nil ? "Not heard, move slowly"
+            : trend > 1.5 ? "Warmer ↑" : trend < -1.5 ? "Colder ↓"
+            : (loc.map { $0.label.lowercased().capitalizingFirst() } ?? "")
 
         GlassCard(pad: 18) {
-            HStack {
-                Eyebrow("Find · hot or cold", TextHi); Spacer()
-                if st?.mode == "fixed" { Chip("Auto", false, onAuto) } else { Text("auto target").ts(.label) }
+            Text(title).ts(.titleLarge).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity)
+            // the item's info stays one tap away (the "What is this?" card it was opened from)
+            if hasTarget, let c = targetCand(s) {
+                VGap(2)
+                Text("What is this?").font(.system(size: 14, weight: .semibold)).foregroundStyle(AccentText)
+                    .frame(maxWidth: .infinity).tappable { onInfo(c) }
             }
             VGap(14)
-            HStack(spacing: 18) {
-                ZStack {
-                    Circle().stroke(Color.white.opacity(0.14), lineWidth: 8)
-                    Circle().trim(from: 0, to: pct).stroke(close ? Accent : TextHi, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        // Smooth the ring between LOC lines (2026-11-29, iOS only for now): the board
-                        // sends one every 250 ms (LOC_MS in Phygital.ino), so a linear glide of the same
-                        // length keeps it moving without lagging behind, and "warmer" reads as a trend
-                        // instead of flicker. The colour change at arm's reach fades rather than flashes.
-                        // The dBm number below stays instant on purpose: rolling digits at 4 Hz never settle.
-                        .animation(.linear(duration: 0.25), value: pct)
-                        .animation(.easeOut(duration: 0.2), value: close)
-                    VStack(spacing: 0) {
-                        Text(fused.map { "\($0)" } ?? "…").font(.system(size: 38, weight: .medium)).foregroundStyle(close ? AccentText : TextHi)
-                        Text("dBm").ts(.label)
-                    }
+            ZStack {
+                // the glow inside the ring: faint when far, warmer as you close in (board: 0.05 + 0.35 × pct)
+                Circle().fill(RadialGradient(colors: [tint.opacity(0.05 + 0.35 * pct), .clear], center: .center, startRadius: 0, endRadius: 100))
+                Circle().stroke(Color.white.opacity(0.14), lineWidth: 12)
+                Circle().trim(from: 0, to: pct).stroke(tint, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    // Smooth the ring between LOC lines (2026-11-29): the board sends one every 250 ms
+                    // (LOC_MS in Phygital.ino), so a linear glide of the same length keeps it moving
+                    // without lagging behind, and "warmer" reads as a trend instead of flicker.
+                    // The number stays instant on purpose: rolling digits at 4 Hz never settle.
+                    // Reduce Motion: the ring steps instead of gliding (it's information, not decoration)
+                    .animation(reduceMotion ? nil : .linear(duration: 0.25), value: pct)
+                VStack(spacing: 0) {
+                    Text(fused.map { "\($0)" } ?? "…").font(.system(size: 56, weight: .semibold)).tracking(-1.5).monospacedDigit().foregroundStyle(TextHi)
+                    Text("dBm").ts(.label)
                 }
-                .frame(width: 128, height: 128)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(fused == nil ? (hasTarget ? "Not heard" : "Pick a lead")
-                         : trend > 1.5 ? "Warmer ↑" : trend < -1.5 ? "Colder ↓" : (loc.map { $0.label.lowercased().capitalizingFirst() } ?? ""))
-                        .ts(.titleLarge, trend > 1.5 || close ? AccentText : TextHi)
-                    Text(fused == nil ? (hasTarget ? "Move slowly." : "Choose one above.") : close ? "Within arm's reach." : "Above −55 dBm is within arm's reach.")
-                        .ts(.bodySmall)
-                    HStack(spacing: 8) {
-                        Text("Wi-Fi \(loc?.wifi.map(String.init) ?? "–")").ts(.label, TextMid)
-                        Text("BLE \(loc?.ble.map(String.init) ?? "–")").ts(.label, TextMid)
-                    }
+            }
+            .animation(.easeOut(duration: 0.2), value: close)   // the colour change at arm's reach fades
+            .frame(width: 200, height: 200).frame(maxWidth: .infinity)
+            VGap(12)
+            Text(word).ts(.titleLarge, hasTarget && (close || trend > 1.5) ? AccentText : TextHi).frame(maxWidth: .infinity)
+            VGap(4)
+            Text("Wi-Fi \(loc?.wifi.map(String.init) ?? "–") · Bluetooth \(loc?.ble.map(String.init) ?? "–")")
+                .ts(.label, TextMid).frame(maxWidth: .infinity)
+            VGap(14)
+            // the board's two buttons: Next (rose, wide) and Auto (dark, dim while already on auto)
+            HStack(spacing: 10) {
+                PillButton("Next", { next(s) }, wide: true, style: .accent, enabled: st != nil)
+                PillButton("Auto", onAuto, style: .ghost, enabled: st != nil && st?.mode != "auto")
+            }
+            if hasTarget {
+                VGap(14); HLine(); VGap(12)
+                Text("Did you find it?").ts(.titleMedium)
+                VGap(10)
+                HStack(spacing: 10) {
+                    PillButton("Found it", { markFound(s, how: "locate") }, wide: true, style: .light, icon: .check)
+                    PillButton("Not found", { notFound = true }, wide: true, style: .ghost)
+                        // anchored to the button, so the choices come out of what was tapped
+                        .confirmationDialog("Not found yet?", isPresented: $notFound, titleVisibility: .visible) {
+                            Button("Check by hand") { manual = true }
+                            if let c = targetCand(s) { Button("It's mine") { KnownDevices.shared.add(c, label: "") } }
+                            Button("Keep looking", role: .cancel) {}
+                        } message: {
+                            Text("Signals bounce off walls and furniture, so the strongest spot isn't always where the device is.")
+                        }
                 }
             }
             VGap(10)
@@ -504,6 +572,54 @@ struct FindCard: View {
             }
         }
         .onChange(of: fused) { _, f in if let f, hist.last != f { hist = Array((hist + [f]).suffix(8)) } }
+        .sensoryFeedback(.success, trigger: savedCount)   // fires with the alert, the moment it's logged
+        .alert("Saved to your Log", isPresented: $saved) {
+            Button("Open Log", action: onLog)
+            Button("Undo", role: .destructive) { if let e = lastSaved { EvidenceLog.shared.remove(e) }; lastSaved = nil }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Marked as found by you, with the time, room and signal. Take a photo of it where it is before you touch it.")
+        }
+        .sheet(isPresented: $manual) {
+            ManualCheckSheet(onFound: { manual = false; markFound(s, how: "hand") }, onDone: { manual = false })
+        }
+    }
+}
+
+// ---------------------------------------------------------------- manual check (from Not found)
+// The flow chart's "Suggest manual check → Manual sweep guide" (2026-11-30). The places small
+// cameras are usually hidden, and a flashlight check for a lens glint until the board can look
+// for one itself (IR glint isn't built). Found something → logged as found by hand.
+private let MANUAL_STEPS: [(Ic, String, String)] = [
+    (.camera, "Look where it can see you", "Facing the bed, the shower, the sofa or a desk. Start with what points at those."),
+    (.device, "Check things that are always plugged in", "Phone chargers, USB plugs, clocks, smoke detectors, speakers, TV boxes, air purifiers."),
+    (.scan, "Check small gaps", "Picture frames, plants, shelves, vents, books, tissue boxes, holes that look out of place."),
+    (.locate, "Look for a lens glint", "Turn the lights off. Hold your phone's flashlight next to your eyes and sweep slowly: a lens shines back as a small blue or purple dot."),
+    (.heat, "Feel for warmth", "Cameras run warm. The Heat view on Sweep can help when the companion has its thermal camera."),
+]
+
+struct ManualCheckSheet: View {
+    let onFound: () -> Void
+    let onDone: () -> Void
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Check by hand").ts(.headline)
+                Text("Go slowly, one wall at a time. Don't unplug or break anything you don't own: take photos instead.").ts(.body, TextMid)
+                GlassCard(pad: 16) {
+                    ForEach(Array(MANUAL_STEPS.enumerated()), id: \.offset) { i, st in
+                        if i > 0 { HLine() }
+                        RowItem(st.0, st.1, st.2) { EmptyView() }
+                    }
+                }
+                PillButton("I found something", onFound, wide: true, style: .accent, icon: .check)
+                PillButton("Nothing found", onDone, wide: true, style: .ghost)
+                Text("A lead, not a verdict. If you feel unsafe, leave and get help first.").ts(.bodySmall, TextMid)
+            }
+            .padding(20)
+        }
+        .background(CocoBlack.ignoresSafeArea())
+        .presentationDetents([.large])
     }
 }
 
@@ -650,6 +766,8 @@ struct LogScreen: View {
                         if i > 0 { HLine() }
                         RowItem(e.kind == "wifi" ? .camera : e.kind == "ble" ? .bt : .thermo,
                                 "\(e.name) · \(e.kind == "wifi" ? "Wi-Fi" : e.kind == "ble" ? "BLE" : "Heat")",
+                                // "Found by you" first: the user's own word outranks the automatic entries
+                                (e.found != nil ? "Found by you · " : "") +
                                 "\(e.room) · \(fmt("h:mm a", e.at))\(e.kind != "heat" ? " · \(e.rssi) dBm" : "")", trailing: {
                             RiskBadge(e.risk)   // rows open nothing yet, so no chevron
                         })

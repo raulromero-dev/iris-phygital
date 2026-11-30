@@ -229,6 +229,8 @@ struct RootView: View {
                         case "locate": LocateScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil },
                                                     onTarget: { ctl.send("TARGET,\($0)") }, onSave: { ctl.saveWalk() },
                                                     onSound: { ctl.send("SOUND,\($0 ? 1 : 0)") }, onAuto: { ctl.send("TARGET,AUTO") },
+                                                    onLog: { tab = 1; sub = nil },
+                                                    onInfo: { picked = $0; sub = "device" },
                                                     motionStart: { ctl.motion.start() }, motionStop: { ctl.motion.stop() })
                         default: SweepScreen(onPair: { ctl.pair() }, onCompanion: { tab = 3 },
                                              onPick: { c in picked = c; sub = "device" }, onOpen: { sub = $0 },
@@ -280,8 +282,10 @@ struct TabBar: View {
             ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
                 let on = i == selected
                 VStack(spacing: 6) {
+                    // Narrower selection pill when Debug adds a sixth tab (2026-11-30): six tabs at 22 pt
+                    // need ~444 pt and a 402 pt iPhone pushed every page off both edges.
                     Ico(t.1, on ? TextHi : TextMid, 24)
-                        .padding(.horizontal, 22).padding(.vertical, 7)
+                        .padding(.horizontal, tabs.count > 5 ? 12 : 22).padding(.vertical, 7)
                         .background(on ? Color.white.opacity(0.12) : .clear, in: Capsule())
                         .overlay(alignment: .topTrailing) {
                             if t.0 == "Sweep" && badge > 0 {

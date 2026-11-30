@@ -248,7 +248,7 @@ object Walk {
         if (fine.size < 3) {
             val k = 3 - fine.size
             return Verdict("rough so far",
-                "Only rough readings for this one. Phygital is following it now: measure $k more spot${if (k == 1) "" else "s"}.",
+                "Only rough readings for this one. Iris is following it now: measure $k more spot${if (k == 1) "" else "s"}.",
                 rough = true, max = heard.maxOf { it.second.v }, points = heard)
         }
         val max = fine.maxOf { it.second.v }
