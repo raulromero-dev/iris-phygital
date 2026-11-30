@@ -23,3 +23,16 @@ const float LOC_DT_MAX_S   = 5.0f;   // UNCALIBRATED
 // never reach the cap and stay time-based; sparse tags fall back to at most
 // this weight per advert, so one bad advert cannot take over.
 const float LOC_ALPHA_MAX  = 0.5f;   // UNCALIBRATED
+
+// ---- Haptics (2026-11-29): four DRV2605L motor drivers behind a TCA9548A mux ----
+// Motor type: false = ERM (eccentric/coin, open loop, what the sensor node used),
+// true = LRA (linear resonant, open loop). Wrong type = weak or no vibration.
+const bool     HAPTIC_LRA      = false;
+// Weakest strength used when the target is at the far end (RTP 0..127). Below ~30
+// an ERM may not start spinning at all. UNCALIBRATED
+const uint8_t  HAPTIC_MIN_AMP  = 45;
+// Length of one pulse; the gap between pulses follows the buzzer's 1000 -> 120 ms rhythm.
+// An ERM needs ~40-60 ms to spin up, so shorter pulses feel like nothing. UNCALIBRATED
+const uint32_t HAPTIC_PULSE_MS = 70;
+// How often to look for the hub again when it isn't answering (plugged in later, or lost).
+const uint32_t HAPTIC_RETRY_MS = 5000;

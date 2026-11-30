@@ -108,6 +108,10 @@ Adafruit_MLX90640 mlx;
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 const int BUTTON_PIN = D1;       // expansion board user button
 const int BUZZER_PIN = A3;       // expansion board buzzer
+// haptics state (the motors and their task are in the "Haptics" section; the commands need these first)
+volatile bool hapticOn = true;            // HAPTIC,0|1
+volatile bool hapticTestReq = false;      // HAPTIC,T: each motor in turn
+volatile uint8_t hapticMask = 0;          // motors found (bit i = front, left, right, back)
 
 // ======================= Thermal data ===========================
 // The thermal camera is optional: without it Wi-Fi, Bluetooth and the locator
@@ -743,6 +747,11 @@ void handleLine(const char *line, bool fromPhone = false) {
     forgetPhones("serial");
   } else if (!strncmp(line, "TFT,", 4)) {
     tftCommand(line + 4);                             // bench tuning of the touch screen (tft_ui.h)
+  } else if (!strncmp(line, "HAPTIC,", 7)) {
+    // HAPTIC,1 / HAPTIC,0 vibration on/off; HAPTIC,T buzzes front, left, right, back in turn
+    if (line[7] == 'T') hapticTestReq = true;
+    else hapticOn = line[7] == '1';
+    Serial.printf("HAPTIC -> %s, motors 0x%X\n", line[7] == 'T' ? "test" : hapticOn ? "on" : "off", hapticMask);
   } else if (!strncmp(line, "PING", 4)) {
     // the app's "Find device": a toast on the board's own screen and, unless the
     // user chose silence (discreet mode = SOUND,0), a short chirp
@@ -1346,6 +1355,124 @@ void beepTask(void *) {
     } else {
       vTaskDelay(pdMS_TO_TICKS(100));
     }
+  }
+}
+
+// ======================= Haptics (2026-11-29) ===================
+// Four vibration motors around the device, each on its own DRV2605L driver. All four
+// drivers answer at 0x5A, so they sit behind a TCA9548A I2C multiplexer at 0x70 on the
+// shared bus (SDA D4, SCL D5), one mux channel each (Raul's wiring, checked with an I2C
+// scan on 2026-11-29: DRV2605L device id 7 on channels 0, 2, 4 and 7):
+//   ch0 front - ch2 left - ch4 right - ch7 back
+// Hot/cold by touch, for the same two cases the buzzer clicks for: the locator target on
+// LOCATE, the nearest away-from-owner tracker on TRACKERS. Closer means three things at
+// once: stronger (amplitude), faster (pulse rate, like the clicks) and more motors (one
+// per distance band, added in the wiring order front, left, right, back: FAR 1, NEAR 2,
+// CLOSE 3, VERY CLOSE all 4, which buzz continuously). Independent of SOUND and of discreet
+// mode: vibration is the silent cue, and a power bank in a pocket can buzz.
+// The motors are driven in real-time playback (RTP): one register sets the strength, so
+// no effect library is needed. ERM (coin/eccentric) motors in open loop by default, as the
+// sensor-node firmware used them; set HAPTIC_LRA in config.h for linear resonant motors.
+// Only hapticTask touches the mux and the drivers. The screen, OLED and thermal camera are
+// on the main bus upstream of the mux, so whichever channel is selected never hides them;
+// Wire locks per transaction, so the tasks interleave safely.
+const uint8_t HAPTIC_MUX = 0x70, HAPTIC_DRV = 0x5A;
+const uint8_t HAPTIC_CH[4] = {0, 2, 4, 7};                       // front, left, right, back
+const char *const HAPTIC_NAMES[4] = {"front", "left", "right", "back"};
+int8_t hapticLevel[4] = {-1, -1, -1, -1};                        // last RTP value written, -1 unknown
+
+bool hapticSelect(int i) {
+  Wire.beginTransmission(HAPTIC_MUX); Wire.write(1 << HAPTIC_CH[i]);
+  return Wire.endTransmission() == 0;
+}
+bool hapticWrite(uint8_t reg, uint8_t v) {
+  Wire.beginTransmission(HAPTIC_DRV); Wire.write(reg); Wire.write(v);
+  return Wire.endTransmission() == 0;
+}
+int hapticRead(uint8_t reg) {
+  Wire.beginTransmission(HAPTIC_DRV); Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return -1;
+  if (Wire.requestFrom(HAPTIC_DRV, (uint8_t)1) != 1) return -1;
+  return Wire.read();
+}
+
+// Finds the mux and every driver behind it and puts each in RTP mode at zero.
+void hapticProbe() {
+  hapticMask = 0;
+  Wire.beginTransmission(HAPTIC_MUX);
+  if (Wire.endTransmission() != 0) return;                       // no hub plugged in: stay quiet
+  for (int i = 0; i < 4; i++) {
+    hapticLevel[i] = -1;
+    if (!hapticSelect(i)) continue;
+    int st = hapticRead(0x00);                                   // STATUS: bits 7..5 = device id
+    if (st < 0) continue;
+    bool ok = hapticWrite(0x01, 0x00)                            // MODE: out of standby, internal trigger
+           && hapticWrite(0x1A, HAPTIC_LRA ? 0xB6 : 0x36)        // FEEDBACK: bit 7 = LRA, else ERM (datasheet defaults otherwise)
+           && hapticWrite(0x1D, HAPTIC_LRA ? 0xA1 : 0xA0)        // CONTROL3: open loop for the chosen motor type, signed RTP
+           && hapticWrite(0x02, 0x00)                            // RTP_INPUT: still
+           && hapticWrite(0x01, 0x05);                           // MODE: real-time playback
+    if (ok && hapticRead(0x01) == 0x05) { hapticMask |= 1 << i; hapticLevel[i] = 0; }
+  }
+  Wire.beginTransmission(HAPTIC_MUX); Wire.write(0); Wire.endTransmission();   // leave no channel open
+  if (hapticMask) {
+    Serial.print("HAPTIC: motors");
+    for (int i = 0; i < 4; i++) Serial.printf(" %s %s", HAPTIC_NAMES[i], hapticMask & (1 << i) ? "ok" : "MISSING");
+    Serial.printf(" (%s)\n", HAPTIC_LRA ? "LRA" : "ERM");
+  }
+}
+
+// Sets one motor's strength (0..127); writes only when it changed. A failed write
+// (unplugged) drops that motor until the next probe.
+void hapticDrive(int i, uint8_t amp) {
+  if (!(hapticMask & (1 << i)) || hapticLevel[i] == (int8_t)amp) return;
+  if (hapticSelect(i) && hapticWrite(0x02, amp)) hapticLevel[i] = amp;
+  else { hapticMask &= ~(1 << i); Serial.printf("HAPTIC: %s motor lost\n", HAPTIC_NAMES[i]); }
+}
+// The first `count` motors in wiring order at `amp`, the rest still.
+void hapticSet(int count, uint8_t amp) {
+  for (int i = 0; i < 4; i++) hapticDrive(i, i < count ? amp : 0);
+}
+
+// What the motors follow: the same sources as the buzzer clicks.
+bool hapticSource(int &rssi) {
+  if (page == 2) {
+    float r, w, b; bool ws, bs;
+    if (getTarget(r, w, b, ws, bs)) { rssi = (int)lroundf(r); return true; }
+    return false;
+  }
+  if (page == 3) return nearestTag(rssi);
+  return false;
+}
+
+void hapticTask(void *) {
+  uint32_t lastProbe = 0;
+  while (true) {
+    uint32_t now = millis();
+    if (!hapticMask) {                                           // not found yet, or lost: look again every 5 s
+      if (!lastProbe || now - lastProbe >= HAPTIC_RETRY_MS) { lastProbe = now; hapticProbe(); }
+      if (!hapticMask) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
+    }
+    if (hapticTestReq) {                                         // bench: which motor is where
+      hapticTestReq = false;
+      for (int i = 0; i < 4; i++) {
+        Serial.printf("HAPTIC test: %s (channel %d)%s\n", HAPTIC_NAMES[i], HAPTIC_CH[i], hapticMask & (1 << i) ? "" : " MISSING");
+        hapticDrive(i, 127); vTaskDelay(pdMS_TO_TICKS(400));
+        hapticDrive(i, 0);   vTaskDelay(pdMS_TO_TICKS(400));
+      }
+      continue;
+    }
+    int rssi;
+    if (!hapticOn || !hapticSource(rssi)) { hapticSet(0, 0); vTaskDelay(pdMS_TO_TICKS(100)); continue; }
+    float pct = constrain((rssi - RSSI_FAR) / (float)(RSSI_CLOSE - RSSI_FAR), 0.0f, 1.0f);
+    // one motor per distance band, same bands as the screen's words (proximityLabel)
+    int count = rssi > -40 ? 4 : rssi > -55 ? 3 : rssi > -70 ? 2 : 1;
+    uint8_t amp = HAPTIC_MIN_AMP + (uint8_t)lroundf(pct * (127 - HAPTIC_MIN_AMP));
+    hapticSet(count, amp);
+    if (count == 4) { vTaskDelay(pdMS_TO_TICKS(100)); continue; } // very close: a steady buzz
+    int period = map(constrain(rssi, RSSI_FAR, RSSI_CLOSE), RSSI_FAR, RSSI_CLOSE, 1000, 120);   // the clicks' rhythm
+    vTaskDelay(pdMS_TO_TICKS(HAPTIC_PULSE_MS));
+    hapticSet(0, 0);
+    vTaskDelay(pdMS_TO_TICKS(max(period - (int)HAPTIC_PULSE_MS, 20)));
   }
 }
 
@@ -1970,6 +2097,7 @@ void setup() {
   Serial.println("Bluetooth tracker scan + phone link started.");
 
   xTaskCreatePinnedToCore(beepTask, "beep", 2048, NULL, 1, NULL, 1);
+  xTaskCreatePinnedToCore(hapticTask, "haptic", 3072, NULL, 1, NULL, 1);   // four motors via the I2C mux, if fitted
   // 8 kB: CalculateTo uses a few hundred bytes of locals; the raw frame is static
   xTaskCreatePinnedToCore(thermalTask, "therm", 8192, NULL, 1, NULL, 1);
 }
