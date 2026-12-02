@@ -102,12 +102,17 @@ class MainActivity : ComponentActivity(), LinkListener {
         var scripted = false
         // for scripted runs: adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true
         intent?.let {
-            if (it.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { AppState.transport.value = "usb"; pair(); scripted = true }
+            if (it.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { usbAttached(); scripted = true }
             if (it.hasExtra("debug")) { AppState.debug.value = it.getBooleanExtra("debug", false); scripted = true }
             it.getStringExtra("transport")?.let { t -> AppState.transport.value = t; scripted = true }
             it.getStringExtra("bridge")?.let { h -> AppState.bridgeHost.value = h }
             if (it.getBooleanExtra("autoconnect", false)) pair()
+            // debug: made-up cellular rounds (Cellular.kt), to check the screens without the receiver
+            if (it.getBooleanExtra("cellsim", false) && AppState.debug.value) CellListener.simulate(this)
+            if (it.getBooleanExtra("followdemo", false)) FollowCheck.start(FollowPreset.DEMO)
         }
+        // the follow record (Follow.kt) carries on where it was when the app was closed
+        if (FollowCheck.shouldResume() && !FollowCheck.running.value) FollowCheck.start(FollowPreset.NORMAL)
         setContent {
             PhygitalTheme {
                 // discreet mode: the weather decoy covers everything, welcome screen included
@@ -134,7 +139,9 @@ class MainActivity : ComponentActivity(), LinkListener {
                         when (tabs[tab].first) {
                             "Sweep" -> when (sub) {
                                 "heat" -> HeatScreen(onBack = { sub = null })
-                                "follow" -> FollowScreen(onBack = { sub = null }, onFind = { mac -> link?.send("TARGET,$mac"); sub = "locate" })
+                                "follow" -> FollowScreen(onBack = { sub = null }, onFind = { mac -> link?.send("TARGET,$mac"); sub = "locate" },
+                                    onHistory = { sub = "followHistory" }, onCell = { on -> if (on) CellListener.connect(this@MainActivity) else CellListener.stop() })
+                                "followHistory" -> FollowHistoryScreen(onBack = { sub = "follow" }, onExport = ::exportFollow)
                                 "confirm" -> ConfirmScreen(onBack = { sub = null })
                                 // tapping a lead opens its card first (2026-11-23); Locate is one button away
                                 "device" -> picked?.let { c -> DeviceScreen(c, onBack = { sub = null },
@@ -189,9 +196,39 @@ class MainActivity : ComponentActivity(), LinkListener {
         runCatching { startActivity(Intent.createChooser(i, "Export evidence report")) }
     }
 
+    // The follow record as CSV (stops, tracker spans, cellular uploads), through the share sheet like the log.
+    private fun exportFollow() {
+        val i = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "Iris follow record")
+            .putExtra(Intent.EXTRA_TEXT, FollowCheck.csv())
+        runCatching { startActivity(Intent.createChooser(i, "Export follow record")) }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) { AppState.transport.value = "usb"; pair() }
+        if (intent.action == android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED) usbAttached()
+    }
+
+    // Something was plugged into USB-C (2026-12-01). Before, that was always the board. Now it can be
+    // the cellular receiver: if the user turned the listener on, or the board is already on Bluetooth,
+    // the cable goes to the listener (which lets go if the device turns out to be a board). Otherwise
+    // the board link takes it as before, and hands it over if it hears the receiver (handOverUsb).
+    private fun usbAttached() {
+        val bleUp = AppState.transport.value == "ble" && AppState.link.value == LinkState.CONNECTED
+        if (CellListener.wanted.value || bleUp) { CellListener.connect(this); return }
+        AppState.transport.value = "usb"; pair()
+    }
+
+    private val handingOver = java.util.concurrent.atomic.AtomicBoolean(false)
+    private fun handOverUsb() {
+        if (!handingOver.compareAndSet(false, true)) return
+        runOnUiThread {
+            stop()                                    // closes the cable on the board side
+            AppState.transport.value = "ble"
+            CellListener.connect(this)
+            if (Companions.chosen.value != null) pair()   // the board itself, back over Bluetooth
+            handingOver.set(false)
+        }
     }
 
     private fun pair() {
@@ -234,7 +271,7 @@ class MainActivity : ComponentActivity(), LinkListener {
         current = addr
         link = when (AppState.transport.value) {
             "bridge" -> BridgeLink(AppState.bridgeHost.value, this)
-            "usb" -> UsbLink(this, this)
+            "usb" -> UsbLink(this, this, onReceiver = ::handOverUsb)
             else -> BleLink(this, this, addr ?: return)
         }
         link?.connect()

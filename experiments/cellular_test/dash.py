@@ -17,6 +17,15 @@ Thresholds for the colours are display values for this experiment,
 UNCALIBRATED: phone-like when load >= 20 % of captures, activity when busy
 >= 40 %.
 
+Heavy uploads (2026-12-01): every full scan also goes through activity.py, the
+same rule the phone app uses. A slice is highlighted only when it stays well above
+its own baseline for two scans in a row and the rest of its band doesn't rise with
+it (that would be 2.4 GHz leakage). Each slice is labelled with its band, PCS
+block and the carriers that use it; after a guided test, "Save as" teaches which
+carrier the test phone was on. Rounds and highlighted uploads are logged with wall-
+clock times to runs/activity_<date>.jsonl (local only), so they can be lined up
+with the phone's follow record export.
+
 Holds the serial port: close live.py / walk.py first.
 """
 
@@ -25,11 +34,15 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import serial
+
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))   # activity.py, also under python -I
+import activity   # same folder: the "worth highlighting" rule and the band/carrier table
 
 # ---- slices: centre MHz, band name (16 MHz capture window at 16 MS/s)
 SLICES = [(1858, "B2/B25 up"), (1874, "B2/B25 up"), (1890, "B2/B25 up"), (1906, "B2/B25 up"),
@@ -58,6 +71,36 @@ GUIDE = {"phase": None, "rounds": 0, "done": {"baseline": False, "active": False
          "acc": {"baseline": {}, "active": {}}, "results": None}
 RISE_LOAD = 15.0   # points of uplink load a slice must gain to count as "rose"   UNCALIBRATED
 RISE_BUSY = 25.0   # points of busy share                                          UNCALIBRATED
+DET = activity.Detector()
+ACT = {"slices": [], "recent": []}        # last round's verdicts, highlighted uploads that ended
+LOGDIR = __import__("pathlib").Path(__file__).with_name("runs")
+
+
+def log_activity(kind, obj):
+    """One JSON line per round / upload, wall-clock time, local only (runs/ is gitignored)."""
+    try:
+        LOGDIR.mkdir(exist_ok=True)
+        with open(LOGDIR / time.strftime("activity_%Y%m%d.jsonl"), "a") as f:
+            f.write(json.dumps({"kind": kind, "at": time.strftime("%Y-%m-%d %H:%M:%S"), **obj}) + "\n")
+    except Exception:
+        pass
+
+
+def end_round():
+    with LOCK:
+        st = DET.end_round()
+        ended = [e for e in DET.closed if e.get("highlighted")]; DET.closed.clear()
+        ACT["slices"] = st
+        ACT["recent"] = (ended + ACT["recent"])[:10]
+    log_activity("round", {"slices": [{k: (round(v, 1) if isinstance(v, float) else v) for k, v in x.items()} for x in st]})
+    for e in ended:
+        log_activity("upload", {**e, "start_at": time.strftime("%H:%M:%S", time.localtime(e["start"])),
+                                "end_at": time.strftime("%H:%M:%S", time.localtime(e["end"])), **activity.band(e["mhz"])})
+
+
+def ep_view(e, known):
+    b = activity.band(e["mhz"], known)
+    return {**e, **b, "minutes": max(1, round((e["end"] - e["start"]) / 60)), "kind": activity.kind(len(e.get("stops", [])))}
 
 
 def push_line(t, l):
@@ -93,6 +136,8 @@ def reader():
             elif f[0] == "L" and len(f) >= 8:
                 mhz = int(f[2]); caps, busy, wide = int(f[3]), int(f[4]), int(f[5])
                 r = RES.get(mhz)
+                if r is not None and caps and STATE["mode"] == "scan":
+                    DET.add(time.time(), mhz, caps, busy, wide, float(f[7]))
                 if r is not None and caps:
                     r.update(caps=caps, busy=busy, cell=wide, load=100.0 * wide / caps, busypct=100.0 * busy / caps,
                              floor=float(f[7]), updated=t)
@@ -175,6 +220,8 @@ def controller():
                 send(f"w {DWELL_S}")
                 wait_for("WALK end", DWELL_S + 6)
                 STATE["verdict"] = verdict()
+            if complete:
+                end_round()
             ph = GUIDE["phase"]
             if ph and complete:
                 GUIDE["rounds"] += 1
@@ -248,6 +295,11 @@ details summary{cursor:pointer;color:var(--slate)}
     <button class="danger" onclick="post('stop')">Stop</button>
   </div>
 </div>
+<div class="card" id="heavy">
+  <div class="eyebrow">Heavy uploads · two scans in a row, well above this slice's normal, not the whole band</div>
+  <div class="verdict" id="hv">Learning the baseline…</div>
+  <div id="hlist"></div>
+</div>
 <div class="card">
   <div class="eyebrow">Uplink load per slice · red = phone-like, amber = activity, blue = 2.4 GHz reference</div>
   <div class="bars" id="bars"></div>
@@ -269,6 +321,7 @@ details summary{cursor:pointer;color:var(--slate)}
 </main>
 <script>
 function post(mode, mhz){fetch('/cmd',{method:'POST',body:JSON.stringify({mode,mhz})})}
+function teach(){const c=document.getElementById('car').value.trim(); if(c) fetch('/cmd',{method:'POST',body:JSON.stringify({mode:'teach',carrier:c})})}
 let since=0, logText='';
 async function tick(){
   const r=await fetch('/state?since='+since); const j=await r.json(); since=j.seq;
@@ -284,13 +337,23 @@ async function tick(){
   if(g.results){let h='<div class="verdict'+(/^The phone showed/.test(g.results.text)?' hot':'')+'" style="margin-top:12px">'+g.results.text+'</div>';
     h+='<table style="margin-top:10px"><tr><th>MHz</th><th>band</th><th>load: airplane → active</th><th>busy: airplane → active</th><th>floor dB: airplane → active</th></tr>';
     for(const r of g.results.rows){h+=`<tr class="${r.rose?'hot':''}"><td${r.rose?' class="hot"':''}>${r.mhz}</td><td>${r.band}</td><td${r.rose?' class="hot"':''}>${r.bl.toFixed(0)} % → ${r.al.toFixed(0)} %</td><td>${r.bb.toFixed(0)} % → ${r.ab.toFixed(0)} %</td><td>${r.bf.toFixed(1)} → ${r.af.toFixed(1)}</td></tr>`}
+    const rose=g.results.rows.filter(r=>r.rose).map(r=>r.mhz);
+    if(rose.length) h+=`<div class="row">The test phone's carrier: <input id="car" placeholder="e.g. AT&T" style="padding:9px 12px;border-radius:12px;border:1px solid var(--line)"> <button onclick="teach()">Save as this carrier for ${rose.join(', ')} MHz</button></div>`;
     gr.innerHTML=h+'</table>'} else gr.innerHTML='';
+  const A=j.activity, hv=document.getElementById('hv');
+  const live=A.live||[];
+  hv.textContent=live.length?('Heavy upload at '+live.map(e=>e.mhz+' MHz').join(', ')):(A.slices.length&&A.slices.every(s=>s.state==='learning'||s.state==='ref')?'Learning the baseline (three scans, ~4 min)…':A.slices.length?'No heavy uploads. Short bursts are ignored.':'Start "Scan all bands"; the first three scans learn what normal looks like.');
+  hv.className='verdict'+(live.length?' hot':'');
+  let hl='';
+  for(const e of live.concat(A.recent.map(x=>({...x,ended:true})))){hl+=`<div style="margin-top:10px"><b>${e.mhz} MHz · ${e.band}${e.block?' · block '+e.block:''}</b>${e.ended?' <span class="sub">(ended)</span>':''}<div class="sub">${e.carriers} · ${e.minutes} min, +${e.peak.toFixed(0)} points busy</div><div class="sub">${e.kind}</div></div>`}
+  document.getElementById('hlist').innerHTML=hl;
   document.getElementById('now').textContent=j.current?('Listening at '+j.current+' MHz now.'):'';
   const bars=document.getElementById('bars'); let h='';
   for(const s of j.slices){
-    const cls=s.mhz===2426?'ref':s.load>=20?'phone':s.busypct>=40?'act':'';
+    const st=(j.activity.slices.find(x=>x.mhz===s.mhz)||{});
+    const cls=s.mhz===2426?'ref':st.highlighted?'phone':st.state==='busy'?'act':'';
     const w=Math.max(s.load, s.busypct*0.35);
-    h+=`<div class="lab">${s.mhz} <small>${s.band}</small></div><div class="bar"><i class="${cls}" style="width:${Math.min(100,w)}%"></i>${s.mhz===j.current?'<b></b>':''}</div><div class="val">${s.updated?s.load.toFixed(0)+'% · '+s.busypct.toFixed(0)+'% busy':'—'}</div>`;
+    h+=`<div class="lab" title="${s.carriers}">${s.mhz} <small>${s.band}${s.block?' '+s.block:''}</small></div><div class="bar"><i class="${cls}" style="width:${Math.min(100,w)}%"></i>${s.mhz===j.current?'<b></b>':''}</div><div class="val">${s.updated?s.load.toFixed(0)+'% · '+s.busypct.toFixed(0)+'% busy':'—'}</div>`;
   }
   bars.innerHTML=h;
   const ev=document.getElementById('ev'); while(ev.rows.length>1) ev.deleteRow(-1);
@@ -308,13 +371,17 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/state"):
             since = int(self.path.split("since=")[-1]) if "since=" in self.path else 0
+            known = activity.learned()
             with LOCK:
                 new = [(round(t, 1), l) for q, t, l in LINES if q > since]
                 seq = SEQ[0]
                 last = LINES[-1][1] if LINES else 0
                 body = json.dumps({"seq": seq, "port": PORT, "age": time.time() - T0 - last, "mode": STATE["mode"],
                                    "current": STATE["current"], "round": STATE["round"], "verdict": STATE["verdict"],
-                                   "slices": [RES[m] for m, _ in SLICES], "events": list(EVENTS), "lines": new,
+                                   "slices": [{**RES[m], "block": activity.band(m, known)["block"], "carriers": activity.band(m, known)["carriers"]} for m, _ in SLICES],
+                                   "events": list(EVENTS), "lines": new,
+                                   "activity": {"slices": ACT["slices"], "live": [ep_view(e, known) for e in DET.open() if e.get("highlighted")],
+                                                "recent": [ep_view(e, known) for e in ACT["recent"]]},
                                    "guide": {"phase": GUIDE["phase"], "rounds": GUIDE["rounds"], "target": GUIDE_ROUNDS,
                                              "done": GUIDE["done"], "results": GUIDE["results"]}}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)
@@ -328,6 +395,12 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             req = {}
         mode = req.get("mode")
+        if mode == "teach":   # after a guided test: the slices that rose belong to the test phone's carrier
+            rose = [r["mhz"] for r in (GUIDE["results"] or {}).get("rows", []) if r["rose"]]
+            carrier = str(req.get("carrier", "")).strip()[:40]
+            if rose and carrier:
+                activity.teach(rose, carrier); say(f"taught: {', '.join(map(str, rose))} MHz = {carrier}")
+            self.send_response(204); self.end_headers(); return
         if mode in ("guide_baseline", "guide_active"):
             ph = mode.split("_")[1]
             GUIDE["phase"] = ph; GUIDE["rounds"] = 0; GUIDE["acc"][ph] = {}; GUIDE["done"][ph] = False; GUIDE["results"] = None

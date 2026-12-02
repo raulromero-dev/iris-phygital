@@ -20,6 +20,11 @@
     <!-- follow check (Follow.kt, 2026-11-30): the "may be following you" notification, Android 13+;
          asked for only when the user starts a check -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- follow record (FollowService.kt, 2026-12-01): keeps the Bluetooth link, location and the cellular
+         receiver running with the screen off while a Normal check records or the receiver listens -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- USB-C cable to the board (phone as USB host) -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
@@ -46,6 +51,10 @@
             <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/device_filter" />
         </activity>
+        <service
+            android:name=".FollowService"
+            android:exported="false"
+            android:foregroundServiceType="location|connectedDevice" />
         <!-- The launcher entry (2026-11-24): two aliases of MainActivity, one enabled at a time.
              Discreet mode (Discreet.kt applyLauncher) swaps to "Weather" with a weather icon and
              back. The scripted launch (am start -n app.phygital/.MainActivity) still works. -->

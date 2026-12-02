@@ -14,7 +14,10 @@ import com.hoho.android.usbserial.driver.UsbSerialProber
 // USB-C cable from the phone to the board: the phone is the USB host, powers the
 // board and reads the same serial lines the laptop does (FRAME included), so no
 // Bluetooth and no battery are needed. Driver: usb-serial-for-android (CDC-ACM).
-class UsbLink(private val ctx: Context, private val l: LinkListener) : Link {
+// 2026-12-01: the cellular receiver (Cellular.kt) can be on the cable too. Devices it holds are
+// skipped, and if the device opened here answers like the receiver (its "ERR command (f r c ..."
+// reply to HELLO, or its banner), `onReceiver` hands the cable over to the listener.
+class UsbLink(private val ctx: Context, private val l: LinkListener, private val onReceiver: () -> Unit = {}) : Link {
     private val manager = ctx.getSystemService(Context.USB_SERVICE) as UsbManager
     private var port: UsbSerialPort? = null
     @Volatile private var running = false
@@ -24,13 +27,13 @@ class UsbLink(private val ctx: Context, private val l: LinkListener) : Link {
         private const val ACTION_PERMISSION = "app.phygital.USB_PERMISSION"
         fun available(ctx: Context): Boolean {
             val m = ctx.getSystemService(Context.USB_SERVICE) as UsbManager
-            return UsbSerialProber.getDefaultProber().findAllDrivers(m).isNotEmpty()
+            return UsbSerialProber.getDefaultProber().findAllDrivers(m).any { it.device.deviceName != UsbClaims.cell }
         }
     }
 
     override fun connect() {
         l.onState(LinkState.SEARCHING)
-        val driver = UsbSerialProber.getDefaultProber().findAllDrivers(manager).firstOrNull()
+        val driver = UsbSerialProber.getDefaultProber().findAllDrivers(manager).firstOrNull { it.device.deviceName != UsbClaims.cell }
         if (driver == null) { l.onState(LinkState.OFF); return }
         if (manager.hasPermission(driver.device)) { open(driver); return }
         // ask once; open when the user says yes
@@ -57,6 +60,7 @@ class UsbLink(private val ctx: Context, private val l: LinkListener) : Link {
             p.dtr = true; p.rts = true   // the idle state pyserial leaves the ESP32 USB-serial in; no reset
         } catch (e: Exception) { l.onState(LinkState.OFF); return }
         port = p
+        UsbClaims.board = driver.device.deviceName
         running = true
         l.onState(LinkState.CONNECTED)
         Thread {
@@ -81,6 +85,9 @@ class UsbLink(private val ctx: Context, private val l: LinkListener) : Link {
     }
 
     private fun handle(line: String) {
+        if (line.startsWith("ERR command (f r c") || line.startsWith("cellular_test:") || line.startsWith("INFO cellular_test")) {
+            onReceiver(); return                          // not a Phygital board: the cellular receiver
+        }
         if (line.startsWith("FRAME,")) {
             val v = line.substring(6).split(',')
             if (v.size == 768) l.onFrame(FloatArray(768) { v[it].toFloatOrNull() ?: 0f })
@@ -92,6 +99,7 @@ class UsbLink(private val ctx: Context, private val l: LinkListener) : Link {
         receiver?.let { try { ctx.unregisterReceiver(it) } catch (_: Exception) {} ; receiver = null }
         try { port?.close() } catch (_: Exception) {}
         port = null
+        UsbClaims.board = null
         l.onState(LinkState.OFF)
     }
 

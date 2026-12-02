@@ -121,7 +121,15 @@ Fusion adds:
 
 ## 5b. What follows you: board + phone plan
 
-Status 2026-11-18: **plan, nothing built**. It replaces the earlier
+Status 2026-12-01: **built on Android.** The board's SEEN/PLACE lines, the
+place tracker (stops), the rule (Decisions below) and, since 2026-12-01, the
+record are in place. The record holds 14 days in `files/follow/` as JSON lines
+rather than SQLite, and keeps one span per stretch of sighting, not one row per
+minute. The foreground service and the CSV export are also built.
+Not built: the map, `TARGET` on its own (only Find it), and the iOS record (iOS
+still runs the in-memory check). Cellular readings from the receiver
+(§5c) go into the same record, stamped with the stop.
+Status 2026-11-18 (history): **plan, nothing built**. It replaced the earlier
 phone-only version of this section. All numbers are proposals; see "Open
 decisions" at the end, which the team settles before any code.
 

@@ -5,6 +5,73 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-01 · Raul · follow/record-cellular · follow check keeps a record; cellular receiver listens alongside
+
+Why: Raul asked for the follow check to build a real record, not only run a demo. He also asked for
+the ESP-SDR receiver (experiments/cellular_test) to listen in parallel. It should name the bands and
+carriers and flag only real uploading, not noise.
+
+- **Follow record (Android):** the Normal check (**Start**) now builds a saved record.
+  - **Storage:** it keeps stops, visits and each tracker's spans in `files/follow/` as JSON lines,
+    for 14 days. That makes it the FUSION.md §5b sighting log.
+  - **Restarts:** it resumes by itself after the app is closed. Stops keep their numbers across
+    days.
+  - **Screen off:** a foreground service (`FollowService.kt`, location plus connected-device types)
+    keeps it running with the screen off.
+  - **History:** a new Record and history screen lists trackers over all days (minutes, stops, days
+    seen), your stops and cellular uploads. It also has CSV export and Clear.
+  - **Rule unchanged:** the rule and every number are Aaron's 2026-11-22 decisions. "Days seen" is
+    shown only. Demo stays in memory as before.
+  - **Spans:** `FollowBook.kt` folds the 5 s sightings into spans. A JVM test checks that the spans
+    give exactly the old hit list's time and stops over 200 random walks.
+- **Cellular receiver on the phone:** `Cellular.kt` reads the second XIAO on USB-C as text lines
+  (`f`/`w`/`L`), the same way `dash.py` does. The board needs no new firmware, and the GPL sketch
+  stays a separate program.
+  - **Record:** each slice reading is stamped with the current stop and saved in the record.
+  - **Own phone:** slices measured while the phone itself sent mobile data are skipped
+    (TrafficStats).
+  - **Cable sharing:** the main board stays on Bluetooth. `UsbLink` skips the receiver's device, and
+    hands the cable over if it opens the receiver by mistake.
+- **"Heavy upload" rule:** `CellDetect.kt` in the app and `activity.py` for `dash.py` hold the same
+  rule.
+  - **Highlight:** 25 points of busy share over the slice's own baseline, where the quietest third
+    of its band doesn't rise, held for two full scans in a row.
+  - **Labels:** band, FCC PCS block and carriers. n41 is T-Mobile. PCS says "AT&T, T-Mobile or
+    Verizon, depends on the area" until a guided test teaches it (`carriers.json`).
+  - **Device type in words:** a phone on a call or uploading, or a camera streaming. If heard at two
+    or more stops: something with you keeps sending.
+  - **Dashboard:** `dash.py` gains a Heavy uploads card, band and block labels, "Save as carrier"
+    after a guided test, and `runs/activity_<date>.jsonl` with wall-clock times.
+- **Thresholds, UNCALIBRATED, need the team's OK:**
+  - The 25/15 points and two scans come from the guided test.
+  - The locality rule, the 6 dB floor rise, the baseline window and the own-phone limit (16 kB per
+    dwell) are new proposals.
+  - The highlight is shown and logged only. It is not fused into any score or weight.
+
+**Tested:**
+- **App unit tests:** 11 JVM tests pass. They cover spans against the old rule, the window,
+  warning vs note, reload and merge, sustained vs one-off, band-wide leakage, the own phone, stops
+  across an upload, the band table, and a replay of the real 2026-11-20 desk test, which highlights
+  2616/2632 and nothing below.
+- **`activity.py`:** the self-test passes. Its replay highlights 2616/2632/2648 on 4 of 5 seeds and
+  2616/2632 on the fifth.
+- **Emulator** (bridge replay plus a debug-only simulated receiver, `--ez cellsim true`):
+  - The record started and survived a force-stop, resuming on its own.
+  - The foreground service ran with both types.
+  - A GPS stop formed, was saved, and was reused after a restart.
+  - The simulated upload was highlighted at 2616 MHz (T-Mobile) and shown in History.
+  - A visit open at shutdown was being lost. It is now filed once on load.
+- **`dash.py`:** tested against a fake receiver on a pty. It highlighted the fake upload, labelled
+  the slices, wrote the activity log, and its page script ran in Node.
+
+**Not tested:** the real receiver on the phone's USB-C, a real walk with the record, and screen-off
+behaviour on the Pixel (it wasn't authorized for adb). iOS has neither the record nor the receiver.
+
+**Next person:**
+- Run FOLLOW_TEST.md with Start, then export the CSV.
+- Run one guided test per carrier phone you have and Save as each carrier.
+- Confirm or change the cellular thresholds.
+
 ## 2026-11-30 · Aaron · docs/block-a-results · Block A camera results (Wi-Fi 6 hotspot)
 
 Why: first labelled camera recordings (RECORDINGS.md Block A), so the next

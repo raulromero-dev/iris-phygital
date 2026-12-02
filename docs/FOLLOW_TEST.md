@@ -84,6 +84,37 @@ For each test, in a shared note (or a new row in TESTING.md scenario 6):
 - the control tag's time and stops at the end
 - screenshots; anything odd (stops not counting, tag disappearing)
 
+## The record (Start, since 2026-12-01)
+
+**Start** no longer just runs a check. It builds a record on the phone, which
+**Demo** does not.
+
+- **What it keeps:** stops, visits and each tracker's time with you, for 14 days.
+- **Restarts:** if the app is closed while recording, it picks up again on the
+  next open. Going back to a place reuses its stop number, even on a later day.
+- **Screen off:** it keeps running with the screen off, with an ongoing
+  notification. Swiping Iris away from recents still stops it.
+- **History:** **Record and history** on the Following screen lists trackers
+  over all days, your stops and cellular uploads. It also has **Export CSV**
+  and **Clear**.
+- **Days seen:** a tracker's detail now says on how many days it was around.
+  This is only shown, not part of the rule. The rule and its numbers are
+  unchanged.
+
+## Optional: the cellular receiver in parallel
+
+With the second board (cellular_test) on the phone's USB-C port, press
+**Listen** on the Following screen. Put the phone in airplane mode with
+Bluetooth and location on. Expect about 4 minutes of "Learning this place"
+first.
+
+A heavy upload shows only after about 2.5 minutes of steady sending. One
+example is a phone on a video call next to you. If it was heard at two or more
+of your stops, it is logged as something with you that keeps sending. Only
+T-Mobile 5G and the 1900 MHz band are reachable. Details are in
+`experiments/cellular_test/README.md`. Write down when you started and
+stopped any test upload.
+
 ## If something doesn't work
 
 - **Tag never appears in the list:** it isn't "away", or it's weaker than

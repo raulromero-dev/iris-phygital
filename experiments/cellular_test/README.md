@@ -74,6 +74,63 @@ slice's uplink load, busy share and noise floor, airplane vs active, and
 names the slice that rose (≥ 15 points of load or ≥ 25 of busy,
 UNCALIBRATED). *Reset* starts over.
 
+## Heavy uploads and carriers (2026-12-01)
+
+Raul's ask: listen in parallel with the follow check, name the band and the
+carriers behind it, and only highlight real uploading, not noise.
+`activity.py` holds the rule, and `dash.py` and the phone app both use it. The
+app has its own copy in `CellDetect.kt` with the same numbers and the same test
+cases. A slice is highlighted when all of these hold:
+
+1. Its busy share is at least 25 points above its own baseline. Alternatively,
+   cell-data load is 15 points above, or the floor is 6 dB above. The baseline
+   is the 20th percentile of the slice's last 30 quiet scans.
+2. The rise is local. The quietest third of its band stays under 12.5 points.
+   Leakage from 2.4 GHz Wi-Fi lifts every slice at once. A real upload lifts a
+   few slices, and on 2026-11-20 it lifted their neighbours by about 15.
+3. It lasts two full scans in a row, about 2.5 minutes. A single busy scan is
+   logged as noise.
+
+Replaying the 2026-11-20 desk test through the rule highlights 2616, 2632 and
+2648 MHz. Those are the slices the team picked by hand. The neighbours at
++14/+15 are not highlighted. Run `python activity.py` for the self-test and
+the replay.
+
+**All numbers are UNCALIBRATED.** The 25/15 points and the two scans are the
+guided test's existing numbers. The locality rule, the 6 dB floor and the
+baseline window are new proposals that the team still has to confirm.
+
+**Bands and carriers.** The receiver reaches only two uplink ranges:
+
+| Slices | Band | Who |
+|---|---|---|
+| 1858 / 1874 / 1890 / 1906 | PCS 1900 (LTE B2/B25, 5G n25), FCC blocks A/D, B/E, E/F/C, C/G | AT&T, T-Mobile or Verizon, **depending on who holds that block in this area** |
+| 2504–2648 | 2.5 GHz n41 / B41 | T-Mobile, plus Mint, Google Fi and Metro on its network |
+
+Everything AT&T and Verizon run on 700/850/1700 MHz and C-band is out of
+reach. Nobody has looked up Boston's PCS block holders. Instead, the guided
+test teaches them. After a run, type the test phone's carrier and press **Save
+as**. The slices that rose are stored in `carriers.json`, and the labels use
+them from then on.
+
+**What kind of device.** A highlight reads as "a phone on a video call or
+uploading video, or a camera streaming over cellular". In the phone app, an
+upload heard at two or more of your stops reads as "something with you keeps
+sending". That could be a phone or camera in a bag, or a companion's phone. It
+is a lead, and it is not fused into any score.
+
+**Log.** `runs/activity_<date>.jsonl` records each scan's verdict per slice
+and each highlighted upload, with wall-clock times. It is local only. Line it
+up with the phone's follow-record CSV by time.
+
+**On the phone.** Plug the receiver into the phone's USB-C port. Open Follow
+check, then Details, and press **Listen**. The app drives the same scan as
+`dash.py` with the board's existing firmware. It stamps each reading with your
+current stop and saves the readings in the follow record. It skips any slice
+where the phone itself sent mobile data during the dwell. For best results,
+put the phone in airplane mode with Bluetooth and location on. The main board
+stays on Bluetooth.
+
 ## Live viewer (`live.py`)
 
     .venv/bin/python experiments/cellular_test/live.py --port /dev/cu.usbmodem2101 --http 8795

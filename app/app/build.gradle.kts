@@ -35,4 +35,6 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.2")
     // USB-C cable to the board: CDC serial driver (MIT)
     implementation("com.github.mik3y:usb-serial-for-android:3.8.0")
+    // JVM unit tests for the follow record and the cellular rule (app/src/test, ./gradlew testDebugUnitTest)
+    testImplementation("junit:junit:4.13.2")
 }
