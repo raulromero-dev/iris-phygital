@@ -5,6 +5,24 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-02 · Raul · android/ios-parity · Board: device table full in busy places (TK camera not found)
+
+Why: in real-world testing the TK camera "was always found in the past but not right now".
+- **The cause:** the board heard the TK fine (FEAT: 1–10 frames per 5 s, −26 dBm, channel 1), but
+  every report said `devices: 96 … vendor matches: 0`.
+  - The Wi-Fi device table (`MAX_DEV = 96`) was full in that building: more than 96 fixed-address
+    transmitters within the 60 s window. Last night in the studio it was ~70.
+  - `noteDevice()` dropped every new device when the table was full, so the TK and the Blink were
+    never added and never matched against the maker list.
+- **The fix:**
+  - `MAX_DEV` 96 → 160: ~3 kB more RAM for the table and its report copy.
+  - When the table is still full, `noteDevice()` replaces the entry heard longest ago that matched
+    no maker (or wasn't looked up yet). It never replaces a matched device.
+
+**Tested:** flashed to the board in the same room. It reported `devices: 135–148`, and
+`[VENDOR] 00:00:00:13:4A:AE 0.95 known device … SUSPECT` came back within the first report. Heap
+lowest was 35 kB, with no thermal failures in the first minute.
+
 ## 2026-12-01 · Raul · android/ios-parity · Board: crash and thermal read failures from the haptic hub probe
 
 Why: Raul saw the board misbehaving ("battery, or have we consumed all the memory?") and heat detection

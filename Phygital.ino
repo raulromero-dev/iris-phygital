@@ -223,7 +223,9 @@ volatile wifi_second_chan_t parkSec = WIFI_SECOND_CHAN_NONE;   // CH,<n>,+ or - 
 // results of the last report (used by the OLED)
 // every transmitter heard (data, beacons, probes...), for the vendor check
 struct Device { uint8_t mac[6]; uint32_t frames; int8_t rssi; uint8_t ch; uint32_t lastSeen; int16_t vendor; };
-const int MAX_DEV = 96;
+// 96 was full in a busy building (2026-12-02: "devices: 96" in every report, so the TK camera and the Blink
+// were never added and never matched). 160 costs ~3 kB more RAM; noteDevice() also replaces stale entries.
+const int MAX_DEV = 160;
 const int16_t VENDOR_UNCHECKED = -2, VENDOR_NONE = -1;
 Device devs[MAX_DEV];  int devCount = 0;
 
@@ -816,8 +818,18 @@ void noteDevice(const uint8_t *mac, int8_t rssi, uint8_t ch) {
   int i = -1;
   for (int k = 0; k < devCount; k++) if (!memcmp(devs[k].mac, mac, 6)) { i = k; break; }
   if (i < 0) {
-    if (devCount >= MAX_DEV) return;
-    i = devCount++;
+    if (devCount >= MAX_DEV) {
+      // Full: replace the device heard longest ago that matched no maker (or not yet looked up), never one
+      // that matched, so a new camera still gets in (2026-12-02). Only if all of them matched is it dropped.
+      uint32_t now = millis(), oldest = 0; int victim = -1;
+      for (int k = 0; k < devCount; k++) {
+        if (devs[k].vendor >= 0) continue;
+        uint32_t age = now - devs[k].lastSeen;
+        if (victim < 0 || age > oldest) { victim = k; oldest = age; }
+      }
+      if (victim < 0) return;
+      i = victim;
+    } else i = devCount++;
     memcpy(devs[i].mac, mac, 6);
     devs[i].frames = 0;
     devs[i].vendor = VENDOR_UNCHECKED;
