@@ -80,10 +80,10 @@ val Mint = Leaf
 val Soft = Line
 
 // Type scale, as in Theme.swift (sp ≈ pt): medium-weight titles, white on the cards.
-// Letter spacing −3 % (Raul, 2026-12-01; −4 % looked cramped) on everything but the caps eyebrows, which keep their wide
-// tracking from the frames. bodyLarge is what a Text without a style gets (MaterialTheme provides it);
+// Letter spacing −3 % on all text, caps labels and buttons included (Raul, 2026-12-01: −4 % looked
+// cramped; "even in the caps"). bodyLarge is what a Text without a style gets (MaterialTheme provides it);
 // Material's default there is +0.5 sp, so it is set here too.
-private val TIGHT = (-0.03).em
+val TIGHT = (-0.03).em
 private val Type = Typography(
     displayLarge = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Medium, color = TextHi, letterSpacing = TIGHT),
     headlineMedium = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Medium, color = HeadInk, letterSpacing = TIGHT),
@@ -92,7 +92,7 @@ private val Type = Typography(
     bodyLarge = TextStyle(fontSize = 16.sp, letterSpacing = TIGHT),
     bodyMedium = TextStyle(fontSize = 15.sp, color = TextHi, letterSpacing = TIGHT),
     bodySmall = TextStyle(fontSize = 14.sp, color = TextMid, letterSpacing = TIGHT),
-    labelSmall = TextStyle(fontSize = 12.sp, color = TextLo, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp),  // eyebrow (caps in Eyebrow())
+    labelSmall = TextStyle(fontSize = 12.sp, color = TextLo, fontWeight = FontWeight.SemiBold, letterSpacing = TIGHT),  // eyebrow (caps in Eyebrow())
     labelMedium = TextStyle(fontSize = 12.sp, color = TextLo, fontWeight = FontWeight.Medium, letterSpacing = TIGHT),
 )
 

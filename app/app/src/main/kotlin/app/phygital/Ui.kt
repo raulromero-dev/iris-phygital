@@ -106,7 +106,7 @@ enum class Risk(val label: String, val fg: Color, val bg: Color) {
 fun riskOf(weight: Int) = when { weight >= 70 -> Risk.HIGH; weight >= 50 -> Risk.MEDIUM; else -> Risk.LOW }
 
 @Composable
-fun RiskBadge(r: Risk) = Text(r.label.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = r.fg, letterSpacing = 1.sp,
+fun RiskBadge(r: Risk) = Text(r.label.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = r.fg, letterSpacing = TIGHT,
     modifier = Modifier.background(r.bg, Pill).padding(horizontal = 10.dp, vertical = 5.dp))
 
 @Composable

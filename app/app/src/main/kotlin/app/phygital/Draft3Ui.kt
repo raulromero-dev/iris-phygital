@@ -184,7 +184,7 @@ fun ToolTile(ic: Ic, tag: String, title: String, sub: String, modifier: Modifier
                 Ico(ic, TextHi, 22.dp)
             }
             Spacer(Modifier.weight(1f))
-            Text(tag.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = TextMid,
+            Text(tag.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = TIGHT, color = TextMid,
                 modifier = Modifier.background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
         }
         Spacer(Modifier.height(18.dp))
@@ -231,8 +231,8 @@ fun ActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         if (icon != null) { Ico(icon, if (style == Btn.ACCENT) TextHi else fg, 17.dp); Spacer(Modifier.width(8.dp)) }
-        // the frames' caps: 15 sp with a little tracking fits "MARK AS THREAT" in half the width
-        Text(text.uppercase(), color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp, maxLines = 1, softWrap = false)
+        // the frames' caps at 15 sp, −3 % like all text: "MARK AS THREAT" fits in half the width
+        Text(text.uppercase(), color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = TIGHT, maxLines = 1, softWrap = false)
     }
 }
 

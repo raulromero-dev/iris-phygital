@@ -39,7 +39,7 @@ named after the Kotlin file it ports.
 | Export: PDF evidence report | Built (Android `PdfDocument`, iOS `UIGraphicsPDFRenderer`): summary, timeline, notes, photos | `05-profile-export-sheet`. |
 | Follow check card | Kept on Sweep below the tools | Not in Draft 3, but the walk test depends on it. |
 | Tab bar | Sweep, Log, Help, Profile, then Debug (debug only) and Hide, as today | Debug and Hide stay. |
-| Letter spacing | −3 % on all text except the caps eyebrows and caps buttons, which keep their wide tracking | Raul, 2026-12-01 (asked for −4 %, then −3 %: "a little cramped"). |
+| Letter spacing | −3 % on all text, caps eyebrows and caps buttons included | Raul, 2026-12-01 (asked for −4 %, then −3 %: "a little cramped"; then "even in the caps"). |
 | Room map screen, lead chips, Next/Auto, the big ring | Gone; Locate is one screen (map, signal bar, guide), the target is picked on Sweep | As the iPhone since look v2, and Draft 3's Locate. The clicks switch moved to Sweep settings (Sound). |
 
 ## Frame → code

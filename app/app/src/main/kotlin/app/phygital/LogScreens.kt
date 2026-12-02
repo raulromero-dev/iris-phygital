@@ -222,7 +222,7 @@ fun EntryScreen(start: Entry, onBack: () -> Unit, onPhoto: (Entry) -> Unit, onSh
         GlassCard(pad = 18) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.background(e.risk.bg, RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Dot(e.risk.fg, 7); Spacer(Modifier.width(6.dp)); Text(e.risk.label.uppercase(), color = e.risk.fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Dot(e.risk.fg, 7); Spacer(Modifier.width(6.dp)); Text(e.risk.label.uppercase(), color = e.risk.fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = TIGHT)
                 }
                 if (e.rssi != 0) { Spacer(Modifier.width(10.dp)); Text(signalWord(e.rssi), style = MaterialTheme.typography.bodySmall) }
                 Spacer(Modifier.weight(1f))

@@ -83,7 +83,8 @@ next commit.** Stacked on `follow/record-cellular` (both change the same screens
 - **Shared** (`Draft3Ui.kt`): `Header` with back chevron, device pill (battery left out: the board
   doesn't report one), signal bars, the petal flower, tool cards, toast, caps buttons, sheets, and 11
   new icons.
-- **Letter spacing −3 %** on all text except caps eyebrows/buttons (Raul).
+- **Letter spacing −3 %** on all text, caps eyebrows, tags and buttons included (Raul; `TIGHT` in
+  Theme.kt).
 - **Parity fixes:** the Debug header no longer runs under the status bar.
 - **Not built (see IMPLEMENTATION.md):**
   - sign-in and account pages, and the in-app pairing keypad;

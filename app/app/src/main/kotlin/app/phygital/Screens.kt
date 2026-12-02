@@ -360,7 +360,7 @@ fun HelpScreen(onDial: (String) -> Unit, onText: (String) -> Unit, onLink: (Stri
                 Row(Modifier.weight(1f).height(58.dp).border(2.dp, Accent, RoundedCornerShape(999.dp)).clickable { onText("911") },
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Ico(Ic.MESSAGE, TextHi, 20.dp); Spacer(Modifier.width(10.dp))
-                    Text("TEXT 911", color = TextHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                    Text("TEXT 911", color = TextHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = TIGHT)
                 }
             }
         }

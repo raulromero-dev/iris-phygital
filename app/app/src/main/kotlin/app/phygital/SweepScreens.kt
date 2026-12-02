@@ -234,7 +234,7 @@ fun PairScreen(onPick: (String) -> Unit, onBack: () -> Unit) {
                     Text("Found nearby · ${if (b.rssi > -60) "strong signal" else if (b.rssi > -75) "good signal" else "weak signal"}" +
                         if (b.addr == chosen) " · last used" else "", style = MaterialTheme.typography.bodySmall)
                 }
-                Text("PAIR", color = CocoBlack, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, letterSpacing = 1.sp,
+                Text("PAIR", color = CocoBlack, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, letterSpacing = TIGHT,
                     modifier = Modifier.background(LightPill, RoundedCornerShape(999.dp)).clickable { onPick(b.addr) }.padding(horizontal = 22.dp, vertical = 12.dp))
             }
         }
