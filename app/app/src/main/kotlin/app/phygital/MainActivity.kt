@@ -153,7 +153,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                         val openTool = { t: String, from: String? -> toolFrom = from; sub = t }
                         when (tabs[tab].first) {
                             "Sweep" -> when (sub) {
-                                "heat" -> HeatScreen(onBack = { sub = toolFrom })
+                                "heat" -> HeatScreen(onBack = { sub = toolFrom }, onPair = { pair() }, onCompanion = { tab = 3; sub = null })
                                 "entry" -> entry?.let { e -> EntryScreen(e, onBack = { sub = null }, onPhoto = ::takePhoto, onShare = ::shareEntry) } ?: run { sub = null }
                                 "follow" -> FollowScreen(onBack = { sub = null }, onFind = { mac -> link?.send("TARGET,$mac"); sub = "locate" },
                                     onHistory = { sub = "followHistory" }, onCell = { on -> if (on) CellListener.connect(this@MainActivity) else CellListener.stop() })
@@ -180,11 +180,10 @@ class MainActivity : ComponentActivity(), LinkListener {
                         if (exporting) ExportSheet(actions) { exporting = false }
                         // Discreet mode's Hide (2026-11-23): last item of the tab bar, which floats over every
                         // screen, so it is one tap from anywhere. Not a page: it turns the app into the weather
-                        // decoy (Discreet.kt), or asks for a code first if none is set. Thermal is full
-                        // screen (Draft 3), without it.
+                        // decoy (Discreet.kt), or asks for a code first if none is set. (The thermal view
+                        // was full screen for a while on 2026-12-01; it is a normal page again.)
                         var setupDiscreet by remember { mutableStateOf(false) }
-                        if (sub != "heat")
-                            TabBar(tabs + ("Hide" to Ic.LOCK), tab, Modifier.align(Alignment.BottomCenter),
+                        TabBar(tabs + ("Hide" to Ic.LOCK), tab, Modifier.align(Alignment.BottomCenter),
                                 badge = if (phase != SweepRun.Phase.IDLE) found.size else 0) { i ->
                                 if (i == tabs.size) { if (Discreet.enabled.value) Discreet.hideAll() else setupDiscreet = true }
                                 else { tab = i; sub = null; entry = null }

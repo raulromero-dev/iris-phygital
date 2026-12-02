@@ -5,6 +5,22 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-01 · Raul · android/ios-parity · Android: thermal view back to the card layout
+
+Why: Raul, after trying the immersive thermal view: "bring the screen ... more to how we had it before
+(not immersive)".
+- **New layout:** `HeatScreen` (Tools.kt) is a normal page with the tab bar.
+  - The header is "Companion · thermal / Thermal", with the device pill.
+  - The whole 32×24 frame sits in a card, smoothed, in the board's green ramp, with the detector's
+    spot circled.
+  - Under it come "Warm spot / Nothing warm", "+x °C" and the range, and Save spot.
+  - R/A/S still show only in debug.
+- **Removed:** the full-screen chrome (top bar, crosshair, bottom panel).
+- **Not done:** iOS still has the immersive view from the previous commit.
+
+**Tested:** emulator with debug off, shown with the whole frame and the tab bar. Installed on the
+Pixel 11 Pro.
+
 ## 2026-12-01 · Raul · android/ios-parity · IR glint removed; thermal view and board heat colours; tab-bar overlap
 
 Why: Raul, after trying the Draft 3 build on his Pixel. He asked to remove IR glint and saw what looked
