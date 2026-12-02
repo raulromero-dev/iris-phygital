@@ -5,6 +5,25 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-01 · Raul · android/ios-parity · Android: 16 KB page-size compatible
+
+Why: on Raul's Pixel 11 Pro the debug build warned "This app isn't 16 KB compatible". Phones with
+16 KB memory pages ran it in a compatibility mode, and Google Play requires 16 KB support for new
+apps.
+- `onnxruntime-android` 1.19.2 → **1.22.0**: the first release whose two native libraries are both
+  16 KB aligned (1.20 and 1.21 still shipped `libonnxruntime4j_jni.so` at 4 KB). Checked by
+  reading the ELF LOAD alignment in each AAR.
+- CameraX 1.3.4 → **1.4.1**: `libimage_processing_util_jni.so` is aligned from 1.4.0.
+- `libandroidx.graphics.path.so` was already aligned. The phone's warning listed it as "unknown
+  error" alongside the others.
+
+**Tested:**
+- **APK:** every `.so` in the APK has 16 KB LOAD alignment, and `zipalign -c -P 16` passes.
+- **Pixel:** reports `pageSizeCompat=0`, so it no longer runs in compatibility mode.
+- **Heat model:** ADGFNet-Lite still runs on ORT 1.22 (the emulator's Thermal debug flag A
+  evaluates).
+- **Unit tests:** 11 JVM tests pass.
+
 ## 2026-12-01 · Raul · android/ios-parity · Android: Draft 3 screens (and parity with the iPhone)
 
 Why: Raul asked to bring Android to parity with the iPhone (iPhone as the source of truth), then to
