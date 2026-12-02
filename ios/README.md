@@ -1,7 +1,7 @@
 # Phygital for iPhone
 
 A SwiftUI port of the Android app in [`../app/`](../app/): same screens (Draft 3 since
-2026-12-01: Sweep, Log, Help, Profile/Settings, Debug; Pair, Locate, Thermal, IR glint and a
+2026-12-01: Sweep, Log, Help, Profile/Settings, Debug; Pair, Locate, Thermal and a
 Log entry opened from them), same board protocol ([`docs/PROTOCOL.md`](../docs/PROTOCOL.md)),
 same heat detector and room-map rules. Each Swift file is named after the Kotlin file it ports,
 so a change to one should be made in both. Frames and decisions:
@@ -17,8 +17,7 @@ so a change to one should be made in both. Frames and decisions:
 | `SweepScreens.swift` | `SweepScreens.kt` | Sweep (the flower, found list, swipe to dismiss), Pair device |
 | `Walk.swift`, `Motion.swift` | same names | room-map walk (CoreMotion instead of Android sensors) |
 | `MapScreen.swift` | `Locate.kt` + `MapScreen.kt` | Locate: room map (`RoomMap`), signal bar, Sweep guide, manual check, Mark as threat |
-| `Tools.swift` | `Tools.kt` | Thermal view, IR glint screen and `GlintDetector` |
-| `GlintCamera.swift` | (CameraX part of `Tools.kt`) | iOS only: AVFoundation camera, torch and photo for IR glint |
+| `Tools.swift` | `Tools.kt` | Thermal view |
 | `LogScreens.swift` | `LogScreens.kt` | Log, entry detail (E1) |
 | `Settings.swift` | `Settings.kt` | Profile tab = Settings and its pages, export sheet |
 | `Export.swift`, `ExportPDF.swift` | `Export.kt` | CSV, ZIP; the PDF report (`UIGraphicsPDFRenderer`) |

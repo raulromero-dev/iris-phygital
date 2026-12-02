@@ -163,7 +163,7 @@ struct HintLine: View {
     }
 }
 
-/// IR glint / Thermal: the tool cards under Sweep and Locate.
+/// The tool card under Sweep and Locate (Thermal; IR glint was removed 2026-12-01).
 struct ToolTile: View {
     let ic: Ic; let tag: String; let title: String; let sub: String
     var enabled = true; var hot = false; let onClick: () -> Void
@@ -193,13 +193,12 @@ struct ToolTile: View {
     }
 }
 
-/// IR glint (when on in Sweep settings) and Thermal, side by side.
+/// Thermal (IR glint was removed 2026-12-01).
 struct Tools: View {
-    let onGlint: () -> Void; let onThermal: () -> Void; var heat = 0
+    let onThermal: () -> Void; var heat = 0
     var body: some View {
         let st = AppState.shared.status
         HStack(alignment: .top, spacing: 12) {
-            if Prefs.shared.glint { ToolTile(ic: .glint, tag: "Phone", title: "IR glint", sub: "Spot camera lenses", onClick: onGlint) }
             ToolTile(ic: .thermo, tag: "Device", title: "Thermal",
                      sub: st?.thermal == false ? "No camera on the device" : heat >= 1 ? "Warm spot" : "See warm electronics",
                      hot: heat >= 1, onClick: onThermal)

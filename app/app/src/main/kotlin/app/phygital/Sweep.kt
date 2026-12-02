@@ -24,7 +24,6 @@ object Prefs {
     // Sweep settings
     val alwaysOn = MutableStateFlow(false)        // Sweep mode: On demand (false) / Always on
     val thermal = MutableStateFlow(true)          // run the heat detector on the companion's frames
-    val glint = MutableStateFlow(true)            // show the IR glint tool
     val haptics = MutableStateFlow(true)          // the companion's vibration motors (HAPTIC,0|1)
     val quiet = MutableStateFlow(false)           // Quiet mode: no companion sound (SOUND,0), notifications vibrate only
     // Notifications
@@ -35,7 +34,7 @@ object Prefs {
     private var prefs: android.content.SharedPreferences? = null
     var send: (String) -> Unit = {}
 
-    private val all get() = listOf("alwaysOn" to alwaysOn, "thermal" to thermal, "glint" to glint, "haptics" to haptics,
+    private val all get() = listOf("alwaysOn" to alwaysOn, "thermal" to thermal, "haptics" to haptics,
         "quiet" to quiet, "notify" to notify, "notifySweep" to notifySweep, "notifySeenAgain" to notifySeenAgain)
 
     fun init(c: Context) {

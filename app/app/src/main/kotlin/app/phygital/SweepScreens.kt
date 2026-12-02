@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -145,13 +146,13 @@ fun SweepScreen(onPair: () -> Unit, onCompanion: () -> Unit, onLocate: (Cand) ->
                     modifier = Modifier.padding(top = 8.dp))
             }
 
-            Tools(onGlint = { onOpen("glint") }, onThermal = { onOpen("heat") }, heat = heat)
+            Tools(onThermal = { onOpen("heat") }, heat = heat)
             // Not in Draft 3, kept: the follow check's walk test depends on it
             FollowCard(onOpen = { onOpen("follow") }, onStart = onFollow)
         }
         toast?.let { t ->
             SaveToast(t, onView = { SweepRun.toast.value = null; t.entry?.let(onEntry) },
-                Modifier.align(Alignment.BottomCenter).padding(horizontal = 18.dp).padding(bottom = TAB_BAR_SPACE + 8.dp))
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 18.dp).padding(bottom = TAB_BAR_SPACE + 8.dp))
         }
     }
 }

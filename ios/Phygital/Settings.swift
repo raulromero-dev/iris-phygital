@@ -79,9 +79,9 @@ private struct SettingsHome: View {
             }
             GlassCard(pad: 16) {
                 Eyebrow("Preferences", TextHi)
-                let on = 1 + (p.thermal ? 1 : 0) + (p.glint ? 1 : 0) + (p.haptics ? 1 : 0)
-                PrefRow(ic: .sweep, title: "Sweep", sub: "\(on) of 4 checks on", onClick: { open("sweep") }) {
-                    ForEach(Array([(Ic.wifi, true), (.thermo, p.thermal), (.glint, p.glint), (.vibrate, p.haptics)].enumerated()), id: \.offset) { _, x in
+                let on = 1 + (p.thermal ? 1 : 0) + (p.haptics ? 1 : 0)
+                PrefRow(ic: .sweep, title: "Sweep", sub: "\(on) of 3 checks on", onClick: { open("sweep") }) {
+                    ForEach(Array([(Ic.wifi, true), (.thermo, p.thermal), (.vibrate, p.haptics)].enumerated()), id: \.offset) { _, x in
                         Ico(x.0, x.1 ? TextHi : TextLo, 15).frame(width: 30, height: 30)
                             .background(x.1 ? Color.white.opacity(0.16) : .clear, in: Circle())
                             .overlay(Circle().stroke(Color.white.opacity(x.1 ? 0 : 0.3), lineWidth: 1))
@@ -263,7 +263,6 @@ private struct SweepSettings: View {
                 HLine()
                 RowItem(.thermo, "Thermal", "From your Iris device", square: true) { PToggle(p.thermal, { p.thermal = $0 }) }
                 HLine()
-                RowItem(.glint, "IR glint", "Uses your phone's flash and camera", square: true) { PToggle(p.glint, { p.glint = $0 }) }
             }
             GlassCard(pad: 12) {
                 Eyebrow("While you sweep", TextHi)

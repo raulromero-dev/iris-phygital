@@ -17,7 +17,7 @@ import java.util.Locale
 //   "locate" / "hand"  found it (Locate, or the manual check) - entries from before Draft 3
 //   "threat"           marked as a threat (Locate's Found it → Mark as threat, or the entry's Mark as found)
 //   "dismissed"        dismissed (Sweep's swipe, Locate's Dismiss signal, the entry's Not a threat)
-// Draft 3 also gives an entry the user's notes, photos (files/photos/, IR glint, thermal spot, Take
+// Draft 3 also gives an entry the user's notes, photos (files/photos/: thermal spot, Take
 // photo) and whether it goes into the evidence report. All optional in the JSON, so older lines parse.
 data class Note(val at: Long, val text: String)
 
@@ -70,7 +70,7 @@ object Log {
     /** The sweep ended: nothing more is filed automatically until the next Start. */
     fun endSweep() { current = 0L }
 
-    /** The latest entry for a device (its card on Locate, glint photos, Sweep's "View"). */
+    /** The latest entry for a device (its card on Locate, photos, Sweep's "View"). */
     fun latestFor(mac: String): Entry? = entries.value.filter { it.mac.equals(mac, true) }.maxByOrNull { it.at }
 
     /** This device in each sweep it was heard in, oldest first: the entry screen's "Signal over sweeps". */
@@ -86,10 +86,10 @@ object Log {
         return n
     }
 
-    /** A photo file (files/photos/) the user took or saved from IR glint / thermal. */
+    /** A photo file (files/photos/) the user took, or saved from the thermal view. */
     fun photoFile(name: String): File? = dir?.let { File(File(it, "photos").apply { mkdirs() }, name) }
 
-    /** Something the phone itself found (an IR glint, a thermal spot): its own entry with the photo. */
+    /** Something the phone itself found (a thermal spot, a photo): its own entry with the photo. */
     fun addFinding(kind: String, name: String, photo: String?, room: String): Entry {
         val e = Entry(System.currentTimeMillis(), kind, name, "", 50, 0, room, current, null, emptyList(), listOfNotNull(photo))
         add(e)

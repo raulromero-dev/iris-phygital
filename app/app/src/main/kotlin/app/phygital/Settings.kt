@@ -86,7 +86,6 @@ private fun SettingsHome(a: ProfileActions, open: (String) -> Unit) {
     val link by AppState.link.collectAsStateWithLifecycle()
     val chosen by Companions.chosen.collectAsStateWithLifecycle()
     val thermal by Prefs.thermal.collectAsStateWithLifecycle()
-    val glint by Prefs.glint.collectAsStateWithLifecycle()
     val haptics by Prefs.haptics.collectAsStateWithLifecycle()
     val quiet by Prefs.quiet.collectAsStateWithLifecycle()
     val debug by AppState.debug.collectAsStateWithLifecycle()
@@ -108,9 +107,9 @@ private fun SettingsHome(a: ProfileActions, open: (String) -> Unit) {
         }
         GlassCard(pad = 16) {
             Eyebrow("Preferences", TextHi)
-            val on = 1 + (if (thermal) 1 else 0) + (if (glint) 1 else 0) + (if (haptics) 1 else 0)
-            PrefRow(Ic.SWEEP, "Sweep", "$on of 4 checks on", { open("sweep") }) {
-                listOf(Ic.WIFI to true, Ic.THERMO to thermal, Ic.GLINT to glint, Ic.VIBRATE to haptics).forEach { (ic, v) ->
+            val on = 1 + (if (thermal) 1 else 0) + (if (haptics) 1 else 0)
+            PrefRow(Ic.SWEEP, "Sweep", "$on of 3 checks on", { open("sweep") }) {
+                listOf(Ic.WIFI to true, Ic.THERMO to thermal, Ic.VIBRATE to haptics).forEach { (ic, v) ->
                     Box(Modifier.size(34.dp).background(if (v) Color.White.copy(alpha = 0.16f) else Color.Transparent, CircleShape)
                         .border(1.dp, Color.White.copy(alpha = if (v) 0f else 0.3f), CircleShape), contentAlignment = Alignment.Center) { Ico(ic, if (v) TextHi else TextLo, 16.dp) }
                 }
@@ -250,7 +249,6 @@ private fun Fact2(k: String, v: String) {
 @Composable
 private fun SweepSettings(a: ProfileActions, onBack: () -> Unit) {
     val thermal by Prefs.thermal.collectAsStateWithLifecycle()
-    val glint by Prefs.glint.collectAsStateWithLifecycle()
     val haptics by Prefs.haptics.collectAsStateWithLifecycle()
     val quiet by Prefs.quiet.collectAsStateWithLifecycle()
     val alwaysOn by Prefs.alwaysOn.collectAsStateWithLifecycle()
@@ -263,8 +261,6 @@ private fun SweepSettings(a: ProfileActions, onBack: () -> Unit) {
             RowItem(Ic.WIFI, "Wi-Fi + BLE scan", "Cameras and trackers that transmit. Always on.", square = true) { Toggle(true, {}, enabled = false) }
             Divider()
             RowItem(Ic.THERMO, "Thermal", "From your Iris device", square = true) { Toggle(thermal, { Prefs.set(Prefs.thermal, it) }) }
-            Divider()
-            RowItem(Ic.GLINT, "IR glint", "Uses your phone's flash and camera", square = true) { Toggle(glint, { Prefs.set(Prefs.glint, it) }) }
         }
         GlassCard(pad = 12) {
             Eyebrow("While you sweep", TextHi)

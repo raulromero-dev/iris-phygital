@@ -649,9 +649,11 @@ void tftSetup() {
   aa = new GFXcanvas1(AA_W, AA_H);                  // 7.7 kB internal RAM
   renderBackground(bgQuiet, false);
   renderBackground(bgAlert, true);
-  for (int i = 0; i < 64; i++) {   // the page's own ramp: cold is the backdrop's dark green, warm climbs through rose to white
-    static const uint8_t st[6][3] = {{0x05, 0x0D, 0x09}, {0x12, 0x30, 0x22}, {0x3C, 0x55, 0x48}, {0x8F, 0x2A, 0x48}, {0xE4, 0x55, 0x7D}, {0xFF, 0xE6, 0xEE}};
-    float v = i / 63.0f * 5; int k = min((int)v, 4); float t = v - k;
+  for (int i = 0; i < 64; i++) {   // the page's own ramp: cold is a dark green, warm climbs through rose to white
+    // 2026-12-01 (Raul): the coldest stop was 0x050D09, which read as black; it now starts at a visible dark
+    // green, the same five stops as the phone's thermal view (app Tools.kt / iOS Tools.swift)
+    static const uint8_t st[5][3] = {{0x12, 0x30, 0x1F}, {0x3C, 0x55, 0x48}, {0x8F, 0x2A, 0x48}, {0xE4, 0x55, 0x7D}, {0xFF, 0xE6, 0xEE}};
+    float v = i / 63.0f * 4; int k = min((int)v, 3); float t = v - k;
     heatLut[i] = c565(st[k][0] + (st[k + 1][0] - st[k][0]) * t, st[k][1] + (st[k + 1][1] - st[k][1]) * t, st[k][2] + (st[k + 1][2] - st[k][2]) * t);
   }
   delay(200);                                        // FT6336 needs ~200 ms after reset before it answers

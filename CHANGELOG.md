@@ -5,6 +5,53 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-01 · Raul · android/ios-parity · IR glint removed; thermal view and board heat colours; tab-bar overlap
+
+Why: Raul, after trying the Draft 3 build on his Pixel. He asked to remove IR glint and saw what looked
+like a heat-detection regression: the view "too zoomed in", the dark areas black instead of the dark
+green he expected, and the detectors seemingly not running. He also found Export weekly report under
+the tab bar, and asked to drop the call-history note on Help.
+- **The detectors had not regressed.** Replay test (`bridge.py --replay` of the 2026-11-03 camera
+  close-up), with the DET lines the app sends back counted:
+
+  | Build | Frames | "Lead" | "Strong" |
+  |---|---|---|---|
+  | Before Draft 3 (ONNX Runtime 1.19.2) | 3770 | 15 % | 7 |
+  | Now (1.22.0) | 290 | 15 % | 1 |
+
+  The rule (R) and ADGFNet-Lite (A) fire on the same kinds of frames. On the Pixel, ONNX Runtime
+  loads without errors. What hid them was the new thermal view: it cropped the 4:3 frame to fill a
+  tall screen, so spots and their circle could be off screen.
+- **Thermal view, both apps:**
+  - Still immersive (Raul: fine "as long as we are still doing the computation on the whole frame"
+    — the detectors always get the whole frame).
+  - It now glides sideways to keep the detector's spot and its circle on screen.
+  - Colours are the board's ramp, dark green → moss → wine → rose → white, with a 6 °C minimum span
+    as on the board. It started at near-black before.
+  - R/A/S stay debug-only: everyone else sees the circle.
+- **Board heat page** (`tft_ui.h`): the coldest stop was 0x050D09, which read as black. It now
+  starts at 0x12301F, the same five colours as the apps. Checked in the simulator; the firmware
+  compiles. **Not flashed yet:** the board wasn't connected, and it runs the turn-test build.
+- **IR glint removed from both apps:**
+  - Android: the screen, `GlintDetector`, the tool tile, the Sweep-settings switch, CameraX, and
+    the CAMERA permission. Take photo still works through the camera app, now without asking for
+    camera permission.
+  - iOS: the screen, `GlintDetector`, `GlintCamera.swift`, the tile and the switch. The camera
+    permission text now covers photos and LiDAR only.
+  - The manual check's lens-glint step now says to use the phone's flashlight by hand.
+  - Old "glint" log entries still display.
+- **Tab bar overlap (Android):** pages and the toast now add the phone's navigation-bar inset under
+  the floating tab bar. On the Pixel, the last button sat under the bar.
+- **Help (both apps):** the "Calls and texts show up in your phone's history…" line is gone.
+
+**Tested:**
+- **Android:** unit tests pass. On the emulator: thermal immersive with spot-follow, no indicators
+  with debug off, and Export weekly report above the tab bar. Installed on the Pixel 11 Pro: ONNX
+  Runtime loads, `pageSizeCompat=0`, no CAMERA permission.
+- **iOS:** compiles in the render harness and type-checks against the iOS frameworks (only the
+  known iOS 26 `glassEffect`). Not rendered or run after these changes.
+- **Firmware:** compiles and renders in `tools/tft_sim`.
+
 ## 2026-12-01 · Raul · android/ios-parity · iPhone: Draft 3 screens (same as Android)
 
 Why: the second half of the Draft 3 request. The iPhone app gets the same screens and behaviour as

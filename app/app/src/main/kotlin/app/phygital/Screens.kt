@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,7 +74,10 @@ val PAGE_NAMES = listOf("HEAT", "WIFI", "LOCATOR", "TRACKERS")   // the companio
 @Composable
 internal fun Page(alert: Boolean = false, content: @Composable () -> Unit) {
     Backdrop(alert) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 18.dp)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding()
+            // the tab bar sits above the phone's own navigation bar (navigationBarsPadding in TabBar), so the
+            // page's last row needs both (2026-12-01: on the Pixel, Export weekly report sat under the bar)
+            .navigationBarsPadding().padding(horizontal = 18.dp)
             .padding(top = 16.dp, bottom = TAB_BAR_SPACE),   // scrolls under the floating tab bar; the backdrop runs under the status bar
             verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
     }
@@ -389,8 +393,6 @@ fun HelpScreen(onDial: (String) -> Unit, onText: (String) -> Unit, onLink: (Stri
                 }
             }
         }
-        Text("Calls and texts show up in your phone's history. Clear it if someone else might check your phone.",
-            style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp))
     }
 }
 
@@ -407,7 +409,7 @@ fun DebugScreen(onConnect: () -> Unit, onSend: (String) -> Unit) {
     val feats by AppState.feats.collectAsStateWithLifecycle()
     var cmd by remember { mutableStateOf("") }
     Backdrop {
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = TAB_BAR_SPACE),
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = TAB_BAR_SPACE),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Header("Internal", "Debug")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

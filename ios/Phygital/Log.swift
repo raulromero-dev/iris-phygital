@@ -11,7 +11,7 @@ import Observation
 //   "locate" / "hand"  found it (Locate, or the manual check) - entries from before Draft 3
 //   "threat"           marked as a threat (Locate's Found it → Mark as threat, or the entry's Mark as found)
 //   "dismissed"        dismissed (Sweep's swipe, Locate's Dismiss signal, the entry's Not a threat)
-// Draft 3 also gives an entry the user's notes, photos (photos/ next to the log: IR glint, thermal
+// Draft 3 also gives an entry the user's notes, photos (photos/ next to the log: thermal
 // spot, Take photo) and whether it goes into the evidence report. All optional in the JSON, so
 // older lines decode, and written only when set, as Log.kt does.
 struct Note: Codable, Equatable { let at: Int64; let text: String }
@@ -144,7 +144,7 @@ final class EvidenceLog {
     /// The sweep ended: nothing more is filed automatically until the next Start.
     func endSweep() { current = 0 }
 
-    /// The latest entry for a device (its card on Locate, glint photos, Sweep's "View").
+    /// The latest entry for a device (its card on Locate, photos, Sweep's "View").
     func latestFor(_ mac: String) -> Entry? {
         entries.filter { $0.mac.caseInsensitiveCompare(mac) == .orderedSame }.max { $0.at < $1.at }
     }
@@ -167,14 +167,14 @@ final class EvidenceLog {
     }
 
     /// A photo file (photos/ beside the log, so kept out of backups and never in the photo
-    /// library) the user took or saved from IR glint / thermal.
+    /// library) the user took, or saved from the thermal view.
     func photoFile(_ name: String) -> URL {
         let d = dir.appendingPathComponent("photos")
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d.appendingPathComponent(name)
     }
 
-    /// Something the phone itself found (an IR glint, a thermal spot): its own entry with the photo.
+    /// Something the phone itself found (a thermal spot, a photo): its own entry with the photo.
     @discardableResult
     func addFinding(kind: String, name: String, photo: String?, room: String) -> Entry {
         let e = Entry(at: nowMs(), kind: kind, name: name, mac: "", weight: 50, rssi: 0, room: room, sweep: current,

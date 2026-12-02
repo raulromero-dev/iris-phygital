@@ -220,8 +220,8 @@ private struct PhotoFor: Identifiable { let id = UUID(); let entry: Entry? }
 struct RootView: View {
     @AppStorage("welcomed") private var welcomed = false
     @State private var tab = 0
-    @State private var sub: String?            // a screen opened from Sweep ("locate", "heat", "glint", "entry", "device", ...)
-    @State private var toolFrom: String?       // where IR glint / Thermal go back to (Sweep or Locate)
+    @State private var sub: String?            // a screen opened from Sweep ("locate", "heat", "entry", "device", ...)
+    @State private var toolFrom: String?       // where Thermal goes back to (Sweep or Locate)
     @State private var picked: Cand?           // the lead shown on "device" (What is this?)
     @State private var entry: Entry?           // the Log entry shown on "entry" or the Log tab
     @State private var exporting = false       // the Log's export sheet
@@ -265,8 +265,8 @@ struct RootView: View {
         // decoy (Discreet.swift), or asks for a code first if none is set.
         let bar = tabs + [("Hide", .lock)]
         let current = tab < tabs.count ? tab : 0
-        // IR glint and Thermal are full screen (Draft 3), without the tab bar
-        let tool = tabs[current].0 == "Sweep" && (sub == "heat" || sub == "glint")
+        // Thermal is full screen (Draft 3), without the tab bar
+        let tool = tabs[current].0 == "Sweep" && sub == "heat"
         // The tab bar floats over the pages (2026-11-22, Liquid Glass): pages scroll underneath
         // it, so the glass shows them through; the clear inset keeps their last row reachable.
         return ZStack(alignment: .bottom) {
@@ -276,7 +276,6 @@ struct RootView: View {
                     case "Sweep":
                         switch sub {
                         case "heat": HeatScreen(onBack: { sub = toolFrom })
-                        case "glint": GlintScreen(onBack: { sub = toolFrom })
                         case "entry" where entry != nil: entryScreen(entry!, onBack: { sub = nil })
                         case "confirm": ConfirmScreen(onBack: { sub = nil })
                         // "What is this?" is opened from Locate now (Draft 3), and goes back there
@@ -292,7 +291,7 @@ struct RootView: View {
                                                     motionStart: { ctl.motion.start() }, motionStop: { ctl.motion.stop() })
                         default: SweepScreen(onPair: { ctl.pair() }, onCompanion: { tab = 3 },
                                              onLocate: { c in ctl.send("TARGET,\(c.mac)"); LocateState.shared.reset(); sub = "locate" },
-                                             onOpen: { t in if t == "heat" || t == "glint" { openTool(t, from: nil) } else { sub = t } },
+                                             onOpen: { t in if t == "heat" { openTool(t, from: nil) } else { sub = t } },
                                              onEntry: { entry = $0; sub = "entry" })
                         }
                     case "Log":
@@ -327,7 +326,7 @@ struct RootView: View {
         }
         .background(TabBg)
         // Light: the page tops are pale pink, so the status bar needs dark text; the dark full-screen
-        // tools (IR glint, Thermal) need light text
+        // the thermal view needs light text
         .preferredColorScheme(tool ? .dark : .light)
         .sheet(item: $share) { ActivityView(items: $0.items) }
         .d3Sheet(isPresented: $exporting) { ExportSheet(a: actions) { exporting = false } }

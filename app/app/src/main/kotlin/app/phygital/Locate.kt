@@ -44,7 +44,7 @@ import kotlin.math.hypot
 // and the lead chips are gone (Draft 3 picks the target on Sweep); the clicks switch moved to Sweep
 // settings. Nothing here changes what counts as a suspect. Port: Locate.swift.
 
-/** Where Locate is, kept while the user steps out to IR glint or Thermal and back. */
+/** Where Locate is, kept while the user steps out to Thermal and back. */
 object LocateState {
     val step = MutableStateFlow(0)               // Sweep guide: 0..3
     val manual = MutableStateFlow(-1)            // manual check step, -1 off, MANUAL.size = done
@@ -64,7 +64,7 @@ val MANUAL = listOf(
     Triple("Check the bathroom", "Towel hooks, shelves, mirrors, and anything facing the shower or toilet.", "Start with what faces the shower."),
     Triple("Check TVs and screens", "TV frames, set-top boxes, game consoles, remotes.", "A tiny hole with no reason to be there is a lead."),
     Triple("Check small gaps and holes", "Picture frames, wall holes, tissue boxes, things that look out of place.", "Compare with rooms you know."),
-    Triple("Look for a lens glint", "Lights off. Use IR glint, or hold your phone's flashlight next to your eyes and sweep slowly.", "A lens shines back as a small blue or purple dot."),
+    Triple("Look for a lens glint", "Lights off. Hold your phone's flashlight next to your eyes and sweep slowly.", "A lens shines back as a small blue or purple dot."),
     Triple("Look for small lights", "In the dark, look for tiny red or green lights on things that shouldn't have them.", "Many cameras hide their light: not seeing one proves nothing."),
     Triple("Feel for warmth", "Cameras run warm. Use Thermal near anything plugged in.", "Small warm spots in odd places can be electronics."),
     Triple("Check the Wi-Fi list", "Open your phone's Wi-Fi settings and look for names like CAM, IPC, HD or long codes.", "Don't join them. Just note the names."),
@@ -218,7 +218,7 @@ fun LocateScreen(onBack: () -> Unit, onPair: () -> Unit, onCompanion: () -> Unit
                 }
             }
         }
-        Tools(onGlint = { onTool("glint") }, onThermal = { onTool("heat") }, heat = det?.heat ?: 0)
+        Tools(onThermal = { onTool("heat") }, heat = det?.heat ?: 0)
     }
 }
 

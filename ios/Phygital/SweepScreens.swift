@@ -92,7 +92,7 @@ struct SweepScreen: View {
                 }
             }
 
-            Tools(onGlint: { onOpen("glint") }, onThermal: { onOpen("heat") }, heat: heat)
+            Tools(onThermal: { onOpen("heat") }, heat: heat)
             // Not in Draft 3, kept: the follow check's walk test depends on it
             FollowCard(onOpen: { onOpen("follow") })
         }

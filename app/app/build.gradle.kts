@@ -35,11 +35,6 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     // USB-C cable to the board: CDC serial driver (MIT)
     implementation("com.github.mik3y:usb-serial-for-android:3.8.0")
-    // IR glint (Draft 3, 2026-12-01): the phone camera with its flash, CameraX (Apache-2.0)
-    implementation("androidx.camera:camera-core:1.4.1")
-    implementation("androidx.camera:camera-camera2:1.4.1")
-    implementation("androidx.camera:camera-lifecycle:1.4.1")
-    implementation("androidx.camera:camera-view:1.4.1")
     // JVM unit tests for the follow record and the cellular rule (app/src/test, ./gradlew testDebugUnitTest)
     testImplementation("junit:junit:4.13.2")
 }

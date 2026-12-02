@@ -18,7 +18,6 @@ final class Prefs {
     // Sweep settings
     var alwaysOn: Bool { didSet { save("alwaysOn", alwaysOn) } }            // Sweep mode: On demand (false) / Always on
     var thermal: Bool { didSet { save("thermal", thermal) } }              // run the heat detector on the companion's frames
-    var glint: Bool { didSet { save("glint", glint) } }                    // show the IR glint tool
     var haptics: Bool { didSet { save("haptics", haptics); send("HAPTIC,\(haptics ? 1 : 0)") } }   // the companion's motors
     var quiet: Bool { didSet { save("quiet", quiet); send("SOUND,\(quiet ? 0 : 1)") } }            // Quiet mode: no companion sound, silent notifications
     // Notifications
@@ -28,7 +27,7 @@ final class Prefs {
 
     private init() {
         func get(_ k: String, _ def: Bool) -> Bool { UserDefaults.standard.object(forKey: "pref_" + k) == nil ? def : UserDefaults.standard.bool(forKey: "pref_" + k) }
-        alwaysOn = get("alwaysOn", false); thermal = get("thermal", true); glint = get("glint", true)
+        alwaysOn = get("alwaysOn", false); thermal = get("thermal", true)
         haptics = get("haptics", true); quiet = get("quiet", false)
         notify = get("notify", true); notifySweep = get("notifySweep", true); notifySeenAgain = get("notifySeenAgain", true)
     }

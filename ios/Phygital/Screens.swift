@@ -2,7 +2,7 @@ import SwiftUI
 
 // Screens ported from app/…/Screens.kt: Welcome, What is this?, Help (Draft 3), Debug, Confirm,
 // the follow check's card and screen, Discreet mode's card and dialogs. Since Draft 3 (2026-12-01)
-// Sweep is in SweepScreens.swift, Locate in MapScreen.swift, Thermal and IR glint in Tools.swift,
+// Sweep is in SweepScreens.swift, Locate in MapScreen.swift, Thermal in Tools.swift,
 // the Log in LogScreens.swift and Profile in Settings.swift. Calm wording: a lead is "something to
 // look at", never a verdict.
 
@@ -187,8 +187,6 @@ struct HelpScreen: View {
                     .tappable { onLink(url) }
                 }
             }
-            Text("Calls and texts show up in your phone's history. Clear it if someone else might check your phone.")
-                .ts(.label).padding(.horizontal, 8)
         }
     }
 }

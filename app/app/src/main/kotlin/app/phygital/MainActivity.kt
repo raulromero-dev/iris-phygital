@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                 val debug by AppState.debug.collectAsStateWithLifecycle()
                 var tab by remember { mutableIntStateOf(0) }
                 var sub by remember { mutableStateOf<String?>(null) }   // a screen opened from Sweep ("locate", "heat", "glint", "entry", ...)
-                var toolFrom by remember { mutableStateOf<String?>(null) }   // where IR glint / Thermal go back to
+                var toolFrom by remember { mutableStateOf<String?>(null) }   // where Thermal goes back to
                 var picked by remember { mutableStateOf<Cand?>(null) }  // the lead shown on "device" (What is this?)
                 var entry by remember { mutableStateOf<Entry?>(null) }  // the Log entry shown on "entry"
                 var exporting by remember { mutableStateOf(false) }
@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                 val tabs = listOf("Sweep" to Ic.SWEEP, "Log" to Ic.LOG, "Help" to Ic.HELP, "Profile" to Ic.PROFILE) +
                     if (debug) listOf("Debug" to Ic.INFO) else emptyList()
                 if (tab >= tabs.size) tab = 0
-                BackHandler(enabled = sub != null) { sub = if (sub == "heat" || sub == "glint") toolFrom else null }
+                BackHandler(enabled = sub != null) { sub = if (sub == "heat") toolFrom else null }
                 BackHandler(enabled = sub == null && entry != null) { entry = null }
                 val actions = remember { ProfileActions(onPair = { pair() }, onForget = { forgetCompanion() }, onSwitch = { switchCompanion() },
                     onSend = { link?.send(it) }, onRoom = ::setRoom, onExport = ::shareFiles, askNotify = ::askNotify) }
@@ -154,7 +154,6 @@ class MainActivity : ComponentActivity(), LinkListener {
                         when (tabs[tab].first) {
                             "Sweep" -> when (sub) {
                                 "heat" -> HeatScreen(onBack = { sub = toolFrom })
-                                "glint" -> GlintScreen(onBack = { sub = toolFrom }, askCamera = ::askCamera)
                                 "entry" -> entry?.let { e -> EntryScreen(e, onBack = { sub = null }, onPhoto = ::takePhoto, onShare = ::shareEntry) } ?: run { sub = null }
                                 "follow" -> FollowScreen(onBack = { sub = null }, onFind = { mac -> link?.send("TARGET,$mac"); sub = "locate" },
                                     onHistory = { sub = "followHistory" }, onCell = { on -> if (on) CellListener.connect(this@MainActivity) else CellListener.stop() })
@@ -169,7 +168,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                                     motionStart = { motion.start() }, motionStop = { motion.stop() })
                                 else -> SweepScreen(onPair = { pair() }, onCompanion = { tab = 3 },
                                     onLocate = { c -> link?.send("TARGET,${c.mac}"); LocateState.reset(); sub = "locate" },
-                                    onOpen = { t -> if (t == "heat" || t == "glint") openTool(t, null) else sub = t },
+                                    onOpen = { t -> if (t == "heat") openTool(t, null) else sub = t },
                                     onEntry = { e -> entry = e; sub = "entry" }, onFollow = ::startFollow)
                             }
                             "Log" -> entry?.let { e -> EntryScreen(e, onBack = { entry = null }, onPhoto = ::takePhoto, onShare = ::shareEntry) }
@@ -181,10 +180,10 @@ class MainActivity : ComponentActivity(), LinkListener {
                         if (exporting) ExportSheet(actions) { exporting = false }
                         // Discreet mode's Hide (2026-11-23): last item of the tab bar, which floats over every
                         // screen, so it is one tap from anywhere. Not a page: it turns the app into the weather
-                        // decoy (Discreet.kt), or asks for a code first if none is set. IR glint and Thermal
-                        // are full screen (Draft 3), without it.
+                        // decoy (Discreet.kt), or asks for a code first if none is set. Thermal is full
+                        // screen (Draft 3), without it.
                         var setupDiscreet by remember { mutableStateOf(false) }
-                        if (sub != "heat" && sub != "glint")
+                        if (sub != "heat")
                             TabBar(tabs + ("Hide" to Ic.LOCK), tab, Modifier.align(Alignment.BottomCenter),
                                 badge = if (phase != SweepRun.Phase.IDLE) found.size else 0) { i ->
                                 if (i == tabs.size) { if (Discreet.enabled.value) Discreet.hideAll() else setupDiscreet = true }
@@ -250,10 +249,6 @@ class MainActivity : ComponentActivity(), LinkListener {
         photoFor = e; photoName = name
         runCatching { photoTaker.launch(androidx.core.content.FileProvider.getUriForFile(this, "app.phygital.files", f)) }
     }
-
-    private var afterCamera: () -> Unit = {}
-    private val cameraPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { afterCamera() }
-    private fun askCamera(then: () -> Unit) { afterCamera = then; cameraPerm.launch(Manifest.permission.CAMERA) }
 
     private val notifyPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
     private fun askNotify() { if (Build.VERSION.SDK_INT >= 33) notifyPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }

@@ -10,7 +10,7 @@ import SwiftUI
 // switch moved to Sweep settings (Sound). Nothing here changes what counts as a suspect.
 // Port of app/…/Locate.kt (screen) and MapScreen.kt (RoomMap); phone sensors in Motion.swift.
 
-/// Where Locate is, kept while the user steps out to IR glint or Thermal and back.
+/// Where Locate is, kept while the user steps out to Thermal and back.
 @Observable
 final class LocateState {
     static let shared = LocateState()
@@ -32,7 +32,7 @@ let MANUAL: [(String, String, String)] = [
     ("Check the bathroom", "Towel hooks, shelves, mirrors, and anything facing the shower or toilet.", "Start with what faces the shower."),
     ("Check TVs and screens", "TV frames, set-top boxes, game consoles, remotes.", "A tiny hole with no reason to be there is a lead."),
     ("Check small gaps and holes", "Picture frames, wall holes, tissue boxes, things that look out of place.", "Compare with rooms you know."),
-    ("Look for a lens glint", "Lights off. Use IR glint, or hold your phone's flashlight next to your eyes and sweep slowly.", "A lens shines back as a small blue or purple dot."),
+    ("Look for a lens glint", "Lights off. Hold your phone's flashlight next to your eyes and sweep slowly.", "A lens shines back as a small blue or purple dot."),
     ("Look for small lights", "In the dark, look for tiny red or green lights on things that shouldn't have them.", "Many cameras hide their light: not seeing one proves nothing."),
     ("Feel for warmth", "Cameras run warm. Use Thermal near anything plugged in.", "Small warm spots in odd places can be electronics."),
     ("Check the Wi-Fi list", "Open your phone's Wi-Fi settings and look for names like CAM, IPC, HD or long codes.", "Don't join them. Just note the names."),
@@ -60,7 +60,7 @@ struct LocateScreen: View {
     let onBack: () -> Void
     let onPair: () -> Void
     let onCompanion: () -> Void
-    let onTool: (String) -> Void               // "glint" or "heat"
+    let onTool: (String) -> Void               // "heat"
     let onInfo: (Cand) -> Void                 // "What is this?" for the target (DeviceScreen)
     let onLog: () -> Void                      // manual check done: View log
     let onPhoto: (Entry?) -> Void              // "If you find something": Take photo
@@ -127,7 +127,7 @@ struct LocateScreen: View {
             } else {
                 guideCard(mac: mac, hasTarget: hasTarget, corners: corners)
             }
-            Tools(onGlint: { onTool("glint") }, onThermal: { onTool("heat") }, heat: s.det?.heat ?? 0)
+            Tools(onThermal: { onTool("heat") }, heat: s.det?.heat ?? 0)
         }
         .d3Sheet(isPresented: Binding(get: { sheet == "threat" }, set: { if !$0 { sheet = nil } })) {
             SheetTitle("Mark it as a threat?")

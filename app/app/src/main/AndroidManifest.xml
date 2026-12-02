@@ -25,10 +25,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <!-- IR glint (Draft 3, 2026-12-01): the camera and its flash look for lens reflections; asked for
-         when the user opens IR glint; nothing is recorded unless they press Save glint -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- USB-C cable to the board (phone as USB host) -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />

@@ -174,7 +174,7 @@ fun HintLine(text: String, ic: Ic = Ic.SWEEP, color: Color = Accent) {
     }
 }
 
-/** IR glint / Thermal: the tool cards under Sweep and Locate. */
+/** The tool card under Sweep and Locate (Thermal; IR glint was removed 2026-12-01). */
 @Composable
 fun ToolTile(ic: Ic, tag: String, title: String, sub: String, modifier: Modifier, enabled: Boolean = true, hot: Boolean = false, onClick: () -> Unit) {
     Column(modifier.background(Dark, CardShape).border(1.dp, GlassEdge, CardShape).clickable(enabled = enabled, onClick = onClick)
@@ -197,11 +197,9 @@ fun ToolTile(ic: Ic, tag: String, title: String, sub: String, modifier: Modifier
 }
 
 @Composable
-fun Tools(onGlint: () -> Unit, onThermal: () -> Unit, heat: Int = 0) {
-    val glintOn by Prefs.glint.collectAsStateWithLifecycle()
+fun Tools(onThermal: () -> Unit, heat: Int = 0) {
     val st by AppState.status.collectAsStateWithLifecycle()
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (glintOn) ToolTile(Ic.GLINT, "Phone", "IR glint", "Spot camera lenses", Modifier.weight(1f), onClick = onGlint)
         ToolTile(Ic.THERMO, "Device", "Thermal", when { st?.thermal == false -> "No camera on the device"; heat >= 1 -> "Warm spot"; else -> "See warm electronics" },
             Modifier.weight(1f), hot = heat >= 1, onClick = onThermal)
     }
