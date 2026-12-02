@@ -74,7 +74,6 @@ final class AppState {
     var fps: Float = 0
     var lastLineAt: Int64 = 0             // when the companion last said anything ("synced 2 s ago")
     var room = "This room"                // the user's name for where they are; goes into the log
-    var sweepStep = 0                     // sweep guide position (manual: tap "next")
     var toast: String?                    // iOS has no Toast: a short message over the tab bar
     var picking = false                   // the companion picker is open (Controller.pair / switchCompanion)
 
@@ -114,11 +113,13 @@ final class AppState {
                 Walk.shared.onDevBatch(pending)                     // room map: coarse readings during a turn (Walk.swift)
                 KnownDevices.shared.onBatch(pending)                // "My devices": keep lastSeen fresh (Known.swift)
                 EvidenceLog.shared.note(cands, room: room)          // detection history (Log.swift)
+                SweepRun.shared.onBatch(pending)                    // this sweep's devices (Sweep.swift, Draft 3)
                 pending.removeAll(); lastBatch = now
             } else if now - lastBatch > 15000 { if !cands.isEmpty { cands = [] } }
             let s = Status(page: Int(f[1]) ?? 0, sound: f[2] == "1", thermal: f[3] == "1", wifiAlert: f[4] == "1", tagAlert: f[5] == "1",
                            devTotal: Int(f[6]) ?? 0, cands: Int(f[7]) ?? 0, mode: f[8], mac: f[9], name: f.dropFirst(10).joined(separator: ","))
             if s != status { status = s }
+            SweepRun.shared.tick()                                  // the sweep's progress (Draft 3)
         case "LOC" where f.count >= 6:
             let l = Loc(mac: f[1], wifi: Int(f[2]), ble: Int(f[3]), fused: Int(f[4]), label: f[5])
             if l != loc { loc = l }

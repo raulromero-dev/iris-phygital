@@ -3,7 +3,9 @@ import SwiftUI
 // Line icons drawn on a 24-unit grid (Lucide-style, like the Figma component sheet), the
 // same shapes as app/…/Icons.kt, so the app needs no icon font or SF Symbols lookalikes.
 enum Ic { case sweep, log, help, profile, wifi, bt, thermo, camera, phone, device, arrow, back, locate, alert,
-          check, download, lock, info, x, vibrate, shield, sound, edit, link, calendar, pin, heat, chevron, logout, users, scan }
+          check, download, lock, info, x, vibrate, shield, sound, edit, link, calendar, pin, heat, chevron, logout, users, scan,
+          // Draft 3 (2026-12-01), same shapes as Icons.kt
+          backChev, glint, share, flag, message, external, bell, plus, flip, doc, target }
 
 /// Collects stroked and filled shapes in 24-unit grid coordinates.
 private struct Pen {
@@ -93,6 +95,19 @@ struct Ico: View {
         case .logout: d.poly(9, 4, 4, 4, 4, 20, 9, 20); d.line(10, 12, 21, 12); d.poly(16, 7, 21, 12, 16, 17)
         case .users: d.circle(9, 8, 3.5); d.arc(9, 20, 6.5, 200, 140); d.arc(16, 8, 3.5, -80, 200); d.arc(17, 20, 5, 260, 90)
         case .scan: d.arc(7, 7, 4, 180, 90); d.arc(17, 7, 4, 270, 90); d.arc(17, 17, 4, 0, 90); d.arc(7, 17, 4, 90, 90); d.circle(12, 12, 3)
+        case .backChev: d.poly(15, 5, 8, 12, 15, 19)
+        // an eye inside scan corners: the IR glint tool
+        case .glint: d.poly(3, 7, 3, 3, 7, 3); d.poly(17, 3, 21, 3, 21, 7); d.poly(21, 17, 21, 21, 17, 21); d.poly(7, 21, 3, 21, 3, 17)
+            d.arc(12, 16, 7, 225, 90); d.arc(12, 8, 7, 45, 90); d.circle(12, 12, 2)
+        case .share: d.line(12, 3, 12, 15); d.poly(7, 8, 12, 3, 17, 8); d.poly(5, 12, 5, 21, 19, 21, 19, 12)
+        case .flag: d.line(6, 3, 6, 21); d.poly(6, 4, 18, 4, 15, 8.5, 18, 13, 6, 13)
+        case .message: d.arc(12, 11, 8, 120, 330); d.poly(7.5, 17.8, 4, 21, 4.6, 15.6)
+        case .external: d.poly(11, 5, 5, 5, 5, 19, 19, 19, 19, 13); d.line(12, 12, 20, 4); d.poly(14, 4, 20, 4, 20, 10)
+        case .bell: d.poly(6, 17, 6, 11); d.arc(12, 11, 6, 180, 180); d.poly(18, 11, 18, 17); d.line(4, 17, 20, 17); d.arc(12, 19, 2, 0, 180)
+        case .plus: d.line(12, 5, 12, 19); d.line(5, 12, 19, 12)
+        case .flip: d.rrect(3, 6, 18, 14, 3); d.line(9, 6, 10.5, 3.5); d.line(15, 6, 13.5, 3.5); d.arc(12, 13, 3.5, 200, 250); d.poly(15.3, 9.6, 15.5, 12, 13.3, 11.6)
+        case .doc: d.poly(14, 3, 6, 3, 6, 21, 18, 21, 18, 7, 14, 3, close: true); d.line(9, 13, 15, 13); d.line(9, 17, 13, 17)
+        case .target: d.circle(12, 12, 8.5); d.circle(12, 12, 4); d.circle(12, 12, 1.3, fill: true)
         }
     }
 }

@@ -37,11 +37,11 @@ struct GlassCard<Content: View>: View {
     }
 }
 
-/// "SWEEP GUIDE", "SCANNING WI-FI + BLE": caps, tracked.
+/// "SWEEP GUIDE", "SCANNING WI-FI + BLE": caps, −3 % like all text since 2026-12-01 (was +1.4 pt).
 struct Eyebrow: View {
     let text: String; var color: Color = TextLo
     init(_ text: String, _ color: Color = TextLo) { self.text = text; self.color = color }
-    var body: some View { Text(text.uppercased()).font(TS.eyebrow.font).tracking(1.4).foregroundStyle(color) }
+    var body: some View { Text(text.uppercased()).font(TS.eyebrow.font).tracking(TS.eyebrow.tracking).foregroundStyle(color) }
 }
 
 struct Dot: View {
@@ -64,7 +64,7 @@ struct StatusChip<Trailing: View>: View {
         HStack(spacing: 8) {
             Dot(color)
             // one line: the companion pill now carries the board's name (CompanionPill shortens it)
-            Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(TextHi).lineLimit(1)
+            Text(text).tf(14, .medium).foregroundStyle(TextHi).lineLimit(1)
             trailing
         }
         .padding(.horizontal, 14).padding(.vertical, 9)
@@ -87,7 +87,7 @@ struct Chip: View {
         Button(action: onClick) {
             HStack(spacing: 6) {
                 if let icon { Ico(icon, fg, 16) }
-                Text(text).font(.system(size: 13, weight: .semibold)).foregroundStyle(fg).lineLimit(1)
+                Text(text).tf(13, .semibold).foregroundStyle(fg).lineLimit(1)
             }
             .padding(.horizontal, 14).padding(.vertical, 9)
             .background(selected ? LightPill : Tile, in: Capsule())
@@ -103,7 +103,7 @@ struct Segmented: View {
         HStack(spacing: 0) {
             ForEach(Array(options.enumerated()), id: \.offset) { i, o in
                 let on = i == selected
-                Text(o).font(.system(size: 15, weight: on ? .semibold : .regular)).foregroundStyle(on ? TextHi : TextMid)
+                Text(o).tf(15, on ? .semibold : .regular).foregroundStyle(on ? TextHi : TextMid)
                     .frame(maxWidth: .infinity).padding(.vertical, 11)
                     .background(on ? Solid : .clear, in: Capsule())
                     .tappable { onSelect(i) }
@@ -129,7 +129,7 @@ struct RiskBadge: View {
     let r: Risk
     init(_ r: Risk) { self.r = r }
     var body: some View {
-        Text(r.label.uppercased()).font(.system(size: 11, weight: .bold)).tracking(1).foregroundStyle(r.fg)
+        Text(r.label.uppercased()).font(.system(size: 11, weight: .bold)).tracking(TIGHT * 11).foregroundStyle(r.fg)
             .padding(.horizontal, 10).padding(.vertical, 5).background(r.bg, in: Capsule())
     }
 }
@@ -153,7 +153,7 @@ struct PillButton: View {
         Button(action: onClick) {
             HStack(spacing: 0) {
                 if let icon { Ico(icon, fg, 18); HGap(10) }
-                Text(caps ? text.uppercased() : text).font(.system(size: caps ? 16 : 16, weight: .semibold)).tracking(caps ? 1.2 : 0)
+                Text(caps ? text.uppercased() : text).font(.system(size: 16, weight: .semibold)).tracking(TIGHT * 16)   // −3 %, caps included (2026-12-01)
                     .foregroundStyle(fg).lineLimit(1).minimumScaleFactor(0.8)
                 if let trailing { if wide { Spacer(minLength: 8) } else { HGap(10) }; Ico(trailing, fg, 18) }
             }
@@ -202,7 +202,7 @@ struct RowItem<Trailing: View>: View {
         HStack(spacing: 12) {
             IconCircle(ic, iconBg, iconTint, square: square)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 17, weight: .medium)).foregroundStyle(titleColor)
+                Text(title).tf(17, .medium).foregroundStyle(titleColor)
                 Text(subtitle).ts(.bodySmall)
             }
             Spacer(minLength: 0)

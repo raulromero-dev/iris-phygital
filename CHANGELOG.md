@@ -5,6 +5,54 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-01 · Raul · android/ios-parity · iPhone: Draft 3 screens (same as Android)
+
+Why: the second half of the Draft 3 request. The iPhone app gets the same screens and behaviour as
+Android commit 423b46d, so both apps match again. Frames and decisions:
+`docs/design/draft3-2026-12-02/IMPLEMENTATION.md`. Debug and Hide are unchanged.
+- **New files:** `Sweep.swift` (Prefs, SweepRun: the 90 s sweep and Always on), `Draft3Ui.swift`,
+  `SweepScreens.swift` (Sweep, full-screen PairScreen), `Tools.swift` (Thermal view, IR glint and
+  GlintDetector, the same algorithm as Android), `LogScreens.swift` (Log, entry detail E1),
+  `Settings.swift` (Settings and its pages, export sheet), `Export.swift` (CSV, ZIP).
+- **iOS-only, in small files:**
+  - `GlintCamera.swift`: AVCaptureSession, torch on the back camera or the front camera, photo
+    capture.
+  - `ExportPDF.swift`: UIGraphicsPDFRenderer.
+  - `PhotoTaker.swift`: the camera picker.
+  - `SheetHost.swift`: system sheets sized to their content.
+- **Changed:**
+  - `Log.swift`: entries gain notes, photos, include and status; old logs still load.
+  - `State.swift`: feeds the sweep.
+  - `PhygitalApp.swift`: routing; tool screens without the tab bar; tab badge; the board gets the
+    haptics and sound settings on connect; Text 911; links; share.
+  - `MapScreen.swift`: Locate in the Draft 3 layout. The LiDAR "Scan the room" chip is kept on Pro
+    iPhones.
+  - `Screens.swift`: the replaced screens removed; Help rewritten.
+  - `Theme.swift`, `Ui.swift`: −3 % letter spacing on all text, caps included.
+  - `Icons.swift`: 11 new icons.
+  - `Info.plist`: the camera permission text covers IR glint and photos.
+  - `README.md`: "What differs from Android" brought up to date.
+- **Not ported (Android-only):** the follow record and its "Often seen with you" card, the cellular
+  receiver, USB.
+- **iOS differences:** a notification can't vibrate without sound, so "Haptics only" means no sound.
+  The tab bar uses Liquid Glass on iOS 26 and the frosted capsule before that.
+
+**Tested:**
+- **Compile:** there is no Xcode on this Mac. The app was compiled for macOS in the render harness
+  with zero errors.
+- **Renders:** 26 screens drawn at iPhone size against `bridge.py --replay`. They match the frames
+  and the Android screens.
+- **Type-check:** the whole `ios/Phygital` type-checks against the iOS frameworks (Mac Catalyst
+  target). The only error is iOS 26's `glassEffect`, which this SDK doesn't have.
+
+**Not tested:**
+- Nothing has run on a real iPhone or in Xcode.
+- Camera and torch, glint orientation, photo capture.
+- PDF/ZIP export, Take photo, notifications.
+- Pairing through the new screen, LiDAR inside the new layout.
+
+**Next person (Aaron):** build in Xcode and try IR glint on a phone.
+
 ## 2026-12-01 · Raul · android/ios-parity · Android: 16 KB page-size compatible
 
 Why: on Raul's Pixel 11 Pro the debug build warned "This app isn't 16 KB compatible". Phones with

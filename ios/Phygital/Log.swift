@@ -3,18 +3,59 @@ import Observation
 
 // Detection history, kept on the phone only (Application Support, one JSON object per
 // line, not visible in Files). Port of app/…/Log.kt; named EvidenceLog because `Log`
-// reads like os.Logger in Swift. A "sweep" is one connected session with the companion.
-// A device is logged once per sweep, the first time it is heard at or above the suspect
-// threshold; a strong heat verdict is logged once per minute. Nothing leaves the phone
-// unless the user exports it.
+// reads like os.Logger in Swift. A "sweep" is one tap of Start on Sweep (Draft 3, 2026-12-01;
+// was: one connected session). A device is logged once per sweep, the first time it is heard at
+// or above the suspect threshold; a strong heat verdict is logged once per minute. Nothing leaves
+// the phone unless the user exports it.
+// found: the user's own word, nil for the automatic entries:
+//   "locate" / "hand"  found it (Locate, or the manual check) - entries from before Draft 3
+//   "threat"           marked as a threat (Locate's Found it → Mark as threat, or the entry's Mark as found)
+//   "dismissed"        dismissed (Sweep's swipe, Locate's Dismiss signal, the entry's Not a threat)
+// Draft 3 also gives an entry the user's notes, photos (photos/ next to the log: IR glint, thermal
+// spot, Take photo) and whether it goes into the evidence report. All optional in the JSON, so
+// older lines decode, and written only when set, as Log.kt does.
+struct Note: Codable, Equatable { let at: Int64; let text: String }
+
 struct Entry: Codable, Equatable {
     let at: Int64; let kind: String; let name: String; let mac: String; let weight: Int; let rssi: Int
     let room: String; let sweep: Int64
-    // "Found it" on Locate or in the manual check (2026-11-30, the team's flow chart: Locate →
-    // Signal found → Mark as threat → recorded in the log). "locate" or "hand"; nil for the
-    // automatic entries. Optional so older log lines (without the key) still decode.
     var found: String? = nil
+    var notes: [Note] = []
+    var photos: [String] = []
+    var include = true
     var risk: Risk { riskOf(weight) }
+    var id: String { "\(at)|\(mac)|\(kind)" }
+
+    init(at: Int64, kind: String, name: String, mac: String, weight: Int, rssi: Int, room: String, sweep: Int64,
+         found: String? = nil, notes: [Note] = [], photos: [String] = [], include: Bool = true) {
+        self.at = at; self.kind = kind; self.name = name; self.mac = mac; self.weight = weight; self.rssi = rssi
+        self.room = room; self.sweep = sweep; self.found = found; self.notes = notes; self.photos = photos; self.include = include
+    }
+
+    private enum K: String, CodingKey { case at, kind, name, mac, weight, rssi, room, sweep, found, notes, photos, include }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: K.self)
+        at = try c.decode(Int64.self, forKey: .at); kind = try c.decode(String.self, forKey: .kind)
+        name = try c.decode(String.self, forKey: .name); mac = try c.decode(String.self, forKey: .mac)
+        weight = try c.decode(Int.self, forKey: .weight); rssi = try c.decode(Int.self, forKey: .rssi)
+        room = try c.decodeIfPresent(String.self, forKey: .room) ?? ""; sweep = try c.decode(Int64.self, forKey: .sweep)
+        found = try c.decodeIfPresent(String.self, forKey: .found).flatMap { $0.isEmpty ? nil : $0 }
+        notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
+        photos = try c.decodeIfPresent([String].self, forKey: .photos) ?? []
+        include = try c.decodeIfPresent(Bool.self, forKey: .include) ?? true
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: K.self)
+        try c.encode(at, forKey: .at); try c.encode(kind, forKey: .kind); try c.encode(name, forKey: .name)
+        try c.encode(mac, forKey: .mac); try c.encode(weight, forKey: .weight); try c.encode(rssi, forKey: .rssi)
+        try c.encode(room, forKey: .room); try c.encode(sweep, forKey: .sweep)
+        try c.encodeIfPresent(found, forKey: .found)
+        if !notes.isEmpty { try c.encode(notes, forKey: .notes) }
+        if !photos.isEmpty { try c.encode(photos, forKey: .photos) }
+        if !include { try c.encode(false, forKey: .include) }
+    }
 }
 
 /// Application Support, excluded from iCloud/computer backups (2026-11-22): the
@@ -86,7 +127,7 @@ final class EvidenceLog {
     @discardableResult
     func markFound(mac: String, radio: Character, name: String, weight: Int, rssi: Int, room: String, how: String) -> Entry {
         let e = Entry(at: nowMs(), kind: radio == "W" ? "wifi" : "ble", name: name, mac: mac, weight: weight,
-                  rssi: rssi, room: room, sweep: current, found: how)
+                      rssi: rssi, room: room, sweep: current, found: how)
         add(e)
         return e
     }
@@ -96,6 +137,56 @@ final class EvidenceLog {
     func remove(_ e: Entry) {
         guard let i = entries.lastIndex(of: e) else { return }
         entries.remove(at: i)
+        rewrite()
+    }
+
+    // ---- Draft 3 (2026-12-01), as Log.kt
+    /// The sweep ended: nothing more is filed automatically until the next Start.
+    func endSweep() { current = 0 }
+
+    /// The latest entry for a device (its card on Locate, glint photos, Sweep's "View").
+    func latestFor(_ mac: String) -> Entry? {
+        entries.filter { $0.mac.caseInsensitiveCompare(mac) == .orderedSame }.max { $0.at < $1.at }
+    }
+
+    /// This device in each sweep it was heard in, oldest first: the entry screen's "Signal over sweeps".
+    func sweepsFor(_ mac: String) -> [Entry] {
+        let mine = entries.filter { $0.mac.caseInsensitiveCompare(mac) == .orderedSame && $0.kind != "heat" }
+        return Dictionary(grouping: mine, by: \.sweep).values.compactMap { l in l.max { $0.rssi < $1.rssi } }.sorted { $0.at < $1.at }
+    }
+
+    /// Replaces one entry (notes, photos, include, found) and rewrites the file.
+    @discardableResult
+    func update(_ e: Entry, _ change: (inout Entry) -> Void) -> Entry {
+        let i = entries.firstIndex { $0.id == e.id }
+        var n = i.map { entries[$0] } ?? e
+        change(&n)
+        if let i { entries[i] = n } else { entries.append(n) }
+        rewrite()
+        return n
+    }
+
+    /// A photo file (photos/ beside the log, so kept out of backups and never in the photo
+    /// library) the user took or saved from IR glint / thermal.
+    func photoFile(_ name: String) -> URL {
+        let d = dir.appendingPathComponent("photos")
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d.appendingPathComponent(name)
+    }
+
+    /// Something the phone itself found (an IR glint, a thermal spot): its own entry with the photo.
+    @discardableResult
+    func addFinding(kind: String, name: String, photo: String?, room: String) -> Entry {
+        let e = Entry(at: nowMs(), kind: kind, name: name, mac: "", weight: 50, rssi: 0, room: room, sweep: current,
+                      photos: photo.map { [$0] } ?? [])
+        add(e)
+        return e
+    }
+
+    /// The files Exporter's "Download my data" bundles: the log, the sweep list, the photo folder.
+    var files: [URL] { [logURL, sweepsURL, dir.appendingPathComponent("photos")] }
+
+    private func rewrite() {
         let enc = JSONEncoder()
         let body = entries.compactMap { try? enc.encode($0) }.map { String(decoding: $0, as: UTF8.self) + "\n" }.joined()
         try? body.write(to: logURL, atomically: true, encoding: .utf8)
@@ -118,6 +209,7 @@ final class EvidenceLog {
         entries = []; sweeps = []; seen.removeAll()
         try? FileManager.default.removeItem(at: logURL)
         try? FileManager.default.removeItem(at: sweepsURL)
+        try? FileManager.default.removeItem(at: dir.appendingPathComponent("photos"))
     }
 
     // Evidence export: one CSV with every logged reading, oldest first.

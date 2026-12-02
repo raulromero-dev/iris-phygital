@@ -1,37 +1,52 @@
 # Phygital for iPhone
 
-A SwiftUI port of the Android app in [`../app/`](../app/): same screens (Sweep, Log,
-Help, Profile, Debug; Heat, Locate and Room map opened from Sweep), same board
-protocol ([`docs/PROTOCOL.md`](../docs/PROTOCOL.md)), same heat detector and room-map
-rules. Each Swift file is named after the Kotlin file it ports, so a change to one
-should be made in both.
+A SwiftUI port of the Android app in [`../app/`](../app/): same screens (Draft 3 since
+2026-12-01: Sweep, Log, Help, Profile/Settings, Debug; Pair, Locate, Thermal, IR glint and a
+Log entry opened from them), same board protocol ([`docs/PROTOCOL.md`](../docs/PROTOCOL.md)),
+same heat detector and room-map rules. Each Swift file is named after the Kotlin file it ports,
+so a change to one should be made in both. Frames and decisions:
+[`docs/design/draft3-2026-12-02/IMPLEMENTATION.md`](../docs/design/draft3-2026-12-02/IMPLEMENTATION.md).
 
 | Swift | Kotlin | What |
 |---|---|---|
 | `State.swift` | `State.kt` | line parser, app state |
 | `Link.swift` | `Link.kt` | Bluetooth (CoreBluetooth) and laptop-bridge links |
 | `Thermal.swift` | `Thermal.kt` | heat detector: R rule, ADGFNet-Lite (ONNX), SPIRE (debug only) |
-| `Log.swift` | `Log.kt` | detection history, CSV export (`EvidenceLog`) |
-| `Walk.swift`, `Motion.swift`, `MapScreen.swift` | same names | room-map walk (CoreMotion instead of Android sensors); `MapScreen.swift` is now the whole Locate screen |
-| `Screens.swift`, `Ui.swift`, `Icons.swift`, `Theme.swift` | same names | UI |
-| `PhygitalApp.swift` | `MainActivity.kt` | app entry, link ownership, tab bar |
+| `Log.swift` | `Log.kt` | detection history with notes, photos and "include in report" (`EvidenceLog`) |
+| `Sweep.swift` | `Sweep.kt` | `Prefs` (Sweep and Notification settings), `SweepRun` (the 90 s sweep, Always on) |
+| `SweepScreens.swift` | `SweepScreens.kt` | Sweep (the flower, found list, swipe to dismiss), Pair device |
+| `Walk.swift`, `Motion.swift` | same names | room-map walk (CoreMotion instead of Android sensors) |
+| `MapScreen.swift` | `Locate.kt` + `MapScreen.kt` | Locate: room map (`RoomMap`), signal bar, Sweep guide, manual check, Mark as threat |
+| `Tools.swift` | `Tools.kt` | Thermal view, IR glint screen and `GlintDetector` |
+| `GlintCamera.swift` | (CameraX part of `Tools.kt`) | iOS only: AVFoundation camera, torch and photo for IR glint |
+| `LogScreens.swift` | `LogScreens.kt` | Log, entry detail (E1) |
+| `Settings.swift` | `Settings.kt` | Profile tab = Settings and its pages, export sheet |
+| `Export.swift`, `ExportPDF.swift` | `Export.kt` | CSV, ZIP; the PDF report (`UIGraphicsPDFRenderer`) |
+| `PhotoTaker.swift`, `SheetHost.swift` | (in `MainActivity.kt`, `Draft3Ui.kt`) | iOS only: the system camera for Take photo; how Draft 3 sheets are shown |
+| `Draft3Ui.swift`, `Screens.swift`, `Ui.swift`, `Icons.swift`, `Theme.swift` | same names | UI |
+| `PhygitalApp.swift` | `MainActivity.kt` | app entry, link ownership, tab bar, routing, share/photo/SMS |
 | `RoomScan.swift` | (none, iOS only) | LiDAR room scan (RoomPlan) and ARKit position for the room map, Pro iPhones |
 
-What differs from Android, and why:
+What differs from Android, and why (both apps have the Draft 3 look since 2026-12-01):
 
-- **Look v2.** The iPhone app has the pink-and-green look from the 2026-11-22
-  Figma slide, and Android still has the v1 navy look. Locate is one screen
-  (room map + walk guide + hot/cold dial). On the home screen the app is called
-  **Iris** for now, with the icon drawn by `tools/make_ios_icon.swift`.
-
-- **No USB-C cable link.** iOS can't act as a USB host for the board's serial port.
-  Use Bluetooth, or the laptop bridge in the simulator.
-- **Exporting the log** opens the iOS share sheet with a CSV file.
-- **Saved walks** go to Files › On My iPhone › Phygital › walks.
-- **The heat detector runs the R rule only for now.** See "Heat models" under
-  Build and run.
+- **LiDAR room scan (iPhone only).** On Pro iPhones, Locate's ROOM MAP card offers "Scan the
+  room" (RoomPlan) and ARKit tracks where you stand. Android sketches the room by hand.
+- **Android only: the follow check's 14-day record and history screen, the cellular receiver,
+  and the USB-C cable link.** The iPhone's follow check runs only while it is on (the Sweep card
+  and Following screen work as before). So the Log has no "Often seen with you" card, "Time
+  nearby" comes from the running check, "Download my data" holds the log and photos only, and
+  iOS can't act as a USB host for the board's serial port (use Bluetooth, or the laptop bridge
+  in the simulator).
+- **The heat detector runs the R rule only for now.** See "Heat models" under Build and run.
+- **Sheets and notifications.** Draft 3's bottom sheets are iOS sheets. "Haptics only" turns a
+  notification's sound off; iOS doesn't let an app ask for vibration alone. Sweep notifications
+  also show while Iris is open.
+- **Files.** Exports open the iOS share sheet; photos stay in the app's private folder (never the
+  photo library).
 - **Persistence** uses `Double` for the 2/3 share, as `thermal_host.py` does.
   (Android computes it in `Float`, where 6 × 2/3 rounds up to 5 instead of 4.)
+- On the home screen the app is called **Iris** for now, with the icon drawn by
+  `tools/make_ios_icon.swift`.
 
 ## Build and run
 

@@ -6,9 +6,10 @@
 <dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Iris talks to its companion sensor over Bluetooth. It does not track or scan other devices from the phone.</string>
-	<!-- LiDAR room map (Pro iPhones): ARKit/RoomPlan need the camera; nothing is recorded or sent -->
+	<!-- LiDAR room map (Pro iPhones): ARKit/RoomPlan need the camera; IR glint and Take photo (Draft 3,
+	     2026-12-01) too. Photos are saved only when the user saves one, into the app's own folder -->
 	<key>NSCameraUsageDescription</key>
-	<string>Iris uses the camera only while you scan and map a room, to measure the walls and where you stand. Nothing is recorded or leaves the phone.</string>
+	<string>Iris uses the camera to look for camera lenses with IR glint, to take photos of what you find for your Log, and to scan and map a room. Photos are kept only on this phone, in Iris, and only when you save one.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Debug only: connect to the laptop bridge (tools/bridge.py) that relays the companion's USB serial.</string>
 	<!-- Follow check (docs/FUSION.md §5b): location only while a check runs, to count the stops an

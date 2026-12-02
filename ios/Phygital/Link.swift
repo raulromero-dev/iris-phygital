@@ -28,7 +28,7 @@ let THERM = CBUUID(string: "6E400004-B5A3-F393-E0A9-E50E24DCCA9E")      // board
 // ---------------------------------------------------------------- which companion (2026-11-23)
 // Several boards can be in range (the team has more than one), and they all advertise the
 // same generic "Phygital": a board's own name (NAME) is deliberately not broadcast. So the
-// user picks one once from a list (CompanionPicker in Screens.swift), and the phone remembers
+// user picks one once from a list (PairScreen in SweepScreens.swift), and the phone remembers
 // it by CoreBluetooth's identifier for that board, plus the name it reported (INFO) after
 // pairing, to show in the list and on Sweep/Profile while it is away.
 // The identifier is per phone (iOS makes it up), so this stays on the phone. Same as Link.kt.

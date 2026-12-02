@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 // iOS port of the Android app (app/). Its user-facing name is "Iris" for now (home screen and
 // in-app text, 2026-11-22); code, bundle ID and docs still say Phygital. Same screens, same protocol (docs/PROTOCOL.md),
@@ -53,6 +54,11 @@ final class Controller: LinkListener {
         Walk.shared.onQuarter = { haptic.impactOccurred() }    // a tick every 90° of a room-map turn
         // discreet mode's Hide also disguises the board (DISCREET,1); unlocking turns it back
         Discreet.shared.sendToBoard = { [weak self] line in self?.send(line) }
+        // Draft 3 (2026-12-01): Sweep/Notification settings reach the board (Sweep.swift), and a
+        // sweep's notifications show while Iris is open too
+        Prefs.shared.send = { [weak self] line in self?.send(line) }
+        _ = SweepRun.shared
+        UNUserNotificationCenter.current().delegate = SweepNotifier.shared
         if d.bool(forKey: "autoconnect") { DispatchQueue.main.async { self.pair() } }
     }
 
@@ -110,10 +116,34 @@ final class Controller: LinkListener {
         if let u = URL(string: "tel:\(digits)") { UIApplication.shared.open(u) }
     }
 
-    // Evidence export: the CSV goes to whatever the user picks in the share sheet (mail, notes, files).
-    func exportURL() -> URL? {
-        let u = FileManager.default.temporaryDirectory.appendingPathComponent("iris_evidence_log.csv")
-        do { try EvidenceLog.shared.csv().write(to: u, atomically: true, encoding: .utf8); return u } catch { return nil }
+    // Text 911 (Draft 3 help): the Messages app with the number filled in; the user writes and sends.
+    func sms(_ number: String) {
+        if let u = URL(string: "sms:\(number.filter { $0.isNumber })") { UIApplication.shared.open(u) }
+    }
+
+    /// Help's links (safety plan, protective orders): in the browser, outside the app.
+    func openURL(_ url: String) { if let u = URL(string: url) { UIApplication.shared.open(u) } }
+
+    /// Notifications settings → Allow: iOS asks once; after that only Settings can change it.
+    func askNotify() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    /// One Log entry for the share sheet: what it is, when and where, the notes, and its photos.
+    func shareItems(_ e: Entry) -> [Any] {
+        let text = "\(e.name) (\(entryRadio(e))) · \(e.risk.label) risk\n\(Exporter.ts(e.at)) · \(e.room)"
+            + (e.mac.isEmpty ? "" : "\n\(e.mac)\(e.rssi != 0 ? " · \(e.rssi) dBm" : "")")
+            + (foundWord(e.found).map { "\n\($0)" } ?? "") + e.notes.map { "\nNote: \($0.text)" }.joined() + "\nA lead from Iris, not proof."
+        return [text] + photoFiles(e)
+    }
+
+    // Take photo (entry, "If you find something"): the JPEG from the camera goes to the log's
+    // photos/ folder and is attached to the entry, or becomes its own entry (Tools.swift attachPhoto).
+    func savePhoto(_ data: Data?, for e: Entry?) {
+        guard let data else { return }
+        let name = "photo-\(nowMs()).jpg"
+        guard (try? data.write(to: EvidenceLog.shared.photoFile(name), options: .atomic)) != nil else { toast("couldn't save the photo"); return }
+        if let e { EvidenceLog.shared.update(e) { $0.photos.append(name) } } else { attachPhoto(name, "Photo") }
     }
 
     // The walk log stays on the phone (it holds other people's addresses): Documents/walks,
@@ -139,11 +169,17 @@ final class Controller: LinkListener {
     }
 
     // ---- LinkListener (main thread)
-    // A connected session is one sweep in the log.
+    // Draft 3 (2026-12-01): a sweep is a tap of Start (SweepRun), not a connection. On connecting the
+    // companion gets this phone's haptics/sound settings; Always on starts a rolling sweep.
     func onState(_ s: LinkState) {
         let st = AppState.shared
-        if s == .connected && st.link != .connected { EvidenceLog.shared.startSweep() }
+        let was = st.link
         if st.link != s { st.link = s }
+        if s == .connected && was != .connected {
+            Prefs.shared.applyToBoard()
+            if Prefs.shared.alwaysOn { SweepRun.shared.start() }
+        }
+        if s == .off && was == .connected { SweepRun.shared.stop() }
     }
 
     func onLine(_ line: String) {
@@ -162,6 +198,7 @@ final class Controller: LinkListener {
             let now = nowMs()
             st.fps = Float(frames) * 1000 / Float(max(1, now - fpsAt)); frames = 0; fpsAt = now
         }
+        if !Prefs.shared.thermal { return }    // Sweep settings: Thermal off, the frames are only shown (Draft 3)
         if busy { return }                     // still on the previous frame: skip
         busy = true
         let spire = st.debug && st.runSpire
@@ -177,14 +214,19 @@ final class Controller: LinkListener {
     }
 }
 
-private struct ShareItem: Identifiable { let id = UUID(); let url: URL }
+private struct ShareItem: Identifiable { let id = UUID(); let items: [Any] }
+private struct PhotoFor: Identifiable { let id = UUID(); let entry: Entry? }
 
 struct RootView: View {
     @AppStorage("welcomed") private var welcomed = false
     @State private var tab = 0
-    @State private var sub: String?            // "heat", "locate", "map" or "device", opened from Sweep
+    @State private var sub: String?            // a screen opened from Sweep ("locate", "heat", "glint", "entry", "device", ...)
+    @State private var toolFrom: String?       // where IR glint / Thermal go back to (Sweep or Locate)
     @State private var picked: Cand?           // the lead shown on "device" (What is this?)
+    @State private var entry: Entry?           // the Log entry shown on "entry" or the Log tab
+    @State private var exporting = false       // the Log's export sheet
     @State private var share: ShareItem?
+    @State private var photo: PhotoFor?        // Take photo, for this entry (nil: a new one)
     @State private var setupDiscreet = false   // Hide tapped before a discreet-mode code exists
 
     var body: some View {
@@ -198,8 +240,24 @@ struct RootView: View {
         }
     }
 
+    private var actions: ProfileActions {
+        let ctl = Controller.shared
+        return ProfileActions(onPair: { ctl.pair() }, onForget: { ctl.forgetCompanion() }, onSwitch: { ctl.switchCompanion() },
+                              onSend: { ctl.send($0) }, onRoom: { ctl.setRoom($0) },
+                              onExport: { files in if !files.isEmpty { share = ShareItem(items: files) } },
+                              askNotify: { ctl.askNotify() })
+    }
+
+    private func openTool(_ t: String, from: String?) { toolFrom = from; sub = t }
+
+    @ViewBuilder private func entryScreen(_ e: Entry, onBack: @escaping () -> Void) -> some View {
+        let ctl = Controller.shared
+        EntryScreen(start: e, onBack: onBack, onPhoto: { photo = PhotoFor(entry: $0) },
+                    onShare: { share = ShareItem(items: ctl.shareItems($0)) })
+    }
+
     private var main: some View {
-        let s = AppState.shared, ctl = Controller.shared
+        let s = AppState.shared, ctl = Controller.shared, run = SweepRun.shared
         let tabs: [(String, Ic)] = [("Sweep", .sweep), ("Log", .log), ("Help", .help), ("Profile", .profile)]
             + (s.debug ? [("Debug", .info)] : [])
         // Discreet mode's Hide (2026-11-23): last item of the tab bar, which floats over every
@@ -207,8 +265,8 @@ struct RootView: View {
         // decoy (Discreet.swift), or asks for a code first if none is set.
         let bar = tabs + [("Hide", .lock)]
         let current = tab < tabs.count ? tab : 0
-        // the user's own devices (Known.swift) don't count as leads
-        let leads = s.cands.filter { $0.weight >= EvidenceLog.SUSPECT && !KnownDevices.shared.isKnown($0) }.count
+        // IR glint and Thermal are full screen (Draft 3), without the tab bar
+        let tool = tabs[current].0 == "Sweep" && (sub == "heat" || sub == "glint")
         // The tab bar floats over the pages (2026-11-22, Liquid Glass): pages scroll underneath
         // it, so the glass shows them through; the clear inset keeps their last row reachable.
         return ZStack(alignment: .bottom) {
@@ -217,62 +275,73 @@ struct RootView: View {
                     switch tabs[current].0 {
                     case "Sweep":
                         switch sub {
-                        case "heat": HeatScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil })
+                        case "heat": HeatScreen(onBack: { sub = toolFrom })
+                        case "glint": GlintScreen(onBack: { sub = toolFrom })
+                        case "entry" where entry != nil: entryScreen(entry!, onBack: { sub = nil })
                         case "confirm": ConfirmScreen(onBack: { sub = nil })
-                        // tapping a lead opens its card first (2026-11-23); Find it is one button away
+                        // "What is this?" is opened from Locate now (Draft 3), and goes back there
                         case "device" where picked != nil:
-                            DeviceScreen(c: picked!, onBack: { sub = nil },
+                            DeviceScreen(c: picked!, onBack: { sub = "locate" },
                                          onLocate: { ctl.send("TARGET,\(picked!.mac)"); sub = "locate" },
                                          onConfirm: { ConfirmRun.shared.start(mac: picked!.mac, name: picked!.name); sub = "confirm" })
                         case "follow": FollowScreen(onBack: { sub = nil }, onFind: { mac in ctl.send("TARGET,\(mac)"); sub = "locate" })
-                        // v2: Locate is the room map + walk guide, with the hot/cold dial below (was two screens in v1)
+                        // Draft 3 Locate: room map, signal bar, Sweep guide or manual check (MapScreen.swift)
                         case "locate": LocateScreen(onBack: { sub = nil }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil },
-                                                    onTarget: { ctl.send("TARGET,\($0)") }, onSave: { ctl.saveWalk() },
-                                                    onSound: { ctl.send("SOUND,\($0 ? 1 : 0)") }, onAuto: { ctl.send("TARGET,AUTO") },
-                                                    onLog: { tab = 1; sub = nil },
-                                                    onInfo: { picked = $0; sub = "device" },
+                                                    onTool: { openTool($0, from: "locate") }, onInfo: { picked = $0; sub = "device" },
+                                                    onLog: { tab = 1; sub = nil }, onPhoto: { photo = PhotoFor(entry: $0) }, onDone: { sub = nil },
                                                     motionStart: { ctl.motion.start() }, motionStop: { ctl.motion.stop() })
                         default: SweepScreen(onPair: { ctl.pair() }, onCompanion: { tab = 3 },
-                                             onPick: { c in picked = c; sub = "device" }, onOpen: { sub = $0 },
-                                             onRoom: { ctl.setRoom($0) })
+                                             onLocate: { c in ctl.send("TARGET,\(c.mac)"); LocateState.shared.reset(); sub = "locate" },
+                                             onOpen: { t in if t == "heat" || t == "glint" { openTool(t, from: nil) } else { sub = t } },
+                                             onEntry: { entry = $0; sub = "entry" })
                         }
-                    case "Log": LogScreen(onExport: { if let u = ctl.exportURL() { share = ShareItem(url: u) } })
-                    case "Help": HelpScreen(onDial: { ctl.dial($0) })
-                    case "Profile": ProfileScreen(onPair: { ctl.pair() }, onStop: { ctl.stop() }, onSwitch: { ctl.switchCompanion() },
-                                                  onForget: { ctl.forgetCompanion() },
-                                                  onSend: { ctl.send($0) },
-                                                  onClearLog: { EvidenceLog.shared.clear() }, onRoom: { ctl.setRoom($0) })
+                    case "Log":
+                        if let e = entry { entryScreen(e, onBack: { entry = nil }) }
+                        else { LogScreen(onExport: { exporting = true }, onEntry: { entry = $0 }) }
+                    case "Help": HelpScreen(onDial: { ctl.dial($0) }, onText: { ctl.sms($0) }, onLink: { ctl.openURL($0) })
+                    case "Profile": ProfileScreen(a: actions)
                     default: DebugScreen(onConnect: { ctl.pair() }, onSend: { ctl.send($0) }, hasSpire: ctl.hasSpire)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: TabBar.height) }
+                .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: tool ? 0 : TabBar.height) }
                 if let t = s.toast {
-                    Text(t).font(.system(size: 14, weight: .medium)).foregroundStyle(TextHi)
+                    Text(t).tf(14, .medium).foregroundStyle(TextHi)
                         .padding(.horizontal, 16).padding(.vertical, 10).background(Solid.opacity(0.95), in: Capsule())
-                        .padding(.bottom, TabBar.height + 12).transition(.opacity)
+                        .padding(.bottom, (tool ? 0 : TabBar.height) + 12).transition(.opacity)
                 }
             }
-            TabBar(tabs: bar, selected: current, badge: leads) { i in
-                if i == tabs.count {
-                    if Discreet.shared.enabled { Discreet.shared.hideAll() } else { setupDiscreet = true }
-                } else { tab = i; sub = nil }
+            if !tool {
+                // Draft 3: the Sweep tab shows how many devices this sweep found (was: every lead heard)
+                TabBar(tabs: bar, selected: current, badge: run.phase != .idle ? run.found.count : 0) { i in
+                    if i == tabs.count {
+                        if Discreet.shared.enabled { Discreet.shared.hideAll() } else { setupDiscreet = true }
+                    } else { tab = i; sub = nil; entry = nil }
+                }
+            }
+            // pairing (Draft 3 01b-pair-searching): a full screen over everything, as the picker was a sheet
+            if s.picking {
+                PairScreen(onPick: { ctl.choose($0) }, onBack: { s.picking = false })
+                    .transition(.move(edge: .bottom))
             }
         }
         .background(TabBg)
-        // Light: the page tops are pale pink, so the status bar needs dark text
-        .preferredColorScheme(.light)
-        .sheet(item: $share) { ActivityView(items: [$0.url]) }
-        .modifier(DiscreetCodeAlert(shown: $setupDiscreet, hideAfter: true))
-        .sheet(isPresented: Binding(get: { s.picking }, set: { s.picking = $0 })) {
-            CompanionPicker(onPick: { ctl.choose($0) })
+        // Light: the page tops are pale pink, so the status bar needs dark text; the dark full-screen
+        // tools (IR glint, Thermal) need light text
+        .preferredColorScheme(tool ? .dark : .light)
+        .sheet(item: $share) { ActivityView(items: $0.items) }
+        .d3Sheet(isPresented: $exporting) { ExportSheet(a: actions) { exporting = false } }
+        .fullScreenCover(item: $photo) { p in
+            PhotoTaker { data in photo = nil; ctl.savePhoto(data, for: p.entry) }.ignoresSafeArea()
         }
+        .modifier(DiscreetCodeAlert(shown: $setupDiscreet, hideAfter: true))
     }
 }
 
 // Bottom tab bar: a floating capsule of Liquid Glass (iOS 26 `.glassEffect`, tinted dark so the
 // white icons stay readable over the pink/green pages; frosted material before iOS 26). White
-// icons, the selected one in a pill, and the number of leads on Sweep. (Was a solid near-black
+// icons, the selected one in a pill, and the number of devices this sweep found on Sweep (Draft 3;
+// was every lead heard). (Was a solid near-black
 // bar with rounded top corners, look v2.)
 struct TabBar: View {
     static let height: CGFloat = 84                    // capsule + its margin: the pages' bottom inset
@@ -317,7 +386,7 @@ struct GlassCapsule: ViewModifier {
     }
 }
 
-/// UIActivityViewController for the evidence CSV.
+/// UIActivityViewController for exports and shared Log entries.
 struct ActivityView: UIViewControllerRepresentable {
     let items: [Any]
     func makeUIViewController(context: Context) -> UIActivityViewController {

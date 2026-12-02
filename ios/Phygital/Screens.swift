@@ -1,9 +1,10 @@
 import SwiftUI
 
-// Screens in look v2 (Figma slide, 2026-11-22), ported from app/…/Screens.kt: Sweep,
-// Log, Help, Profile (with the companion device), Heat opened from Sweep, and the debug
-// screen. Locate (room map + hot/cold) is in MapScreen.swift. Calm wording: a lead is
-// "something to look at", never a verdict.
+// Screens ported from app/…/Screens.kt: Welcome, What is this?, Help (Draft 3), Debug, Confirm,
+// the follow check's card and screen, Discreet mode's card and dialogs. Since Draft 3 (2026-12-01)
+// Sweep is in SweepScreens.swift, Locate in MapScreen.swift, Thermal and IR glint in Tools.swift,
+// the Log in LogScreens.swift and Profile in Settings.swift. Calm wording: a lead is "something to
+// look at", never a verdict.
 
 let PAGE_NAMES = ["HEAT", "WIFI", "LOCATOR", "TRACKERS"]   // the companion's own screen, PAGE,<0-3>
 
@@ -21,42 +22,7 @@ struct Page<Content: View>: View {
     }
 }
 
-/// Page title on the pink top: caps eyebrow + big title in Coco's Black, a pill or button on the right.
-struct Header<Right: View>: View {
-    let eyebrow: String; let title: String
-    var onTitle: (() -> Void)? = nil; var onBack: (() -> Void)? = nil
-    let right: Right
-
-    init(_ eyebrow: String, _ title: String, onTitle: (() -> Void)? = nil, onBack: (() -> Void)? = nil,
-         @ViewBuilder right: () -> Right = { EmptyView() }) {
-        self.eyebrow = eyebrow; self.title = title; self.onTitle = onTitle; self.onBack = onBack; self.right = right()
-    }
-
-    var body: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                if !eyebrow.isEmpty { Eyebrow(eyebrow, HeadInkSoft).lineLimit(1) }
-                HStack(spacing: 10) {
-                    if let onBack { Ico(.back, HeadInk, 24).frame(width: 30, height: 40).tappable(onBack) }
-                    Text(title).ts(.headline, HeadInk).lineLimit(1).minimumScaleFactor(0.7)
-                    if onTitle != nil { Ico(.edit, HeadInkSoft, 16) }
-                }
-                .tappable(onTitle)
-            }
-            Spacer(minLength: 8)
-            right
-        }
-        .padding(.top, 8).padding(.bottom, 4)
-    }
-}
-
-/// Round light button in the header (the design's calendar / sign-out buttons).
-struct HeaderButton: View {
-    let ic: Ic; let action: () -> Void
-    var body: some View {
-        Ico(ic, CocoBlack, 22).frame(width: 46, height: 46).background(LightPill, in: Circle()).tappable(action)
-    }
-}
+// Header (Draft 3 style) moved to Draft3Ui.swift (2026-12-01).
 
 /// The companion's name as the user sees it: what the board reports while connected, else
 /// what this phone remembers for the chosen board (Companions in Link.swift); nil if unnamed.
@@ -67,20 +33,6 @@ func companionName() -> String? {
 
 /// A name cut to fit the header pill beside the page title.
 func short(_ s: String, _ max: Int = 14) -> String { s.count <= max ? s : String(s.prefix(max - 1)) + "…" }
-
-/// The companion's state as the header pill: "● Aaron's" (its name, 2026-11-23; "Companion"
-/// if it has none), "● Searching", "○ Pair".
-struct CompanionPill: View {
-    let onPair: () -> Void; let onOpen: () -> Void
-    var body: some View {
-        let link = AppState.shared.link
-        StatusChip(link == .connected ? short(companionName() ?? "Companion") : link == .searching ? "Searching" : "Pair",
-                   link == .connected ? Good : link == .searching ? Warn : TextLo,
-                   onClick: { if link == .off { onPair() } else { onOpen() } }) {
-            Ico(.device, TextHi, 15)
-        }
-    }
-}
 
 /// "Where are you?": the room name that goes into the log.
 struct RenameAlert: ViewModifier {
@@ -142,566 +94,14 @@ struct WelcomeScreen: View {
     }
 }
 
-// ---------------------------------------------------------------- sweep
-private let GUIDE: [(String, String, String)] = [
-    ("Start in the middle", "Hold the companion at chest height. Give it a few seconds.", "Stand in each corner"),
-    ("Stand in each corner", "Turn slowly in place at each one.", "Walk along each wall"),
-    ("Walk along each wall", "Watch for a signal that grows near clocks, chargers, vents.", "Check warm spots"),
-    ("Check warm spots", "Open Heat. Point it at anything that could hide a lens.", "Done, read the log"),
-]
-
-/// What the flower in the middle of Sweep says.
-enum FlowerMode {
-    case idle(String, String)           // not paired
-    case progress(CGFloat)              // nothing found yet: share of the sweep guide done
-    case risk(Risk, Int)                // something to look at: the highest risk and how many leads
-}
-
-struct SweepScreen: View {
-    let onPair: () -> Void
-    let onCompanion: () -> Void
-    let onPick: (Cand) -> Void
-    let onOpen: (String) -> Void
-    let onRoom: (String) -> Void
-    @State private var rename = false
-    @State private var tab = 0                       // 0 Around you, 1 Mine (Known.swift)
-    @State private var marking: Cand?
-    @State private var editing: Known?
-    @State private var draft = ""
-
-    var body: some View {
-        let s = AppState.shared
-        let known = KnownDevices.shared.list
-        let link = s.link, st = s.status
-        let connected = link == .connected
-        // The user's own devices leave "Around you", the flower and the count;
-        // the board still hears them and they stay listed under Mine.
-        let mineKeys = Set(known.map(\.key))
-        let around = s.cands.filter { !mineKeys.contains(KnownDevices.key($0)) }
-        let cands = (s.debug ? around : around.filter { $0.weight >= EvidenceLog.SUSPECT })
-            .sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.rssi > $1.rssi }
-        let suspects = around.filter { $0.weight >= EvidenceLog.SUSPECT }
-        let heat = s.det?.heat ?? 0
-        // Flower: a strong heat verdict counts as a high lead, a single-method one as medium
-        // (the log already files a strong heat verdict at weight 70). Display only.
-        let risks = suspects.map { riskOf($0.weight) } + (heat >= 2 ? [.high] : heat == 1 ? [.medium] : [])
-        let top: Risk? = risks.contains(.high) ? .high : risks.contains(.medium) ? .medium : risks.isEmpty ? nil : .low
-        // Bluetooth alert: every tracker is in the DEV list, so if all Bluetooth leads are the
-        // user's own they explain it. The Wi-Fi alert stays as the board sends it: it can also
-        // come from streaming or camera-like network names that DEV doesn't list.
-        let btOwnOnly = s.cands.contains { $0.radio == "B" && $0.weight >= EvidenceLog.SUSPECT }
-            && !around.contains { $0.radio == "B" && $0.weight >= EvidenceLog.SUSPECT }
-        let alert = st?.wifiAlert == true || (st?.tagAlert == true && !btOwnOnly) || heat >= 1
-        let step = s.sweepStep
-        // Not connected, the flower itself is the pair button (2026-11-23; was "Tap Pair to start",
-        // pointing at the small header pill)
-        let mode: FlowerMode = !connected
-            ? .idle(link == .searching ? "Searching" : "Not paired",
-                    link == .searching ? "for " + (companionName() ?? "the companion") : "Tap here to pair")
-            : top.map { .risk($0, risks.count) } ?? .progress(CGFloat(step) / CGFloat(GUIDE.count))
-
-        Page(alert: alert) {
-            Header("Scanning Wi-Fi + BLE", "Sweep", right: {
-                CompanionPill(onPair: onPair, onOpen: onCompanion)
-            })
-
-            Flower(mode: mode)
-                .padding(.horizontal, 2)
-                .contentShape(Circle())
-                .onTapGesture { if link == .off { onPair() } }
-                .accessibilityAddTraits(link == .off ? .isButton : [])
-
-            // Date and room above the list, as in the design; the room name stays editable
-            HStack(spacing: 6) {
-                TimelineView(.periodic(from: .now, by: 30)) { ctx in
-                    Text(ctx.date.formatted(.dateTime.month(.abbreviated).day().year()) + " · " + ctx.date.formatted(date: .omitted, time: .shortened))
-                }
-                Text("·")
-                Text(s.room).underline().tappable { rename = true }
-            }
-            .font(.system(size: 14)).foregroundStyle(TextMid)
-            .padding(.leading, 8)
-
-            // Around you / Mine (Known.swift)
-            if connected || !known.isEmpty {
-                HStack(spacing: 8) {
-                    Chip("Around you · \(cands.count)", tab == 0, { tab = 0 })
-                    Chip("Mine · \(known.count)", tab == 1, { tab = 1 })
-                }
-            }
-
-            if tab == 0 && !cands.isEmpty {
-                GlassCard(pad: 14) {
-                    ForEach(Array(cands.enumerated()), id: \.element) { i, c in
-                        if i > 0 { HLine() }
-                        let lead = c.weight >= EvidenceLog.SUSPECT
-                        let r = riskOf(c.weight)
-                        RowItem(c.radio == "W" ? .wifi : .bt, c.name,
-                                "\(c.radio == "W" ? "Wi-Fi" : "Bluetooth") · \(c.rssi) dBm\(c.age > 10 ? " · \(c.age) s ago" : "")",
-                                onClick: { onPick(c) }, titleColor: lead ? TextHi : TextLo,
-                                iconBg: lead && r == .high ? Accent : lead && r == .medium ? Warn.opacity(0.25) : Color.black.opacity(0.35),
-                                iconTint: lead && r == .medium ? Warn : TextHi,
-                                onLongClick: { draft = c.name; marking = c },
-                                onConfirm: c.radio == "W" ? { ConfirmRun.shared.start(mac: c.mac, name: c.name); onOpen("confirm") } : nil) {
-                            if !lead { Text("\(c.weight)").ts(.label) }     // debug only: below the suspect line
-                            else if r != .high { RiskBadge(r) }
-                            HGap(6); Chevron()
-                        }
-                    }
-                    VGap(6)
-                    Text("Hold a device to mark it as yours.").ts(.label)
-                }
-            } else if tab == 0 && connected {
-                GlassCard {
-                    Text("Nothing to look at yet").ts(.titleMedium)
-                    VGap(4)
-                    Text("Keep sweeping. Anything that looks like a camera or tracker shows up here.").ts(.bodySmall)
-                }
-            }
-
-            if tab == 1 {
-                GlassCard(pad: 14) {
-                    if known.isEmpty {
-                        Text("Nothing marked yet").ts(.titleMedium)
-                        VGap(4)
-                        Text("Under Around you, hold one of your own devices (your Tile, your AirTag) to mark it as yours.").ts(.bodySmall)
-                    }
-                    ForEach(Array(known.sorted { $0.lastSeen > $1.lastSeen }.enumerated()), id: \.element) { i, k in
-                        if i > 0 { HLine() }
-                        let now = s.cands.first { KnownDevices.key($0) == k.key }
-                        RowItem(k.radio == "W" ? .wifi : .bt, k.label,
-                                "\(k.kind)\(now.map { " · \($0.rssi) dBm now" } ?? " · not heard")\(k.rotates ? " · changes address" : "")",
-                                onClick: { draft = k.label; editing = k }) { Chevron() }
-                    }
-                    if !known.isEmpty {
-                        VGap(6)
-                        Text("Still heard, just no alerts. Tap one to rename it or put it back.").ts(.label)
-                    }
-                }
-            }
-
-            // Follow check (Follow.swift): has an unknown tracker stayed with you across places?
-            FollowCard(onOpen: { onOpen("follow") })
-
-            // The companion's tools (the design's IR glint card is not built: Locate takes its place)
-            HStack(alignment: .top, spacing: 12) {
-                let named = st.map { $0.mac != "-" && !$0.mac.isEmpty && !$0.name.trimmingCharacters(in: .whitespaces).isEmpty } ?? false
-                ToolCard(ic: .locate, tag: "Device", title: "Locate", sub: named ? st!.name : "Room map, hot or cold",
-                         enabled: connected) { onOpen("locate") }
-                ToolCard(ic: .thermo, tag: "Device", title: "Thermal",
-                         sub: st?.thermal == false ? "No camera" : heat >= 2 ? "Warm spot · strong" : heat == 1 ? "Warm spot" : "See warm electronics",
-                         enabled: connected, hot: heat >= 1) { onOpen("heat") }
-            }
-
-            SweepGuideCard(step: step) { s.sweepStep = step >= GUIDE.count ? 0 : step + 1 }
-        }
-        .modifier(RenameAlert(shown: $rename, current: s.room, onDone: onRoom))
-        .alert("This is mine", isPresented: Binding(get: { marking != nil }, set: { if !$0 { marking = nil } }), presenting: marking) { c in
-            TextField("Name", text: $draft)
-            Button("Mark as mine") { KnownDevices.shared.add(c, label: draft.trimmingCharacters(in: .whitespaces)) }
-            Button("Cancel", role: .cancel) {}
-        } message: { c in
-            Text("It stays listed under Mine and no longer raises an alert. The companion still hears it." +
-                 (Known.rotating(String(c.radio), c.name) ? " This tag changes its address about every 15 minutes, so it may show up again." : ""))
-        }
-        .alert("Your device", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { k in
-            TextField("Name", text: $draft)
-            Button("Save") { KnownDevices.shared.rename(k, draft.trimmingCharacters(in: .whitespaces)) }
-            Button("Not mine", role: .destructive) { KnownDevices.shared.remove(k) }
-            Button("Cancel", role: .cancel) {}
-        } message: { k in Text("\(k.kind) · \(k.mac)") }
-    }
-}
-
-/// The four petals and the disc in the middle (the design's main Sweep layout): dark
-/// translucent petals straight on the backdrop, so they pick up its pink and green.
-struct Flower: View {
-    let mode: FlowerMode
-
-    var body: some View {
-        GeometryReader { g in
-            let u = min(g.size.width, g.size.height) / 380        // design units: the flower is 380 pt wide at 412 pt
-            let c = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
-            ZStack {
-                Canvas { ctx, _ in
-                    var petals = Path()
-                    for (dx, dy) in [(0.0, -1.0), (-1.0, 0.0), (1.0, 0.0), (0.0, 1.0)] {
-                        let pc = CGPoint(x: c.x + dx * 125 * u, y: c.y + dy * 125 * u)
-                        petals.addEllipse(in: CGRect(x: pc.x - 65 * u, y: pc.y - 65 * u, width: 130 * u, height: 130 * u))
-                    }
-                    petals.addEllipse(in: CGRect(x: c.x - 118 * u, y: c.y - 118 * u, width: 236 * u, height: 236 * u))
-                    ctx.fill(petals, with: .color(Color(hex: 0x1B1416).opacity(0.6)))   // one union: overlaps don't darken
-                    let core = CGRect(x: c.x - 110 * u, y: c.y - 110 * u, width: 220 * u, height: 220 * u)
-                    ctx.fill(Path(ellipseIn: core), with: .color(Solid))
-                    switch mode {
-                    case .risk(let r, _):
-                        let col = r == .high ? Accent : r == .medium ? Warn : SilverFern
-                        ctx.stroke(Path(ellipseIn: core.insetBy(dx: 10 * u, dy: 10 * u)), with: .color(col), lineWidth: 3.5 * u)
-                        ctx.stroke(Path(ellipseIn: core.insetBy(dx: -16 * u, dy: -16 * u)), with: .color(col.opacity(0.45)), lineWidth: 1.5 * u)
-                    case .progress(let pct):
-                        var arc = Path()
-                        arc.addArc(center: c, radius: 100 * u, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * Double(max(0.001, pct))), clockwise: false)
-                        ctx.stroke(arc, with: .color(TextHi), style: StrokeStyle(lineWidth: 3 * u, lineCap: .round))
-                    case .idle: break
-                    }
-                }
-                VStack(spacing: 6 * u) {
-                    switch mode {
-                    case .risk(let r, let n):
-                        Text("\(r.label) risk").font(.system(size: 34 * u, weight: .medium))
-                        Text(n == 1 ? "1 lead to check" : "\(n) leads to check").font(.system(size: 18 * u))
-                    case .progress(let pct):
-                        Text("\(Int((pct * 100).rounded()))%").font(.system(size: 40 * u, weight: .medium))
-                        Text(pct >= 1 ? "swept · nothing found" : "complete").font(.system(size: 18 * u))
-                    case .idle(let a, let b):
-                        Text(a).font(.system(size: 28 * u, weight: .medium))
-                        Text(b).font(.system(size: 16 * u)).foregroundStyle(TextMid)
-                    }
-                }
-                .foregroundStyle(TextHi).multilineTextAlignment(.center)
-                .frame(width: 190 * u)
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// Sweep guide in the design's card: progress bars, the numbered step, "NEXT".
-/// Step 4 (past the last) is "done": the flower then reads 100 %.
-struct SweepGuideCard: View {
-    let step: Int; let onNext: () -> Void
-    var body: some View {
-        GlassCard(pad: 18) {
-            HStack {
-                Eyebrow("Sweep guide", TextHi)
-                Spacer()
-                Text(step >= GUIDE.count ? "Done" : "Step \(step + 1) of \(GUIDE.count)").ts(.bodySmall)
-            }
-            VGap(12)
-            HStack(spacing: 6) {
-                ForEach(0..<GUIDE.count, id: \.self) { i in Capsule().fill(i < step || (i == step && step < GUIDE.count) ? TextHi : Color.white.opacity(0.22)).frame(height: 3) }
-            }
-            VGap(16)
-            if step < GUIDE.count {
-                let (title, body, next) = GUIDE[step]
-                HStack(alignment: .top, spacing: 12) {
-                    Text("\(step + 1)").font(.system(size: 15, weight: .semibold)).foregroundStyle(TextHi)
-                        .frame(width: 28, height: 28).background(Accent, in: Circle())
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(title).ts(.titleMedium)
-                        Text(body).ts(.body, TextMid)
-                    }
-                }
-                VGap(16)
-                HStack(spacing: 10) {
-                    Eyebrow("Next", AccentText)
-                    Text(next).ts(.body, TextMid)
-                    Spacer()
-                    Ico(.arrow, TextHi, 16)
-                }
-                .tappable(onNext)
-            } else {
-                HStack(alignment: .top, spacing: 12) {
-                    Ico(.check, TextHi, 16).frame(width: 28, height: 28).background(Good, in: Circle())
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Sweep done").ts(.titleMedium)
-                        Text("Anything flagged is in the log.").ts(.body, TextMid)
-                    }
-                }
-                VGap(16)
-                HStack { Eyebrow("Start again", AccentText); Spacer(); Ico(.arrow, TextHi, 16) }.tappable(onNext)
-            }
-        }
-    }
-}
-
-private struct ToolCard: View {
-    let ic: Ic; let tag: String; let title: String; let sub: String; let enabled: Bool; var hot = false; let onClick: () -> Void
-
-    init(ic: Ic, tag: String, title: String, sub: String, enabled: Bool, hot: Bool = false, onClick: @escaping () -> Void) {
-        self.ic = ic; self.tag = tag; self.title = title; self.sub = sub; self.enabled = enabled; self.hot = hot; self.onClick = onClick
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                IconCircle(ic, hot ? Accent : Color.black.opacity(0.4), TextHi, 36)
-                Spacer()
-                Text(tag.uppercased()).font(.system(size: 11, weight: .semibold)).tracking(1.4).foregroundStyle(TextMid)
-                    .padding(.horizontal, 9).padding(.vertical, 4).background(Color.black.opacity(0.35), in: Capsule())
-            }
-            VGap(18)
-            Text(title).ts(.titleMedium, enabled ? TextHi : TextLo)
-            VGap(2)
-            Text(sub).ts(.bodySmall, hot ? AccentText : TextMid).lineLimit(2, reservesSpace: true)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Card, in: CardShape).overlay(CardShape.stroke(CardEdge, lineWidth: 1))
-        .opacity(enabled ? 1 : 0.7)
-        .tappable(onClick, enabled: enabled)
-    }
-}
-
-// ---------------------------------------------------------------- find (hot or cold), inside Locate
-// 2026-11-30: laid out like the touch screen's Locate page (tft_ui.h renderLocate), so the board
-// and the phone look the same: the target's name, a big ring with a glow that warms as you get
-// closer (leaf green, rose within arm's reach), the number, the distance word, Next and Auto.
-// Same scale as the board (-90 empty .. -30 full) and the same -55 dBm "close" line.
-// The phone keeps what its bigger screen can afford: Warmer/Colder, the two radios, the sound switch.
-// Then the ending the team's flow chart asks for: Found it (logged as found by you) or Not found
-// (check by hand, mark it as yours, or keep looking). Port: Screens.kt LocateScreen.
-struct FindCard: View {
-    let onSound: (Bool) -> Void
-    let onAuto: () -> Void
-    let onTarget: (String) -> Void
-    let onLog: () -> Void
-    let onInfo: (Cand) -> Void                 // "What is this?" for the target (DeviceScreen)
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var hist: [Int] = []
-    @State private var saved = false           // "Saved to your Log"
-    @State private var lastSaved: Entry?       // for Undo
-    @State private var savedCount = 0          // drives the success haptic
-    @State private var notFound = false        // the Not found choices
-    @State private var manual = false          // the check-by-hand sheet
-
-    /// The board's Next (cycleTarget in Phygital.ino), done from the phone: the candidate after
-    /// the current one in the board's own order, and AUTO after the last, as the board does.
-    private func next(_ s: AppState) {
-        let cands = s.cands
-        let i = s.status.flatMap { st in st.mode == "fixed" ? cands.firstIndex { $0.mac.caseInsensitiveCompare(st.mac) == .orderedSame } : nil }
-        let n = i.map { $0 + 1 } ?? 0
-        if n >= cands.count { onAuto() } else { onTarget(cands[n].mac) }
-    }
-
-    /// The target as a candidate, for the log and "It's mine". It may have dropped off the
-    /// board's list (not heard for a while), so fall back to what STATUS and LOC say.
-    private func targetCand(_ s: AppState) -> Cand? {
-        guard let st = s.status, !st.mac.isEmpty, st.mac != "-" else { return nil }
-        if let c = s.cands.first(where: { $0.mac.caseInsensitiveCompare(st.mac) == .orderedSame }) { return c }
-        return Cand(mac: st.mac, radio: s.loc?.wifi != nil ? "W" : "B", rssi: s.loc?.fused ?? -100, weight: 0, age: 0,
-                    name: st.name.isEmpty ? "Device" : st.name)
-    }
-
-    private func markFound(_ s: AppState, how: String) {
-        guard let c = targetCand(s) else { return }
-        lastSaved = EvidenceLog.shared.markFound(mac: c.mac, radio: c.radio, name: c.name, weight: c.weight,
-                                                 rssi: s.loc?.fused ?? c.rssi, room: s.room, how: how)
-        savedCount += 1
-        saved = true
-    }
-
-    var body: some View {
-        let s = AppState.shared
-        let loc = s.loc, st = s.status
-        let fused = loc?.fused
-        let trend: Double = hist.count >= 6
-            ? Double(hist.suffix(3).reduce(0, +)) / 3 - Double(hist.dropLast(3).suffix(3).reduce(0, +)) / 3 : 0
-        let close = fused.map { $0 > -55 } ?? false
-        let hasTarget = st.map { !$0.mac.isEmpty && $0.mac != "-" } ?? false
-        let pct = fused.map { rssiPct($0) } ?? 0
-        let tint = close ? Accent : Good                      // the board's C_ROSE / C_LEAF
-        let name = st.flatMap { $0.name.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0.name }
-        let title = hasTarget ? (name ?? "Device") : st?.mode == "none" ? "No target" : "No lead yet"
-        let word: String = !hasTarget ? "Pick a lead on Sweep"
-            : fused == nil ? "Not heard, move slowly"
-            : trend > 1.5 ? "Warmer ↑" : trend < -1.5 ? "Colder ↓"
-            : (loc.map { $0.label.lowercased().capitalizingFirst() } ?? "")
-
-        GlassCard(pad: 18) {
-            Text(title).ts(.titleLarge).lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity)
-            // the item's info stays one tap away (the "What is this?" card it was opened from)
-            if hasTarget, let c = targetCand(s) {
-                VGap(2)
-                Text("What is this?").font(.system(size: 14, weight: .semibold)).foregroundStyle(AccentText)
-                    .frame(maxWidth: .infinity).tappable { onInfo(c) }
-            }
-            VGap(14)
-            ZStack {
-                // the glow inside the ring: faint when far, warmer as you close in (board: 0.05 + 0.35 × pct)
-                Circle().fill(RadialGradient(colors: [tint.opacity(0.05 + 0.35 * pct), .clear], center: .center, startRadius: 0, endRadius: 100))
-                Circle().stroke(Color.white.opacity(0.14), lineWidth: 12)
-                Circle().trim(from: 0, to: pct).stroke(tint, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    // Smooth the ring between LOC lines (2026-11-29): the board sends one every 250 ms
-                    // (LOC_MS in Phygital.ino), so a linear glide of the same length keeps it moving
-                    // without lagging behind, and "warmer" reads as a trend instead of flicker.
-                    // The number stays instant on purpose: rolling digits at 4 Hz never settle.
-                    // Reduce Motion: the ring steps instead of gliding (it's information, not decoration)
-                    .animation(reduceMotion ? nil : .linear(duration: 0.25), value: pct)
-                VStack(spacing: 0) {
-                    Text(fused.map { "\($0)" } ?? "…").font(.system(size: 56, weight: .semibold)).tracking(-1.5).monospacedDigit().foregroundStyle(TextHi)
-                    Text("dBm").ts(.label)
-                }
-            }
-            .animation(.easeOut(duration: 0.2), value: close)   // the colour change at arm's reach fades
-            .frame(width: 200, height: 200).frame(maxWidth: .infinity)
-            VGap(12)
-            Text(word).ts(.titleLarge, hasTarget && (close || trend > 1.5) ? AccentText : TextHi).frame(maxWidth: .infinity)
-            VGap(4)
-            Text("Wi-Fi \(loc?.wifi.map(String.init) ?? "–") · Bluetooth \(loc?.ble.map(String.init) ?? "–")")
-                .ts(.label, TextMid).frame(maxWidth: .infinity)
-            VGap(14)
-            // the board's two buttons: Next (rose, wide) and Auto (dark, dim while already on auto)
-            HStack(spacing: 10) {
-                PillButton("Next", { next(s) }, wide: true, style: .accent, enabled: st != nil)
-                PillButton("Auto", onAuto, style: .ghost, enabled: st != nil && st?.mode != "auto")
-            }
-            if hasTarget {
-                VGap(14); HLine(); VGap(12)
-                Text("Did you find it?").ts(.titleMedium)
-                VGap(10)
-                HStack(spacing: 10) {
-                    PillButton("Found it", { markFound(s, how: "locate") }, wide: true, style: .light, icon: .check)
-                    PillButton("Not found", { notFound = true }, wide: true, style: .ghost)
-                        // anchored to the button, so the choices come out of what was tapped
-                        .confirmationDialog("Not found yet?", isPresented: $notFound, titleVisibility: .visible) {
-                            Button("Check by hand") { manual = true }
-                            if let c = targetCand(s) { Button("It's mine") { KnownDevices.shared.add(c, label: "") } }
-                            Button("Keep looking", role: .cancel) {}
-                        } message: {
-                            Text("Signals bounce off walls and furniture, so the strongest spot isn't always where the device is.")
-                        }
-                }
-            }
-            VGap(10)
-            HLine()
-            RowItem(.sound, "Companion clicks", "Faster as you get closer", square: true) {
-                PToggle(st?.sound ?? true, onSound, enabled: st != nil)
-            }
-        }
-        .onChange(of: fused) { _, f in if let f, hist.last != f { hist = Array((hist + [f]).suffix(8)) } }
-        .sensoryFeedback(.success, trigger: savedCount)   // fires with the alert, the moment it's logged
-        .alert("Saved to your Log", isPresented: $saved) {
-            Button("Open Log", action: onLog)
-            Button("Undo", role: .destructive) { if let e = lastSaved { EvidenceLog.shared.remove(e) }; lastSaved = nil }
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Marked as found by you, with the time, room and signal. Take a photo of it where it is before you touch it.")
-        }
-        .sheet(isPresented: $manual) {
-            ManualCheckSheet(onFound: { manual = false; markFound(s, how: "hand") }, onDone: { manual = false })
-        }
-    }
-}
-
-// ---------------------------------------------------------------- manual check (from Not found)
-// The flow chart's "Suggest manual check → Manual sweep guide" (2026-11-30). The places small
-// cameras are usually hidden, and a flashlight check for a lens glint until the board can look
-// for one itself (IR glint isn't built). Found something → logged as found by hand.
-private let MANUAL_STEPS: [(Ic, String, String)] = [
-    (.camera, "Look where it can see you", "Facing the bed, the shower, the sofa or a desk. Start with what points at those."),
-    (.device, "Check things that are always plugged in", "Phone chargers, USB plugs, clocks, smoke detectors, speakers, TV boxes, air purifiers."),
-    (.scan, "Check small gaps", "Picture frames, plants, shelves, vents, books, tissue boxes, holes that look out of place."),
-    (.locate, "Look for a lens glint", "Turn the lights off. Hold your phone's flashlight next to your eyes and sweep slowly: a lens shines back as a small blue or purple dot."),
-    (.heat, "Feel for warmth", "Cameras run warm. The Heat view on Sweep can help when the companion has its thermal camera."),
-]
-
-struct ManualCheckSheet: View {
-    let onFound: () -> Void
-    let onDone: () -> Void
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Check by hand").ts(.headline)
-                Text("Go slowly, one wall at a time. Don't unplug or break anything you don't own: take photos instead.").ts(.body, TextMid)
-                GlassCard(pad: 16) {
-                    ForEach(Array(MANUAL_STEPS.enumerated()), id: \.offset) { i, st in
-                        if i > 0 { HLine() }
-                        RowItem(st.0, st.1, st.2) { EmptyView() }
-                    }
-                }
-                PillButton("I found something", onFound, wide: true, style: .accent, icon: .check)
-                PillButton("Nothing found", onDone, wide: true, style: .ghost)
-                Text("A lead, not a verdict. If you feel unsafe, leave and get help first.").ts(.bodySmall, TextMid)
-            }
-            .padding(20)
-        }
-        .background(CocoBlack.ignoresSafeArea())
-        .presentationDetents([.large])
-    }
-}
+// Sweep, the pairing screen (SweepScreens.swift) and Locate with the manual check (MapScreen.swift)
+// replaced the look-v2 Sweep, its guide card, the hot/cold FindCard and the check-by-hand sheet (Draft 3, 2026-12-01).
 
 extension String {
     func capitalizingFirst() -> String { prefix(1).uppercased() + dropFirst() }
 }
 
-// ---------------------------------------------------------------- heat (from sweep)
-private let STOPS: [(Double, (Double, Double, Double))] = [
-    (0, (0x1B, 0x0C, 0x41)), (0.25, (0x78, 0x1C, 0x6D)), (0.5, (0xCF, 0x44, 0x46)),
-    (0.75, (0xF9, 0x9E, 0x1B)), (1, (0xFC, 0xFF, 0xA4)),
-]
-
-/// Inferno-like ramp, same stops as the Android heat view.
-func heatColor(_ v: Float) -> Color {
-    let x = min(1, max(0, Double(v)))
-    for i in 1..<STOPS.count where x <= STOPS[i].0 {
-        let (a, ca) = STOPS[i - 1], (b, cb) = STOPS[i]
-        let t = (x - a) / (b - a)
-        return Color(.sRGB, red: (ca.0 + (cb.0 - ca.0) * t) / 255, green: (ca.1 + (cb.1 - ca.1) * t) / 255,
-                     blue: (ca.2 + (cb.2 - ca.2) * t) / 255)
-    }
-    let l = STOPS.last!.1
-    return Color(.sRGB, red: l.0 / 255, green: l.1 / 255, blue: l.2 / 255)
-}
-
-struct HeatScreen: View {
-    let onBack: () -> Void
-    let onPair: () -> Void
-    let onCompanion: () -> Void
-
-    var body: some View {
-        let s = AppState.shared
-        let det = s.det, st = s.status
-        let level = det?.heat ?? 0
-        Page(alert: level >= 1) {
-            Header("Companion · thermal", "Thermal", onBack: onBack) { CompanionPill(onPair: onPair, onOpen: onCompanion) }
-            GlassCard(pad: 16) {
-                HStack {
-                    Eyebrow("Heat", TextHi); Spacer()
-                    Text(level == 2 ? "Warm spot · strong" : level == 1 ? "Warm spot" : s.frame == nil ? "" : "Nothing warm")
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(level >= 1 ? AccentText : TextMid)
-                }
-                VGap(12)
-                if let f = s.frame, f.count == W * H {
-                    let lo = f.min()!, hi = f.max()!, span = max(hi - lo, 0.5)
-                    Canvas { ctx, size in
-                        let cw = size.width / CGFloat(W), ch = size.height / CGFloat(H)
-                        for y in 0..<H { for x in 0..<W {
-                            ctx.fill(Path(CGRect(x: CGFloat(x) * cw, y: CGFloat(y) * ch, width: cw + 0.5, height: ch + 0.5)),
-                                     with: .color(heatColor((f[y * W + x] - lo) / span)))
-                        } }
-                        if let d = det, d.x >= 0, nowMs() - d.at < 3000 {
-                            let r = cw * 2.5
-                            let cx = (CGFloat(d.x) + 0.5) * cw, cy = (CGFloat(d.y) + 0.5) * ch
-                            ctx.stroke(Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r)), with: .color(.white), lineWidth: 1.5)
-                        }
-                    }
-                    .aspectRatio(CGFloat(W) / CGFloat(H), contentMode: .fit)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    VGap(12)
-                    HStack {
-                        if let d = det, d.x >= 0 { Text("+\(f1(d.dc)) °C").ts(.bodySmall, TextHi) }
-                        Spacer()
-                        Text("\(f1(lo))° – \(f1(hi))°").ts(.label, TextMid)
-                    }
-                    if s.debug {
-                        VGap(6)
-                        HStack(spacing: 16) {
-                            Flag("R", det?.r); Flag("A", det?.a); Flag("S", det.flatMap { $0.s })
-                            Text("\(f1(s.fps)) fps").ts(.label)
-                        }
-                    }
-                } else {
-                    Text(st?.thermal == false ? "No thermal camera on the companion." : "Waiting for the first frame…").ts(.bodySmall)
-                }
-            }
-            Text("A warm spot is a place to look, not proof.").ts(.bodySmall, TextMid).padding(.leading, 8)
-        }
-    }
-}
+// HeatScreen moved to Tools.swift (Draft 3 thermal view, 2026-12-01).
 
 struct Flag: View {
     let name: String; let on: Bool?
@@ -711,321 +111,89 @@ struct Flag: View {
     }
 }
 
-// ---------------------------------------------------------------- log
-private let WINDOWS: [(String, Int64)] = [("24 h", 1), ("7 days", 7), ("30 days", 30), ("All", 0)]
+// The log moved to LogScreens.swift (Draft 3, 2026-12-01).
 
-private func fmt(_ pattern: String, _ ms: Int64) -> String {
-    let f = DateFormatter(); f.locale = Locale(identifier: "en_US"); f.dateFormat = pattern
-    return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
-}
-
-struct LogScreen: View {
-    let onExport: () -> Void
-    @State private var win = 1
-
-    var body: some View {
-        let log = EvidenceLog.shared
-        let all = log.entries
-        let now = nowMs()
-        let days = WINDOWS[win].1
-        let since: Int64 = days == 0 ? 0 : now - days * 86_400_000
-        let entries = all.filter { $0.at >= since }.sorted { $0.at > $1.at }
-        let nSweeps = log.sweeps.filter { $0 >= since }.count
-        let flagged = Set(entries.map { $0.mac + $0.kind }).count
-        let high = entries.filter { $0.risk == .high }.count
-        // group by day, newest day first, keeping the entries' order
-        var groups: [(String, [Entry])] = []
-        for e in entries {
-            let d = fmt("EEE, MMM d", e.at)
-            if groups.last?.0 == d { groups[groups.count - 1].1.append(e) } else { groups.append((d, [e])) }
-        }
-
-        return Page {
-            Header("Detection history", "Log")   // the design's calendar button is not built: no date picker yet
-            Segmented(options: WINDOWS.map(\.0), selected: win) { win = $0 }
-            GlassCard(pad: 18) {
-                HStack(alignment: .top, spacing: 22) {
-                    BigStat(n: nSweeps, label: "Sweeps"); BigStat(n: flagged, label: "Devices flagged")
-                    BigStat(n: high, label: "High risk", color: high > 0 ? AccentText : TextHi)
-                    Spacer(minLength: 0)
-                }
-                VGap(18)
-                WeekBars(all: all)
-            }
-            GlassCard(pad: 18) {
-                if entries.isEmpty {
-                    Text(all.isEmpty ? "No sweeps yet" : "Nothing in this window").ts(.titleMedium)
-                    VGap(4)
-                    Text("Anything flagged is listed here, on this phone only.").ts(.bodySmall)
-                }
-                ForEach(Array(groups.enumerated()), id: \.offset) { gi, g in
-                    if gi > 0 { VGap(10) }
-                    Eyebrow(g.0, TextHi)
-                    VGap(4)
-                    ForEach(Array(g.1.enumerated()), id: \.offset) { i, e in
-                        if i > 0 { HLine() }
-                        RowItem(e.kind == "wifi" ? .camera : e.kind == "ble" ? .bt : .thermo,
-                                "\(e.name) · \(e.kind == "wifi" ? "Wi-Fi" : e.kind == "ble" ? "BLE" : "Heat")",
-                                // "Found by you" first: the user's own word outranks the automatic entries
-                                (e.found != nil ? "Found by you · " : "") +
-                                "\(e.room) · \(fmt("h:mm a", e.at))\(e.kind != "heat" ? " · \(e.rssi) dBm" : "")", trailing: {
-                            RiskBadge(e.risk)   // rows open nothing yet, so no chevron
-                        })
-                    }
-                }
-            }
-            PillButton("Export report", onExport, wide: true, icon: .download, enabled: !all.isEmpty, caps: true)
-            Text("CSV with times, rooms, addresses and signal readings.").ts(.bodySmall, TextMid)
-                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.horizontal, 8)
-        }
-    }
-}
-
-private struct BigStat: View {
-    let n: Int; let label: String; var color: Color = TextHi
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(n)").font(.system(size: 40, weight: .medium)).foregroundStyle(color)
-            Text(label).ts(.bodySmall, color == TextHi ? TextMid : color)
-        }
-    }
-}
-
-// Entries per day for the last seven days, today on the right (in pink)
-private struct WeekBars: View {
-    let all: [Entry]
-    var body: some View {
-        let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
-        let days: [(String, Int)] = (0...6).reversed().map { back in
-            let start = cal.date(byAdding: .day, value: -back, to: today)!
-            let ms = Int64(start.timeIntervalSince1970 * 1000)
-            return (fmt("EEEEE", ms), all.filter { $0.at >= ms && $0.at < ms + 86_400_000 }.count)
-        }
-        let mx = max(1, days.map(\.1).max() ?? 1)
-        return HStack(alignment: .bottom, spacing: 14) {
-            ForEach(Array(days.enumerated()), id: \.offset) { i, d in
-                VStack(spacing: 8) {
-                    RoundedRectangle(cornerRadius: 5).fill(i == 6 && d.1 > 0 ? Accent : d.1 == 0 ? Color.white.opacity(0.25) : Color.white.opacity(0.7))
-                        .frame(height: d.1 == 0 ? 4 : 10 + 28 * CGFloat(d.1) / CGFloat(mx))
-                    Text(d.0).ts(.bodySmall, i == 6 ? AccentText : TextMid)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- help
+// ---------------------------------------------------------------- help (Draft 3 04-help, 2026-12-01)
+// Numbers checked against the official sites by the design team on 2026-12-01 (draft3 README).
 private let LINES: [(String, String, String)] = [
     ("National Domestic Violence Hotline", "24/7 · or text START to 88788", "1-800-799-7233"),
-    ("VictimConnect Resource Center", "Stalking & crime victim support", "1-855-484-2846"),
-    ("SafeLink · Massachusetts", "Statewide DV hotline · 24/7", "1-877-785-2020"),
-    ("RAINN Sexual Assault Hotline", "24/7 · Confidential", "1-800-656-4673"),
+    ("SafeLink · Massachusetts", "Statewide DV hotline · 24/7 · or dial 711", "1-877-785-2020"),
+    ("VictimConnect Resource Center", "Stalking & crime victims · call or text", "1-855-484-2846"),
 ]
+private let SAFETY_PLAN = "https://www.thehotline.org/plan-for-safety/"
+private let PROTECTIVE_ORDERS = "https://www.mass.gov/how-to/request-an-abuse-prevention-order"
 
 struct HelpScreen: View {
     let onDial: (String) -> Void
+    let onText: (String) -> Void                 // Text 911: the Messages app with the number filled in
+    let onLink: (String) -> Void                 // safety plan / protective orders, in the browser
     var body: some View {
         Page {
-            Header("You are not alone", "Get Help")
+            Header("", "Get Help")
             GlassCard(pad: 18) {
                 HStack(alignment: .top, spacing: 14) {
-                    IconCircle(.alert, Accent, TextHi, 44)
+                    Ico(.alert, TextHi, 24).frame(width: 52, height: 52).background(Color.white.opacity(0.14), in: Circle())
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("In immediate danger?").ts(.titleMedium)
-                        Text("Call emergency services now. Say your address first if you can.").ts(.body, TextMid)
+                        Text("In immediate danger?").ts(.titleLarge)
+                        Text("Call 911 now. If you can't talk safely, text 911 instead, and send your address first.").ts(.bodySmall)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 VGap(16)
-                PillButton("Call 911", { onDial("911") }, wide: true, icon: .phone, caps: true)
+                HStack(spacing: 12) {
+                    ActionButton("Call 911", { onDial("911") }, .accent, icon: .phone)
+                    Button { onText("911") } label: {
+                        HStack(spacing: 10) {
+                            Ico(.message, TextHi, 20)
+                            Text("TEXT 911").font(.system(size: 16, weight: .semibold)).tracking(TIGHT * 16).foregroundStyle(TextHi)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58)
+                        .overlay(Capsule().strokeBorder(Accent, lineWidth: 2))
+                        .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             GlassCard(pad: 18) {
-                HStack { Eyebrow("Support lines", TextHi); Spacer(); Text("Free · Confidential").ts(.label, TextMid) }
-                VGap(6)
+                Eyebrow("Support lines", TextHi)
                 ForEach(Array(LINES.enumerated()), id: \.offset) { i, l in
                     if i > 0 { HLine() }
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(l.0).font(.system(size: 17, weight: .medium)).foregroundStyle(TextHi)
-                            Text(l.1).ts(.bodySmall)
-                            VGap(2)
-                            Text(l.2).font(.system(size: 17, weight: .semibold)).foregroundStyle(TextHi)
+                            Text(l.0).tf(19, .medium).foregroundStyle(TextHi)
+                            Text(l.1).ts(.bodySmall, TextHi)
+                            VGap(4)
+                            Text(l.2).tf(19, .semibold).foregroundStyle(TextHi)
                         }
                         Spacer()
-                        Ico(.phone, CocoBlack, 20).frame(width: 46, height: 46).background(LightPill, in: Circle()).tappable { onDial(l.2) }
+                        Ico(.phone, TextHi, 22).frame(width: 58, height: 58).background(Accent, in: Circle()).tappable { onDial(l.2) }
                     }
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 14)
                 }
             }
-            GlassCard(fill: VintageOrchid.opacity(0.85), pad: 16) {
-                HStack(alignment: .top, spacing: 10) {
-                    Ico(.info, TextHi, 18)
-                    Text("Calls show up in your phone's call history. Clear it if someone else might check your phone.").ts(.body, TextHi)
+            HStack(spacing: 12) {
+                ForEach([(Ic.shield, "Make a safety plan", SAFETY_PLAN), (.doc, "Protective orders", PROTECTIVE_ORDERS)], id: \.1) { ic, t, url in
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack {
+                            Ico(ic, TextHi, 20).frame(width: 40, height: 40).background(Color.white.opacity(0.14), in: Circle())
+                            Spacer()
+                            Ico(.external, TextMid, 20)
+                        }
+                        Text(t).tf(19, .medium).foregroundStyle(TextHi).lineLimit(2, reservesSpace: true)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Dark, in: CardShape).overlay(CardShape.stroke(CardEdge, lineWidth: 1))
+                    .tappable { onLink(url) }
                 }
             }
+            Text("Calls and texts show up in your phone's history. Clear it if someone else might check your phone.")
+                .ts(.label).padding(.horizontal, 8)
         }
     }
 }
 
-// ---------------------------------------------------------------- profile + companion device
-struct ProfileScreen: View {
-    let onPair: () -> Void
-    let onStop: () -> Void
-    let onSwitch: () -> Void                     // "Switch companion": the picker (2026-11-23)
-    let onForget: () -> Void                     // "Forget this companion" (2026-11-23)
-    let onSend: (String) -> Void
-    let onClearLog: () -> Void
-    let onRoom: (String) -> Void
-    @State private var rename = false
-    @State private var confirmClear = false
-    @State private var nameBoard = false
-    @State private var confirmForget = false
-    @State private var forgotten = false         // then: how to clear the pairing on both sides
-    @State private var nameDraft = ""
-
-    var body: some View {
-        let s = AppState.shared
-        let link = s.link, st = s.status, dev = s.device
-        let connected = link == .connected
-        // its own name while connected, the remembered one while it's away (Companions)
-        let boardName = connected ? (dev?.name).flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } : companionName()
-        let transportName = s.transport == "bridge" ? "Laptop bridge" : "Bluetooth"
-        let nEntries = EvidenceLog.shared.entries.count
-
-        Page {
-            Header("Settings", "Profile")
-
-            // The companion's "connected screen": its state, and its own screen mirrored
-            GlassCard(pad: 18) {
-                HStack {
-                    Eyebrow("Companion device", TextHi); Spacer()
-                    StatusChip(link == .connected ? "Connected" : link == .searching ? "Searching…" : "Not connected",
-                               link == .connected ? Good : link == .searching ? Warn : TextLo, fill: Tile)
-                }
-                VGap(14)
-                HStack(spacing: 14) {
-                    IconCircle(.device, Solid, TextHi, 48, square: true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        // the board's own name (NAME command); tap to rename while connected. The
-                        // pencil (2026-11-23) shows that it can be renamed: it used to be a hidden tap.
-                        HStack(spacing: 8) {
-                            Text(boardName ?? "Iris companion").ts(.titleMedium).lineLimit(1)
-                            if connected { Ico(.edit, TextMid, 16).accessibilityLabel("Rename") }
-                        }
-                        // TimelineView: "synced 2 s ago" keeps ticking between lines
-                        TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            Text(connected ? "\(transportName) · synced \(ago(s.lastLineAt))" : s.lastLineAt > 0 ? "Last seen \(ago(s.lastLineAt))" : "Pair to start a sweep").ts(.bodySmall)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { if connected { nameDraft = boardName ?? ""; nameBoard = true } }
-                VGap(16)
-                HStack(alignment: .top) { Spec("Model", "XIAO ESP32-S3 · Rev A"); Spec("Firmware", dev.map { "v\($0.fw)" } ?? "—") }
-                VGap(12)
-                HStack(alignment: .top) {
-                    Spec("Sensors", st == nil ? "Wi-Fi · BLE · Thermal" : "Wi-Fi · BLE" + (st?.thermal == true ? " · Thermal" : " · no camera"))
-                    Spec("Link", connected ? transportName + ((s.transport == "ble" ? dev?.mtu : nil).map { " · MTU \($0)" } ?? "")
-                         + (dev?.link == "dev" ? " · dev access" : dev?.link == "paired" ? " · paired" : "") : "—")
-                }
-                VGap(18)
-                Eyebrow("Its own screen")
-                VGap(8)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(Array(PAGE_NAMES.enumerated()), id: \.offset) { i, n in
-                            Chip(n.lowercased().capitalizingFirst(), st?.page == i, { onSend("PAGE,\(i)") }, enabled: connected)
-                        }
-                    }
-                }
-                VGap(6)
-                Text(connected ? "What it shows on its own screen. Tap to switch." : "Four pages, one button.").ts(.label, TextMid)
-                VGap(16)
-                HStack(spacing: 10) {
-                    if connected {
-                        PillButton("Find device", { onSend("PING") }, wide: true, style: .light, icon: .vibrate)
-                        PillButton("Unpair", onStop, wide: true, style: .light, icon: .link)
-                    } else {
-                        PillButton(link == .searching ? "Searching…" : "Pair companion", onPair, wide: true, style: .light, icon: .device, enabled: link == .off)
-                    }
-                }
-                // another board (a teammate's, a spare): the picker lists every companion in range
-                if s.transport == "ble" {
-                    VGap(10)
-                    PillButton("Switch companion", onSwitch, wide: true, style: .ghost, icon: .scan)
-                    if Companions.shared.chosen != nil {
-                        VGap(4)
-                        Text("Forget this companion").font(.system(size: 14, weight: .semibold)).foregroundStyle(AccentText)
-                            .frame(maxWidth: .infinity).padding(.vertical, 8)
-                            .tappable { confirmForget = true }
-                    }
-                }
-            }
-
-            GlassCard(pad: 14) {
-                // was called "Discreet mode" until 2026-11-23; that name now means the app disguise below
-                RowItem(.vibrate, "Silent companion", "No chirps or clicks from the companion", square: true) {
-                    PToggle(st?.sound == false, { onSend("SOUND,\($0 ? 0 : 1)") }, enabled: connected)
-                }
-                HLine()
-                RowItem(.pin, "Room", s.room, onClick: { rename = true }, square: true) { Chevron() }
-                HLine()
-                RowItem(.shield, "Data & privacy", "\(nEntries) readings, stored only on this phone",
-                        onClick: { if nEntries > 0 { confirmClear = true } }, square: true, trailing: {
-                    Text(nEntries == 0 ? "" : "Clear").font(.system(size: 14, weight: .semibold)).foregroundStyle(AccentText)
-                })
-                HLine()
-                RowItem(.info, "Debug", "Raw lines and transport", square: true) {
-                    PToggle(s.debug, { s.debug = $0 })
-                }
-            }
-            DiscreetCard()
-            Text("Listens only. A lead is a place to look, not proof.").ts(.bodySmall, TextMid)
-                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.horizontal, 8)
-        }
-        .modifier(RenameAlert(shown: $rename, current: s.room, onDone: onRoom))
-        .alert("Forget \(boardName ?? "this companion")?", isPresented: $confirmForget) {
-            Button("Forget", role: .destructive) { onForget(); forgotten = true }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Iris stops connecting to it. Your log stays.")
-        }
-        // The pairing itself is kept by iOS and by the board, out of the app's reach: to show
-        // the whole pairing again (a demo), both sides have to drop it.
-        .alert("To pair from scratch", isPresented: $forgotten) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("1. Hold the companion's button for 5 seconds until it says Phones forgotten.\n2. In Settings → Bluetooth, tap ⓘ next to Phygital and choose Forget This Device.\nThen tap the flower on Sweep: it will ask for a new code.")
-        }
-        .alert("Name this companion", isPresented: $nameBoard) {
-            TextField("Name", text: $nameDraft)
-            Button("Save") { onSend("NAME," + boardNameOf(nameDraft)) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Saved on the companion itself, so every paired phone sees it. It is not broadcast: nearby phones still see only a generic name.")
-        }
-        .alert("Clear the log?", isPresented: $confirmClear) {
-            Button("Clear", role: .destructive) { onClearLog() }
-            Button("Keep", role: .cancel) {}
-        } message: {
-            Text("Every sweep and reading on this phone is deleted. This cannot be undone.")
-        }
-    }
-}
-
-private struct Spec: View {
-    let label: String; let value: String
-    init(_ label: String, _ value: String) { self.label = label; self.value = value }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).ts(.bodySmall, TextLo)
-            Text(value).font(.system(size: 16, weight: .semibold)).foregroundStyle(TextHi)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
+// Profile moved to Settings.swift (Draft 3, 2026-12-01).
 
 // ---------------------------------------------------------------- debug
 struct DebugScreen: View {
@@ -1237,60 +405,7 @@ struct ConfirmScreen: View {
     }
 }
 
-// ---------------------------------------------------------------- companion picker (2026-11-23)
-/// Every companion advertising nearby, closest first; tap one to pair with it and make it this
-/// phone's companion (Controller.choose). Boards advertise no name, so a board this phone has
-/// paired before shows its remembered name and the rest "Iris companion" plus a short tag from
-/// the identifier, to tell two apart. Port of CompanionPicker in Screens.kt.
-struct CompanionPicker: View {
-    let onPick: (UUID) -> Void
-    @State private var scanner = BoardScanner()
-
-    var body: some View {
-        let chosen = Companions.shared.chosen
-        // 10 dB steps, then first seen: closest first without rows trading places every second
-        let boards = scanner.found.sorted { ($0.rssi / 10, -$0.first) > ($1.rssi / 10, -$1.first) }
-        VStack(alignment: .leading, spacing: 0) {
-            Eyebrow("Companions near you")
-            VGap(6)
-            Text("Choose your companion").ts(.titleLarge)
-            VGap(6)
-            Text("Turn it on and keep it close. You'll type the code its screen shows.").ts(.bodySmall, TextMid)
-            VGap(18)
-            if boards.isEmpty {
-                HStack(spacing: 12) {
-                    ProgressView().tint(TextHi)
-                    Text("Looking for companions…").ts(.body, TextMid)
-                }
-                .padding(.vertical, 14)
-            }
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(boards) { b in
-                        let tag = String(b.id.uuidString.suffix(4))
-                        let name = Companions.shared.name(b.id)
-                        RowItem(.device, name ?? "Iris companion · \(tag)",
-                                signalWord(b.rssi) + (b.id == chosen ? " · last used" : name != nil ? " · paired before" : ""),
-                                onClick: { onPick(b.id) }, square: true) { Chevron() }
-                        HLine()
-                    }
-                }
-            }
-            Spacer(minLength: 12)
-            // the usual cause of "it connects, then drops": iOS still holds a pairing the board
-            // has forgotten (reflashed, or PAIR,FORGET), and only Settings can remove it
-            Text("Pairing keeps failing? In Settings → Bluetooth, tap ⓘ next to Phygital, choose Forget This Device, then try again.")
-                .ts(.label, TextMid)
-        }
-        .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .presentationDetents([.medium, .large])
-        .presentationBackground(TabBg)
-        .preferredColorScheme(.dark)
-        .onAppear { scanner.start() }
-        .onDisappear { scanner.stop() }
-    }
-}
+// The companion picker sheet became the full-screen PairScreen (SweepScreens.swift, Draft 3 01b-pair-searching, 2026-12-01).
 
 /// Signal as words, for people rather than dBm.
 func signalWord(_ rssi: Int) -> String { rssi > -60 ? "Very close" : rssi > -75 ? "Nearby" : "Farther away" }
