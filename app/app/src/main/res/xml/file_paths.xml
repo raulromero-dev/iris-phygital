@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What FileProvider may hand to other apps: photos the user took (for the camera to write into)
+     and the reports they export. Nothing else in files/ is reachable. -->
+<paths>
+    <files-path name="photos" path="photos/" />
+    <cache-path name="exports" path="exports/" />
+</paths>

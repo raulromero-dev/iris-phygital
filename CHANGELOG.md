@@ -5,6 +5,86 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-01 · Raul · android/ios-parity · Android: Draft 3 screens (and parity with the iPhone)
+
+Why: Raul asked to bring Android to parity with the iPhone (iPhone as the source of truth), then to
+apply the Draft 3 Figma exports (`docs/design/draft3-2026-12-02/`, legend in its README) to both
+apps, leaving Debug and Hide as they are. Draft 3 redesigns most screens, so for those, building
+Draft 3 on both apps is the parity. Every frame, and every decision a frame needed, is mapped in
+`docs/design/draft3-2026-12-02/IMPLEMENTATION.md`. **This entry is Android; the iPhone follows in the
+next commit.** Stacked on `follow/record-cellular` (both change the same screens).
+
+- **Sweep** (`SweepScreens.kt`, `Sweep.kt`): the flower is the Start button.
+  - **Sweep session:** a sweep listens for 90 s (`SWEEP_S`, UNCALIBRATED). The flower shows the
+    share done, then High/Medium/Low risk and the count, with "Found in this room" (or "Your last
+    sweep" while idle).
+  - **Rows:** swipe a row left to dismiss it (logged as dismissed), tap a row to Locate it.
+  - **Rest of the screen:** the tab shows the count, there are IR glint and Thermal tool cards, and
+    the follow-check card is kept.
+  - **Always on:** set in Sweep settings, this is the old continuous behaviour.
+  - **Log sessions:** the Log's sweeps are now these sessions, not connections.
+- **Pairing** (`PairScreen`): a full-screen "Pair device" replaces the picker dialog. The code is
+  still typed in the phone's own Bluetooth dialog, so the link is unchanged.
+- **Locate** (`Locate.kt`): one screen, as on the iPhone. It holds the room map (the old room-map
+  screen is now `RoomMap()`), a 10-step signal bar with distance words, and the four-step Sweep
+  guide ending in "Have you found it?".
+  - **Found it:** opens "Mark it as a threat?" (Mark as threat / Dismiss signal).
+  - **Can't find it:** opens "Try a manual check": 11 steps, a flag button for "If you find
+    something", and Take photo.
+  - **Signal lost:** after 30 s the manual check is offered.
+  - **Removed:** the big ring, Next/Auto and the lead chips.
+- **IR glint** (`Tools.kt`, new, CameraX 1.3.4 Apache-2.0, CAMERA permission asked on first use):
+  the camera and torch (or the front camera for IR LEDs). Small bright spots that stay put are
+  marked "Possible lens" (thresholds UNCALIBRATED). Save glint stores the photo with the target's
+  Log entry.
+- **Thermal** (`Tools.kt`): the companion's frame full screen in the dark style. Save spot logs a
+  snapshot. The Thermal switch in Sweep settings turns the heat detector off.
+- **Log** (`LogScreens.kt`):
+  - **Often seen with you:** comes from the follow record.
+  - **Seen with you:** a dot per day, with the time nearby.
+  - **Entries:** shown as rows with signal bars.
+  - **Entry detail:** option E1, with photos (+ Take photo), the device's match, signal over the
+    last 3 sweeps, details, notes, include-in-report, Mark as found / Not a threat, and Share.
+  - **Storage:** entries gain notes, photos (files/photos/), include and status. The fields are
+    optional, so old logs load.
+- **Help:** "Get Help", Call 911 + Text 911 (opens the SMS app, the user sends), the three lines from
+  the frame, and links to thehotline.org safety planning and mass.gov's abuse-prevention order page.
+- **Profile → Settings** (`Settings.kt`):
+  - **Settings list:** the device row, then Sweep, Notifications and Data & Privacy, plus
+    "More" (room, My devices, trusted contact = the emergency contact, Debug).
+  - **Discreet mode card:** unchanged.
+  - **Device page:** About, the board's own screen, Find device, and an Unpair sheet (forget +
+    how to clear both sides).
+  - **Sweep settings:** Thermal, IR glint, Haptics (`HAPTIC,0|1`), Sound (`SOUND`), and On demand /
+    Always on.
+  - **Notifications:** lock-screen preview, allow, haptics only (a silent channel), sweep finished,
+    and device seen again.
+  - **Data & Privacy:** counts, Export sheet (PDF evidence report via `PdfDocument`, CSV, range,
+    photos, notes), Download my data (ZIP), Erase all data. Files are shared through a FileProvider.
+- **Shared** (`Draft3Ui.kt`): `Header` with back chevron, device pill (battery left out: the board
+  doesn't report one), signal bars, the petal flower, tool cards, toast, caps buttons, sheets, and 11
+  new icons.
+- **Letter spacing −3 %** on all text except caps eyebrows/buttons (Raul).
+- **Parity fixes:** the Debug header no longer runs under the status bar.
+- **Not built (see IMPLEMENTATION.md):**
+  - sign-in and account pages, and the in-app pairing keypad;
+  - Display (disguise picker) and Hide frames;
+  - battery %, Auto-lock and Weekly summary;
+  - the log's calendar button.
+
+**Tested:**
+- **Unit tests:** 11 JVM tests pass.
+- **Emulator** (bridge replay):
+  - **Sweep:** ready → Start → 43 % → High risk, 4 devices, and "Your last sweep" afterwards.
+  - **Locate:** map, signal bar, guide to step 4, Found it → sheet → Mark as threat → pink toast on
+    Sweep.
+  - **Other screens:** Thermal live, Log, entry (E1), Help, Settings, and Sweep settings.
+- **Pixel 11 Pro:** installed. The no-device Sweep matches 01b, and IR glint ran on the real camera.
+- **Not tested on hardware:** swipe-to-dismiss by finger, Take photo, the PDF/ZIP exports, and
+  pairing through the new screen with a powered board.
+- **16 KB warning:** Android shows a debug-only "not 16 KB aligned" warning for `libonnxruntime` and
+  CameraX's `libimage_processing_util_jni`. The app runs; newer versions of both fix it.
+
 ## 2026-12-01 · Raul · follow/record-cellular · follow check keeps a record; cellular receiver listens alongside
 
 Why: Raul asked for the follow check to build a real record, not only run a demo. He also asked for

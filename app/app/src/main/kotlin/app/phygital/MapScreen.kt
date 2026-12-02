@@ -54,10 +54,10 @@ import kotlin.math.min
 import kotlin.math.sin
 
 // Room map (docs/MAP.md, Aaron): sketch the room, walk, measure a few spots by turning
-// once at each, read where the signal was strongest. Opened from Sweep's "Room map"
-// card, drawn as the Figma Sweep screen's ROOM MAP card (grid, corner marks, "you"
-// dot with its facing cone, ember shading, calm words). Logic in Walk.kt, phone
-// sensors in Motion.kt; nothing here changes what counts as a suspect.
+// once at each, read where the signal was strongest. Since Draft 3 (2026-12-01) it is the
+// ROOM MAP card inside Locate (Locate.kt), as the iPhone has had it since look v2; the walk's
+// steps are Locate's Sweep guide. Logic in Walk.kt, phone sensors in Motion.kt; nothing here
+// changes what counts as a suspect.
 
 private const val MARGIN = 28f   // px around the room in the sketch
 
@@ -70,187 +70,62 @@ private class Geo(size: Size, val w: Float, val h: Float) {
     fun m(o: Offset) = Pair((o.x - ox) / k, (o.y - oy) / k)
 }
 
+/** The room sketch inside Locate's ROOM MAP card (Draft 3, 2026-12-01; was its own screen): the
+ *  walk's spots and shading for `mac`, "you" with your facing cone; tap where you are. The room's
+ *  size and the step length sit under it (rough is fine: the map is relative). */
 @Composable
-fun MapScreen(onBack: () -> Unit, onTarget: (String) -> Unit, onFind: () -> Unit, onSave: () -> String?,
-              motionStart: () -> Unit, motionStop: () -> Unit) {
+fun RoomMap(mac: String?) {
     val w by Walk.roomW.collectAsStateWithLifecycle()
     val h by Walk.roomH.collectAsStateWithLifecycle()
     val step by Walk.stepLen.collectAsStateWithLifecycle()
-    val started by Walk.started.collectAsStateWithLifecycle()
     val you by Walk.you.collectAsStateWithLifecycle()
     val heading by Walk.heading.collectAsStateWithLifecycle()
     val spots by Walk.spots.collectAsStateWithLifecycle()
     val cap by Walk.capture.collectAsStateWithLifecycle()
-    val rotation by Walk.hasRotation.collectAsStateWithLifecycle()
-    val st by AppState.status.collectAsStateWithLifecycle()
     val all by AppState.cands.collectAsStateWithLifecycle()
-    val debug by AppState.debug.collectAsStateWithLifecycle()
-    val link by AppState.link.collectAsStateWithLifecycle()
-
-    // sensors only while this screen is open
-    DisposableEffect(Unit) { motionStart(); onDispose { motionStop() } }
-    LaunchedEffect(Unit) { while (true) { Walk.tick(System.currentTimeMillis()); delay(100) } }
-
-    // leads shown like Sweep: below weight 30 only in debug
-    val cands = if (debug) all else all.filter { it.weight >= Log.SUSPECT }
-    val target = st?.mac?.takeIf { it.isNotBlank() && it != "-" }
-    val sel = cands.firstOrNull { it.mac.equals(target, true) }
-    val verdict = if (target != null) Walk.analyse(spots, target, sel?.radio ?: 'W') else null
-    val guide = target?.let { Walk.guide(spots, it) }
+    val sel = all.firstOrNull { it.mac.equals(mac, true) }
+    val verdict = if (mac != null) Walk.analyse(spots, mac, sel?.radio ?: 'W') else null
     val measure = rememberTextMeasurer()
     // the tap handler is installed once (pointerInput(Unit)); this keeps it reading the current room size
     val tap by rememberUpdatedState(newValue = { o: Offset, size: Size ->
         val (x, y) = Geo(size, w, h).m(o)
         if (x in -0.2f..(w + 0.2f) && y in -0.2f..(h + 0.2f)) Walk.tapAt(x, y)
     })
-    val c = cap
-
-    Backdrop(verdict?.hot == true) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 18.dp)
-            .padding(top = 16.dp, bottom = TAB_BAR_SPACE),   // scrolls under the floating tab bar; the backdrop runs under the status bar
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(40.dp).clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center) { Ico(Ic.BACK, HeadInk, 24.dp) }
-                Column {
-                    Eyebrow(if (link == LinkState.CONNECTED) "Walk the room" else "Pair the companion first", HeadInkSoft)
-                    Text("Room map", style = MaterialTheme.typography.headlineMedium)
+    Canvas(Modifier.fillMaxWidth().aspectRatio((w + 0.6f) / (h + 0.6f))
+        .background(Color.White.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
+        .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+        .pointerInput(Unit) { detectTapGestures { o -> tap(o, Size(size.width.toFloat(), size.height.toFloat())) } }) {
+        val g = Geo(size, w, h)
+        drawMap(g, spots, verdict, mac)
+        // you: facing cone, error circle, dot (the frame's white dot with a dark ring)
+        you?.let { p ->
+            val ctr = g.px(p.x, p.y)
+            heading?.let { hd ->
+                val a = Math.toRadians(hd.toDouble())
+                val dir = Offset(sin(a).toFloat(), -cos(a).toFloat())
+                val side = Offset(-dir.y, dir.x)
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(ctr.x, ctr.y)
+                    val tip = ctr + dir * (1.4f * g.k)
+                    lineTo(tip.x + side.x * 0.6f * g.k, tip.y + side.y * 0.6f * g.k)
+                    lineTo(tip.x - side.x * 0.6f * g.k, tip.y - side.y * 0.6f * g.k)
+                    close()
                 }
+                drawPath(path, Color.White.copy(alpha = 0.22f))
             }
-
-            // which lead to map: choosing one makes it the locator target (fine readings)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (cands.isEmpty()) Text("No leads yet.", style = MaterialTheme.typography.bodySmall)
-                cands.forEach { cd ->
-                    Chip(cd.name, cd.mac.equals(target, true), { onTarget(cd.mac) }, if (cd.radio == 'W') Ic.WIFI else Ic.BT, enabled = c == null)
-                }
-            }
-
-            GlassCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Eyebrow("Room map"); Spacer(Modifier.weight(1f))
-                    Text("${spots.size} spot${if (spots.size == 1) "" else "s"} measured", style = MaterialTheme.typography.labelMedium)
-                }
-                Spacer(Modifier.height(10.dp))
-                Canvas(Modifier.fillMaxWidth().aspectRatio((w + 0.6f) / (h + 0.6f))
-                    .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(16.dp))
-                    .pointerInput(Unit) { detectTapGestures { o -> tap(o, Size(size.width.toFloat(), size.height.toFloat())) } }) {
-                    val g = Geo(size, w, h)
-                    drawMap(g, spots, verdict, target)
-                    // you: facing cone, error circle, dot
-                    you?.let { p ->
-                        val ctr = g.px(p.x, p.y)
-                        heading?.let { hd ->
-                            val a = Math.toRadians(hd.toDouble())
-                            val dir = Offset(sin(a).toFloat(), -cos(a).toFloat())
-                            val side = Offset(-dir.y, dir.x)
-                            val path = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(ctr.x, ctr.y)
-                                val tip = ctr + dir * (1.4f * g.k)
-                                lineTo(tip.x + side.x * 0.6f * g.k, tip.y + side.y * 0.6f * g.k)
-                                lineTo(tip.x - side.x * 0.6f * g.k, tip.y - side.y * 0.6f * g.k)
-                                close()
-                            }
-                            drawPath(path, Sky.copy(alpha = 0.25f))
-                        }
-                        drawCircle(Faint, p.err * g.k, ctr, style = Stroke(1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
-                        drawCircle(Paper, 13f, ctr); drawCircle(if (c != null) Ember else Sky, 9f, ctr)
-                    }
-                    spots.forEach { s ->
-                        drawText(measure, "${s.n}", g.px(s.x, s.y) + Offset(-26f, -34f), TextStyle(fontSize = 11.sp, color = Slate))
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Dot(Sky, 7); Text("you + facing", style = MaterialTheme.typography.labelMedium)
-                    Dot(Ember, 7); Text("signal strength", style = MaterialTheme.typography.labelMedium)
-                    Dot(Navy, 7); Text("spot measured", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-
-            // room size and step length: rough is fine, the map is relative
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stepper("${"%.1f".format(w)} m wide", { Walk.roomW.value = max(2f, w - 0.5f) }, { Walk.roomW.value = min(15f, w + 0.5f) }, Modifier.weight(1f))
-                Stepper("${"%.1f".format(h)} m deep", { Walk.roomH.value = max(2f, h - 0.5f) }, { Walk.roomH.value = min(15f, h + 0.5f) }, Modifier.weight(1f))
-                Stepper("${"%.2f".format(step)} m step", { Walk.stepLen.value = max(0.4f, step - 0.05f) }, { Walk.stepLen.value = min(1.0f, step + 0.05f) }, Modifier.weight(1.1f))
-            }
-
-            // what to do now, as the Sweep guide card
-            GlassCard {
-                Eyebrow("Walk guide")
-                Spacer(Modifier.height(8.dp))
-                when {
-                    c != null -> {
-                        val pct = if (rotation) (c.turned / TURN_DEG).coerceIn(0f, 1f) else 0f
-                        Text(if (rotation) "Turn slowly, all the way round" else "Turn slowly once, about 8 s", style = MaterialTheme.typography.titleMedium)
-                        Text(if (rotation) "${c.turned.toInt()}° of 360° · ${if (c.tooFast) "slower" else "${c.readings} readings"}" else "${c.readings} readings",
-                            style = MaterialTheme.typography.bodySmall, color = if (c.tooFast) Ember else Slate)
-                        if (rotation) { Spacer(Modifier.height(8.dp)); Progress(pct, if (c.tooFast) Ember else Navy) }
-                        Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PillButton("Stop here", { Walk.finish(System.currentTimeMillis()) }, Modifier.weight(1f), filled = false)
-                            PillButton("Cancel", { Walk.cancel() }, Modifier.weight(1f), filled = false, color = Slate)
-                        }
-                    }
-                    // guided walk (Walk.guide, 2026-11-20): start in the middle; no tap needed
-                    !started -> {
-                        Text("Stand in the middle, face the far wall", style = MaterialTheme.typography.titleMedium)
-                        Text(if (you == null) "The far wall is the top of the sketch. Not in the middle? Tap where you are."
-                             else if (rotation) "Turns and steps are tracked from here." else "No rotation sensor: tap each spot.",
-                            style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.height(12.dp))
-                        if (rotation) PillButton("Start the walk", { Walk.start() }, Modifier.fillMaxWidth(), trailing = Ic.ARROW)
-                        else PillButton("Tap-only walk", { Walk.start() }, Modifier.fillMaxWidth(), trailing = Ic.ARROW)
-                    }
-                    else -> {
-                        Text(guide?.head ?: "Pick a lead above", style = MaterialTheme.typography.titleMedium,
-                            color = if (guide?.close == true) Ember else Navy)
-                        Text(guide?.body ?: "Choosing one makes Iris follow it.", style = MaterialTheme.typography.bodySmall)
-                        // live direction: the arrow's bearing against where the phone faces now (same frame, both from yaw0),
-                        // shown only near the spot the arrow belongs to, since it was measured there
-                        val g = guide
-                        val near = g?.at != null && you != null && hypot(you!!.x - g.at.x, you!!.y - g.at.y) < GUIDE_STEP_M + 0.5f
-                        if (g?.bearing != null && heading != null && near && !g.close) {
-                            val d = norm180(g.bearing - heading!!)
-                            Spacer(Modifier.height(6.dp))
-                            Text(when { kotlin.math.abs(d) < AHEAD_DEG -> "Straight ahead"
-                                        d < 0 -> "Turn left ${(-d).toInt()}°" else -> "Turn right ${d.toInt()}°" },
-                                style = MaterialTheme.typography.titleLarge, color = Ember)
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        if (g?.close == true) { PillButton("Find", onFind, Modifier.fillMaxWidth(), icon = Ic.LOCATE); Spacer(Modifier.height(8.dp)) }
-                        PillButton("Measure here", { target?.let { Walk.beginCapture(it, System.currentTimeMillis()) } }, Modifier.fillMaxWidth(),
-                            enabled = target != null && you != null, icon = Ic.LOCATE)
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PillButton("Undo", { Walk.undo() }, Modifier.weight(1f), filled = false, enabled = spots.isNotEmpty())
-                            PillButton("Clear", { Walk.clear() }, Modifier.weight(1f), filled = false, color = Slate)
-                        }
-                    }
-                }
-            }
-
-            // the answer, for the selected lead
-            if (verdict != null && started) GlassCard {
-                Text(verdict.head.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge, color = if (verdict.hot) Ember else Navy)
-                Spacer(Modifier.height(4.dp))
-                Text(verdict.body, style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val fine = spots.count { it.value(target!!)?.fine == true }
-                    Text("${spots.size} spots" + (verdict.spread?.let { " · spread $it dB" } ?: "") + " · $fine fine",
-                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                    if (verdict.best != null) PillButton("Find", onFind, icon = Ic.LOCATE)
-                }
-                Spacer(Modifier.height(6.dp))
-                Text("A lead, not a verdict.", style = MaterialTheme.typography.labelMedium)
-            }
-            if (spots.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton("Save walk", { onSave() }, filled = false, icon = Ic.DOWNLOAD)
-                Text("Stays on the phone.", style = MaterialTheme.typography.labelMedium)
-            }
-            Spacer(Modifier.height(4.dp))
+            drawCircle(Color.White.copy(alpha = 0.5f), p.err * g.k, ctr, style = Stroke(1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 5f))))
+            drawCircle(Color.White.copy(alpha = 0.25f), 30f, ctr)
+            drawCircle(if (cap != null) Accent else Paper, 17f, ctr); drawCircle(CocoBlack, 11f, ctr)
         }
+        spots.forEach { s ->
+            drawText(measure, "${s.n}", g.px(s.x, s.y) + Offset(-26f, -34f), TextStyle(fontSize = 11.sp, color = TextMid))
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Stepper("${"%.1f".format(w)} m wide", { Walk.roomW.value = max(2f, w - 0.5f) }, { Walk.roomW.value = min(15f, w + 0.5f) }, Modifier.weight(1f))
+        Stepper("${"%.1f".format(h)} m deep", { Walk.roomH.value = max(2f, h - 0.5f) }, { Walk.roomH.value = min(15f, h + 0.5f) }, Modifier.weight(1f))
+        Stepper("${"%.2f".format(step)} m step", { Walk.stepLen.value = max(0.4f, step - 0.05f) }, { Walk.stepLen.value = min(1.0f, step + 0.05f) }, Modifier.weight(1.1f))
     }
 }
 
@@ -312,9 +187,10 @@ private fun DrawScope.drawMap(g: Geo, spots: List<WalkSpot>, v: Verdict?, mac: S
     for ((cxm, cym) in listOf(0f to 0f, g.w to 0f, 0f to g.h, g.w to g.h)) {
         val done = spots.any { hypot(it.x - cxm, it.y - cym) < 1f }
         val p = g.px(cxm, cym)
-        drawCircle(if (done) Good else Paper, 11f, p)
-        drawCircle(if (done) Navy else Faint, 11f, p, style = Stroke(2f, pathEffect = if (done) null else PathEffect.dashPathEffect(floatArrayOf(4f, 4f))))
-        if (done) { drawLine(Paper, p + Offset(-5f, 0f), p + Offset(-1f, 4f), 2.5f); drawLine(Paper, p + Offset(-1f, 4f), p + Offset(6f, -4f), 2.5f) }
+        if (done) {
+            drawCircle(Paper, 15f, p)
+            drawLine(CocoBlack, p + Offset(-6f, 0f), p + Offset(-1.5f, 4.5f), 2.5f); drawLine(CocoBlack, p + Offset(-1.5f, 4.5f), p + Offset(6.5f, -4.5f), 2.5f)
+        } else drawCircle(Paper, 13f, p, style = Stroke(3f))
     }
     for (s in spots) {
         val ctr = g.px(s.x, s.y)

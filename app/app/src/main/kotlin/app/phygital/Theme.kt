@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 // Look v2 (2026-11-30, ported from the iPhone app's Theme.swift, Figma slide 2026-11-22):
@@ -79,15 +80,20 @@ val Mint = Leaf
 val Soft = Line
 
 // Type scale, as in Theme.swift (sp ≈ pt): medium-weight titles, white on the cards.
+// Letter spacing −3 % (Raul, 2026-12-01; −4 % looked cramped) on everything but the caps eyebrows, which keep their wide
+// tracking from the frames. bodyLarge is what a Text without a style gets (MaterialTheme provides it);
+// Material's default there is +0.5 sp, so it is set here too.
+private val TIGHT = (-0.03).em
 private val Type = Typography(
-    displayLarge = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Medium, color = TextHi, letterSpacing = (-0.5).sp),
-    headlineMedium = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Medium, color = HeadInk, letterSpacing = (-0.6).sp),
-    titleLarge = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium, color = TextHi),
-    titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium, color = TextHi),
-    bodyMedium = TextStyle(fontSize = 15.sp, color = TextHi),
-    bodySmall = TextStyle(fontSize = 14.sp, color = TextMid),
+    displayLarge = TextStyle(fontSize = 40.sp, fontWeight = FontWeight.Medium, color = TextHi, letterSpacing = TIGHT),
+    headlineMedium = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Medium, color = HeadInk, letterSpacing = TIGHT),
+    titleLarge = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Medium, color = TextHi, letterSpacing = TIGHT),
+    titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium, color = TextHi, letterSpacing = TIGHT),
+    bodyLarge = TextStyle(fontSize = 16.sp, letterSpacing = TIGHT),
+    bodyMedium = TextStyle(fontSize = 15.sp, color = TextHi, letterSpacing = TIGHT),
+    bodySmall = TextStyle(fontSize = 14.sp, color = TextMid, letterSpacing = TIGHT),
     labelSmall = TextStyle(fontSize = 12.sp, color = TextLo, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp),  // eyebrow (caps in Eyebrow())
-    labelMedium = TextStyle(fontSize = 12.sp, color = TextLo, fontWeight = FontWeight.Medium),
+    labelMedium = TextStyle(fontSize = 12.sp, color = TextLo, fontWeight = FontWeight.Medium, letterSpacing = TIGHT),
 )
 
 @Composable

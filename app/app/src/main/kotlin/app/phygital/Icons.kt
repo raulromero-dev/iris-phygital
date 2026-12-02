@@ -17,7 +17,9 @@ import androidx.compose.ui.unit.dp
 // Line icons drawn on a 24-unit grid (Lucide-style, like the Figma component sheet),
 // so the app needs no icon font or extended icon library.
 enum class Ic { SWEEP, LOG, HELP, PROFILE, WIFI, BT, THERMO, CAMERA, PHONE, DEVICE, ARROW, BACK, LOCATE, ALERT,
-    CHECK, DOWNLOAD, LOCK, INFO, X, VIBRATE, SHIELD, SOUND, EDIT, LINK, CALENDAR, PIN, HEAT, CHEVRON, LOGOUT, USERS, SCAN }
+    CHECK, DOWNLOAD, LOCK, INFO, X, VIBRATE, SHIELD, SOUND, EDIT, LINK, CALENDAR, PIN, HEAT, CHEVRON, LOGOUT, USERS, SCAN,
+    // Draft 3 (2026-12-01)
+    BACK_CHEV, GLINT, SHARE, FLAG, MESSAGE, EXTERNAL, BELL, PLUS, FLIP, DOC, TARGET }
 
 @Composable
 fun Ico(ic: Ic, tint: Color = Navy, size: Dp = 22.dp, stroke: Float = 1.8f) {
@@ -72,6 +74,19 @@ fun Ico(ic: Ic, tint: Color = Navy, size: Dp = 22.dp, stroke: Float = 1.8f) {
             Ic.LOGOUT -> { poly(9f, 4f, 4f, 4f, 4f, 20f, 9f, 20f); line(10f, 12f, 21f, 12f); poly(16f, 7f, 21f, 12f, 16f, 17f) }
             Ic.USERS -> { circle(9f, 8f, 3.5f); arc(9f, 20f, 6.5f, 200f, 140f); arc(16f, 8f, 3.5f, -80f, 200f); arc(17f, 20f, 5f, 260f, 90f) }
             Ic.SCAN -> { arc(7f, 7f, 4f, 180f, 90f); arc(17f, 7f, 4f, 270f, 90f); arc(17f, 17f, 4f, 0f, 90f); arc(7f, 17f, 4f, 90f, 90f); circle(12f, 12f, 3f) }
+            Ic.BACK_CHEV -> poly(15f, 5f, 8f, 12f, 15f, 19f)
+            // an eye inside scan corners: the IR glint tool
+            Ic.GLINT -> { poly(3f, 7f, 3f, 3f, 7f, 3f); poly(17f, 3f, 21f, 3f, 21f, 7f); poly(21f, 17f, 21f, 21f, 17f, 21f); poly(7f, 21f, 3f, 21f, 3f, 17f)
+                arc(12f, 16f, 7f, 225f, 90f); arc(12f, 8f, 7f, 45f, 90f); circle(12f, 12f, 2f) }
+            Ic.SHARE -> { line(12f, 3f, 12f, 15f); poly(7f, 8f, 12f, 3f, 17f, 8f); poly(5f, 12f, 5f, 21f, 19f, 21f, 19f, 12f) }
+            Ic.FLAG -> { line(6f, 3f, 6f, 21f); poly(6f, 4f, 18f, 4f, 15f, 8.5f, 18f, 13f, 6f, 13f) }
+            Ic.MESSAGE -> { arc(12f, 11f, 8f, 120f, 330f); poly(7.5f, 17.8f, 4f, 21f, 4.6f, 15.6f) }
+            Ic.EXTERNAL -> { poly(11f, 5f, 5f, 5f, 5f, 19f, 19f, 19f, 19f, 13f); line(12f, 12f, 20f, 4f); poly(14f, 4f, 20f, 4f, 20f, 10f) }
+            Ic.BELL -> { poly(6f, 17f, 6f, 11f); arc(12f, 11f, 6f, 180f, 180f); poly(18f, 11f, 18f, 17f); line(4f, 17f, 20f, 17f); arc(12f, 19f, 2f, 0f, 180f) }
+            Ic.PLUS -> { line(12f, 5f, 12f, 19f); line(5f, 12f, 19f, 12f) }
+            Ic.FLIP -> { rrect(3f, 6f, 18f, 14f, 3f); line(9f, 6f, 10.5f, 3.5f); line(15f, 6f, 13.5f, 3.5f); arc(12f, 13f, 3.5f, 200f, 250f); poly(15.3f, 9.6f, 15.5f, 12f, 13.3f, 11.6f) }
+            Ic.DOC -> { poly(14f, 3f, 6f, 3f, 6f, 21f, 18f, 21f, 18f, 7f, 14f, 3f, close = true); line(9f, 13f, 15f, 13f); line(9f, 17f, 13f, 17f) }
+            Ic.TARGET -> { circle(12f, 12f, 8.5f); circle(12f, 12f, 4f); circle(12f, 12f, 1.3f, true) }
         }
     }
 }

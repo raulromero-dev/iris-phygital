@@ -17,6 +17,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,6 +102,8 @@ class MainActivity : ComponentActivity(), LinkListener {
             afterPerms = {}; perms.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
         ConfirmRun.init(this); ConfirmRun.send = { link?.send(it) }
+        Prefs.init(this); Prefs.send = { link?.send(it) }    // Draft 3 settings (Sweep.kt)
+        SweepRun.init(this)
         AppState.room.value = prefs.getString("room", "This room") ?: "This room"
         var scripted = false
         // for scripted runs: adb shell am start -n app.phygital/.MainActivity --ez debug true --es transport bridge --ez autoconnect true
@@ -125,56 +131,72 @@ class MainActivity : ComponentActivity(), LinkListener {
                 }
                 val debug by AppState.debug.collectAsStateWithLifecycle()
                 var tab by remember { mutableIntStateOf(0) }
-                var sub by remember { mutableStateOf<String?>(null) }   // "heat", "locate", "map" or "device", opened from Sweep
+                var sub by remember { mutableStateOf<String?>(null) }   // a screen opened from Sweep ("locate", "heat", "glint", "entry", ...)
+                var toolFrom by remember { mutableStateOf<String?>(null) }   // where IR glint / Thermal go back to
                 var picked by remember { mutableStateOf<Cand?>(null) }  // the lead shown on "device" (What is this?)
+                var entry by remember { mutableStateOf<Entry?>(null) }  // the Log entry shown on "entry"
+                var exporting by remember { mutableStateOf(false) }
+                val phase by SweepRun.phase.collectAsStateWithLifecycle()
+                val found by SweepRun.found.collectAsStateWithLifecycle()
                 val tabs = listOf("Sweep" to Ic.SWEEP, "Log" to Ic.LOG, "Help" to Ic.HELP, "Profile" to Ic.PROFILE) +
                     if (debug) listOf("Debug" to Ic.INFO) else emptyList()
                 if (tab >= tabs.size) tab = 0
-                BackHandler(enabled = sub != null) { sub = null }
+                BackHandler(enabled = sub != null) { sub = if (sub == "heat" || sub == "glint") toolFrom else null }
+                BackHandler(enabled = sub == null && entry != null) { entry = null }
+                val actions = remember { ProfileActions(onPair = { pair() }, onForget = { forgetCompanion() }, onSwitch = { switchCompanion() },
+                    onSend = { link?.send(it) }, onRoom = ::setRoom, onExport = ::shareFiles, askNotify = ::askNotify) }
                 // The tab bar floats over the pages (2026-11-22, like the iOS Liquid Glass bar):
                 // pages scroll underneath it and keep TAB_BAR_SPACE free at their end.
                 Scaffold(containerColor = Mist) { pad ->
                     // edge to edge (look v2): each page's backdrop runs under the status bar and pads itself
                     Box(Modifier) {
+                        val openTool = { t: String, from: String? -> toolFrom = from; sub = t }
                         when (tabs[tab].first) {
                             "Sweep" -> when (sub) {
-                                "heat" -> HeatScreen(onBack = { sub = null })
+                                "heat" -> HeatScreen(onBack = { sub = toolFrom })
+                                "glint" -> GlintScreen(onBack = { sub = toolFrom }, askCamera = ::askCamera)
+                                "entry" -> entry?.let { e -> EntryScreen(e, onBack = { sub = null }, onPhoto = ::takePhoto, onShare = ::shareEntry) } ?: run { sub = null }
                                 "follow" -> FollowScreen(onBack = { sub = null }, onFind = { mac -> link?.send("TARGET,$mac"); sub = "locate" },
                                     onHistory = { sub = "followHistory" }, onCell = { on -> if (on) CellListener.connect(this@MainActivity) else CellListener.stop() })
                                 "followHistory" -> FollowHistoryScreen(onBack = { sub = "follow" }, onExport = ::exportFollow)
                                 "confirm" -> ConfirmScreen(onBack = { sub = null })
-                                // tapping a lead opens its card first (2026-11-23); Locate is one button away
-                                "device" -> picked?.let { c -> DeviceScreen(c, onBack = { sub = null },
+                                "device" -> picked?.let { c -> DeviceScreen(c, onBack = { sub = "locate" },
                                     onLocate = { link?.send("TARGET,${c.mac}"); sub = "locate" },
                                     onConfirm = { ConfirmRun.start(c.mac, c.name); sub = "confirm" }) } ?: run { sub = null }
-                                "locate" -> LocateScreen(onBack = { sub = null }, onSound = { link?.send("SOUND,${if (it) 1 else 0}") },
-                                    onAuto = { link?.send("TARGET,AUTO") }, onTarget = { link?.send("TARGET,$it") },
-                                    onLog = { tab = 1; sub = null }, onInfo = { picked = it; sub = "device" })
-                                "map" -> MapScreen(onBack = { sub = null }, onTarget = { mac -> link?.send("TARGET,$mac") },
-                                    onFind = { sub = "locate" }, onSave = { saveWalk() },
+                                "locate" -> LocateScreen(onBack = { sub = null }, onPair = { pair() }, onCompanion = { tab = 3; sub = null },
+                                    onTool = { openTool(it, "locate") }, onInfo = { picked = it; sub = "device" }, onLog = { tab = 1; sub = null },
+                                    onPhoto = { e -> takePhoto(e) }, onDone = { sub = null },
                                     motionStart = { motion.start() }, motionStop = { motion.stop() })
                                 else -> SweepScreen(onPair = { pair() }, onCompanion = { tab = 3 },
-                                    onPick = { c -> picked = c; sub = "device" }, onOpen = { sub = it }, onRoom = ::setRoom,
-                                    onFollow = ::startFollow)
+                                    onLocate = { c -> link?.send("TARGET,${c.mac}"); LocateState.reset(); sub = "locate" },
+                                    onOpen = { t -> if (t == "heat" || t == "glint") openTool(t, null) else sub = t },
+                                    onEntry = { e -> entry = e; sub = "entry" }, onFollow = ::startFollow)
                             }
-                            "Log" -> LogScreen(onExport = ::export)
-                            "Help" -> HelpScreen(onDial = ::dial)
-                            "Profile" -> ProfileScreen(onPair = { pair() }, onStop = { stop() }, onSwitch = { switchCompanion() }, onForget = { forgetCompanion() },
-                                onSend = { link?.send(it) },
-                                onClearLog = { Log.clear() }, onRoom = ::setRoom)
+                            "Log" -> entry?.let { e -> EntryScreen(e, onBack = { entry = null }, onPhoto = ::takePhoto, onShare = ::shareEntry) }
+                                ?: LogScreen(onExport = { exporting = true }, onEntry = { entry = it })
+                            "Help" -> HelpScreen(onDial = ::dial, onText = ::sms, onLink = ::openUrl)
+                            "Profile" -> ProfileScreen(actions)
                             "Debug" -> DebugScreen(onConnect = { pair() }, onSend = { link?.send(it) })
                         }
+                        if (exporting) ExportSheet(actions) { exporting = false }
                         // Discreet mode's Hide (2026-11-23): last item of the tab bar, which floats over every
                         // screen, so it is one tap from anywhere. Not a page: it turns the app into the weather
-                        // decoy (Discreet.kt), or asks for a code first if none is set.
+                        // decoy (Discreet.kt), or asks for a code first if none is set. IR glint and Thermal
+                        // are full screen (Draft 3), without it.
                         var setupDiscreet by remember { mutableStateOf(false) }
-                        TabBar(tabs + ("Hide" to Ic.LOCK), tab, Modifier.align(Alignment.BottomCenter)) { i ->
-                            if (i == tabs.size) { if (Discreet.enabled.value) Discreet.hideAll() else setupDiscreet = true }
-                            else { tab = i; sub = null }
-                        }
+                        if (sub != "heat" && sub != "glint")
+                            TabBar(tabs + ("Hide" to Ic.LOCK), tab, Modifier.align(Alignment.BottomCenter),
+                                badge = if (phase != SweepRun.Phase.IDLE) found.size else 0) { i ->
+                                if (i == tabs.size) { if (Discreet.enabled.value) Discreet.hideAll() else setupDiscreet = true }
+                                else { tab = i; sub = null; entry = null }
+                            }
                         if (setupDiscreet) DiscreetCodeDialog(hideAfter = true) { setupDiscreet = false }
+                        // pairing (Draft 3 01b-pair-searching): a full screen over everything, as the picker was a dialog
                         val picking by AppState.picking.collectAsStateWithLifecycle()
-                        if (picking) CompanionPicker(onPick = ::choose, onDismiss = { AppState.picking.value = false })
+                        if (picking) {
+                            BackHandler { AppState.picking.value = false }
+                            Box(Modifier.fillMaxSize().background(Mist)) { PairScreen(onPick = ::choose, onBack = { AppState.picking.value = false }) }
+                        }
                     }
                 }
             }
@@ -182,6 +204,59 @@ class MainActivity : ComponentActivity(), LinkListener {
     }
 
     private fun setRoom(r: String) { AppState.room.value = r; prefs.edit().putString("room", r).apply() }
+
+    // Text 911 (Draft 3 help): the messages app with the number filled in; the user writes and sends.
+    private fun sms(number: String) { runCatching { startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number"))) } }
+
+    private fun openUrl(url: String) { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+
+    /** Files from cache/exports or files/photos, through the share sheet (FileProvider; nothing is uploaded). */
+    private fun shareFiles(files: List<java.io.File>) {
+        if (files.isEmpty()) return
+        val uris = ArrayList(files.map { androidx.core.content.FileProvider.getUriForFile(this, "app.phygital.files", it) })
+        val i = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE)
+            .setType(if (files.all { it.name.endsWith(".pdf") }) "application/pdf" else "*/*")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply { if (uris.size == 1) putExtra(Intent.EXTRA_STREAM, uris[0]) else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris) }
+        runCatching { startActivity(Intent.createChooser(i, "Share")) }
+    }
+
+    /** One Log entry: what it is, when and where, the notes, and its photos. */
+    private fun shareEntry(e: Entry) {
+        val f = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+        val text = "${e.name} (${entryRadio(e)}) · ${e.risk.label} risk\n${f.format(java.util.Date(e.at))} · ${e.room}" +
+            (if (e.mac.isNotBlank()) "\n${e.mac}${if (e.rssi != 0) " · ${e.rssi} dBm" else ""}" else "") +
+            (foundWord(e.found)?.let { "\n$it" } ?: "") + e.notes.joinToString("") { "\nNote: ${it.text}" } + "\nA lead from Iris, not proof."
+        val uris = ArrayList(photoFiles(e).map { androidx.core.content.FileProvider.getUriForFile(this, "app.phygital.files", it) })
+        val i = Intent(if (uris.isEmpty()) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).setType(if (uris.isEmpty()) "text/plain" else "image/jpeg")
+            .putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply { if (uris.isNotEmpty()) putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris) }
+        runCatching { startActivity(Intent.createChooser(i, "Share")) }
+    }
+
+    // Take photo (entry, "If you find something"): the camera app writes into files/photos/ through
+    // FileProvider; the photo is attached to the entry, or becomes its own entry.
+    private var photoFor: Entry? = null
+    private var photoName: String? = null
+    private val photoTaker = registerForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val name = photoName ?: return@registerForActivityResult
+        if (ok) { val e = photoFor; if (e != null) Log.update(e) { it.copy(photos = it.photos + name) } else attachPhoto(name, "Photo") }
+        else Log.photoFile(name)?.delete()
+        photoFor = null; photoName = null
+    }
+    private fun takePhoto(e: Entry?) {
+        val name = "photo-${System.currentTimeMillis()}.jpg"
+        val f = Log.photoFile(name) ?: return
+        photoFor = e; photoName = name
+        runCatching { photoTaker.launch(androidx.core.content.FileProvider.getUriForFile(this, "app.phygital.files", f)) }
+    }
+
+    private var afterCamera: () -> Unit = {}
+    private val cameraPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { afterCamera() }
+    private fun askCamera(then: () -> Unit) { afterCamera = then; cameraPerm.launch(Manifest.permission.CAMERA) }
+
+    private val notifyPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private fun askNotify() { if (Build.VERSION.SDK_INT >= 33) notifyPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }
 
     // Opens the dialer with the number filled in; the user still presses call.
     private fun dial(number: String) {
@@ -298,10 +373,16 @@ class MainActivity : ComponentActivity(), LinkListener {
         android.widget.Toast.makeText(this, "couldn't save: ${e.message}", android.widget.Toast.LENGTH_LONG).show(); null
     }
 
-    // A connected session is one sweep in the log.
+    // Draft 3 (2026-12-01): a sweep is a tap of Start (SweepRun), not a connection. On connecting the
+    // companion gets this phone's haptics/sound settings; Always on starts a rolling sweep.
     override fun onState(s: LinkState) {
-        if (s == LinkState.CONNECTED && AppState.link.value != LinkState.CONNECTED) Log.startSweep()
+        val was = AppState.link.value
         AppState.link.value = s
+        if (s == LinkState.CONNECTED && was != LinkState.CONNECTED) {
+            Prefs.applyToBoard()
+            if (Prefs.alwaysOn.value) SweepRun.start()
+        }
+        if (s == LinkState.OFF && was == LinkState.CONNECTED) SweepRun.stop()
     }
 
     override fun onLine(line: String) {
@@ -318,6 +399,7 @@ class MainActivity : ComponentActivity(), LinkListener {
             val now = System.currentTimeMillis()
             AppState.fps.value = frames * 1000f / (now - fpsAt); frames = 0; fpsAt = now
         }
+        if (!Prefs.thermal.value) return               // Sweep settings: Thermal off, the frames are only shown
         if (!busy.compareAndSet(false, true)) return   // still on the previous frame: skip
         worker.execute {
             try {
@@ -345,7 +427,7 @@ val TAB_BAR_SPACE = 104.dp
 // v2, 2026-11-30; Compose has no backdrop blur without a library, so it is a dark tint instead of
 // frosted glass). White icons, the selected one in a faint pill, label under it.
 @Composable
-fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Modifier, badge: Int = 0, onSelect: (Int) -> Unit) {
     Row(
         modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()
             .shadow(12.dp, Pill, clip = false)
@@ -358,6 +440,9 @@ fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Mod
             Column(Modifier.weight(1f).clickable { onSelect(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.background(if (on) Color.White.copy(alpha = 0.12f) else Color.Transparent, Pill).padding(horizontal = 18.dp, vertical = 5.dp)) {
                     Ico(ic, if (on) TextHi else TextMid, 22.dp)
+                    // Draft 3: the number of devices this sweep found, on the Sweep tab
+                    if (i == 0 && badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = (-8).dp).size(20.dp).background(Accent, CircleShape),
+                        contentAlignment = Alignment.Center) { Text("$badge", color = TextHi, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                 }
                 Text(name, fontSize = 12.sp, color = if (on) TextHi else TextMid, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
             }

@@ -86,12 +86,14 @@ object AppState {
                     Walk.onDevBatch(pending)          // room map: coarse readings during a turn (Walk.kt)
                     KnownDevices.onBatch(pending)     // "My devices": keep lastSeen fresh (Known.kt)
                     Log.note(cands.value, room.value) // detection history (Log.kt)
+                    SweepRun.onBatch(pending)         // this sweep's devices (Sweep.kt, Draft 3)
                     pending.clear(); lastBatch = now
                 }
                 else if (now - lastBatch > 15000) cands.value = emptyList()
                 status.value = Status(f[1].toInt(), f[2] == "1", f[3] == "1", f[4] == "1", f[5] == "1",
                     f[6].toInt(), f[7].toInt(), f[8], f[9], f.drop(10).joinToString(","))
                 FollowCheck.onBatch()                 // follow check: stop + sightings + rule, once a second
+                SweepRun.tick()                       // the sweep's progress (Draft 3)
             }
             "LOC" -> if (f.size >= 6) {
                 val l = Loc(f[1], f[2].toIntOrNull(), f[3].toIntOrNull(), f[4].toIntOrNull(), f[5])
