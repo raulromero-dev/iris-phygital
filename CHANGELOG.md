@@ -5,6 +5,40 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-01 · Raul · android/ios-parity · Board: crash and thermal read failures from the haptic hub probe
+
+Why: Raul saw the board misbehaving ("battery, or have we consumed all the memory?") and heat detection
+not working.
+- **The diagnosis:** a crash. A diagnostic build logged a Guru Meditation (StoreProhibited) with
+  `BOOT reason=panic`. Decoded, it was in `i2c_isr_receive_handler` ← `i2c_master_probe` ←
+  `Wire.endTransmission()` ← `hapticProbe()`.
+  - On a board **without** the haptic hub, `hapticTask` probed the mux every 5 s with an empty
+    write.
+  - On arduino-esp32 3.3 an empty write goes through `i2c_master_probe()`. Overlapping the thermal
+    camera's reads, it corrupted them (`Frame read failed (-1)`, then "MLX90640 lost") and
+    sometimes crashed the board.
+  - After a crash, the touch controller and the camera were missing at boot.
+  - It was introduced with the haptics (2026-11-29). It wasn't seen then because the bench board
+    had the hub, so it was found once at boot and never probed again.
+- **Not the battery or memory:** internal heap stayed at 33–43 KB free (lowest 33 KB) with no
+  downward trend, and PSRAM was 7.9 MB free. The reset reason was "panic", not "brownout".
+- **The fix:**
+  - The hub probe writes one byte to the mux (control = no channel), so it uses a normal write.
+  - The camera probe writes its status-register address, and the touch probe a register address.
+  - No empty writes remain.
+  - `HAPTIC_RETRY_MS` goes from 5 s to 30 s.
+- **Diagnostics kept:**
+  - A `BOOT reason=… heap=… psram=…` line at start.
+  - A `HEALTH` line in every 5 s report: heap now/min/biggest block, PSRAM, uptime, thermal
+    failures, last error code, camera losses and restarts, and charger registers 0B/0C/14 at 0x6B
+    (read only; FF = no answer).
+  - The error code on "Frame read failed".
+
+**Tested:** compiled and flashed to Lily's board. It was **not** soak-tested after the fix: Raul
+needed the board for real-world testing.
+**Next person:** watch the serial log for `BOOT reason=panic` and `Frame read failed`. The charger
+at 0x6B did not answer during the test (FF), so its status is still unknown.
+
 ## 2026-12-01 · Raul · android/ios-parity · Android: thermal view back to the card layout
 
 Why: Raul, after trying the immersive thermal view: "bring the screen ... more to how we had it before

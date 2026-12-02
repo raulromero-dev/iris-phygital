@@ -657,7 +657,7 @@ void tftSetup() {
     heatLut[i] = c565(st[k][0] + (st[k + 1][0] - st[k][0]) * t, st[k][1] + (st[k + 1][1] - st[k][1]) * t, st[k][2] + (st[k + 1][2] - st[k][2]) * t);
   }
   delay(200);                                        // FT6336 needs ~200 ms after reset before it answers
-  Wire.beginTransmission(TOUCH_ADDR);
+  Wire.beginTransmission(TOUCH_ADDR); Wire.write(0x00);   // a register address, not an empty write (see hapticProbe)
   bool touchOk = Wire.endTransmission() == 0;
   if (touchOk) { Wire.beginTransmission(TOUCH_ADDR); Wire.write(0xA4); Wire.write(0x00); Wire.endTransmission(); }   // polling mode
   tftOk = true;

@@ -35,4 +35,4 @@ const uint8_t  HAPTIC_MIN_AMP  = 45;
 // An ERM needs ~40-60 ms to spin up, so shorter pulses feel like nothing. UNCALIBRATED
 const uint32_t HAPTIC_PULSE_MS = 70;
 // How often to look for the hub again when it isn't answering (plugged in later, or lost).
-const uint32_t HAPTIC_RETRY_MS = 5000;
+const uint32_t HAPTIC_RETRY_MS = 30000;   // look for a missing haptic hub this often (was 5 s: less bus traffic, 2026-12-01)
