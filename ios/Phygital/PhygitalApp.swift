@@ -192,6 +192,7 @@ final class Controller: LinkListener {
     // Each frame: show it, run the detectors off the main thread, answer the board with DET.
     func onFrame(_ frame: [Float]) {
         let st = AppState.shared
+        if let prev = st.frame, prev.count == frame.count { st.shown = zip(prev, frame).map { ($0 + $1) / 2 } } else { st.shown = frame }
         st.frame = frame
         frames += 1
         if frames >= 10 {
@@ -228,6 +229,7 @@ struct RootView: View {
     @State private var share: ShareItem?
     @State private var photo: PhotoFor?        // Take photo, for this entry (nil: a new one)
     @State private var setupDiscreet = false   // Hide tapped before a discreet-mode code exists
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         // discreet mode: the weather decoy covers everything, welcome screen included
@@ -265,8 +267,9 @@ struct RootView: View {
         // decoy (Discreet.swift), or asks for a code first if none is set.
         let bar = tabs + [("Hide", .lock)]
         let current = tab < tabs.count ? tab : 0
-        // Thermal is full screen (Draft 3), without the tab bar
-        let tool = tabs[current].0 == "Sweep" && sub == "heat"
+        // Thermal was full screen without the tab bar for a while (2026-12-01); it is a normal page
+        // again (2026-12-04, as Android), so no screen hides the bar now.
+        let tool = false
         // The tab bar floats over the pages (2026-11-22, Liquid Glass): pages scroll underneath
         // it, so the glass shows them through; the clear inset keeps their last row reachable.
         return ZStack(alignment: .bottom) {
@@ -275,7 +278,7 @@ struct RootView: View {
                     switch tabs[current].0 {
                     case "Sweep":
                         switch sub {
-                        case "heat": HeatScreen(onBack: { sub = toolFrom })
+                        case "heat": HeatScreen(onBack: { sub = toolFrom }, onPair: { ctl.pair() }, onCompanion: { tab = 3; sub = nil })
                         case "entry" where entry != nil: entryScreen(entry!, onBack: { sub = nil })
                         case "confirm": ConfirmScreen(onBack: { sub = nil })
                         // "What is this?" is opened from Locate now (Draft 3), and goes back there
@@ -308,6 +311,8 @@ struct RootView: View {
                     Text(t).tf(14, .medium).foregroundStyle(TextHi)
                         .padding(.horizontal, 16).padding(.vertical, 10).background(Solid.opacity(0.95), in: Capsule())
                         .padding(.bottom, (tool ? 0 : TabBar.height) + 12).transition(.opacity)
+                        // the transition only plays inside an animation: toasts used to pop in and out
+                        .animation(.easeOut(duration: 0.2), value: s.toast)
                 }
             }
             if !tool {
@@ -321,9 +326,13 @@ struct RootView: View {
             // pairing (Draft 3 01b-pair-searching): a full screen over everything, as the picker was a sheet
             if s.picking {
                 PairScreen(onPick: { ctl.choose($0) }, onBack: { s.picking = false })
-                    .transition(.move(edge: .bottom))
+                    .transition(still ? .opacity : .move(edge: .bottom))
             }
         }
+        // the pair screen rises from the bottom and goes back down the same way (it used to appear
+        // with no motion: `picking` is set outside any animation); no bounce, it is not thrown
+        .animation(still ? .easeOut(duration: 0.2) : .spring(duration: 0.4, bounce: 0), value: s.picking)
+        .animation(.easeOut(duration: 0.2), value: s.toast)
         .background(TabBg)
         // Light: the page tops are pale pink, so the status bar needs dark text; the dark full-screen
         // the thermal view needs light text

@@ -1233,10 +1233,15 @@ void applyAdvert() {
 
 // Thermal frame to the phone as int16 centi-degrees, chunked to the MTU:
 // [seq][offset lo][offset hi][pixels...]. With a small MTU only every 4th frame.
+// At most 120 pixels (243 bytes) a chunk (2026-12-04): an iPhone that agrees MTU 517 got
+// 4 chunks of 403 bytes, each spanning two link-layer packets, and no heat picture ever
+// showed (the phone needs every chunk of a frame). 243 bytes + 7 bytes of headers fit
+// one 251-byte data packet, so a frame is 7 small notifies instead of 4 big ones.
+const int THERM_CHUNK_MAX = 120;
 void bleSendThermal() {
   if (!phoneConnected || !thermStream || !thermChar || !linkOpen()) return;
   static uint8_t seq = 0, skip = 0;
-  int per = constrain((bleMtu - 3 - 3) / 2, 8, 200);
+  int per = constrain((bleMtu - 3 - 3) / 2, 8, THERM_CHUNK_MAX);
   if (per < 64 && skip++ % 4) return;
   static uint8_t buf[3 + 400];
   seq++;

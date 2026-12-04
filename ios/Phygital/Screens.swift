@@ -145,13 +145,13 @@ struct HelpScreen: View {
                     Button { onText("911") } label: {
                         HStack(spacing: 10) {
                             Ico(.message, TextHi, 20)
-                            Text("TEXT 911").font(.system(size: 16, weight: .semibold)).tracking(TIGHT * 16).foregroundStyle(TextHi)
+                            Text("TEXT 911").font(.system(size: 16, weight: .semibold)).tracking(CAPS * 16).foregroundStyle(TextHi)
                         }
                         .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58)
                         .overlay(Capsule().strokeBorder(Accent, lineWidth: 2))
                         .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(Press())
                 }
             }
             GlassCard(pad: 18) {

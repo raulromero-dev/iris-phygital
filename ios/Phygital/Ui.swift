@@ -10,11 +10,26 @@ let CardShape = RoundedRectangle(cornerRadius: 26, style: .continuous)
 struct VGap: View { let h: CGFloat; init(_ h: CGFloat) { self.h = h }; var body: some View { Color.clear.frame(width: 0, height: h) } }
 struct HGap: View { let w: CGFloat; init(_ w: CGFloat) { self.w = w }; var body: some View { Color.clear.frame(width: w, height: 0) } }
 
+/// Press feedback for every button and tappable row (apple-design pass, 2026-12-04): the control
+/// shrinks a little and dims the moment the finger lands, not on release, so a tap is felt before
+/// anything else happens. Large rows shrink less (a 3 % squeeze on a full-width row looks like a
+/// jump). With Reduce Motion on, only the dimming stays.
+struct Press: ButtonStyle {
+    var scale: CGFloat = 0.97
+    @Environment(\.accessibilityReduceMotion) private var still
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label
+            .scaleEffect(c.isPressed && !still ? scale : 1)
+            .opacity(c.isPressed ? 0.82 : 1)
+            .animation(.easeOut(duration: c.isPressed ? 0.08 : 0.18), value: c.isPressed)
+    }
+}
+
 extension View {
     /// Compose's `clickable`: a plain button around the view when there's an action.
     @ViewBuilder func tappable(_ action: (() -> Void)?, enabled: Bool = true) -> some View {
         if let action {
-            Button(action: action) { self.contentShape(Rectangle()) }.buttonStyle(.plain).disabled(!enabled)
+            Button(action: action) { self.contentShape(Rectangle()) }.buttonStyle(Press(scale: 0.985)).disabled(!enabled)
         } else { self }
     }
 }
@@ -92,7 +107,7 @@ struct Chip: View {
             .padding(.horizontal, 14).padding(.vertical, 9)
             .background(selected ? LightPill : Tile, in: Capsule())
         }
-        .buttonStyle(.plain).disabled(!enabled)
+        .buttonStyle(Press()).disabled(!enabled)
     }
 }
 
@@ -129,7 +144,9 @@ struct RiskBadge: View {
     let r: Risk
     init(_ r: Risk) { self.r = r }
     var body: some View {
-        Text(r.label.uppercased()).font(.system(size: 11, weight: .bold)).tracking(TIGHT * 11).foregroundStyle(r.fg)
+        // never shrinks: next to a long name it was squeezed into one letter per line (break-ui, 2026-12-04)
+        Text(r.label.uppercased()).font(.system(size: 11, weight: .bold)).tracking(CAPS * 11).foregroundStyle(r.fg)
+            .lineLimit(1).fixedSize()
             .padding(.horizontal, 10).padding(.vertical, 5).background(r.bg, in: Capsule())
     }
 }
@@ -153,7 +170,7 @@ struct PillButton: View {
         Button(action: onClick) {
             HStack(spacing: 0) {
                 if let icon { Ico(icon, fg, 18); HGap(10) }
-                Text(caps ? text.uppercased() : text).font(.system(size: 16, weight: .semibold)).tracking(TIGHT * 16)   // −3 %, caps included (2026-12-01)
+                Text(caps ? text.uppercased() : text).font(.system(size: 16, weight: .semibold)).tracking(caps ? CAPS * 16 : TIGHT * 16)   // caps spaced out (2026-12-04)
                     .foregroundStyle(fg).lineLimit(1).minimumScaleFactor(0.8)
                 if let trailing { if wide { Spacer(minLength: 8) } else { HGap(10) }; Ico(trailing, fg, 18) }
             }
@@ -162,7 +179,7 @@ struct PillButton: View {
             .background(bg, in: Capsule())
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.45)
+        .buttonStyle(Press()).disabled(!enabled).opacity(enabled ? 1 : 0.45)
     }
 }
 

@@ -5,6 +5,69 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-04 · Aaron · board/thermal-ble-chunks · Thermal over Bluetooth, iPhone thermal card, old letter spacing on iPhone, flower feedback
+
+Why: on Aaron's iPhone 16 Pro with Alpha, Thermal never showed a heat picture over Bluetooth;
+the iPhone's immersive thermal view (2026-12-01) was "a mess"; and Aaron preferred the iPhone's
+letter spacing from before Draft 3.
+- **Board (`bleSendThermal`):** heat chunks are at most 120 pixels (243 bytes), was 200 (403 bytes).
+  Alpha's log showed pairing done before HELLO/THERM,1 and an MTU of 517, so the request arrived;
+  the suspected cause is the 403-byte notifies (two link-layer packets each) being dropped.
+  243 bytes plus headers fit one 251-byte packet, so a frame is 7 notifies instead of 4.
+- **Both apps (`Link.swift`, `Link.kt`):** a frame used to be drawn only when all 768 pixels
+  arrived, so one lost chunk lost the frame. After one complete frame on the link, a frame is now
+  drawn when its last chunk arrives with at least 3/4 of the pixels; missing rows keep the previous
+  frame's values.
+- **iPhone thermal view (`Tools.swift` `HeatScreen`):** back to a normal page with the tab bar,
+  ported from Android `89d8ab1`. It has the header with the device pill, and the whole 4:3 frame in
+  a card with the spot circled. Below the frame: Warm spot / Nothing warm, +x °C, the range, and
+  Save spot. R/A/S show in debug only. `PhygitalApp.swift` no longer hides the tab bar on Thermal.
+- **iPhone letter spacing (`Theme.swift`):** `TIGHT` is 0, so regular text uses the system font's
+  own spacing. Caps (eyebrows, badges, caps buttons) are spaced out again: the eyebrow 1.4 pt as
+  before, the others `CAPS` = 8 % of the size. **Android keeps Raul's −3 %**; say so if Android
+  should follow.
+- **Flower feedback, both apps (`Draft3Ui`, `SweepScreens`):** tapping the flower to pair reconnects
+  to the remembered device in the background, and the flower kept saying "Pair a device", so the
+  tap seemed to do nothing. While the link is searching, the flower now says "Connecting… · keep it
+  close" (the iPhone label shrinks to stay inside the disc). Every tap on the flower also gives a
+  short vibration. **iPhone only:** the Android side of this was reverted (Aaron: keep this pass iOS).
+- **iPhone, long names (break-ui pass):** checked with worst-case data at the firmware limits
+  (32-character device names, a 24-character board name, an empty name, 40 devices, 1,284 heard).
+  Device names get two lines on Sweep, Log and the device card, and an empty name shows "Unnamed
+  device". Risk badges never wrap. Log's "Seen with you" name gets its own line above the day dots,
+  where two AirTags both read "AirTag…". On a Log entry the radio moved to the second line. Locate's
+  signal card shows the full target name. Settings' chip and "Synced …" stack when they don't fit.
+- **iPhone, press and motion (apple-design / emil-design-eng pass, `Ui.swift` `Press`):** every
+  button and tappable row shrinks a little and dims as soon as it is pressed, not on release (pills
+  97 %, full-width rows 98.5 %). The pair screen and the toasts had transitions that never played, so
+  they popped in. Now the pair screen slides up and back down without bounce (spring 0.4 s), and toasts
+  come in over 0.25 s and leave over 0.2 s. With Reduce Motion on, the flower's scanning wedge and
+  the pairing ring stand still and slides become fades.
+- **iPhone thermal picture (`Tools.swift` `thermalImage`, `State.swift` `shown`):** it was blurry
+  with muddy browns. The 32×24 colours were drawn and iOS smoothed the picture about 12×, blending
+  green into rose. Now the temperatures are blended 8× first and then coloured, as the board's
+  `renderHeatImage` does. The card also draws the mean of the last two frames: the sensor's chess
+  mode leaves a ±0.4 °C checkerboard that flips each frame, plus ±0.5 °C noise, and in a flat room
+  that filled the 6 °C ramp (measured on Alpha's FRAME lines). Display only; the heat detector is
+  unchanged. Android draws the same way; not changed (this pass is iPhone only).
+- **`tools/fake_board.py` (new):** a fake board on TCP 8766 (like `bridge.py --replay`) with fixed
+  data sets `demo`, `worst`, `one` and `empty`, for checking screens against worst-case data:
+  `python3 tools/fake_board.py worst`, then launch the app with `-transport bridge -autoconnect YES`.
+
+**Tested:**
+- **Alpha:** flashed with this branch on main `c8c756e`; the thermal camera runs (~4 frames/s,
+  `frames_failed=0`).
+- **iPhone build:** builds; Thermal card and letter spacing checked in the simulator with
+  `bridge.py --replay`; the long-name fixes checked with `fake_board.py worst`. Installed on
+  AaronPhone. Press feedback and transitions were not checked by eye.
+- **Not yet confirmed:** that the iPhone shows heat pictures from Alpha over Bluetooth. The first
+  phone build (chunk fix only) was installed but not checked before the layout change.
+- **Android:** builds (`assembleDebug`); not run on a phone or emulator.
+
+**Next person:** before this flash, Alpha's app partition was saved to
+`backups/alpha-app0-2026-12-04-health.bin` (local to Aaron's Mac). It is the same build as Raul's
+main `57849ee`.
+
 ## 2026-12-02 · Raul · android/ios-parity · Board: device table full in busy places (TK camera not found)
 
 Why: in real-world testing the TK camera "was always found in the past but not right now".

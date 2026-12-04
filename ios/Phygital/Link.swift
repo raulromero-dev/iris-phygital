@@ -94,6 +94,7 @@ final class BleLink: NSObject, Link, CBCentralManagerDelegate, CBPeripheralDeleg
     private var pixels = [Float](repeating: 0, count: 768)
     private var seq = -1
     private var filled = 0
+    private var hadFull = false   // one complete thermal frame seen on this link
     private var writes: [Data] = []
     private var wantScan = false
     private var announced = false
@@ -132,7 +133,7 @@ final class BleLink: NSObject, Link, CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     private func reset() {
-        peripheral = nil; rx = nil; writes.removeAll(); text.removeAll(); announced = false; seq = -1; filled = 0
+        peripheral = nil; rx = nil; writes.removeAll(); text.removeAll(); announced = false; seq = -1; filled = 0; hadFull = false
     }
 
     // iOS negotiates the MTU on its own (usually 185+); the board reads it and sizes its
@@ -237,7 +238,15 @@ final class BleLink: NSObject, Link, CBCentralManagerDelegate, CBPeripheralDeleg
                 if p < 768 { pixels[p] = Float(Int16(bitPattern: UInt16(b[3 + 2 * i]) | (UInt16(b[4 + 2 * i]) << 8))) / 100 }
             }
             filled += n
-            if filled >= 768 { l?.onFrame(pixels); filled = 0 }
+            // A dropped chunk used to lose the whole frame (and every frame, when the link
+            // dropped one each time: 2026-12-04, Alpha + iPhone at MTU 517). Now the frame's
+            // last chunk shows it if at least 3/4 arrived; the missing rows keep the previous
+            // frame's values. Only after one complete frame, so a gap is never drawn as 0 °C.
+            let last = off + n >= 768
+            if filled >= 768 || (last && hadFull && filled >= 576) {
+                if filled >= 768 { hadFull = true }
+                l?.onFrame(pixels); filled = 0
+            }
         }
     }
 }

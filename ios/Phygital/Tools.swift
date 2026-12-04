@@ -83,16 +83,29 @@ private func thermalColor(_ t: Float) -> (UInt8, UInt8, UInt8) {
     return (255, 255, 255)
 }
 
-/// The companion's 32×24 heat frame as a small image; drawn smoothed, as the frame shows it.
+/// The companion's 32×24 heat frame as an image, upscaled 8× the way the board's screen does it
+/// (`renderHeatImage` in tft_ui.h): the temperatures are blended (bilinear), then coloured.
+/// Until 2026-12-04 the 32×24 colours were drawn and iOS smoothed the picture, about 12× on a
+/// phone: very blurry, and blending green with rose made browns that are not on the ramp.
 func thermalImage(_ f: [Float]) -> CGImage? {
     guard f.count == W * H, let lo = f.min(), let hi = f.max() else { return nil }
     let span = max(hi - lo, 6)                       // 6 °C at least, as on the board: a flat room stays in the greens
-    var px = [UInt8](repeating: 255, count: W * H * 4)
-    for i in 0..<(W * H) {
-        let (r, g, b) = thermalColor((f[i] - lo) / span)
-        px[i * 4] = r; px[i * 4 + 1] = g; px[i * 4 + 2] = b
+    let k = 8, ow = W * k, oh = H * k
+    var px = [UInt8](repeating: 255, count: ow * oh * 4)
+    for oy in 0..<oh {
+        let v = min(max((Float(oy) + 0.5) / Float(k) - 0.5, 0), Float(H - 1))
+        let y0 = Int(v), y1 = min(y0 + 1, H - 1), fy = v - Float(y0)
+        for ox in 0..<ow {
+            let u = min(max((Float(ox) + 0.5) / Float(k) - 0.5, 0), Float(W - 1))
+            let x0 = Int(u), x1 = min(x0 + 1, W - 1), fx = u - Float(x0)
+            let t = (f[y0 * W + x0] * (1 - fx) + f[y0 * W + x1] * fx) * (1 - fy)
+                  + (f[y1 * W + x0] * (1 - fx) + f[y1 * W + x1] * fx) * fy
+            let (r, g, b) = thermalColor((t - lo) / span)
+            let i = (oy * ow + ox) * 4
+            px[i] = r; px[i + 1] = g; px[i + 2] = b
+        }
     }
-    guard let ctx = CGContext(data: &px, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4,
+    guard let ctx = CGContext(data: &px, width: ow, height: oh, bitsPerComponent: 8, bytesPerRow: ow * 4,
                               space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
     return ctx.makeImage()
 }
@@ -112,69 +125,74 @@ func writeJPEG(_ img: CGImage, to url: URL, width: Int, height: Int) -> Bool {
 
 struct HeatScreen: View {
     let onBack: () -> Void
-    @State private var saved: String?
+    var onPair: () -> Void = {}
+    var onCompanion: () -> Void = {}
+    @State private var saved = false
 
+    // A normal page again (2026-12-04, port of Android 89d8ab1): the immersive full-screen view of
+    // 2026-12-01 cropped the frame and blurred it into a green wash on the phone ("it's a mess").
+    // The whole 4:3 frame sits in a card, as the detectors see it, with the detector's spot circled.
     var body: some View {
         let s = AppState.shared, det = s.det
         let level = det?.heat ?? 0
-        ZStack {
-            Color(hex: 0x0B0D0C).ignoresSafeArea()
-            if let f = s.frame, let img = thermalImage(f) {
-                GeometryReader { g in
-                    // Immersive: the 4:3 frame fills the screen's height, the sides are cropped. Display only: the
-                    // detectors always see the whole frame (Thermal.swift). The view glides sideways to keep the
-                    // detector's spot on screen (Raul, 2026-12-01). Port of Tools.kt.
-                    let scale = max(g.size.width / CGFloat(W), g.size.height / CGFloat(H))
-                    let dw = CGFloat(W) * scale, dh = CGFloat(H) * scale
-                    let spotX: CGFloat? = det.flatMap { d in d.x >= 0 && nowMs() - d.at < 3000 ? CGFloat(d.x) : nil }
-                    let ox = spotX.map { min(0, max(g.size.width - dw, g.size.width / 2 - ($0 + 0.5) * scale)) } ?? (g.size.width - dw) / 2
-                    let oy = (g.size.height - dh) / 2
-                    ZStack(alignment: .topLeading) {
-                        Image(decorative: img, scale: 1).resizable().interpolation(.high).frame(width: dw, height: dh).offset(x: ox, y: oy)
-                            .animation(.easeInOut(duration: 0.4), value: ox)
-                        if let d = det, d.x >= 0, nowMs() - d.at < 3000 {
-                            let r = scale * 2.2
-                            Circle().stroke(Accent, lineWidth: 2.5).frame(width: 2 * r, height: 2 * r)
-                                .offset(x: ox + (CGFloat(d.x) + 0.5) * scale - r, y: oy + (CGFloat(d.y) + 0.5) * scale - r)
+        Page(alert: level >= 1) {
+            Header("Companion · thermal", "Thermal", onBack: onBack) {
+                DevicePill(onPair: onPair, onOpen: onCompanion)
+            }
+            GlassCard(pad: 16) {
+                CardHead("Heat", level == 2 ? "Warm spot · strong" : level == 1 ? "Warm spot" : (s.frame == nil ? nil : "Nothing warm"),
+                         level >= 1 ? AccentText : TextMid)
+                VGap(12)
+                if let f = s.shown, let img = thermalImage(f) {
+                    GeometryReader { g in
+                        let scale = g.size.width / CGFloat(W)
+                        ZStack(alignment: .topLeading) {
+                            Image(decorative: img, scale: 1).resizable().interpolation(.high)
+                                .frame(width: g.size.width, height: g.size.height)
+                            if let d = det, d.x >= 0, nowMs() - d.at < 3000 {
+                                let r = scale * 2.2
+                                Circle().stroke(Color.white, lineWidth: 2.5).frame(width: 2 * r, height: 2 * r)
+                                    .offset(x: (CGFloat(d.x) + 0.5) * scale - r, y: (CGFloat(d.y) + 0.5) * scale - r)
+                            }
                         }
                     }
-                }
-                .ignoresSafeArea()
-                .animation(.easeInOut(duration: 0.4), value: det?.x ?? -1)
-            } else {
-                Text(s.status?.thermal == false ? "The device has no thermal camera." : "Waiting for the device's heat camera…")
-                    .tf(17).foregroundStyle(TextMid)
-            }
-            Crosshair()
-            VStack(spacing: 0) {
-                ToolTop("Thermal · live", onBack: onBack) { Ico(.thermo, TextHi, 24) }
-                if s.debug {
-                    HStack(spacing: 14) {
-                        Flag("R", det?.r); Flag("A", det?.a); Flag("S", det.flatMap { $0.s })
-                        Text("\(f1(s.fps)) fps").ts(.label)
+                    .aspectRatio(CGFloat(W) / CGFloat(H), contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    VGap(10)
+                    HStack {
+                        if let d = det, d.x >= 0 { Text("+\(f1(d.dc)) °C").ts(.body) }
+                        Spacer()
+                        Text("\(f1(f.min() ?? 0))° – \(f1(f.max() ?? 0))°").ts(.label)
                     }
-                    .padding(.horizontal, 20)
+                    if s.debug {
+                        HStack(spacing: 14) {
+                            Flag("R", det?.r); Flag("A", det?.a); Flag("S", det.flatMap { $0.s })
+                            Text("\(f1(s.fps)) fps").ts(.label)
+                        }
+                        .padding(.top, 6)
+                    }
+                } else {
+                    Text(s.status?.thermal == false ? "The device has no thermal camera." : "Waiting for the device's heat camera…")
+                        .ts(.bodySmall).padding(.vertical, 24)
                 }
-                Spacer()
-                ToolPanel(ic: .thermo, title: level >= 1 ? "Warm spot · +\(f1(det?.dc ?? 0)) °C" : "Sweep guidance",
-                          text: saved ?? (level >= 1 ? "A place to look, not proof. Check what's there before you touch it."
-                                          : "Sweep slowly. Small warm spots in odd places can be electronics."),
-                          primary: "Save spot", onPrimary: save, onOff: onBack, primaryEnabled: s.frame != nil)
             }
+            PillButton(saved ? "Saved to your Log" : "Save spot", save, wide: true, style: .light, icon: .camera,
+                       enabled: s.frame != nil)
+            Text("A warm spot is a place to look, not proof. Small warm spots in odd places can be electronics.")
+                .ts(.label).padding(.horizontal, 6)
         }
-        .environment(\.colorScheme, .dark)
     }
 
     /// Save spot: a 640×480 snapshot of the frame into the Log (photos/), as its own entry.
     private func save() {
         let s = AppState.shared
-        guard let f = s.frame, let img = thermalImage(f) else { return }
+        guard let f = s.shown, let img = thermalImage(f) else { return }
         let name = "thermal-\(nowMs()).jpg"
         let level = s.det?.heat ?? 0
         writeJPEG(img, to: EvidenceLog.shared.photoFile(name), width: 640, height: 480)
         EvidenceLog.shared.addFinding(kind: "heat", name: level >= 1 ? "Warm spot · +\(f1(s.det?.dc ?? 0)) °C" : "Thermal snapshot",
                                       photo: name, room: s.room)
-        saved = "Saved to your Log."
+        saved = true
     }
 }
 

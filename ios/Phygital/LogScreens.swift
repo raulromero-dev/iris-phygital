@@ -120,18 +120,23 @@ private struct SeenRow: View {
         // Android shows the follow record's time with you here; the iPhone has only the running follow check
         let t = FollowCheck.shared.tracks.first { $0.mac.caseInsensitiveCompare(e.mac) == .orderedSame }
         let nearby = t.map { hm($0.timeWithS) } ?? (rooms <= 1 ? "Fixed" : "\(rooms) rooms")
-        HStack(spacing: 0) {
-            Ico(entryIcon(e), TextHi, 16).frame(width: 30, height: 30).background(hot ? Accent : Color.white.opacity(0.12), in: Circle())
-            HGap(10)
-            Text(e.name).ts(.titleMedium).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 4)
-            ForEach(dayStarts, id: \.self) { d in
-                let seen = l.contains { $0.at >= d && $0.at < d + 86_400_000 }
-                Circle().fill(!seen ? TextLo : hot ? Accent : TextHi).frame(width: seen ? 14 : 4, height: seen ? 14 : 4).frame(width: 20)
+        // the name gets its own line: beside the 7 day dots it had ~5 characters, so two AirTags both
+        // read "AirTag…" (break-ui, 2026-12-04). The dots and time stay under the header's columns.
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Ico(entryIcon(e), TextHi, 16).frame(width: 30, height: 30).background(hot ? Accent : Color.white.opacity(0.12), in: Circle())
+                Text(displayName(e.name)).ts(.titleMedium).lineLimit(1).truncationMode(.middle)
             }
-            Text(nearby).tf(17, .medium).foregroundStyle(hot ? AccentText : TextHi).lineLimit(1).frame(width: 80, alignment: .trailing)
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                ForEach(dayStarts, id: \.self) { d in
+                    let seen = l.contains { $0.at >= d && $0.at < d + 86_400_000 }
+                    Circle().fill(!seen ? TextLo : hot ? Accent : TextHi).frame(width: seen ? 14 : 4, height: seen ? 14 : 4).frame(width: 20)
+                }
+                Text(nearby).tf(17, .medium).foregroundStyle(hot ? AccentText : TextHi).lineLimit(1).frame(width: 80, alignment: .trailing)
+            }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
     }
 }
 
@@ -142,8 +147,9 @@ private struct EntryRow: View {
         HStack(spacing: 16) {
             Ico(entryIcon(e), TextHi, 24).frame(width: 52, height: 52).background(hot ? Accent : Color.white.opacity(0.12), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(e.name) · \(entryRadio(e))").tf(18, .medium).foregroundStyle(TextHi).lineLimit(1)
-                Text([foundWord(e.found), e.room, time(e.at)].compactMap { $0 }.joined(separator: " · ")).ts(.bodySmall).lineLimit(1)
+                // name alone on two lines; the radio moved to the second line, where truncation hid it
+                Text(displayName(e.name)).tf(18, .medium).foregroundStyle(TextHi).lineLimit(2)
+                Text([entryRadio(e), foundWord(e.found), e.room, time(e.at)].compactMap { $0 }.joined(separator: " · ")).ts(.bodySmall).lineLimit(1)
             }
             Spacer(minLength: 0)
             if e.kind == "wifi" || e.kind == "ble" { SignalBars(e.rssi) }
@@ -226,7 +232,7 @@ struct EntryScreen: View {
                 HStack(spacing: 10) {
                     HStack(spacing: 6) {
                         Dot(e.risk.fg, 7)
-                        Text(e.risk.label.uppercased()).font(.system(size: 13, weight: .bold)).tracking(TIGHT * 13).foregroundStyle(e.risk.fg)
+                        Text(e.risk.label.uppercased()).font(.system(size: 13, weight: .bold)).tracking(CAPS * 13).foregroundStyle(e.risk.fg)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 4).background(e.risk.bg, in: Capsule())
                     if e.rssi != 0 { Text(signalWord(e.rssi)).ts(.bodySmall) }
