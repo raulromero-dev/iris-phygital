@@ -297,6 +297,7 @@ volatile bool nextTarget = false;   // button hold on the locator page
 // Phone link state
 volatile bool phoneConnected = false;
 volatile bool thermStream = false;   // phone asked for thermal frames (THERM,1)
+volatile uint32_t thermAt = 0;       // when THERM,1 arrived (thermTxTask waits a moment after it)
 volatile uint16_t bleMtu = 23;
 // ---- phone link security (2026-11-22) ----
 // Paired mode (default): the first time a phone connects, the board shows a 6-digit
@@ -683,6 +684,7 @@ void handleLine(const char *line, bool fromPhone = false) {
     setDiscreet(line[9] == '1', fromPhone ? "app" : "serial");
   } else if (!strncmp(line, "THERM,", 6)) {
     thermStream = line[6] == '1';
+    if (thermStream) thermAt = millis();   // bleSendThermal waits THERM_WAIT_MS from here
   } else if (!strncmp(line, "CH,", 3)) {
     parkCh = constrain(atoi(line + 3), 0, 13);
     const char *sec = strchr(line + 3, ',');
@@ -1250,23 +1252,57 @@ void applyAdvert() {
 // showed (the phone needs every chunk of a frame). 243 bytes + 7 bytes of headers fit
 // one 251-byte data packet, so a frame is 7 small notifies instead of 4 big ones.
 const int THERM_CHUNK_MAX = 120;
+// Paced (2026-12-04): Alpha restarted with "BLE assert rwble.c 513" and an interrupt watchdog
+// on core 0, every time within ~2.5 min of a phone connecting with Thermal open. The Bluetooth
+// controller shares the radio with Wi-Fi hopping and the tracker scan; a burst of 7 notifies
+// (3 ms apart) on top of that is the suspect. Now a small task sends the chunks THERM_GAP_MS
+// apart (7 chunks ~ 85 ms of the 250 ms between frames), and nothing for the first
+// THERM_WAIT_MS after THERM,1, while the new link settles (pairing, MTU, connection update).
+// A new frame that arrives before the last one is out replaces it. Its own task, so the pace
+// doesn't depend on how long the loop takes to draw the screen.
+const uint32_t THERM_GAP_MS = 12, THERM_WAIT_MS = 2000;
+volatile bool thermReady = false;       // thermNext holds a frame not yet picked up
+float *thermNext = nullptr;             // loop → sender (PSRAM)
+portMUX_TYPE txMux = portMUX_INITIALIZER_UNLOCKED;   // thermNext between loop and sender
+TaskHandle_t thermTx = nullptr;
+
+// loop(): hand the new frame to the sender
 void bleSendThermal() {
-  if (!phoneConnected || !thermStream || !thermChar || !linkOpen()) return;
-  static uint8_t seq = 0, skip = 0;
-  int per = constrain((bleMtu - 3 - 3) / 2, 8, THERM_CHUNK_MAX);
-  if (per < 64 && skip++ % 4) return;
-  static uint8_t buf[3 + 400];
-  seq++;
-  for (int off = 0; off < N; off += per) {
+  if (!thermTx || !phoneConnected || !thermStream) return;
+  portENTER_CRITICAL(&txMux);
+  memcpy(thermNext, frame, sizeof(float) * N); thermReady = true;
+  portEXIT_CRITICAL(&txMux);
+  xTaskNotifyGive(thermTx);
+}
+
+void thermTxTask(void *) {
+  float *out = psArray<float>(N);
+  static uint8_t buf[3 + 2 * THERM_CHUNK_MAX];
+  uint8_t seq = 0, skip = 0;
+  int off = N;
+  while (true) {
+    if (off >= N) ulTaskNotifyTake(pdTRUE, portMAX_DELAY);   // idle until a frame comes
+    else vTaskDelay(pdMS_TO_TICKS(THERM_GAP_MS));
+    if (!phoneConnected || !thermStream || !thermChar || !linkOpen()) { off = N; continue; }
+    if (millis() - thermAt < THERM_WAIT_MS) { off = N; continue; }
+    int per = constrain((bleMtu - 3 - 3) / 2, 8, THERM_CHUNK_MAX);
+    if (thermReady) {
+      portENTER_CRITICAL(&txMux);
+      memcpy(out, thermNext, sizeof(float) * N); thermReady = false;
+      portEXIT_CRITICAL(&txMux);
+      if (per < 64 && skip++ % 4) { off = N; continue; }   // small MTU: only every 4th frame
+      off = 0; seq++;
+    }
+    if (off >= N) continue;
     int n = min(per, N - off);
     buf[0] = seq; buf[1] = off & 0xFF; buf[2] = off >> 8;
     for (int i = 0; i < n; i++) {
-      int16_t v = (int16_t)lroundf(frame[off + i] * 100);
+      int16_t v = (int16_t)lroundf(out[off + i] * 100);
       buf[3 + 2 * i] = v & 0xFF; buf[4 + 2 * i] = (v >> 8) & 0xFF;
     }
     thermChar->setValue(buf, 3 + 2 * n);
     thermChar->notify();
-    delay(3);
+    off += n;
   }
 }
 
@@ -2168,6 +2204,8 @@ void setup() {
   startWiFiSniffer();
   Serial.println("WiFi sniffer started.");
   xTaskCreatePinnedToCore(bleTask, "ble", 6144, NULL, 1, NULL, 1);
+  thermNext = psArray<float>(N);
+  xTaskCreatePinnedToCore(thermTxTask, "thermtx", 3072, NULL, 1, &thermTx, 1);   // paced heat chunks to the phone
   Serial.println("Bluetooth tracker scan + phone link started.");
 
   xTaskCreatePinnedToCore(beepTask, "beep", 2048, NULL, 1, NULL, 1);
@@ -2213,7 +2251,7 @@ void loop() {
     static char *line = psArray<char>(N * 7 + 16);   // PSRAM: see psArray
     int n = formatFrame(line);
     Serial.write((const uint8_t *)line, n);
-    bleSendThermal();
+    bleSendThermal();   // hands the frame to thermTxTask, which paces the chunks
 
     // target signal for the laptop viewer's locator bar (once per frame, as before)
     float r, w, b; bool ws, bs;

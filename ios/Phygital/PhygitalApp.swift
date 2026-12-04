@@ -58,6 +58,7 @@ final class Controller: LinkListener {
         // sweep's notifications show while Iris is open too
         Prefs.shared.send = { [weak self] line in self?.send(line) }
         _ = SweepRun.shared
+        FollowCheck.shared.resumeIfNeeded()   // a Normal follow check keeps its record across launches (Follow.swift)
         UNUserNotificationCenter.current().delegate = SweepNotifier.shared
         if d.bool(forKey: "autoconnect") { DispatchQueue.main.async { self.pair() } }
     }

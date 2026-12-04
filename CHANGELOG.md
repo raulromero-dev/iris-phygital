@@ -5,6 +5,35 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-04 · Aaron · board/thermal-ble-chunks · iPhone follow record in the Log; board paces heat chunks
+
+Why: the design's Log opens with a stalking summary ("Seen 5 of 7 days in 2 places"), and the
+iPhone's follow check forgot everything when it stopped (Android has kept a 14-day record since
+12-01). And Alpha kept restarting with `BLE assert rwble.c 513` (interrupt watchdog on core 0)
+within ~2.5 min of a phone connecting with Thermal open.
+- **iPhone follow record (`FollowBook.swift` new, `Follow.swift`):** port of Android's
+  `FollowBook.kt` and record. Sightings fold into spans, and the Normal check saves stops, visits
+  and spans in Application Support/follow/ (JSON lines, 14 days). Stops keep their numbers
+  across days, and a check that was running starts again when the app opens (`resumeIfNeeded`,
+  Controller init). `history` holds the whole record. Rule and numbers are unchanged; Demo stays in
+  memory. Not ported: the cellular log, and running with the screen off.
+- **iPhone Log (`LogScreens.swift`):** an "Often seen with you" card for the chosen window. It
+  names the tracker seen on the most days and at the most places: "Seen 5 of 7 days at 3 places",
+  "of 30 days", "of the last 14 days" for All, "at 2 places today" for 24 h. It shows only when that
+  is more than one day or one place, and is worded as a lead. "Seen with you" now merges the
+  record's trackers with the sweep finds (by address): day dots from either, time with you from the
+  record. A tag away from its owner on several days or at several places shows and ranks as high.
+- **Board (`Phygital.ino` `thermTxTask`):** heat chunks go out from their own task, 12 ms apart
+  (7 chunks ~ 85 ms of the 250 ms between frames), and not at all for 2 s after `THERM,1` while the
+  new link settles. Was: 7 notifies 3 ms apart from the loop. The backtrace showed the core stuck in
+  the Bluetooth controller's interrupt (`r_rwble_isr_hack`), none of our code; the burst on a radio
+  shared with Wi-Fi hopping and the tracker scan is the suspect. Detection is unchanged.
+
+**Tested:** iPhone: builds; the Log checked in the simulator with a seeded record (7 days and All).
+Installed on AaronPhone. Board: flashed on Alpha; one phone connection at 11:43 and no crash, but
+pairing then failed (status 13) and Alpha left USB, so the pacing fix is **not proven** yet: watch
+`HEALTH`/`BOOT` over USB with the phone linked and Thermal open for 10+ minutes. **Still to do:** Android's Log card says "of 7 days" in every window (iPhone follows the window).
+
 ## 2026-12-04 · Aaron · board/thermal-ble-chunks · Board: big buffers in PSRAM
 
 Why: Alpha's HEALTH line showed internal RAM sawing between ~46 kB and ~20 kB free, lowest
