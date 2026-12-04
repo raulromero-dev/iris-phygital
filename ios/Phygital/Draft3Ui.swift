@@ -83,11 +83,13 @@ enum Flower: Equatable {
 /// 2 behind, 3 left) is drawn in pink when the walk knows where the strongest signal is.
 struct PetalFlower: View {
     let mode: Flower; var petal: Int? = nil
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        // the scan's sweeping wedge turns once every 2.4 s, only while scanning
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: { if case .scanning = mode { return false }; return true }())) { tl in
-            let turn = (tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4)) / 2.4 * 360
+        // the scan's sweeping wedge turns once every 2.4 s, only while scanning; with Reduce Motion
+        // it stays still, pointing up (the "Scanning" label already says what is happening)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: { if case .scanning = mode, !still { return false }; return true }())) { tl in
+            let turn = still ? -110 : (tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4)) / 2.4 * 360
             ZStack {
                 Canvas { ctx, size in draw(&ctx, size, turn) }
                 labels
@@ -136,17 +138,21 @@ struct PetalFlower: View {
 
     private var labels: some View {
         let (big, small, size): (String, String, CGFloat) = switch mode {
-        case .noDevice: ("Pair a device", "to start scanning", 26)
+        // while the phone looks for the remembered device the flower says so: tapping it used to
+        // change nothing on screen, so it seemed dead (Aaron, 2026-12-04)
+        case .noDevice: AppState.shared.link == .searching ? ("Connecting…", "keep it close", 26)
+                                                           : ("Pair a device", "to start scanning", 26)
         case .ready: ("Start", "Tap to sweep", 44)
         case .scanning(let p): ("\(Int(p * 100))%", "Scanning room", 46)
         case .result(nil, _): ("All clear", "Nothing found", 34)
         case .result(let r?, let n): ("\(r.label) risk", "\(n) device\(n == 1 ? "" : "s") found", 34)
         }
         return VStack(spacing: 2) {
-            Text(big).tf(size, .medium).foregroundStyle(TextHi)
-            Text(small).tf(17).foregroundStyle(TextHi.opacity(0.85))
+            Text(big).tf(size, .medium).foregroundStyle(TextHi).lineLimit(1).minimumScaleFactor(0.6)
+            Text(small).tf(17).foregroundStyle(TextHi.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.6)
         }
         .multilineTextAlignment(.center)
+        .frame(maxWidth: 150)   // inside the ~165 pt dark disc: a longer label shrinks instead of spilling out
     }
 }
 
@@ -174,7 +180,7 @@ struct ToolTile: View {
                 Ico(ic, TextHi, 22).frame(width: 40, height: 40)
                     .background(hot ? Accent : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 Spacer()
-                Text(tag.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(TIGHT * 12).foregroundStyle(TextMid)
+                Text(tag.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(CAPS * 12).foregroundStyle(TextMid)
                     .padding(.horizontal, 10).padding(.vertical, 4).background(Color.white.opacity(0.10), in: Capsule())
             }
             VGap(18)
@@ -241,7 +247,7 @@ struct ActionButton: View {
             HStack(spacing: 8) {
                 if let icon { Ico(icon, fg, 17) }
                 // the frames' caps at 15 pt, −3 % like all text: "MARK AS THREAT" fits in half the width
-                Text(text.uppercased()).font(.system(size: 15, weight: .semibold)).tracking(TIGHT * 15).foregroundStyle(fg)
+                Text(text.uppercased()).font(.system(size: 15, weight: .semibold)).tracking(CAPS * 15).foregroundStyle(fg)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 12)
@@ -250,7 +256,7 @@ struct ActionButton: View {
             .overlay { if style == .ghost { Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 1.5) } }
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.45)
+        .buttonStyle(Press()).disabled(!enabled).opacity(enabled ? 1 : 0.45)
     }
 }
 

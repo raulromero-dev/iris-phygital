@@ -17,6 +17,9 @@ extension Cand {
 }
 
 /// "Very close" / "Nearby" / "Farther away", then the radio.
+/// A device's name for display: the board sends an empty name when it has none (no vendor match).
+func displayName(_ s: String) -> String { s.trimmingCharacters(in: .whitespaces).isEmpty ? "Unnamed device" : s }
+
 func leadLine(_ c: Cand) -> String { "\(signalWord(c.rssi)) · \(c.radio == "W" ? "Wi-Fi" : "Bluetooth")" }
 
 /// Where the strongest reading came from, relative to where the phone faces now: 0 ahead, 1 right,
@@ -35,6 +38,7 @@ struct SweepScreen: View {
     let onLocate: (Cand) -> Void
     let onOpen: (String) -> Void
     let onEntry: (Entry) -> Void
+    @Environment(\.accessibilityReduceMotion) private var still
     @State private var marking: Cand?
     @State private var draft = ""
 
@@ -60,7 +64,10 @@ struct SweepScreen: View {
             GlassCard(pad: 14) {
                 PetalFlower(mode: mode, petal: petal)
                     .contentShape(Rectangle())
-                    .onTapGesture { if !connected { onPair() } else if phase != .scanning { run.start() } }
+                    .onTapGesture {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()   // the tap is felt (2026-12-04)
+                        if !connected { onPair() } else if phase != .scanning { run.start() }
+                    }
                     .accessibilityAddTraits(.isButton)
                 if !connected { EmptyView() }
                 else if let petal { HintLine(PETAL_WORDS[petal], .arrow) }
@@ -97,17 +104,22 @@ struct SweepScreen: View {
             FollowCard(onOpen: { onOpen("follow") })
         }
         .overlay(alignment: .bottom) {
-            if let t = run.toast {
-                SaveToast(t: t, onView: { run.toast = nil; if let e = t.entry { onEntry(e) } })
-                    .padding(.horizontal, 18).padding(.bottom, 8)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            // in (0.25 s) and out (0.2 s) along the same edge; animated here, as the toast is set
+            // outside any animation and used to pop in; Reduce Motion: a fade only
+            ZStack {
+                if let t = run.toast {
+                    SaveToast(t: t, onView: { run.toast = nil; if let e = t.entry { onEntry(e) } })
+                        .padding(.horizontal, 18).padding(.bottom, 8)
+                        .transition(still ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.easeOut(duration: run.toast == nil ? 0.2 : 0.25), value: run.toast)
         }
         // the toast stays 4 s, as a snackbar would
         .task(id: run.toast) {
             guard run.toast != nil else { return }
             try? await Task.sleep(nanoseconds: 4_000_000_000)
-            if !Task.isCancelled { withAnimation { run.toast = nil } }
+            if !Task.isCancelled { run.toast = nil }
         }
         .alert("This is mine", isPresented: Binding(get: { marking != nil }, set: { if !$0 { marking = nil } }), presenting: marking) { c in
             TextField("Name", text: $draft)
@@ -130,7 +142,8 @@ private struct LeadRow: View {
             Ico(c.radio == "W" ? .wifi : .bt, TextHi, 24).frame(width: 52, height: 52)
                 .background(r == .high ? Accent : Color.white.opacity(0.12), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text(c.name).tf(19, .medium).foregroundStyle(TextHi).lineLimit(1)
+                // the name is how a device is told apart: two lines before it truncates (vendor names reach 32 characters)
+                Text(displayName(c.name)).tf(19, .medium).foregroundStyle(TextHi).lineLimit(2)
                 Text(leadLine(c)).ts(.bodySmall).lineLimit(1)
             }
             .layoutPriority(1)
@@ -180,6 +193,7 @@ struct PairScreen: View {
     let onPick: (UUID) -> Void
     let onBack: () -> Void
     @State private var scanner = BoardScanner()
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         let chosen = Companions.shared.chosen
@@ -188,8 +202,9 @@ struct PairScreen: View {
         Page {
             Header("Sweep", "Pair device", onBack: onBack)
             GlassCard(pad: 18) {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
-                    let p = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8
+                // the search ring grows out every 1.8 s; with Reduce Motion it stays as one still ring
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { tl in
+                    let p = still ? 0.5 : tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8
                     ZStack {
                         Canvas { ctx, size in
                             let r = min(size.width, size.height) / 2, c = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -225,7 +240,7 @@ struct PairScreen: View {
                              (b.id == chosen ? " · last used" : "")).ts(.bodySmall)
                     }
                     Spacer(minLength: 0)
-                    Text("PAIR").font(.system(size: 17, weight: .semibold)).tracking(TIGHT * 17).foregroundStyle(CocoBlack)
+                    Text("PAIR").font(.system(size: 17, weight: .semibold)).tracking(CAPS * 17).foregroundStyle(CocoBlack)
                         .padding(.horizontal, 22).padding(.vertical, 12).background(LightPill, in: Capsule())
                         .tappable { onPick(b.id) }
                 }

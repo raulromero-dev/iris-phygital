@@ -103,6 +103,8 @@ struct LocateScreen: View {
             }
             // the signal, as the frame's bar: Far … Right here
             GlassCard(fill: Dark, pad: 18) {
+                // the header's "Targeting …" eyebrow cuts a long name; the full name is here
+                if let t = target { Text(displayName(t.name)).tf(19, .medium).foregroundStyle(TextHi).lineLimit(2); VGap(6) }
                 Text(!hasTarget ? "No target yet"
                      : lost ? "Signal lost · \(target?.radio == "W" ? "Wi-Fi" : "Bluetooth") signal lost for \(lostS)s"
                      : fused == nil ? "Listening…"

@@ -2,8 +2,9 @@ import SwiftUI
 
 // ---------------------------------------------------------------- log (Draft 3, 2026-12-01)
 // Frames 03-log-7d and 03b-log-entry-signal-bars (option E1 of three). Everything stays on the phone.
-// Port of app/…/LogScreens.kt. Not here: Android's "Often seen with you" card, which reads the
-// follow check's 14-day record (Android only); "Time nearby" uses the running follow check instead.
+// Port of app/…/LogScreens.kt. Since 2026-12-04 the follow check's 14-day record (Follow.swift) feeds
+// the Log on the iPhone too: the "Often seen with you" summary for the chosen window, and its
+// trackers join "Seen with you" with their day dots and time with you.
 
 private let WINDOWS: [(String, Int64)] = [("24 h", 1), ("7 days", 7), ("30 days", 30), ("All", 0)]
 
@@ -31,6 +32,22 @@ func foundWord(_ f: String?) -> String? {
     switch f { case "threat": "Marked as threat"; case "dismissed": "Dismissed"; case "found", "locate", "hand": "Found by you"; default: nil }
 }
 private func hm(_ s: Double) -> String { let m = Int(s / 60); return m >= 60 ? "\(m / 60)h \(m % 60)m" : "\(m)m" }
+private func maskMac(_ m: String) -> String { m.count >= 17 ? m.prefix(5) + ":••:" + m.suffix(5) : m }
+
+/// A follow-record tracker inside the Log's window [from, to] (seconds): its spans clipped to it.
+struct FollowInWindow {
+    let t: FollowTrack; let timeS: Double; let stops: Int; let days: Set<Int>
+    init(_ t: FollowTrack, from: Double, to: Double) {
+        self.t = t
+        var time = 0.0, stops = Set<Int>(), days = Set<Int>()
+        for s in t.spans where s.end >= from && s.start <= to {
+            let a = max(s.start, from), b = min(s.end, to)
+            time += b - a; if let st = s.stop { stops.insert(st) }
+            days.insert(FollowCheck.dayOf(a)); days.insert(FollowCheck.dayOf(b))
+        }
+        timeS = time; self.stops = stops.count; self.days = days
+    }
+}
 
 struct LogScreen: View {
     let onExport: () -> Void
@@ -45,12 +62,19 @@ struct LogScreen: View {
         let since: Int64 = days == 0 ? 0 : now - days * 86_400_000
         let entries = all.filter { $0.at >= since }.sorted { $0.at > $1.at }
         let groups = seenGroups(entries)
+        // the follow record's trackers in this window (not the user's own devices)
+        let follow = FollowCheck.shared.history
+            .filter { t in !KnownDevices.shared.list.contains { $0.key == KnownDevices.key(t.mac, "B") } }
+            .map { FollowInWindow($0, from: Double(since) / 1000, to: Double(now) / 1000) }
+            .filter { $0.timeS > 0 }
 
         Page {
             Header("Detection history", "Log")   // the design's calendar button is not built: no date picker yet
             Segmented(options: WINDOWS.map(\.0), selected: win) { win = $0 }
 
-            if !groups.isEmpty { SeenWithYou(groups: groups) }
+            OftenSeen(follow: follow, win: win)
+            let rows = seenRows(groups, follow)
+            if !rows.isEmpty { SeenWithYou(rows: rows) }
 
             if entries.isEmpty {
                 GlassCard {
@@ -83,13 +107,80 @@ struct LogScreen: View {
 private func seenGroups(_ entries: [Entry]) -> [[Entry]] {
     func score(_ l: [Entry]) -> Int { (l.map(\.weight).max() ?? 0) * 1000 + l.count }
     let byMac = Dictionary(grouping: entries.filter { !$0.mac.isEmpty }, by: \.mac)
-    return Array(byMac.values.sorted { score($0) > score($1) }.prefix(5))
+    return Array(byMac.values.sorted { score($0) > score($1) })
+}
+
+/// "Often seen with you" (03-log, Android's card): the follow record's tracker seen on the most days
+/// and at the most places in the window. Only when it is more than one day or one place: a single
+/// sighting is what Sweep already shows. Worded as a lead (CLAUDE.md rules).
+private struct OftenSeen: View {
+    let follow: [FollowInWindow]; let win: Int
+    var body: some View {
+        let need = { (f: FollowInWindow) in win == 0 ? f.stops >= 2 : f.days.count >= 2 || f.stops >= 2 }
+        if let f = follow.filter(need).max(by: { ($0.days.count * 100 + $0.stops, $0.timeS) < ($1.days.count * 100 + $1.stops, $1.timeS) }) {
+            let places = "\(f.stops) place\(f.stops == 1 ? "" : "s")"
+            let head = switch win {
+            case 0: "Seen at \(places) today"
+            case 1: "Seen \(f.days.count) of 7 days at \(places)"
+            case 2: "Seen \(f.days.count) of 30 days at \(places)"
+            default: "Seen \(f.days.count) of the last 14 days at \(places)"   // the record keeps 14 days
+            }
+            GlassCard(fill: Dark, pad: 18) {
+                HStack(spacing: 12) {
+                    Ico(.pin, TextHi, 18).frame(width: 36, height: 36).background(Accent, in: Circle())
+                    Eyebrow("Often seen with you", AccentText)
+                }
+                VGap(12)
+                Text(head).ts(.titleLarge)
+                VGap(2)
+                Text("\(displayName(f.t.name)) · ID \(maskMac(f.t.mac)) · \(hm(f.timeS)) with you").ts(.bodySmall).lineLimit(2)
+                VGap(6)
+                Text("A lead, not proof: find it and look before you decide.").ts(.bodySmall, TextMid)
+            }
+        }
+    }
+}
+
+/// One "Seen with you" row: a sweep find, a follow-record tracker, or both (same address).
+struct SeenItem: Identifiable {
+    let id: String; let name: String; let icon: Ic; let hot: Bool
+    let seenOn: (Int64) -> Bool          // a day start (ms) -> seen that day
+    let nearby: String; let score: Int
+}
+
+/// The sweep finds and the follow record, merged by address; most notable first, five at most.
+private func seenRows(_ groups: [[Entry]], _ follow: [FollowInWindow]) -> [SeenItem] {
+    let byMac = Dictionary(follow.map { ($0.t.mac.uppercased(), $0) }, uniquingKeysWith: { a, _ in a })
+    func followDay(_ f: FollowInWindow?) -> (Int64) -> Bool {
+        { d in f.map { $0.days.contains(FollowCheck.dayOf(Double(d) / 1000 + 43200)) } ?? false }   // noon of that day
+    }
+    var items: [SeenItem] = groups.map { l in
+        let e = l.max { $0.weight < $1.weight }!
+        let f = byMac[e.mac.uppercased()]
+        let rooms = Set(l.map(\.room)).count
+        let fd = followDay(f)
+        return SeenItem(id: e.mac.uppercased(), name: e.name, icon: entryIcon(e), hot: e.risk == .high || f?.t.level == .warning,
+                        seenOn: { d in l.contains { $0.at >= d && $0.at < d + 86_400_000 } || fd(d) },
+                        nearby: f.map { hm($0.timeS) } ?? (rooms <= 1 ? "Fixed" : "\(rooms) rooms"),
+                        score: (l.map(\.weight).max() ?? 0) * 1000 + l.count)
+    }
+    let have = Set(items.map(\.id))
+    for f in follow where !have.contains(f.t.mac.uppercased()) {
+        // a tag away from its owner on several days or at several places is what "Often seen with you"
+        // points at: it ranks and shows as high (the same test as that card); others as medium or low
+        let often = f.t.kind == "away" && (f.days.count >= 2 || f.stops >= 2)
+        let hot = f.t.level == .warning || often
+        let w = hot ? 95 : f.t.kind == "away" ? 80 : 50
+        items.append(SeenItem(id: f.t.mac.uppercased(), name: f.t.name, icon: .bt, hot: hot,
+                              seenOn: followDay(f), nearby: hm(f.timeS), score: w * 1000 + f.days.count * 10 + f.stops))
+    }
+    return Array(items.sorted { $0.score > $1.score }.prefix(5))
 }
 
 /// A dot per day of the last week for each device, and how long it was nearby. Columns a little
 /// narrower than Android's (20/80 pt, not 22/92) so more of the name fits on a 402 pt phone.
 private struct SeenWithYou: View {
-    let groups: [[Entry]]
+    let rows: [SeenItem]
     var body: some View {
         let cal = Calendar.current, today = cal.startOfDay(for: Date())
         let dayStarts: [Int64] = (0...6).reversed().map { Int64(cal.date(byAdding: .day, value: -$0, to: today)!.timeIntervalSince1970 * 1000) }
@@ -103,35 +194,34 @@ private struct SeenWithYou: View {
                 }
                 Text("Time nearby").ts(.bodySmall, TextMid).lineLimit(1).frame(width: 80, alignment: .trailing)
             }
-            ForEach(Array(groups.enumerated()), id: \.offset) { _, l in
+            ForEach(rows) { r in
                 HLine()
-                SeenRow(l: l, dayStarts: dayStarts)
+                SeenRow(r: r, dayStarts: dayStarts)
             }
         }
     }
 }
 
 private struct SeenRow: View {
-    let l: [Entry]; let dayStarts: [Int64]
+    let r: SeenItem; let dayStarts: [Int64]
     var body: some View {
-        let e = l.max { $0.weight < $1.weight }!
-        let hot = e.risk == .high
-        let rooms = Set(l.map(\.room)).count
-        // Android shows the follow record's time with you here; the iPhone has only the running follow check
-        let t = FollowCheck.shared.tracks.first { $0.mac.caseInsensitiveCompare(e.mac) == .orderedSame }
-        let nearby = t.map { hm($0.timeWithS) } ?? (rooms <= 1 ? "Fixed" : "\(rooms) rooms")
-        HStack(spacing: 0) {
-            Ico(entryIcon(e), TextHi, 16).frame(width: 30, height: 30).background(hot ? Accent : Color.white.opacity(0.12), in: Circle())
-            HGap(10)
-            Text(e.name).ts(.titleMedium).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 4)
-            ForEach(dayStarts, id: \.self) { d in
-                let seen = l.contains { $0.at >= d && $0.at < d + 86_400_000 }
-                Circle().fill(!seen ? TextLo : hot ? Accent : TextHi).frame(width: seen ? 14 : 4, height: seen ? 14 : 4).frame(width: 20)
+        // the name gets its own line: beside the 7 day dots it had ~5 characters, so two AirTags both
+        // read "AirTag…" (break-ui, 2026-12-04). The dots and time stay under the header's columns.
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Ico(r.icon, TextHi, 16).frame(width: 30, height: 30).background(r.hot ? Accent : Color.white.opacity(0.12), in: Circle())
+                Text(displayName(r.name)).ts(.titleMedium).lineLimit(1).truncationMode(.middle)
             }
-            Text(nearby).tf(17, .medium).foregroundStyle(hot ? AccentText : TextHi).lineLimit(1).frame(width: 80, alignment: .trailing)
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                ForEach(dayStarts, id: \.self) { d in
+                    let seen = r.seenOn(d)
+                    Circle().fill(!seen ? TextLo : r.hot ? Accent : TextHi).frame(width: seen ? 14 : 4, height: seen ? 14 : 4).frame(width: 20)
+                }
+                Text(r.nearby).tf(17, .medium).foregroundStyle(r.hot ? AccentText : TextHi).lineLimit(1).frame(width: 80, alignment: .trailing)
+            }
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
     }
 }
 
@@ -142,8 +232,9 @@ private struct EntryRow: View {
         HStack(spacing: 16) {
             Ico(entryIcon(e), TextHi, 24).frame(width: 52, height: 52).background(hot ? Accent : Color.white.opacity(0.12), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(e.name) · \(entryRadio(e))").tf(18, .medium).foregroundStyle(TextHi).lineLimit(1)
-                Text([foundWord(e.found), e.room, time(e.at)].compactMap { $0 }.joined(separator: " · ")).ts(.bodySmall).lineLimit(1)
+                // name alone on two lines; the radio moved to the second line, where truncation hid it
+                Text(displayName(e.name)).tf(18, .medium).foregroundStyle(TextHi).lineLimit(2)
+                Text([entryRadio(e), foundWord(e.found), e.room, time(e.at)].compactMap { $0 }.joined(separator: " · ")).ts(.bodySmall).lineLimit(1)
             }
             Spacer(minLength: 0)
             if e.kind == "wifi" || e.kind == "ble" { SignalBars(e.rssi) }
@@ -226,7 +317,7 @@ struct EntryScreen: View {
                 HStack(spacing: 10) {
                     HStack(spacing: 6) {
                         Dot(e.risk.fg, 7)
-                        Text(e.risk.label.uppercased()).font(.system(size: 13, weight: .bold)).tracking(TIGHT * 13).foregroundStyle(e.risk.fg)
+                        Text(e.risk.label.uppercased()).font(.system(size: 13, weight: .bold)).tracking(CAPS * 13).foregroundStyle(e.risk.fg)
                     }
                     .padding(.horizontal, 10).padding(.vertical, 4).background(e.risk.bg, in: Capsule())
                     if e.rssi != 0 { Text(signalWord(e.rssi)).ts(.bodySmall) }

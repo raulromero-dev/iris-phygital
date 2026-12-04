@@ -35,21 +35,31 @@ struct ProfileScreen: View {
 /// The companion in one row: white tile, name, Connected pill, battery when the board reports one.
 private struct DeviceRow: View {
     var onClick: (() -> Void)? = nil
+    private func linkChip(_ t: String, _ c: Color) -> some View {
+        Text(t).tf(15).foregroundStyle(c).lineLimit(1).fixedSize()
+            .padding(.horizontal, 10).padding(.vertical, 3).background(c.opacity(0.16), in: Capsule())
+    }
+    @ViewBuilder private func synced(_ s: AppState, _ link: LinkState) -> some View {
+        if s.lastLineAt > 0 {
+            // TimelineView: "Synced 2 s ago" keeps ticking between lines
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
+                Text(link == .connected ? "Synced \(ago(s.lastLineAt))" : "Last seen \(ago(s.lastLineAt))").ts(.bodySmall).lineLimit(1).fixedSize()
+            }
+        }
+    }
+
     var body: some View {
         let s = AppState.shared, link = s.link
         let (t, c): (String, Color) = switch link { case .connected: ("Connected", Good); case .searching: ("Searching", Warn); case .off: ("Not connected", TextLo) }
         HStack(spacing: 16) {
             Ico(.target, CocoBlack, 30).frame(width: 64, height: 64).background(LightPill, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             VStack(alignment: .leading, spacing: 4) {
-                Text(companionName() ?? "Iris companion").ts(.titleLarge).lineLimit(1)
-                HStack(spacing: 8) {
-                    Text(t).tf(15).foregroundStyle(c).padding(.horizontal, 10).padding(.vertical, 3).background(c.opacity(0.16), in: Capsule())
-                    if s.lastLineAt > 0 {
-                        // TimelineView: "Synced 2 s ago" keeps ticking between lines
-                        TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            Text(link == .connected ? "Synced \(ago(s.lastLineAt))" : "Last seen \(ago(s.lastLineAt))").ts(.bodySmall).lineLimit(1)
-                        }
-                    }
+                // board names reach 24 characters: two lines; the status chip and "Synced …" go on
+                // separate lines when they don't fit side by side (it read "Synced just n…")
+                Text(companionName() ?? "Iris companion").ts(.titleLarge).lineLimit(2)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { linkChip(t, c); synced(s, link) }
+                    VStack(alignment: .leading, spacing: 4) { linkChip(t, c); synced(s, link) }
                 }
             }
             Spacer(minLength: 0)
@@ -129,7 +139,7 @@ private struct PrefRow<Right: View>: View {
             IconCircle(ic, Color.white.opacity(0.12), TextHi, square: true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).tf(19, .medium).foregroundStyle(TextHi).lineLimit(1)
-                Text(sub).ts(.bodySmall).lineLimit(1).minimumScaleFactor(0.85)
+                Text(sub).ts(.bodySmall).lineLimit(2)   // beside a chip "Stored only on this phone" was cut off
             }
             .layoutPriority(1)
             Spacer(minLength: 4)

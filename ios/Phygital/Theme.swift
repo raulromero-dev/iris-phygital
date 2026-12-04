@@ -41,9 +41,13 @@ let Warn = Color(hex: 0xE9B44C)               // medium risk, searching
 let TabBg = Color(hex: 0x060A08)
 let LightPill = Color.white.opacity(0.92)     // "Find device" / "Unpair" style buttons
 
-/// Letter spacing as a share of the font size: −3 % on all text, caps included (Raul, 2026-12-01).
-/// Use `.tracking(TIGHT * size)`, or `.ts()` / `.tf()`, which apply it.
-let TIGHT: CGFloat = -0.03
+/// Letter spacing as a share of the font size. Raul set −3 % on all text, caps included, on
+/// 2026-12-01; on the iPhone Aaron preferred the old look (2026-12-04), so here regular text has
+/// the system font's own spacing again and caps are spaced out (~8 %, as the 1.2–1.4 pt before).
+/// Android (Theme.kt) keeps −3 %. Use `.tracking(TIGHT * size)` / `.tracking(CAPS * size)`, or
+/// `.ts()` / `.tf()`, which apply it.
+let TIGHT: CGFloat = 0
+let CAPS: CGFloat = 0.08
 
 // Type scale (pt). The design's titles are a medium-weight geometric sans; SF at .medium is close.
 enum TS {
@@ -82,16 +86,15 @@ enum TS {
         }
     }
 
-    // Letter spacing −3 % of the size on every style, the caps eyebrow included (Raul, 2026-12-01:
-    // −4 % looked cramped; then "even in the caps"). Same as Theme.kt's TIGHT.
-    var tracking: CGFloat { TIGHT * size }
+    // The caps eyebrow is spaced out (1.4 pt, as before 2026-12-01); other styles use TIGHT.
+    var tracking: CGFloat { self == .eyebrow ? 1.4 : TIGHT * size }
 }
 
 extension View {
     /// Text style + colour in one call; pass a colour to override the style's default.
     func ts(_ s: TS, _ c: Color? = nil) -> some View { font(s.font).tracking(s.tracking).foregroundStyle(c ?? s.color) }
 
-    /// A one-off size outside the type scale, with the same −3 % tracking (Draft 3, 2026-12-01):
+    /// A one-off size outside the type scale, with the same TIGHT tracking (Draft 3, 2026-12-01):
     /// Compose gives every Text the theme's tight spacing, so sizes set by hand get it there too.
     func tf(_ size: CGFloat, _ weight: Font.Weight = .regular) -> some View {
         font(.system(size: size, weight: weight)).tracking(TIGHT * size)

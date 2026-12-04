@@ -111,6 +111,7 @@ class BleLink(private val ctx: Context, private val l: LinkListener,
     private val pixels = FloatArray(768)
     private var seq = -1
     private var filled = 0
+    private var hadFull = false   // one complete thermal frame seen on this link
     private val writes = ArrayBlockingQueue<ByteArray>(32)
     private var writing = false
     // Auto-reconnect (2026-11-23): a dropped link (board rebooted, walked out of range) searches
@@ -250,7 +251,15 @@ class BleLink(private val ctx: Context, private val l: LinkListener,
                 if (p < 768) pixels[p] = ((v[3 + 2 * i].toInt() and 0xFF) or (v[4 + 2 * i].toInt() shl 8)).toShort() / 100f
             }
             filled += n
-            if (filled >= 768) { l.onFrame(pixels.copyOf()); filled = 0 }
+            // A dropped chunk used to lose the whole frame (and every frame, when the link
+            // dropped one each time: 2026-12-04, Alpha + iPhone at MTU 517). Now the frame's
+            // last chunk shows it if at least 3/4 arrived; the missing rows keep the previous
+            // frame's values. Only after one complete frame, so a gap is never drawn as 0 °C.
+            val last = off + n >= 768
+            if (filled >= 768 || (last && hadFull && filled >= 576)) {
+                if (filled >= 768) hadFull = true
+                l.onFrame(pixels.copyOf()); filled = 0
+            }
         }
     }
 }

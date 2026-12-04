@@ -67,6 +67,12 @@ final class AppState {
     var loc: Loc?
     var status: Status?
     var frame: [Float]?
+    /// What the Thermal card draws: the mean of the last two frames. The sensor's chess mode
+    /// refreshes alternate pixels on alternate frames, so one frame shows a checkerboard (±0.4 °C,
+    /// flipping sign each frame) plus ±0.5 °C noise; in a flat room the 6 °C ramp made that most of
+    /// the picture (2026-12-04, Alpha). Two frames cancel the checkerboard. Display only: the heat
+    /// detector keeps its own 1 s mean of `frame`.
+    var shown: [Float]?
     var det: Det?
     var lines: [String] = []
     var info = ""
@@ -137,7 +143,7 @@ final class AppState {
     }
 
     func clear() {
-        cands = []; loc = nil; status = nil; frame = nil; det = nil; device = nil
+        cands = []; loc = nil; status = nil; frame = nil; shown = nil; det = nil; device = nil
         pending.removeAll(); pendingFeat.removeAll(); feats = []
     }
 }
