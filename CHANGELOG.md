@@ -31,8 +31,11 @@ within ~2.5 min of a phone connecting with Thermal open.
 
 **Tested:** iPhone: builds; the Log checked in the simulator with a seeded record (7 days and All).
 Installed on AaronPhone. Board: flashed on Alpha; one phone connection at 11:43 and no crash, but
-pairing then failed (status 13) and Alpha left USB, so the pacing fix is **not proven** yet: watch
-`HEALTH`/`BOOT` over USB with the phone linked and Thermal open for 10+ minutes. **Still to do:** Android's Log card says "of 7 days" in every window (iPhone follows the window).
+pairing then failed (status 13) and Alpha left USB. Second watch (11:56-12:08, phone linked,
+Thermal open): **the pacing did not fix it.** Same `BLE assert rwble.c 513` 2 min after the phone
+connected (11:59:18); after the restart the new link stayed up for the remaining 9 min. Lowest free
+RAM 50 kB, so not memory. The pacing stays (harmless, and the 2 s wait is still sensible); the cause
+is elsewhere: next, bench tests with the tracker scan off (`SCAN,0`) or Wi-Fi parked (`CH,6`) over USB. **Still to do:** Android's Log card says "of 7 days" in every window (iPhone follows the window).
 
 ## 2026-12-04 · Aaron · board/thermal-ble-chunks · Board: big buffers in PSRAM
 
