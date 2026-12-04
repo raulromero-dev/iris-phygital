@@ -5,6 +5,26 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-04 · Aaron · board/thermal-ble-chunks · Board: big buffers in PSRAM
+
+Why: Alpha's HEALTH line showed internal RAM sawing between ~46 kB and ~20 kB free, lowest
+17 kB, with or without a phone linked. Bluetooth and Wi-Fi allocate from internal RAM, so a thin
+margin is a likely cause of the restarts; Alpha also restarted once around 10:59, cause not caught.
+- **`Phygital.ino` `psArray()`:** the largest of our own buffers are now allocated in PSRAM on
+  first use (zeroed, like a static; internal RAM if there is no PSRAM). They are the R rule's
+  state (`heatRuleP`, 22 kB, allocated at the top of `setup()`), the FRAME text line (5.4 kB),
+  and the Wi-Fi device, station, Bluetooth advert and tracker snapshots. About 34 kB in all. The
+  core can't place statics in PSRAM (`CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY` is off) and
+  PSRAM is only ready once `setup()` runs, hence pointers instead of arrays. `heatRule` is a
+  macro for `(*heatRuleP)`, so the code using it is unchanged.
+- Detection is unchanged; PSRAM is fast enough at 4 frames per second.
+
+**Tested:** flashed on Alpha and HEALTH watched for 10 minutes with the iPhone linked and
+Thermal open. Free internal RAM now runs 54-86 kB (was ~20-46 kB); lowest since boot 50 kB (was
+17 kB). **Still open:** Alpha restarted twice in that window with `int-watchdog` on core 0, right
+after the phone connected. That is a stuck interrupt, not memory; its backtrace has not been
+decoded yet.
+
 ## 2026-12-04 · Aaron · board/thermal-ble-chunks · Thermal over Bluetooth, iPhone thermal card, old letter spacing on iPhone, flower feedback
 
 Why: on Aaron's iPhone 16 Pro with Alpha, Thermal never showed a heat picture over Bluetooth;
