@@ -5,6 +5,36 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-04 · Aaron · board/link-repair · Board keeps an encrypted link after a failed pairing retry; scan-burst test
+
+Why: testing a lower tracker-scan rate on Alpha (laptop sends `SCAN,1` for ~1 s every 3 s, about a
+third of the usual scan time), the Thermal feed froze 30 s after the phone connected while the app
+stayed up. Alpha had not crashed: the iPhone started a second security exchange on the already
+encrypted link, it timed out (status 13, the 30 s pairing timeout) and `onAuthenticationComplete`
+set `linkSecure` false, so the board stopped sending but kept the phone connected.
+- **Board (`Phygital.ino` `LinkSecurity::onAuthenticationComplete`, `dropReq`):** the link's real
+  state decides, not the attempt's result. A failed retry on a link that is still encrypted and
+  authenticated is kept (`PAIR retry failed (status N), link still encrypted: kept`); a link that is
+  not secure is dropped from `loop()` so the app reconnects instead of sitting on a silent link.
+  Pairing rules are unchanged: nothing is sent before an encrypted, authenticated link.
+- **Scan-burst results on Alpha (phone + Thermal open):**
+  - Before the fix: Alpha ran 6 min with no reboot, but the link went silent at 30 s, so it is no test
+    of the controller crash.
+  - After the fix: the same timeout came at 21 s after the watch started (`kept`, the feed went on);
+    0 crashes, 0 reboots in 18 min, lowest free RAM 42.5 kB. But the phone dropped at 16:23:10
+    (2 min 40 s linked, phone side, no board message before it) and did not come back, so only
+    2.7 min of that was with the phone linked. Full scan crashed at 1-2.5 min; this got past that
+    once, which is a hint, not a result.
+  - Rerun with the phone kept linked (screen on, Thermal in front): the same crash
+    (`BLE assert rwble.c 513`, interrupt watchdog, reboot) at 18:03:25, after at least 5 min 19 s
+    linked. Bursts delay the crash (full scan: 1-2.5 min) but do not stop it. Only the scan-off
+    test has run clean with a phone linked (23 min).
+- Tested: compiled and flashed on Alpha (arduino-esp32 3.3.12); serial watches above.
+- Next: the tracker scan has to stop while a phone is linked (and the phone scans instead, or the
+  board scans only between links), or the controller crash needs a fix in the core. Find why the
+  iPhone repeats pairing on a bonded link. A burst scan while linked is a detection-scope change
+  (fewer tracker sightings): ask Raul before putting it in the firmware.
+
 ## 2026-12-04 · Aaron · board/thermal-ble-chunks · iPhone follow record in the Log; board paces heat chunks
 
 Why: the design's Log opens with a stalking summary ("Seen 5 of 7 days in 2 places"), and the

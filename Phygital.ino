@@ -316,6 +316,9 @@ bool devLink = false;
 BLEServer *linkServer = NULL;          // set in startLink(); forgetPhones() drops the phone through it
 volatile bool forgetReq = false;       // set by the button task, done in loop context                 // loaded from flash in setup(); fixed until restart
 volatile bool linkSecure = false;     // this connection is encrypted + authenticated
+// Set when a pairing attempt fails and the link is not secure; loop() drops the phone so the
+// app reconnects instead of sitting on a connected but silent link (2026-12-04, see below).
+volatile bool dropReq = false;
 char pairMsg[20];                     // "CODE 123456" for the toast
 bool linkOpen() { return devLink || linkSecure; }
 // The board's own name (2026-11-22), e.g. "Aaron's", so a team can tell boards apart in
@@ -785,6 +788,7 @@ void readHost() {
     }
   }
   if (forgetReq) { forgetReq = false; forgetPhones("button"); }
+  if (dropReq) { dropReq = false; if (phoneConnected && linkServer) linkServer->disconnect(linkServer->getConnId()); }
   saveDiscreet();
   CmdLine cmd;
   while (cmdQueue && xQueueReceive(cmdQueue, &cmd, 0) == pdTRUE) handleLine(cmd.s, true);   // from the phone
@@ -1185,9 +1189,25 @@ class LinkSecurity : public BLESecurityCallbacks {
   // forms are defined here without `override`, so whichever one the core has is the real
   // override and the other is an unused overload; the status comes from desc either way.
   void onAuthenticationComplete(ble_gap_conn_desc *desc, int status) {
-    linkSecure = status == 0 && desc && desc->sec_state.encrypted && desc->sec_state.authenticated;
-    showToast(linkSecure ? "APP LINKED" : "PAIRING FAILED");
-    Serial.printf("PAIR %s (status %d)\n", linkSecure ? "ok: link encrypted" : "failed", status);
+    // The link's real state, not the attempt's result (2026-12-04). An iPhone can start a second
+    // security exchange on a link that is already encrypted; on Alpha one timed out 30 s after
+    // connecting (status 13) while the tracker scan was busy. The old code then set linkSecure
+    // false: the phone stayed connected, the board sent nothing, and the Thermal feed froze with
+    // the app otherwise alive. Now a failed retry on a link that is still encrypted and
+    // authenticated keeps it open, and a link that is not secure is dropped so the app reconnects.
+    bool secure = desc && desc->sec_state.encrypted && desc->sec_state.authenticated;
+    bool wasSecure = linkSecure;
+    linkSecure = secure;
+    if (status == 0 && secure) {
+      showToast("APP LINKED");
+      Serial.printf("PAIR ok: link encrypted (status %d)\n", status);
+    } else if (secure) {
+      Serial.printf("PAIR retry failed (status %d), link still encrypted: kept\n", status);
+    } else {
+      if (!wasSecure) showToast("PAIRING FAILED");
+      Serial.printf("PAIR failed (status %d)%s\n", status, phoneConnected ? ": dropping the phone" : "");
+      dropReq = true;
+    }
   }
   void onAuthenticationComplete(ble_gap_conn_desc *desc) { onAuthenticationComplete(desc, desc ? 0 : -1); }
 #endif
