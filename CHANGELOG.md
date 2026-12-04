@@ -5,6 +5,23 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-04 · Aaron · board/link-repair · Test plan rechecked against the code
+
+Why: `docs/TESTING.md` still called the follow check a plan and quoted numbers that changed, and
+said nothing about the board restarting with the app linked, which every app run will hit.
+- **Known problem section:** the board crashes 1-5 min after a phone links while the tracker scan
+  is on; write down each restart, run the board alone where the scenario allows, expect gaps in
+  the follow record.
+- **Scenario 6:** the follow check's real levels (warning at 30 min + 3 stops for a tag away from
+  its owner, note at 60 min + 4 stops for a Tile, Normal preset) and the Log's "Often seen with
+  you" card, instead of "reaches 0.80".
+- **Scenario 7:** the follow check is built in both apps; the glasses are sent as a tracker with no
+  owner state, so they can only get the note, never the warning.
+- **Scenario 1:** Meta glasses weight 0.55 (`tagWeight`), not 0.50. "Paired Android phone" is now
+  "paired phone (iPhone or Android)".
+- Tested: read against `Phygital.ino` (`tagWeight`, the SEEN lines) and FOLLOW_TEST.md. Detection
+  scope unchanged.
+
 ## 2026-12-04 · Aaron · board/link-repair · Board keeps an encrypted link after a failed pairing retry; scan-burst test
 
 Why: testing a lower tracker-scan rate on Alpha (laptop sends `SCAN,1` for ~1 s every 3 s, about a

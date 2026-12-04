@@ -23,6 +23,23 @@ and scenarios 3, 8 and 9 move from "should pass" to "partial". Added: which
 network and antenna to record, camera states, a phone look-alike check,
 repeats, and consent notes.
 
+**Rechecked by Aaron (2026-12-04)** against the code on `main`: the board
+crashes with the app linked (below), the follow check is built in both apps
+(scenarios 6 and 7), and the glasses weight is 0.55. Any phone with Iris works as
+the paired phone (iPhone or Android).
+
+**Known problem (2026-12-04): the board restarts with the app linked.** While a
+phone is linked and the board's tracker scan is on, the Bluetooth controller
+crashes (`BLE assert rwble.c 513` on the serial log, then a reboot) within about
+1 to 5 minutes. With the scan off it ran 23 minutes clean. Until this is fixed:
+- runs that need the app will see restarts: write down each one (time, what was
+  on screen), since a restart clears the board's lists and the locator;
+- where the scenario allows it, run the board on its own and link the app only
+  to read the result at the end;
+- the follow check (6, 7) needs the app linked the whole time, so expect gaps in
+  its record at each restart.
+Details and test results: [CHANGELOG.md](../CHANGELOG.md), 2026-12-04, board/link-repair.
+
 **Devices we have:** Meta Ray-Ban glasses, Tracki, one spy camera (the TK
 camera, iWFCam app; corrected 2026-11-30, there is no second one), a Blink Mini 2K+ (mainstream plug-in camera), the
 iLab's CCTV cameras, an Android phone (Pixel, also our test hotspot), an
@@ -90,12 +107,12 @@ of every run, including the failed ones.
 person who carries Phygital. Run it with the glasses recording and idle, at
 about 1, 3 and 6 m, on a street with other people's phones around.
 
-**Devices used:** Meta Ray-Ban glasses, Phygital, paired Android phone.
+**Devices used:** Meta Ray-Ban glasses, Phygital, paired phone (iPhone or Android).
 
 Use team members as the filmed person (and the wearer), not strangers.
 
 **What's expected:** The glasses show up as a "smart glasses" lead (weight
-0.50) from their Bluetooth maker code. It is a lead, not an alert. Today we
+0.55 for Meta) from their Bluetooth maker code. It is a lead, not an alert. Today we
 cannot tell recording from idle, and a Meta Quest headset would look the
 same. Passers-by's phones must not be flagged.
 
@@ -185,8 +202,12 @@ phone.
 
 **What's expected:** The tag shows as "away from its owner" (0.85 for AirTag
 and SmartTag). How soon a tag switches to that state is up to Apple and
-Samsung, so record the time it took instead of assuming it. The locator leads the tester to the bag. The app's "following
-you" log reaches 0.80 within the day. The tester's own paired devices are
+Samsung, so record the time it took instead of assuming it. The locator leads the tester to the bag. The app's follow check (Normal
+preset) gives a **warning** once the tag has been with the tester 30 minutes
+and at 3 of their stops; a Tile, which has no owner state, gets only a quiet
+**note** after 60 minutes and 4 stops. The Log's "Often seen with you" card
+names the tag ("Seen at 3 places today"; on iPhone since 2026-12-04, from the
+14-day record). The tester's own paired devices are
 never flagged. The tester can mark their own tags as "Mine" in the app
 (2026-11-22): a Tile stays there for good, an AirTag or SmartTag only until
 its address rotates (about 15 min); the planted tag must still alert, and the
@@ -201,7 +222,7 @@ or carries both. A second person who is only present in one place acts as
 the control.
 
 **Devices used:** Meta Ray-Ban glasses, Android phone (T-Mobile if
-possible), Phygital, paired Android phone, the cellular experiment board.
+possible), Phygital, paired phone (iPhone or Android), the cellular experiment board.
 
 **What's expected:** The glasses should come up as the same device seen in
 every place, and the app's "following you" log should raise them as a
@@ -212,9 +233,13 @@ experiment may show a signal that stays level as the tester moves, which is
 the only sign of the phone. This scenario tells us if "the same signal keeps
 turning up" works for a person and not only for a tag.
 
-Check first: the "following you" log is still a plan (board `SEEN` lines +
-app history, [FUSION.md](FUSION.md) §5b, 2026-11-18). It only keeps devices
-with a fixed address, so the glasses are raised only if their Bluetooth or
+The follow check is built in both apps (Android 2026-11-30, 14-day record
+2026-12-01; iPhone record and Log summary 2026-12-04; rule in
+[FUSION.md](FUSION.md) §5b, steps in [FOLLOW_TEST.md](FOLLOW_TEST.md)). The board
+sends the glasses as a tracker with no owner state (`SEEN,…,tag`), so they can
+get only the quiet **note** (60 minutes with the tester and 4 stops, Normal
+preset), never the warning. Check first: it only keeps devices with a fixed
+address, so the glasses are raised only if their Bluetooth or
 Wi-Fi address stays the same between places; check that in a survey first
 (`tools/survey.py`). If it rotates, they are missed like the phone.
 
@@ -224,7 +249,7 @@ Wi-Fi address stays the same between places; check that in a survey first
 other side of a wall. The tester sweeps their own room, which is clean. Then
 move the camera into the tester's room and repeat.
 
-**Devices used:** One spy camera, Phygital, paired Android phone.
+**Devices used:** One spy camera, Phygital, paired phone (iPhone or Android).
 
 Record which antenna is on the board: the locator's FAR/NEAR/CLOSE levels
 were set with the 8 dBi bench antenna and are uncalibrated.
@@ -245,7 +270,7 @@ owner in a bag, a person wearing the Meta glasses, and a person using the
 Android phone. The tester has to find them one by one.
 
 **Devices used:** TK spy camera, Blink Mini 2K+, AirTag, Meta Ray-Ban glasses, Android
-phone, Phygital, paired Android phone.
+phone, Phygital, paired phone (iPhone or Android).
 
 Put the Android phone on the same Wi-Fi as the cameras, actively in use.
 
