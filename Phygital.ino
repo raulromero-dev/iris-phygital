@@ -20,6 +20,7 @@
 #include <Wire.h>
 #include <WiFi.h>
 #include <esp_wifi.h>
+#include <esp_coexist.h>     // esp_coex_preference_set(): crash test build A (2026-12-04)
 // The MLX90640 library's getFrame() polls the sensor's status register
 // back-to-back for ~250 ms per half-frame, which keeps the shared I2C bus busy
 // and made each OLED redraw take ~110 ms instead of ~25 ms. readFrame() below
@@ -59,6 +60,19 @@ const float HOT_DELTA_C = 4.0;   // flag pixels this many deg C above scene medi
 const int      CHANNELS[]   = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
 const int      NUM_CH       = sizeof(CHANNELS) / sizeof(CHANNELS[0]);
 const int      DWELL_MS     = 120;     // time on each channel
+// Crash test builds (2026-12-04). Alpha's Bluetooth controller asserts (rwble.c 513, interrupt
+// watchdog) when the tracker scan runs while a phone is linked; Wi-Fi, BLE scan and the link
+// share one radio. Two experiments, both off by default, picked with a compiler flag:
+//   -DCOEX_PREFER_BT=1      build A: ask the radio arbiter to favour Bluetooth over Wi-Fi.
+//                           Detection unchanged; Wi-Fi may hear fewer frames.
+//   -DLINKED_DWELL_MS=500   build B: while a phone is linked, stay this long on each Wi-Fi
+//                           channel (fewer retunes). Changes Wi-Fi coverage: ask Raul first.
+#ifndef COEX_PREFER_BT
+#define COEX_PREFER_BT 0
+#endif
+#ifndef LINKED_DWELL_MS
+#define LINKED_DWELL_MS 0
+#endif
 const uint32_t REPORT_MS    = 5000;    // Wi-Fi report window
 const uint32_t UPLOAD_BYTES = 20000;   // bytes per window from one device = "streaming" (calibrate)
 const int      NEAR_RSSI    = -65;     // stronger than this = probably in the room (calibrate)
@@ -965,6 +979,9 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
   }
 }
 
+// Build B (see LINKED_DWELL_MS): slower hopping only while a phone is linked.
+int hopDwellMs() { return (LINKED_DWELL_MS > 0 && phoneConnected) ? LINKED_DWELL_MS : DWELL_MS; }
+
 // Hops 1..11. With a Wi-Fi target whose channel is known, every other dwell
 // is on that channel: half the airtime for the locator, half for the scan.
 void hopTask(void *) {
@@ -975,7 +992,7 @@ void hopTask(void *) {
       curCh = parkCh;
       portENTER_CRITICAL(&wifiMux); if (curCh < 15) dwellsOn[curCh]++; portEXIT_CRITICAL(&wifiMux);
       esp_wifi_set_channel(curCh, parkSec);
-      vTaskDelay(pdMS_TO_TICKS(DWELL_MS));
+      vTaskDelay(pdMS_TO_TICKS(hopDwellMs()));
       continue;
     }
     uint8_t tch = 0;
@@ -991,7 +1008,7 @@ void hopTask(void *) {
     }
     portENTER_CRITICAL(&wifiMux); if (curCh < 15) dwellsOn[curCh]++; portEXIT_CRITICAL(&wifiMux);
     esp_wifi_set_channel(curCh, WIFI_SECOND_CHAN_NONE);
-    vTaskDelay(pdMS_TO_TICKS(DWELL_MS));
+    vTaskDelay(pdMS_TO_TICKS(hopDwellMs()));
   }
 }
 
@@ -2224,6 +2241,15 @@ void setup() {
   startWiFiSniffer();
   Serial.println("WiFi sniffer started.");
   xTaskCreatePinnedToCore(bleTask, "ble", 6144, NULL, 1, NULL, 1);
+#if COEX_PREFER_BT
+  // Build A: favour Bluetooth on the shared radio. Deprecated in IDF 5 but still in 3.3.12;
+  // the Bluetooth controller must be up first, so wait for bleTask to start it.
+  delay(1500);
+  Serial.printf("COEX prefer BT: %s\n", esp_err_to_name(esp_coex_preference_set(ESP_COEX_PREFER_BT)));
+#endif
+#if LINKED_DWELL_MS > 0
+  Serial.printf("HOP dwell %d ms, %d ms while a phone is linked (build B)\n", DWELL_MS, LINKED_DWELL_MS);
+#endif
   thermNext = psArray<float>(N);
   xTaskCreatePinnedToCore(thermTxTask, "thermtx", 3072, NULL, 1, &thermTx, 1);   // paced heat chunks to the phone
   Serial.println("Bluetooth tracker scan + phone link started.");

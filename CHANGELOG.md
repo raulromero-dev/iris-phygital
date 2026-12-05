@@ -5,6 +5,43 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-04 · Aaron · board/coex-tests · Crash test builds; Wi-Fi hopping is part of the BLE controller crash
+
+Why: Alpha's Bluetooth controller asserts (`BLE assert rwble.c 513`, interrupt watchdog, reboot)
+when the tracker scan runs while a phone is linked. More tests on Alpha (arduino-esp32 3.3.12,
+link fix from board/link-repair, iPhone linked with the screen on):
+
+| Tracker scan + phone linked | Lasted |
+|---|---|
+| Wi-Fi hopping, full scan, Thermal open | 1-2.5 min |
+| Wi-Fi hopping, scan bursts (1 s every 3 s), Thermal open | 5 min 19 s, then crash |
+| Wi-Fi hopping, full scan, Thermal closed | about 12 min 45 s, then crash (param 00400020) |
+| Wi-Fi on channel 6 (`CH,6`), full scan, Thermal open | 20 min, no crash, lowest free RAM 51.6 kB |
+| Tracker scan off, hopping, Thermal open | 23 min, no crash (earlier test) |
+
+So the heat stream only brings the crash sooner, and Wi-Fi channel hopping (a retune every 120 ms
+on the radio Bluetooth shares) is part of the trigger. One clean run each so far.
+- **Board (`Phygital.ino`), two experiments, off unless a compiler flag turns them on**
+  (`--build-property "compiler.cpp.extra_flags=-D…"`); a normal build is unchanged:
+  - `-DCOEX_PREFER_BT=1` (build A): `esp_coex_preference_set(ESP_COEX_PREFER_BT)` after
+    Bluetooth starts, printed as `COEX prefer BT: …`. Detection unchanged.
+  - `-DLINKED_DWELL_MS=500` (build B): `hopDwellMs()` stays 500 ms per Wi-Fi channel while a
+    phone is linked (120 ms otherwise). Changes Wi-Fi coverage while linked: ask Raul before it ships.
+- Not yet found: a known fix upstream. Similar `rwble.c` asserts are reported on esp-idf for years;
+  Espressif lists Wi-Fi sniffer + BLE as supported but unstable on the ESP32-S3.
+- Build B on Alpha (Thermal open): crashed twice, 42 s and 93 s after the phone linked
+  (`rwble.c 513, param 00400100`). Slower hopping does not help; the channel-6 run's result is not
+  about how often the radio retunes. Build B stays off.
+- Build A on Alpha (Thermal open, `COEX prefer BT: ESP_OK`): crashed twice, about 1 min and
+  1 min 51 s after the phone linked (`rwble.c 513, param 00400100`). Preferring Bluetooth does not
+  help. Build A stays off.
+- Tested: both builds compiled and ran on Alpha (above); Alpha is back on the normal build. The crash also left Alpha's USB serial
+  silent until the cable was replugged (an RTS reset did not bring it back).
+- Second channel-6 run (normal build, Thermal open), cut short when we had to leave: no crash in
+  2 min 40 s linked (19:15:17-19:17:58). Normal hopping crashed in 1-2.5 min, so this proves little.
+- Next: a full second channel-6 run on the normal build, to see if the first one was luck. Still clean:
+  tracker scan off (23 min) and Wi-Fi on channel 6 (20 min, once).
+
 ## 2026-12-04 · Aaron · board/link-repair · Test plan rechecked against the code
 
 Why: `docs/TESTING.md` still called the follow check a plan and quoted numbers that changed, and
