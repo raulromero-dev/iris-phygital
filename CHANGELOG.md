@@ -5,6 +5,37 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-05 · Aaron (with Claude) · claude/sweet-swirles-43c21b · Apps act on the board's 911 pill (SOS line)
+
+Why: the board's restyled touch screen has a 911 pill (branch board/ui-frames-2026-12-05). The
+board has no cellular radio, so after its own Cancel / Call sheet it sends `SOS,touch` and the
+linked phone must place the call. Aaron: for testing it should reach an ordinary contact, not 911.
+- The board (board/ui-frames-2026-12-05) sends `SOS,touch` (911 pill) or `SOS,button` (three quick
+  presses, which no longer toggle discreet mode); the apps treat both the same.
+- `State.kt` / `State.swift`: parse `SOS,<source>` into `AppState.sos` (one ask at a time; a
+  repeat during the countdown is ignored so it can't delay it) and `onSos`; `sosNumberOf()` picks
+  the number: the setting's own number, else the trusted contact's, else none. Nothing built in.
+- `Discreet.kt` / `Discreet.swift`: `Sos` (setting: call or text, optional own number), `SosOverlay`
+  (full screen over everything, the weather decoy included: 10 s countdown, Call/Text now, Cancel;
+  "No number set" with a way to set one) and `SosDialog` / `SosSheet`. Call opens the dialer
+  (Android `ACTION_DIAL`, no CALL_PHONE permission) or `tel:` (iOS asks once more); Text opens
+  Messages with the trusted-contact help message. The countdown only runs while Iris is on screen
+  (neither OS lets a dialer open from the background); away, a notification brings the person back
+  (worded as weather in discreet mode).
+- Settings → More → "Board's 911 button" on both apps.
+- New phone → board command `SOSACK,<ask|nonumber|cancel|call|text|failed>` (docs/PROTOCOL.md).
+  The board ignores it for now (unknown commands are dropped); meant for a "phone is calling" toast.
+- `tools/bridge.py`: lines typed into the bridge's terminal go to the app as board lines (`sos` =
+  `SOS,touch`), `--replay --sos-after S` sends one automatically; SOSACK replies are printed.
+- Tested: `./gradlew testDebugUnitTest` (new `SosTest`: parsing, one ask at a time, number choice)
+  and `assembleDebug` pass. iOS simulator build via the bridge (`--replay`): call countdown →
+  `SOSACK,ask` → `SOSACK,failed` (the simulator has no Phone app), text → Messages opened with the
+  help message (`SOSACK,text`), Cancel → `SOSACK,cancel`, no number → `SOSACK,nonumber` and the
+  setting sheet. NOT tested: the Android app on an emulator or phone (no emulator installed on this
+  Mac), a real iPhone call, the background notification.
+- Next: board side could show `SOSACK` (e.g. "Phone is calling"); `docs/PROTOCOL.md` will conflict
+  with board/ui-frames-2026-12-05's own SOS row when both merge: keep this branch's wording.
+
 ## 2026-12-05 · Aaron · board/sweep-handover · Tracker scan never runs with a phone linked; app sweeps hand the scan to the board; live telemetry
 
 Why: Alpha's Bluetooth controller crash (`BLE assert rwble.c 513`, 2026-12-04 entries) needs the

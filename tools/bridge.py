@@ -13,6 +13,12 @@ to the board unchanged.
 
 --replay needs no board: it plays a recording at 2 frames/s and fakes a few
 devices (DEV/STATUS/LOC lines) so every screen has something to show.
+
+Fake board lines (2026-12-05), with a board or with --replay: a line typed into
+this terminal goes to the app as if the board had sent it. Typing `sos` sends
+`SOS,touch` (the board's 911 pill), anything else is sent as typed. With
+--replay, `--sos-after 20` sends one SOS,touch 20 s after start (scripted runs).
+The app's SOSACK replies are printed here.
 Close thermal_host.py first: only one program can hold the serial port.
 """
 
@@ -73,13 +79,29 @@ def serve(port: int, on_command):
         threading.Thread(target=client, args=(c,), daemon=True).start()
 
 
+def typed_lines():
+    """Lines typed into this terminal go to the app as if the board sent them (2026-12-05), so a
+    screen can be tried without the board's hardware: `sos` = the board's 911 pill (SOS,touch)."""
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        if line.lower() == "sos":
+            line = "SOS,touch"
+        broadcast(line)
+        print(f"-> app: {line}", flush=True)
+
+
 def run_serial(port: str, tcp_port: int):
     import serial
     ser = serial.Serial(port, 115200, timeout=0.5)
     time.sleep(1)
+    threading.Thread(target=typed_lines, daemon=True).start()
 
     def on_command(line):
         if line:
+            if line.startswith("SOSACK,"):              # the board ignores it until it has a use for it
+                print(f"\napp: {line}", flush=True)
             ser.write((line + "\n").encode())
 
     threading.Thread(target=serve, args=(tcp_port, on_command), daemon=True).start()
@@ -124,6 +146,8 @@ class Sim:
             self.page = int(line[5:])
         elif line.startswith("DISCREET,"):                # discreet mode (2026-11-24): the app's Hide / unlock
             print(f"DISCREET -> {'on (power bank)' if line[9:10] == '1' else 'off'}", flush=True)
+        elif line.startswith("SOSACK,"):                # the app's answer to SOS (docs/PROTOCOL.md)
+            print(f"app: {line}", flush=True)
         elif line.startswith("HELLO"):
             broadcast("INFO,phygital,sim,1,517")
         elif line.startswith("DET,"):
@@ -173,7 +197,7 @@ class Sim:
                 broadcast(f"LOC,{self.mac},{w},{b},{r},{label}")
 
 
-def run_replay(path: Path, tcp_port: int):
+def run_replay(path: Path, tcp_port: int, sos_after: float | None = None):
     frames = []
     with open(path, newline="") as f:
         for row in csv.DictReader(f):
@@ -183,8 +207,14 @@ def run_replay(path: Path, tcp_port: int):
     print(f"{len(frames)} frames from {path.name}, looping")
     sim = Sim()
     threading.Thread(target=serve, args=(tcp_port, sim.command), daemon=True).start()
+    threading.Thread(target=typed_lines, daemon=True).start()
+    t0 = time.time()
     k = 0
     while True:
+        if sos_after is not None and time.time() - t0 >= sos_after:
+            broadcast("SOS,touch")                         # the board's 911 pill, once
+            print("-> app: SOS,touch", flush=True)
+            sos_after = None
         broadcast("FRAME," + frames[k % len(frames)])
         sim.tick(k % len(frames))
         k += 1
@@ -197,6 +227,8 @@ def main():
     g.add_argument("--port", help="board's serial port")
     g.add_argument("--replay", type=Path, help="frames.csv recording, no board needed")
     ap.add_argument("--tcp", type=int, default=8766)
+    ap.add_argument("--sos-after", type=float, metavar="S",
+                    help="with --replay: send one SOS,touch (the board's 911 pill) S seconds after start")
     ap.add_argument("--host", default="127.0.0.1",
                     help="interface to listen on (default localhost; 0.0.0.0 lets a phone on the same Wi-Fi connect, and anyone else there)")
     a = ap.parse_args()
@@ -206,7 +238,7 @@ def main():
         if a.port:
             run_serial(a.port, a.tcp)
         else:
-            run_replay(a.replay, a.tcp)
+            run_replay(a.replay, a.tcp, a.sos_after)
     except KeyboardInterrupt:
         pass
 

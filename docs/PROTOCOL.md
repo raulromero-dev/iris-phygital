@@ -39,6 +39,7 @@ refuses writes (Insufficient Encryption / Authentication). Dev mode
 | `FEAT,<mac>,<ch>,<rssi>,<frames>,<bytes>,<nulls>,<big>,<dwells>,<windowMs>,<acks>,<bas>` | upload traffic of one busy Wi-Fi transmitter in the last report window, as heard (not normalized): frames, bytes, empty Null/QoS-Null frames, frames ≥ 1000 B, dwells on its channel in the window (listening time = dwells × 120 ms), window length, then the ACKs and BlockAcks addressed to it (receipts for its uploads, visible even when the uploads are Wi-Fi 6). Top 8 by frames + receipts, so a camera that only shows empty frames still appears. Includes randomized (phone) addresses. Measurement only: no rule uses it yet (added 2026-11-22) | every 5 s, before STATUS |
 | `SEEN,<mac>,B,<kind>,<rssi>,<name>` | follow check (FUSION §5b, built 2026-11-22): one tracker heard in the last 5 s with RSSI ≥ −85 that is **not** with its owner; `kind` = `away` (a tag that reports its owner is absent: AirTag, Find My item, SmartTag, Google/Find Hub tag) or `tag` (trackers without that signal: Tile, Chipolo, Pebblebee, UNKNOWN state); name = tracker type + owner state. Tags NEAR their owner are left out. At most 40, other static Bluetooth and Wi-Fi not yet | every 5 s, after the DEV batch |
 | `PLACE,<bssid>,…` | up to 8 strongest access point BSSIDs heard in the last 5 s, so the app can tell stops apart indoors (built 2026-11-22) | every 5 s |
+| `SOS,<source>` | the person asked for help on the board (2026-12-05): `source` = `touch` (the 911 pill on the touch screen, after its Cancel / Call confirm) or `button` (three quick presses of button D1, no board sheet; silent in discreet mode). The board cannot call; the app shows a 10 s countdown (Cancel / Call now) and then opens the phone's dialer or Messages to the number in Settings → "Board's 911 button" (its own number, else the trusted contact; nothing built in, never 911 unless typed). One ask at a time: a repeat during the countdown is ignored. The app answers with `SOSACK` | on request |
 | `[VENDOR] …`, `[TAG] …`, `[ADV] …`, `[DEV] …`, `--- WiFi ---`, `min … max …` | human-readable reports and survey lines | serial and BLE |
 
 Thermal characteristic chunks: `[seq u8][offset u16 LE][int16 LE centi-°C × n]`,
@@ -69,6 +70,10 @@ SOUND,<0|1>           buzzer on/off
 DISCREET,<0|1>        discreet mode (2026-11-24): the board poses as a power bank (battery + % on both screens,
                       silent, no toasts, Bluetooth name "Power Bank" instead of "Phygital"), saved in flash; same as three quick presses. USB or the paired phone (the apps'
                       Hide sends 1; the unlock code sends 0 if Hide sent the 1). No reply
+SOSACK,<state>        the app's answer to SOS (2026-12-05): ask (countdown showing), nonumber (no number set: the app
+                      says so), cancel (cancelled on the phone), call / text (dialer or Messages opened; the person
+                      still presses Call / Send), failed (it could not open). The board ignores it for now (unknown
+                      commands are dropped); meant for an "Asking phone" → "Phone is calling" toast
 THERM,<0|1>           stream thermal frames over BLE
                       (2026-12-05) also pauses the board's tracker scan while a phone is linked and THERM is 1;
                       the apps send THERM,1 on every connection, so in practice the scan is off whenever a phone

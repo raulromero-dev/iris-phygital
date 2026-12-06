@@ -44,6 +44,21 @@ struct Feat: Hashable {
     func perS(_ n: Int) -> Float { listenS > 0 ? Float(n) / listenS : 0 }
 }
 
+// SOS,<source> (2026-12-05): the person asked for help on the board (the 911 pill on its touch
+// screen, after the board's own Cancel / Call sheet). The board has no cellular radio, so the
+// phone places the call or text (Sos in Discreet.swift). source = "touch" today; kept so a button
+// press or another trigger can be told apart later.
+struct SosAsk: Equatable { let source: String; let at: Int64 }
+
+/// The number the board's 911 pill reaches: the setting's own number if one is set, else the
+/// trusted contact's (Discreet). Only digits and +; "" when it has fewer than 3 digits, which the
+/// app shows as "no number set". Never a built-in emergency number: Aaron tests with an ordinary
+/// contact, and someone who wants 911 types it in (2026-12-05).
+func sosNumberOf(own: String, contact: String) -> String {
+    let n = (own.trimmingCharacters(in: .whitespaces).isEmpty ? contact : own).filter { $0.isNumber || $0 == "+" }
+    return n.filter(\.isNumber).count >= 3 ? n : ""
+}
+
 enum LinkState { case off, searching, connected }
 
 func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
@@ -82,6 +97,9 @@ final class AppState {
     var room = "This room"                // the user's name for where they are; goes into the log
     var toast: String?                    // iOS has no Toast: a short message over the tab bar
     var picking = false                   // the companion picker is open (Controller.pair / switchCompanion)
+    var sos: SosAsk?                      // the board asked for help; the countdown is up until call/text/cancel
+    /// Set by the Controller: a new SOS arrived (reply to the board, notify if the app is away).
+    @ObservationIgnored var onSos: ((SosAsk) -> Void)?
 
     @ObservationIgnored private var pending: [Cand] = []
     @ObservationIgnored private var pendingFeat: [Feat] = []
@@ -133,6 +151,13 @@ final class AppState {
             // every LOC line, even one equal to the last: the room-map turn needs
             // each reading with the phone's heading at that moment
             Walk.shared.onLoc(nowMs(), l)
+        // SOS,<source>: one ask at a time. A repeat while the countdown is up is ignored, so a
+        // second tap on the board can't restart (and so delay) a countdown already running.
+        case "SOS":
+            if sos == nil {
+                let a = SosAsk(source: f.count > 1 && !f[1].isEmpty ? f[1] : "?", at: nowMs())
+                sos = a; onSos?(a)
+            }
         case "INFO":
             info = line
             if f.count >= 5 {

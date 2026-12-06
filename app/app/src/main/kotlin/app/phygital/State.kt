@@ -35,6 +35,19 @@ data class Feat(val mac: String, val ch: Int, val rssi: Int, val frames: Int, va
     companion object { const val DWELL_S = 0.12f }           // DWELL_MS in Phygital.ino
 }
 
+// SOS,<source> (2026-12-05): the person asked for help on the board (the 911 pill on its touch
+// screen, after the board's own Cancel / Call sheet). The board has no cellular radio, so the
+// phone places the call or text (Sos in Discreet.kt). source = "touch" today; kept so a button
+// press or another trigger can be told apart later.
+data class SosAsk(val source: String, val at: Long)
+
+/** The number the board's 911 pill reaches: the setting's own number if one is set, else the
+ *  trusted contact's (Discreet). Only digits and +; "" when it has fewer than 3 digits, which the
+ *  app shows as "no number set". Never a built-in emergency number: Aaron tests with an ordinary
+ *  contact, and someone who wants 911 types it in (2026-12-05). */
+fun sosNumberOf(own: String, contact: String): String =
+    own.ifBlank { contact }.filter { it.isDigit() || it == '+' }.let { n -> if (n.count { it.isDigit() } >= 3) n else "" }
+
 enum class LinkState { OFF, SEARCHING, CONNECTED }
 
 object AppState {
@@ -57,6 +70,9 @@ object AppState {
     val room = MutableStateFlow("This room")          // the user's name for where they are; goes into the log
     val sweepStep = MutableStateFlow(0)               // sweep guide position (manual: tap "next")
     val picking = MutableStateFlow(false)             // the companion picker is open (MainActivity.pair / switchCompanion)
+    val sos = MutableStateFlow<SosAsk?>(null)         // the board asked for help; the countdown is up until call/text/cancel
+    /** Set by MainActivity: a new SOS arrived (reply to the board, notify if the app is away). */
+    var onSos: ((SosAsk) -> Unit)? = null
 
     private val pending = ArrayList<Cand>()
     private val pendingFeat = ArrayList<Feat>()
@@ -108,6 +124,12 @@ object AppState {
             "SWEEP" -> if (f.getOrNull(1) == "DONE") SweepRun.onBoardDone()   // sweep hand-over (Sweep.kt)
             "CONFIRM" -> ConfirmRun.onConfirm(f)                // "Confirm this camera" (Confirm.kt)
             "WATCH" -> ConfirmRun.onWatch(f)
+            // SOS,<source>: one ask at a time. A repeat while the countdown is up is ignored, so a
+            // second tap on the board can't restart (and so delay) a countdown already running.
+            "SOS" -> if (sos.value == null) {
+                val a = SosAsk(f.getOrElse(1) { "" }.ifEmpty { "?" }, System.currentTimeMillis())
+                sos.value = a; onSos?.invoke(a)
+            }
             "INFO" -> { info.value = line; if (f.size >= 5) device.value = Info(f[2], f[3] == "1", f[4].toIntOrNull() ?: 0,
                 f.getOrElse(5) { "" }, f.drop(6).joinToString(",")) }
         }
