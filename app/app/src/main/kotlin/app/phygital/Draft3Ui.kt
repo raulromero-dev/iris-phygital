@@ -175,34 +175,32 @@ fun HintLine(text: String, ic: Ic = Ic.SWEEP, color: Color = Accent) {
 }
 
 /** The tool card under Sweep and Locate (Thermal; IR glint was removed 2026-12-01). */
+// Draft 4 (2026-12-06, frames f05/f09): one wide row, as a list row ("Thermal / See warm
+// electronics", DEVICE chip, arrow) instead of Draft 3's square tile, since IR glint left the pair.
 @Composable
 fun ToolTile(ic: Ic, tag: String, title: String, sub: String, modifier: Modifier, enabled: Boolean = true, hot: Boolean = false, onClick: () -> Unit) {
-    Column(modifier.background(Dark, CardShape).border(1.dp, GlassEdge, CardShape).clickable(enabled = enabled, onClick = onClick)
-        .padding(16.dp).alpha(if (enabled) 1f else 0.6f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).background(if (hot) Accent else Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                Ico(ic, TextHi, 22.dp)
-            }
-            Spacer(Modifier.weight(1f))
-            Text(tag.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = TIGHT, color = TextMid,
-                modifier = Modifier.background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
+    Row(modifier.background(Dark, CardShape).border(1.dp, GlassEdge, CardShape).clickable(enabled = enabled, onClick = onClick)
+        .padding(horizontal = 16.dp, vertical = 14.dp).alpha(if (enabled) 1f else 0.6f), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(44.dp).background(if (hot) Accent else Color.White.copy(alpha = 0.12f), CircleShape), contentAlignment = Alignment.Center) {
+            Ico(ic, TextHi, 22.dp)
         }
-        Spacer(Modifier.height(18.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            Ico(Ic.ARROW, TextHi, 18.dp)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 19.sp, fontWeight = FontWeight.Medium, letterSpacing = TIGHT, color = TextHi, maxLines = 1)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = if (hot) AccentText else TextMid, maxLines = 1)
         }
-        Text(sub, style = MaterialTheme.typography.bodySmall, color = if (hot) AccentText else TextMid, maxLines = 2)
+        Text(tag.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = TIGHT, color = TextMid,
+            modifier = Modifier.background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp))
+        Spacer(Modifier.width(12.dp))
+        Ico(Ic.ARROW, TextHi, 18.dp)
     }
 }
 
 @Composable
 fun Tools(onThermal: () -> Unit, heat: Int = 0) {
     val st by AppState.status.collectAsStateWithLifecycle()
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ToolTile(Ic.THERMO, "Device", "Thermal", when { st?.thermal == false -> "No camera on the device"; heat >= 1 -> "Warm spot"; else -> "See warm electronics" },
-            Modifier.weight(1f), hot = heat >= 1, onClick = onThermal)
-    }
+    ToolTile(Ic.THERMO, "Device", "Thermal", when { st?.thermal == false -> "No camera on the device"; heat >= 1 -> "Warm spot"; else -> "See warm electronics" },
+        Modifier.fillMaxWidth(), hot = heat >= 1, onClick = onThermal)
 }
 
 /** "Dismissed signal · saved to your Log   View" (white) / "Located threat · …" (pink). */

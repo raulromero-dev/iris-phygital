@@ -123,7 +123,8 @@ Fusion adds:
 
 Status 2026-12-01: **built on Android.** The board's SEEN/PLACE lines, the
 place tracker (stops), the rule (Decisions below) and, since 2026-12-01, the
-record are in place. The record holds 14 days in `files/follow/` as JSON lines
+record are in place. The record holds 60 days (14 until 2026-12-06, raised by
+Aaron so the Log's 30 days and All windows have data) in `files/follow/` as JSON lines
 rather than SQLite, and keeps one span per stretch of sighting, not one row per
 minute. The foreground service and the CSV export are also built.
 Not built: the map, `TARGET` on its own (only Find it), and the iOS record (iOS
@@ -144,7 +145,7 @@ the **board is the sensor** and the **app holds the history and the rule**.
 board (passive scan, Wi-Fi sniffer)          phone app (foreground service)
   SEEN lines every 5 s  ───────── BLE ──────▶  + time + current place id
   PLACE line every 5 s  ───────── BLE ──────▶  place tracker (GPS / Wi-Fi set)
-                                               sighting log (SQLite, 14 days)
+                                               sighting log (SQLite, 60 days)
                         ◀──────── BLE ───────  follower rule → banner, vibration,
   TARGET,<mac> (locator homes in on it)        notification, map, CSV export
 ```
@@ -193,7 +194,8 @@ devices and will rarely reach the time threshold.
    id. D = the "spots apart" setting.
 3. **Sighting log** (SQLite from the Android framework, no new library):
    one row per key per minute: key, radio, kind, name, best RSSI, place id,
-   lat/lon. ~40 devices × 60 rows/h is small. Rows older than 14 days are
+   lat/lon. ~40 devices × 60 rows/h is small. Rows older than 60 days (14
+   until 2026-12-06) are
    deleted. Never uploaded.
 4. **Rule**, per key, over the current follow check:
    - *time with me* = sum of 5 s batches it was in, gaps ≤ 60 s bridged;

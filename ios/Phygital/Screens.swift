@@ -119,6 +119,8 @@ private let LINES: [(String, String, String)] = [
     ("National Domestic Violence Hotline", "24/7 · or text START to 88788", "1-800-799-7233"),
     ("SafeLink · Massachusetts", "Statewide DV hotline · 24/7 · or dial 711", "1-877-785-2020"),
     ("VictimConnect Resource Center", "Stalking & crime victims · call or text", "1-855-484-2846"),
+    // Draft 4 (2026-12-06, f23): RAINN added (Aaron); 1-800-656-HOPE, the number on rainn.org
+    ("RAINN Sexual Assault Hotline", "24/7 · Confidential", "1-800-656-4673"),
 ]
 private let SAFETY_PLAN = "https://www.thehotline.org/plan-for-safety/"
 private let PROTECTIVE_ORDERS = "https://www.mass.gov/how-to/request-an-abuse-prevention-order"
@@ -187,6 +189,13 @@ struct HelpScreen: View {
                     .tappable { onLink(url) }
                 }
             }
+            // Draft 4 (f23): a call from Iris is an ordinary phone call, so it is in the call history
+            HStack(alignment: .top, spacing: 10) {
+                Ico(.info, TextMid, 16)
+                Text("Calls show up in your phone's call history. Clear it if someone else might check your phone.").ts(.bodySmall, TextMid)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 8)
         }
     }
 }
@@ -563,10 +572,10 @@ private struct FovFan: View {
     }
 }
 
-// ---------------------------------------------------------------- discreet mode (Profile)
-/// Turn the weather disguise on (choosing a code first), change the code, edit the decoy's
-/// cities, set the emergency contact and help city, or hide right now. See Discreet.swift for
-/// how it works and what it doesn't protect.
+// ---------------------------------------------------------------- discreet mode (Settings → Display)
+/// The rows under Display's disguise picker while discreet mode is on (Draft 4, 2026-12-06; was the
+/// Discreet mode card on Profile): the weather decoy's cities, the emergency contact and help word,
+/// the code, and Hide now. See Discreet.swift for how it works and what it doesn't protect.
 struct DiscreetCard: View {
     @State private var askCode = false
     @State private var askCities = false
@@ -574,15 +583,9 @@ struct DiscreetCard: View {
     @State private var editContact = false
 
     var body: some View {
-        let d = Discreet.shared
+        let d = Discreet.shared, g = d.disguise
         GlassCard(pad: 14) {
-            RowItem(.lock, "Discreet mode", d.enabled ? "Opens as a weather app" : "Disguise Iris as a weather app", square: true) {
-                PToggle(d.enabled, { on in
-                    if on { askCode = true } else { d.enabled = false }
-                })
-            }
-            if d.enabled {
-                HLine()
+            if g == .weather {
                 RowItem(.pin, "Weather cities", d.cities.joined(separator: ", "),
                         onClick: { citiesDraft = d.cities.joined(separator: ", "); askCities = true }, square: true) { Chevron() }
                 HLine()
@@ -592,22 +595,23 @@ struct DiscreetCard: View {
                     PToggle(LiveWeather.shared.enabled, { LiveWeather.shared.enabled = $0 })
                 }
                 HLine()
+            }
+            // the calculator has no text box, so no help word (the board's 911 button still works)
+            if g != .calculator {
                 RowItem(.phone, "Emergency contact",
-                        d.hasContact ? "\(d.contactName.isEmpty ? d.contactPhone : d.contactName) · search \(d.helpCity)" : "Text someone from the weather app",
+                        d.hasContact ? "\(d.contactName.isEmpty ? d.contactPhone : d.contactName) · search \(d.helpCity)"
+                                     : "Text someone from the \(g.title.lowercased()) search",
                         onClick: { editContact = true }, square: true) { Chevron() }
                 HLine()
-                RowItem(.edit, "Change code", "Type it in the weather search to get back in",
-                        onClick: { askCode = true }, square: true) { Chevron() }
-                VGap(10)
-                PillButton("Hide now", { d.hideAll() }, wide: true, style: .light, icon: .lock)
             }
+            RowItem(.edit, "Change code", g.unlockHow, onClick: { askCode = true }, square: true) { Chevron() }
+            VGap(10)
+            PillButton("Hide now", { d.hideAll() }, wide: true, style: .light, icon: .lock)
             VGap(8)
-            Text(d.enabled
-                 ? "Iris goes back to the weather screen every time you leave it. To get back in, search for your code. Hide also turns the companion into a power bank; your code turns it back. The companion keeps listening underneath. Forgot the code? Reinstalling Iris clears it, and your log with it."
-                 : "For when someone might look at your phone. Iris opens as a weather app; searching for your code brings it back.")
+            Text("To hide from anywhere: hold Sweep 2 s, or double-tap it. Iris goes back to \(g.asApp) every time you leave it. Hide also turns the companion into a power bank; your code turns it back. The companion keeps listening underneath. Forgot the code? Reinstalling Iris clears it, and your log with it.")
                 .ts(.label, TextMid).fixedSize(horizontal: false, vertical: true)
         }
-        .modifier(DiscreetCodeAlert(shown: $askCode, hideAfter: false))
+        .modifier(DiscreetCodeAlert(shown: $askCode, hideAfter: false, digits: g == .calculator))
         .alert("Weather cities", isPresented: $askCities) {
             TextField("Cities, separated by commas", text: $citiesDraft)
             Button("Save") {
@@ -645,11 +649,11 @@ struct EmergencyContactSheet: View {
                 } header: { Text("Who to text") }
                 Section {
                     TextField("A city name, e.g. Lisbon", text: $city).autocorrectionDisabled().textInputAutocapitalization(.words)
-                } header: { Text("Help city") } footer: {
+                } header: { Text("Help word") } footer: {
                     Text(!cityOk ? "Use letters only, 3 or more."
                          : clash ? "Pick a city that isn't in your weather list."
                          : isCode ? "That's your unlock code. Pick a different city."
-                         : "Search for this city in the weather app to open a text to your contact with the message below. You still press Send. Afterwards the screen shows that city's weather, like any search.")
+                         : "Search for this word in the notes or weather app to open a text to your contact with the message below. You still press Send. Afterwards the search looks like any other.")
                 }
                 Section {
                     TextField("Message", text: $message, axis: .vertical).lineLimit(2...5)
@@ -685,11 +689,14 @@ struct EmergencyContactSheet: View {
     }
 }
 
-/// "Choose a code" (twice, 4-20 letters or digits), shared by Profile's Discreet mode switch and the tab
-/// bar's Hide item. hideAfter: the Hide item turns discreet mode on and hides at once.
+/// "Choose a code" (twice), shared by Display's switch and disguise picker and the Sweep tab's hide
+/// gesture. hideAfter: the gesture turns discreet mode on and hides at once. digits: for the
+/// calculator, digits only (2026-12-06); `then` runs after a good code is saved (picking Calculator).
 struct DiscreetCodeAlert: ViewModifier {
     @Binding var shown: Bool
     let hideAfter: Bool
+    var digits = false
+    var then: (() -> Void)? = nil
     @State private var code = ""
     @State private var again = ""
     @State private var error = false
@@ -697,23 +704,28 @@ struct DiscreetCodeAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         let d = Discreet.shared
+        let how = digits ? Disguise.calculator.unlockHow : d.disguise.unlockHow
         content
             .onChange(of: shown) { _, on in if on { code = ""; again = "" } }
             .alert("Choose a code", isPresented: $shown) {
-                SecureField("A word or number", text: $code).textInputAutocapitalization(.never).autocorrectionDisabled()
+                SecureField(digits ? "4 to 20 digits" : "A word or number", text: $code).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .keyboardType(digits ? .numberPad : .default)
                 SecureField("Same code again", text: $again).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .keyboardType(digits ? .numberPad : .default)
                 Button(hideAfter ? "Save and hide" : "Save") {
                     if let clash = d.codeClash(code) { errorText = clash; error = true }
+                    else if digits && !Discreet.norm(code).allSatisfy(\.isNumber) { errorText = "The calculator can only take digits."; error = true }
                     else if Discreet.validCode(code) && Discreet.norm(code) == Discreet.norm(again) {
                         d.setCode(code); d.enabled = true
+                        then?()
                         if hideAfter { d.hideAll() }
-                    } else { errorText = "Use 4 to 20 letters or numbers, the same in both boxes."; error = true }
+                    } else { errorText = "Use 4 to 20 \(digits ? "digits" : "letters or numbers"), the same in both boxes."; error = true }
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(hideAfter
-                     ? "Iris will turn into a weather app. To get back in, type this code in its search box."
-                     : "You'll type it into the weather app's search box to open Iris.")
+                     ? "Iris will look like \(d.disguise.asApp). To get back in: \(how.prefix(1).lowercased() + how.dropFirst())"
+                     : "To open Iris: \(how.prefix(1).lowercased() + how.dropFirst())")
             }
             .alert("Can't use that code", isPresented: $error) {
                 Button("Try again") { shown = true }

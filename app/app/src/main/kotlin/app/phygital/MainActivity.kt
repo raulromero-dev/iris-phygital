@@ -11,7 +11,24 @@ import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.clickable
@@ -95,7 +112,8 @@ class MainActivity : ComponentActivity(), LinkListener {
         FollowCheck.init(this)
         KnownDevices.init(this)
         Companions.init(this)
-        Discreet.init(this)                       // discreet mode: may open on the weather decoy (Discreet.kt)
+        Discreet.init(this)                       // discreet mode: may open on the decoy (Discreet.kt)
+        DecoyNotes.init(this)                     // the Notes decoy's own notes (Decoys.kt, Draft 4)
         LiveWeather.init(this)                    // the decoy's live weather setting and cache (Weather.kt)
         Discreet.sendToBoard = { link?.send(it) } // Hide also disguises the board (DISCREET,1); the code turns it back
         Discreet.askLocation = {                  // emergency text's location: asked from its dialog only
@@ -124,10 +142,11 @@ class MainActivity : ComponentActivity(), LinkListener {
         if (FollowCheck.shouldResume() && !FollowCheck.running.value) FollowCheck.start(FollowPreset.NORMAL)
         setContent {
             PhygitalTheme {
-                // discreet mode: the weather decoy covers everything, welcome screen included
+                // discreet mode: the decoy (Notes, Calculator or Weather, Decoys.kt) covers everything,
+                // welcome screen included
                 val hidden by Discreet.hidden.collectAsStateWithLifecycle()
                 // the board's 911 countdown (Discreet.kt) covers everything, the decoy included
-                if (hidden) { WeatherDecoy(); SosOverlay(); return@PhygitalTheme }
+                if (hidden) { DecoyView(); SosOverlay(); return@PhygitalTheme }
                 var welcomed by remember { mutableStateOf(scripted || prefs.getBoolean("welcomed", false)) }
                 if (!welcomed) {
                     WelcomeScreen { prefs.edit().putBoolean("welcomed", true).apply(); welcomed = true }
@@ -143,7 +162,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                 var exporting by remember { mutableStateOf(false) }
                 val phase by SweepRun.phase.collectAsStateWithLifecycle()
                 val found by SweepRun.found.collectAsStateWithLifecycle()
-                val tabs = listOf("Sweep" to Ic.SWEEP, "Log" to Ic.LOG, "Help" to Ic.HELP, "Profile" to Ic.PROFILE) +
+                val tabs = listOf("Sweep" to Ic.SWEEP, "Log" to Ic.LOG, "Help" to Ic.HELP, "Settings" to Ic.PROFILE) +
                     if (debug) listOf("Debug" to Ic.INFO) else emptyList()
                 if (tab >= tabs.size) tab = 0
                 BackHandler(enabled = sub != null) { sub = if (sub == "heat") toolFrom else null }
@@ -179,21 +198,40 @@ class MainActivity : ComponentActivity(), LinkListener {
                             "Log" -> entry?.let { e -> EntryScreen(e, onBack = { entry = null }, onPhoto = ::takePhoto, onShare = ::shareEntry) }
                                 ?: LogScreen(onExport = { exporting = true }, onEntry = { entry = it })
                             "Help" -> HelpScreen(onDial = ::dial, onText = ::sms, onLink = ::openUrl)
-                            "Profile" -> ProfileScreen(actions)
+                            "Settings" -> ProfileScreen(actions)   // Draft 4 names the fourth tab Settings
                             "Debug" -> DebugScreen(onConnect = { pair() }, onSend = { link?.send(it) })
                         }
                         if (exporting) ExportSheet(actions) { exporting = false }
-                        // Discreet mode's Hide (2026-11-23): last item of the tab bar, which floats over every
-                        // screen, so it is one tap from anywhere. Not a page: it turns the app into the weather
-                        // decoy (Discreet.kt), or asks for a code first if none is set. (The thermal view
-                        // was full screen for a while on 2026-12-01; it is a normal page again.)
+                        // Hide (Draft 4 f31, 2026-12-06; was a Hide item at the end of the tab bar since
+                        // 2026-11-23): hold the Sweep tab 2 s (a ring fills, "Keep holding…") or double-tap
+                        // it. The tab bar floats over every screen, so it still works from anywhere, and a
+                        // gesture on a tab someone taps anyway is less of a giveaway than a lock button. It
+                        // turns the app into the decoy (Discreet.kt), or asks for a code first if none is set.
                         var setupDiscreet by remember { mutableStateOf(false) }
-                        TabBar(tabs + ("Hide" to Ic.LOCK), tab, Modifier.align(Alignment.BottomCenter),
-                                badge = if (phase != SweepRun.Phase.IDLE) found.size else 0) { i ->
-                                if (i == tabs.size) { if (Discreet.enabled.value) Discreet.hideAll() else setupDiscreet = true }
-                                else { tab = i; sub = null; entry = null }
+                        var holding by remember { mutableStateOf(false) }
+                        var lastSweepTap by remember { mutableStateOf(0L) }
+                        val holdProgress = remember { Animatable(0f) }
+                        val scope = rememberCoroutineScope()
+                        val hide = { if (Discreet.enabled.value) Discreet.hideAll() else setupDiscreet = true }
+                        TabBar(tabs, tab, Modifier.align(Alignment.BottomCenter),
+                                badge = if (phase != SweepRun.Phase.IDLE) found.size else 0,
+                                onHolding = { on ->
+                                    holding = on
+                                    scope.launch {
+                                        if (on) holdProgress.animateTo(1f, tween(HIDE_HOLD_MS - HIDE_HOLD_SHOW_MS, easing = LinearEasing))
+                                        else holdProgress.snapTo(0f)
+                                    }
+                                },
+                                onHeld = { holding = false; scope.launch { holdProgress.snapTo(0f) }; hide() }) { i ->
+                                if (i == 0) {
+                                    val now = System.currentTimeMillis()
+                                    if (now - lastSweepTap < 350) { lastSweepTap = 0L; hide(); return@TabBar }
+                                    lastSweepTap = now
+                                }
+                                tab = i; sub = null; entry = null
                             }
-                        if (setupDiscreet) DiscreetCodeDialog(hideAfter = true) { setupDiscreet = false }
+                        if (holding) HideHold(holdProgress.value, tabs.size)
+                        if (setupDiscreet) DiscreetCodeDialog(hideAfter = true, digits = Discreet.disguise.value == Disguise.CALCULATOR) { setupDiscreet = false }
                         // pairing (Draft 3 01b-pair-searching): a full screen over everything, as the picker was a dialog
                         val picking by AppState.picking.collectAsStateWithLifecycle()
                         if (picking) {
@@ -439,7 +477,29 @@ val TAB_BAR_SPACE = 104.dp
 // v2, 2026-11-30; Compose has no backdrop blur without a library, so it is a dark tint instead of
 // frosted glass). White icons, the selected one in a faint pill, label under it.
 @Composable
-fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Modifier, badge: Int = 0, onSelect: (Int) -> Unit) {
+fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Modifier, badge: Int = 0,
+           onHolding: (Boolean) -> Unit = {}, onHeld: () -> Unit = {}, onSelect: (Int) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val holdingCb by rememberUpdatedState(onHolding)
+    val heldCb by rememberUpdatedState(onHeld)
+    val selectCb by rememberUpdatedState(onSelect)
+    // the Sweep tab's hide gesture (Draft 4): a press shows the ring after HIDE_HOLD_SHOW_MS (so a tap
+    // doesn't flash it) and hides at HIDE_HOLD_MS; a release before that is an ordinary tap.
+    val sweepPress = Modifier.pointerInput(Unit) {
+        var held = false
+        detectTapGestures(
+            onPress = {
+                held = false
+                val job = scope.launch {
+                    delay(HIDE_HOLD_SHOW_MS.toLong()); holdingCb(true)
+                    delay((HIDE_HOLD_MS - HIDE_HOLD_SHOW_MS).toLong()); held = true; heldCb()
+                }
+                tryAwaitRelease()
+                job.cancel()
+                if (!held) holdingCb(false)
+            },
+            onTap = { if (!held) selectCb(0) })
+    }
     Row(
         modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth()
             .shadow(12.dp, Pill, clip = false)
@@ -449,7 +509,7 @@ fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Mod
     ) {
         tabs.forEachIndexed { i, (name, ic) ->
             val on = i == selected
-            Column(Modifier.weight(1f).clickable { onSelect(i) }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f).then(if (i == 0) sweepPress else Modifier.clickable { onSelect(i) }), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.background(if (on) Color.White.copy(alpha = 0.12f) else Color.Transparent, Pill).padding(horizontal = 18.dp, vertical = 5.dp)) {
                     Ico(ic, if (on) TextHi else TextMid, 22.dp)
                     // Draft 3: the number of devices this sweep found, on the Sweep tab
@@ -458,6 +518,44 @@ fun TabBar(tabs: List<Pair<String, Ic>>, selected: Int, modifier: Modifier = Mod
                 }
                 Text(name, fontSize = 12.sp, color = if (on) TextHi else TextMid, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
             }
+        }
+    }
+}
+
+const val HIDE_HOLD_MS = 2000        // hold the Sweep tab this long to hide (Draft 4 f31)
+const val HIDE_HOLD_SHOW_MS = 200    // the ring shows only after this, so a plain tap doesn't flash it
+
+/** Draft 4 f31: while the Sweep tab is held, the page dims and a ring fills over 2 s; "Keep holding…"
+ *  says what letting it fill does. Draws no touch handling, so the press stays on the tab.
+ *  Port of HideHold in PhygitalApp.swift. */
+@Composable
+fun HideHold(progress: Float, tabs: Int) {
+    val on by Discreet.enabled.collectAsStateWithLifecycle()
+    val g by Discreet.disguise.collectAsStateWithLifecycle()
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))) {
+        Column(Modifier.align(Alignment.Center).padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val sw = 6.dp.toPx(); val r = Size(size.width - sw, size.height - sw); val o = Offset(sw / 2, sw / 2)
+                    drawArc(Color.White.copy(alpha = 0.15f), 0f, 360f, false, o, r, style = Stroke(sw))
+                    drawArc(Accent, -90f, 360f * progress, false, o, r, style = Stroke(sw, cap = StrokeCap.Round))
+                }
+                Ico(Ic.SHIELD, TextHi, 34.dp)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("Keep holding…", color = TextHi, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(14.dp))
+            Text(if (on) "Iris will lock and look like ${g.asApp}. Logs stay hidden until you unlock."
+                 else "Then choose a code: Iris will look like ${g.asApp} until you type it.",
+                color = TextHi, fontSize = 15.sp, textAlign = TextAlign.Center)
+        }
+        // the hint and a ring around the Sweep tab, where the finger is
+        val w = (maxWidth - 36.dp) / maxOf(tabs, 1)
+        Column(Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 12.dp).offset(y = 2.dp)) {
+            Text("Hold Sweep 2 s, or double-tap", color = TextHi, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.background(Accent, CircleShape).padding(horizontal = 12.dp, vertical = 7.dp))
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.padding(start = 18.dp + w / 2 - 42.dp).size(84.dp).border(2.dp, Accent, CircleShape))
         }
     }
 }

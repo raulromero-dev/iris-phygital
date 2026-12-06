@@ -5,6 +5,58 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-06 · Aaron (with Claude) · board/sweep-handover · Phone UI to Draft 4 (decoys, hide gesture, Log per window, Help, Settings)
+
+Why: Aaron's Draft 4 phone frames (exported 2026-12-05, `docs/design/draft4-2026-12-05/`, its
+README has the frame map, the diff and the decisions). Behaviour changes were asked and answered by
+Aaron on 2026-12-06; the rest follows Draft 3 as built. Both apps, one Swift file per Kotlin file.
+- **Hide**: hold the Sweep tab 2 s (the page dims, a ring fills, "Keep holding…", f31) or
+  double-tap it (within 0.35 s). Replaces the Hide item at the end of the tab bar. With no code
+  yet it asks for one first. `TabBar` + `HideHold` in `MainActivity.kt` / `PhygitalApp.swift`.
+- **Three disguises** (`Disguise` in `Discreet.kt/.swift`: Notes, Calculator, Weather; Clock in the
+  frames is not built), picked in the new **Settings → Display** page (f28). New `Decoys.kt/.swift`:
+  `DecoyView` switches between the Notes decoy (f32: notes kept on the phone, seeded with five
+  ordinary notes; the code typed in its search + Search unlocks, the help word opens the text to the
+  emergency contact), the Calculator decoy (a working calculator; the code typed as digits then =
+  unlocks; no help word, as it has no text box) and the old Weather decoy. The calculator needs a
+  digits-only code: picking it with a letters code (or one set before today, unknown) asks for a new
+  one first (`codeDigits`). App icons: Android launcher aliases `LauncherNotes` / `LauncherCalculator`
+  (with name), iOS alternate icons `NotesIcon` / `CalculatorIcon` (iOS keeps the name Iris and shows
+  its own "icon changed" alert). Default for new installs: Notes; existing discreet users keep Weather.
+- Notification wording while disguised comes from the disguise (`alert`, `quiet`): weather alerts
+  for Weather, "Reminder · You have 1 new reminder" for Notes and Calculator (follow check, sweep,
+  the board's SOS while away).
+- **SOS in discreet mode**: the board's 911 countdown now looks like the disguise's own banner
+  (`DisguisedSos`: Dismiss = cancel, Open = call/text now) instead of the plain Iris countdown. A buzz
+  on the board is a follow-up (no firmware tonight).
+- **Help** (f23): adds RAINN (1-800-656-4673) and the footnote "Calls show up in your phone's call
+  history…". Text 911 and the safety-plan / protective-order links stay (Aaron).
+- **Log per window** (f19-f22): 24 h a time-of-day strip, 7 days day dots, 30 days ticks plus a
+  "Usually…" line from 5 days on, All "Seen with you since…", a weekly bar chart with an "N× more
+  often" pill only when 4+ full weeks show at least a doubling, and stops as "Stop N". Avoids the
+  word "Followed" (reads as a verdict). The follow record keeps **60 days** (was 14,
+  `Follow.kt/.swift` KEEP_S). `FollowTrack` now carries its spans (`FollowBook.kt`), so the Log reads
+  them instead of re-reading the record files. New `LogStatsTest` (10 tests).
+- **Thermal**: one wide row (round icon, "Thermal / See warm electronics", DEVICE chip, arrow) under
+  the found list on Sweep and Locate (`ToolTile` in `Draft3Ui`). It stays a normal page.
+- **Settings** (f24-f30): the fourth tab is called Settings; Sweep row "N of 2 checks on"; Sweep
+  settings lose "While you sweep" (Sound = Notifications' Haptics only; the device's Haptics toggle
+  moved to Device); Notifications' preview follows the disguise; Data & Privacy puts the export
+  choices on the page (remembered) with a DOWNLOAD MY DATA button; the Discreet mode card moved into
+  Display (rows: weather cities and live weather for Weather only, emergency contact except for
+  Calculator, change code, Hide now). "Help city" is now "Help word".
+- Not built (as in Draft 3): accounts (Sign in, Your Account), the in-app pairing keypad, IR glint,
+  full-screen thermal, Auto-lock, Hide photos from gallery, Weekly summary.
+- Frames converted to JPG (37 MB → 4 MB; `full.jpg` cut to 3200 px wide).
+- Tested: Android `./gradlew assembleDebug testDebugUnitTest` pass. iOS simulator build via
+  `tools/bridge.py --replay … --sos-after 25`: hold and double-tap hide, Notes decoy (search 1234
+  unlocks), Calculator decoy (12+3=15; 1234= unlocks), disguised SOS banner, Display page, Log 7 days
+  and All, Settings tab. NOT tested: the Android screens on an emulator or phone (no emulator on this
+  Mac), the icon swap on a real home screen, the Log's All view with a real 60-day follow record.
+- Known: on iOS, picking a disguise and hiding at once can show the system's "icon changed" alert
+  over the decoy (iOS shows it on its own schedule).
+- Next: the board buzz for SOS in discreet mode; maybe Clock as a fourth disguise.
+
 ## 2026-12-05 · Aaron (with Claude) · claude/sweet-swirles-43c21b · Apps act on the board's 911 pill (SOS line)
 
 Why: the board's restyled touch screen has a 911 pill (branch board/ui-frames-2026-12-05). The

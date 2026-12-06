@@ -207,8 +207,10 @@ object SweepRun {
         val discreet = Discreet.enabled.value
         val open = PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(c, if (Prefs.quiet.value) QUIET else CHANNEL).setSmallIcon(if (discreet) android.R.drawable.ic_menu_day else android.R.drawable.ic_dialog_info)
-            .setContentTitle(if (discreet) "Weather" else title).setContentText(if (discreet) "Forecast updated." else body)
-            .setStyle(Notification.BigTextStyle().bigText(if (discreet) "Forecast updated." else body))
+            // worded as the disguise picked in Display (2026-12-06)
+            .setContentTitle(if (discreet) Discreet.disguise.value.quiet.first else title)
+            .setContentText(if (discreet) Discreet.disguise.value.quiet.second else body)
+            .setStyle(Notification.BigTextStyle().bigText(if (discreet) Discreet.disguise.value.quiet.second else body))
             .setContentIntent(open).setAutoCancel(true).build()
         c.getSystemService(NotificationManager::class.java)?.notify((title + body).hashCode(), n)
     }

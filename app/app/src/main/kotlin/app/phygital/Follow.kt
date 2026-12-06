@@ -44,7 +44,7 @@ import java.util.Locale
 //
 // The record (2026-12-01, Raul: "not just a demo, build the record"): the Normal check is now a
 // running record on the phone, the FUSION.md §5b plan's sighting log. It
-//   - saves stops, visits and each tracker's spans (FollowBook.kt) in files/follow/, 14 days,
+//   - saves stops, visits and each tracker's spans (FollowBook.kt) in files/follow/, 60 days (14 until 2026-12-06),
 //   - continues where it left off when the app is reopened (stops keep their numbers, so coming back
 //     to yesterday's café is the same stop), and resumes by itself if it was running,
 //   - runs with the screen off: a foreground service (FollowService.kt) keeps the process, the
@@ -64,7 +64,7 @@ data class FollowStopInfo(val id: Int, val firstAt: Double, val lat: Double?, va
 
 object FollowCheck {
     private const val GAP_S = 60.0                  // sightings closer than this count as continuous
-    private const val KEEP_S = 14 * 86400.0         // the record keeps 14 days (FUSION.md §5b)
+    private const val KEEP_S = 60 * 86400.0         // the record keeps 60 days (Aaron, 2026-12-06: was 14; the Log's 30 days and All need more)
     private const val CHANNEL = "follow"
 
     val running = MutableStateFlow(false)
@@ -268,7 +268,7 @@ object FollowCheck {
 
     private fun spanOf(o: JSONObject) = FollowSpan(o.getDouble("s"), o.getDouble("e"), if (o.has("stop")) o.getInt("stop") else null)
 
-    /** Reads the record and drops anything older than 14 days (files are rewritten when they shrink). */
+    /** Reads the record and drops anything older than KEEP_S (60 days) (files are rewritten when they shrink). */
     private fun loadRecord() {
         val now = System.currentTimeMillis() / 1000.0
         val from = now - KEEP_S
@@ -299,7 +299,7 @@ object FollowCheck {
             val st = o.optJSONArray("stops")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() } ?: emptySet()
             CellEpisode(o.getInt("mhz"), o.getDouble("s"), o.getDouble("e"), o.getInt("rounds"), o.getDouble("rise").toFloat(), st, true)
         }.getOrNull() }
-        // 14 days: prune in memory, then rewrite the files that held older rows
+        // KEEP_S: prune in memory, then rewrite the files that held older rows
         book.prune(from)
         visits.removeAll { it.end < from }
         val keptEps = eps.filter { it.end >= from }
@@ -382,8 +382,9 @@ object FollowCheck {
         if (Build.VERSION.SDK_INT >= 33 &&
             c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val discreet = Discreet.enabled.value
-        val title = if (discreet) "Weather alert" else "An unknown tracker may be following you"
-        val body = if (discreet) "Conditions are changing near you. Open the app for details."
+        // worded as the disguise picked in Display (2026-12-06: Notes, Calculator or Weather)
+        val title = if (discreet) Discreet.disguise.value.alert.first else "An unknown tracker may be following you"
+        val body = if (discreet) Discreet.disguise.value.alert.second
                    else "${t.name} has been with you at ${t.stops} places over ${(t.timeWithS / 60).toInt()} min. Open Iris to find it."
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE)

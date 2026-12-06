@@ -63,7 +63,7 @@
             android:name=".FollowService"
             android:exported="false"
             android:foregroundServiceType="location|connectedDevice" />
-        <!-- The launcher entry (2026-11-24): two aliases of MainActivity, one enabled at a time.
+        <!-- The launcher entry (2026-11-24): aliases of MainActivity, one enabled at a time.
              Discreet mode (Discreet.kt applyLauncher) swaps to "Weather" with a weather icon and
              back. The scripted launch (am start -n app.phygital/.MainActivity) still works. -->
         <activity-alias
@@ -82,6 +82,33 @@
             android:label="Weather"
             android:icon="@mipmap/ic_weather"
             android:roundIcon="@mipmap/ic_weather"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Draft 4 (2026-12-06): the Notes and Calculator disguises, picked in Settings → Display. -->
+        <activity-alias
+            android:name=".LauncherNotes"
+            android:targetActivity=".MainActivity"
+            android:label="Notes"
+            android:icon="@mipmap/ic_notes"
+            android:roundIcon="@mipmap/ic_notes"
+            android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherCalculator"
+            android:targetActivity=".MainActivity"
+            android:label="Calculator"
+            android:icon="@mipmap/ic_calc"
+            android:roundIcon="@mipmap/ic_calc"
             android:exported="true"
             android:enabled="false">
             <intent-filter>

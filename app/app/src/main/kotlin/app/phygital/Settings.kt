@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +42,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 // -data-privacy-alt and -export-sheet. Not built: account frames (no accounts), Display (Hide stays as is).
 // The app's rows that have no frame (room, my devices, trusted contact, Debug, Discreet mode) follow
 // under "More". Port: Settings.swift.
+// Draft 4 (2026-12-06, frames f24, f26-f30): the tab is called Settings; Display is built (discreet
+// mode's disguise: Notes, Calculator or Weather, and its code/contact rows, which were a card on this
+// page); Sweep settings lose "While you sweep" (Sound is Notifications' Haptics only, the device's
+// haptics moved to Device); Data & Privacy puts the export choices on the page (f30).
 
 class ProfileActions(
     val onPair: () -> Unit, val onForget: () -> Unit, val onSwitch: () -> Unit, val onSend: (String) -> Unit,
@@ -55,6 +61,7 @@ fun ProfileScreen(a: ProfileActions) {
         "sweep" -> SweepSettings(a) { page = null }
         "notify" -> NotifySettings(a) { page = null }
         "privacy" -> PrivacySettings(a) { page = null }
+        "display" -> DisplaySettings { page = null }
         "mine" -> MineScreen { page = null }
         else -> SettingsHome(a) { page = it }
     }
@@ -86,8 +93,9 @@ private fun SettingsHome(a: ProfileActions, open: (String) -> Unit) {
     val link by AppState.link.collectAsStateWithLifecycle()
     val chosen by Companions.chosen.collectAsStateWithLifecycle()
     val thermal by Prefs.thermal.collectAsStateWithLifecycle()
-    val haptics by Prefs.haptics.collectAsStateWithLifecycle()
     val quiet by Prefs.quiet.collectAsStateWithLifecycle()
+    val discreet by Discreet.enabled.collectAsStateWithLifecycle()
+    val disguise by Discreet.disguise.collectAsStateWithLifecycle()
     val debug by AppState.debug.collectAsStateWithLifecycle()
     val room by AppState.room.collectAsStateWithLifecycle()
     val known by KnownDevices.list.collectAsStateWithLifecycle()
@@ -111,12 +119,16 @@ private fun SettingsHome(a: ProfileActions, open: (String) -> Unit) {
         }
         GlassCard(pad = 16) {
             Eyebrow("Preferences", TextHi)
-            val on = 1 + (if (thermal) 1 else 0) + (if (haptics) 1 else 0)
-            PrefRow(Ic.SWEEP, "Sweep", "$on of 3 checks on", { open("sweep") }) {
-                listOf(Ic.WIFI to true, Ic.THERMO to thermal, Ic.VIBRATE to haptics).forEach { (ic, v) ->
+            val on = 1 + (if (thermal) 1 else 0)
+            PrefRow(Ic.SWEEP, "Sweep", "$on of 2 checks on", { open("sweep") }) {
+                listOf(Ic.WIFI to true, Ic.THERMO to thermal).forEach { (ic, v) ->
                     Box(Modifier.size(34.dp).background(if (v) Color.White.copy(alpha = 0.16f) else Color.Transparent, CircleShape)
                         .border(1.dp, Color.White.copy(alpha = if (v) 0f else 0.3f), CircleShape), contentAlignment = Alignment.Center) { Ico(ic, if (v) TextHi else TextLo, 16.dp) }
                 }
+            }
+            Divider()
+            PrefRow(Ic.DEVICE, "Display", if (discreet) "App icon disguised as ${disguise.title}" else "Iris looks like Iris", { open("display") }) {
+                if (discreet) DisguiseArt(disguise, 30.dp)
             }
             Divider()
             PrefRow(Ic.BELL, "Notifications", if (quiet) "Haptics only, no sound" else "Sound and banners", { open("notify") }) {
@@ -140,7 +152,6 @@ private fun SettingsHome(a: ProfileActions, open: (String) -> Unit) {
             Divider()
             RowItem(Ic.INFO, "Debug", "Raw lines and transport", square = true) { Toggle(debug, { AppState.debug.value = it }) }
         }
-        DiscreetCard()
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Ico(Ic.LOCK, TextMid, 14.dp); Spacer(Modifier.width(6.dp))
             Text("Iris · listens only · your log stays on this phone", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
@@ -238,6 +249,13 @@ private fun DeviceSettings(a: ProfileActions, onBack: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text("What it shows on its own screen. Tap to switch.", style = MaterialTheme.typography.labelMedium)
         }
+        // from Sweep settings' "While you sweep" (gone in Draft 4): the device's own buzz
+        val haptics by Prefs.haptics.collectAsStateWithLifecycle()
+        GlassCard(pad = 12) {
+            RowItem(Ic.VIBRATE, "Haptics", "The device pulses faster as signals get stronger", square = true) {
+                Toggle(haptics, { Prefs.set(Prefs.haptics, it) }, enabled = connected)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionButton("Find device", { a.onSend("PING") }, Modifier.weight(1f), Btn.GHOST, Ic.VIBRATE, enabled = connected)
             ActionButton("Unpair", { unpair = true }, Modifier.weight(1f), Btn.GHOST, Ic.LINK, enabled = chosen != null || connected)
@@ -258,8 +276,6 @@ private fun Fact2(k: String, v: String) {
 @Composable
 private fun SweepSettings(a: ProfileActions, onBack: () -> Unit) {
     val thermal by Prefs.thermal.collectAsStateWithLifecycle()
-    val haptics by Prefs.haptics.collectAsStateWithLifecycle()
-    val quiet by Prefs.quiet.collectAsStateWithLifecycle()
     val alwaysOn by Prefs.alwaysOn.collectAsStateWithLifecycle()
     val link by AppState.link.collectAsStateWithLifecycle()
     Page {
@@ -267,17 +283,9 @@ private fun SweepSettings(a: ProfileActions, onBack: () -> Unit) {
         GlassCard(pad = 16) { DeviceRow(null) }
         GlassCard(pad = 12) {
             Eyebrow("What Iris checks", TextHi)
-            RowItem(Ic.WIFI, "Wi-Fi + BLE scan", "Cameras and trackers that transmit. Always on.", square = true) { Toggle(true, {}, enabled = false) }
+            RowItem(Ic.WIFI, "Wi-Fi + BLE scan", "Wireless signals from nearby devices. Always on.", square = true) { Toggle(true, {}, enabled = false) }
             Divider()
-            RowItem(Ic.THERMO, "Thermal", "From your Iris device", square = true) { Toggle(thermal, { Prefs.set(Prefs.thermal, it) }) }
-        }
-        GlassCard(pad = 12) {
-            Eyebrow("While you sweep", TextHi)
-            RowItem(Ic.VIBRATE, "Haptics", "The device pulses faster as signals get stronger", square = true) {
-                Toggle(haptics, { Prefs.set(Prefs.haptics, it) }, enabled = link == LinkState.CONNECTED)
-            }
-            Divider()
-            RowItem(Ic.SOUND, "Sound", "Off keeps it discreet", square = true) { Toggle(!quiet, { Prefs.set(Prefs.quiet, !it) }, enabled = link == LinkState.CONNECTED) }
+            RowItem(Ic.THERMO, "Thermal", "Hot spots from electronics", square = true) { Toggle(thermal, { Prefs.set(Prefs.thermal, it) }) }
         }
         GlassCard(pad = 16) {
             Eyebrow("Sweep mode", TextHi)
@@ -301,6 +309,7 @@ private fun NotifySettings(a: ProfileActions, onBack: () -> Unit) {
     val sweep by Prefs.notifySweep.collectAsStateWithLifecycle()
     val again by Prefs.notifySeenAgain.collectAsStateWithLifecycle()
     val discreet by Discreet.enabled.collectAsStateWithLifecycle()
+    val g by Discreet.disguise.collectAsStateWithLifecycle()
     Page {
         Header("Settings", "Notifications", onBack = onBack)
         GlassCard(pad = 16) {
@@ -309,23 +318,23 @@ private fun NotifySettings(a: ProfileActions, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp)).padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.size(46.dp).background(LightPill, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    Ico(if (discreet) Ic.HEAT else Ic.TARGET, CocoBlack, 24.dp)
+                    Ico(if (discreet) g.ic else Ic.TARGET, CocoBlack, 24.dp)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(if (discreet) "Weather" else "Iris", color = TextHi, fontSize = 18.sp, fontWeight = FontWeight.Medium)
-                    Text(if (discreet) "Forecast updated." else "Sweep finished · 2 devices to look at", style = MaterialTheme.typography.bodySmall)
+                    Text(if (discreet) g.quiet.first else "Iris", color = TextHi, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text(if (discreet) g.quiet.second else "Sweep finished · 2 devices to look at", style = MaterialTheme.typography.bodySmall)
                 }
                 Text("now", style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(8.dp))
-            Text(if (discreet) "Discreet mode is on: notifications look like a weather app's." else "With Discreet mode on, they look like a weather app's.",
+            Text(if (discreet) "Discreet mode is on: notifications look like ${g.asApp}'s." else "With discreet mode on (Display), they look like ${g.asApp}'s.",
                 style = MaterialTheme.typography.labelMedium)
         }
         GlassCard(pad = 12) {
             Eyebrow("Alerts", TextHi)
             RowItem(Ic.BELL, "Allow notifications", "Sweep results and new detections", square = true) { Toggle(notify, { Prefs.set(Prefs.notify, it); if (it) a.askNotify() }) }
             Divider()
-            RowItem(Ic.VIBRATE, "Haptics only", "Silent vibration, no sound. The device stays quiet too.", square = true) { Toggle(quiet, { Prefs.set(Prefs.quiet, it) }) }
+            RowItem(Ic.VIBRATE, "Haptics only", "No sound. The device stays quiet too.", square = true) { Toggle(quiet, { Prefs.set(Prefs.quiet, it) }) }
         }
         GlassCard(pad = 12) {
             Eyebrow("Send me", TextHi)
@@ -336,14 +345,20 @@ private fun NotifySettings(a: ProfileActions, onBack: () -> Unit) {
     }
 }
 
-// ---- Data & Privacy (05-profile-data-privacy-alt) and the export sheet
+// ---- Data & Privacy (Draft 4 f30) and the export sheet
 @Composable
 private fun PrivacySettings(a: ProfileActions, onBack: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val all by Log.entries.collectAsStateWithLifecycle()
-    var export by remember { mutableStateOf(false) }
+    // f30: what "Download my data" puts in, on the page (was a sheet from an Export row and a ZIP
+    // row). Remembered between visits; the Log's Export sheet still picks a range.
+    val ep = remember { ctx.getSharedPreferences("export", android.content.Context.MODE_PRIVATE) }
+    var pdf by remember { mutableStateOf(ep.getBoolean("pdf", true)) }
+    var csv by remember { mutableStateOf(ep.getBoolean("csv", true)) }
+    var photos by remember { mutableStateOf(ep.getBoolean("photos", true)) }
+    var notes by remember { mutableStateOf(ep.getBoolean("notes", true)) }
+    fun save(k: String, v: Boolean) = ep.edit().putBoolean(k, v).apply()
     var erase by remember { mutableStateOf(false) }
-    if (export) ExportSheet(a) { export = false }
     if (erase) AlertDialog(onDismissRequest = { erase = false }, containerColor = Solid,
         title = { Text("Erase all data?", style = MaterialTheme.typography.titleLarge) },
         text = { Text("Deletes the log, its photos and notes, and the follow record from this phone. This can't be undone.", style = MaterialTheme.typography.bodySmall) },
@@ -351,33 +366,111 @@ private fun PrivacySettings(a: ProfileActions, onBack: () -> Unit) {
         dismissButton = { TextButton(onClick = { erase = false }) { Text("Keep", color = Slate) } })
     Page {
         Header("Settings", "Data & Privacy", onBack = onBack)
-        GlassCard(pad = 16) {
-            Eyebrow("On this phone", TextHi)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(all.size to "Log entries", all.sumOf { it.photos.size } to "Photos", all.sumOf { it.notes.size } to "Notes").forEach { (n, l) ->
-                    Column(Modifier.weight(1f).background(Color.White.copy(alpha = 0.10f), RoundedCornerShape(18.dp)).padding(14.dp)) {
-                        Text("$n", color = TextHi, fontSize = 34.sp, fontWeight = FontWeight.Medium); Text(l, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Ico(Ic.LOCK, Good, 16.dp); Spacer(Modifier.width(8.dp)); Text("Stored only on this phone. Never uploaded.", style = MaterialTheme.typography.bodySmall, color = TextHi)
-            }
-        }
         GlassCard(pad = 12) {
             Eyebrow("Your data", TextHi)
-            RowItem(Ic.DOC, "Export report", "PDF evidence report or CSV", square = true) {
-                Text("Export", color = TextHi, modifier = Modifier.background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(999.dp))
-                    .clickable { export = true }.padding(horizontal = 14.dp, vertical = 8.dp))
-            }
+            RowItem(Ic.DOC, "PDF evidence report", "Summary, timeline, photos, and notes", square = true) { Toggle(pdf, { pdf = it; save("pdf", it) }) }
             Divider()
-            RowItem(Ic.DOWNLOAD, "Download my data", "Log, photos, notes and the follow record as a ZIP", onClick = { a.onExport(listOf(Exporter.zip(ctx))) }, square = true) { Chevron() }
+            RowItem(Ic.DOWNLOAD, "CSV data", "Every detection, for spreadsheets", square = true) { Toggle(csv, { csv = it; save("csv", it) }) }
+            Divider()
+            RowItem(Ic.CAMERA, "Include photos", "${all.sumOf { it.photos.size }} photos on this phone", square = true) { Toggle(photos, { photos = it; save("photos", it) }) }
+            Divider()
+            RowItem(Ic.SHIELD, "Include notes", "Only notes you wrote", square = true) { Toggle(notes, { notes = it; save("notes", it) }) }
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ico(Ic.LOCK, Good, 16.dp); Spacer(Modifier.width(8.dp))
+                Text("${all.size} log entries, stored only on this phone. Never uploaded.", style = MaterialTheme.typography.bodySmall, color = TextHi)
+            }
         }
+        ActionButton("Download my data", { a.onExport(Exporter.build(ctx, 0L, pdf, csv, photos, notes)) }, Modifier.fillMaxWidth(), Btn.DARK,
+            Ic.DOWNLOAD, enabled = (pdf || csv) && all.isNotEmpty())
         GlassCard(pad = 12) {
             RowItem(Ic.ALERT, "Erase all data", "Log, photos, and notes · can't be undone", onClick = { erase = true }, titleColor = AccentText, square = true,
                 iconBg = Accent.copy(alpha = 0.2f), iconTint = AccentText) { Chevron() }
+        }
+    }
+}
+
+// ---- Display (Draft 4 f28): discreet mode's disguise. Port of DisplaySettings in Settings.swift.
+@Composable
+private fun DisplaySettings(onBack: () -> Unit) {
+    val on by Discreet.enabled.collectAsStateWithLifecycle()
+    val g by Discreet.disguise.collectAsStateWithLifecycle()
+    val codeDigits by Discreet.codeDigits.collectAsStateWithLifecycle()
+    var askCode by remember { mutableStateOf(false) }
+    var askDigits by remember { mutableStateOf(false) }
+    if (askCode) DiscreetCodeDialog(hideAfter = false, digits = g == Disguise.CALCULATOR) { askCode = false }
+    if (askDigits) DiscreetCodeDialog(hideAfter = false, digits = true, then = { Discreet.setDisguise(Disguise.CALCULATOR) }) { askDigits = false }
+    Page {
+        Header("Settings", "Display", onBack = onBack)
+        GlassCard(pad = 12) {
+            // on asks for a code each time (as Profile's switch did): the code is the way back in
+            RowItem(Ic.LOCK, "Disguise app icon", "Iris shows up as the app you pick", square = true) {
+                Toggle(on, { if (it) askCode = true else Discreet.setEnabled(false) })
+            }
+        }
+        GlassCard(pad = 16) {
+            Eyebrow("Choose a disguise", TextHi)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth()) {
+                Disguise.values().forEach { d ->
+                    val sel = d == g
+                    Column(Modifier.weight(1f).clickable {
+                        // the calculator takes digits only: a code with letters (or one from before
+                        // 2026-12-06, unknown) is replaced first, then the disguise switches
+                        if (d == Disguise.CALCULATOR && on && !codeDigits) askDigits = true else Discreet.setDisguise(d)
+                    }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box {
+                            Box(Modifier.size(60.dp).background(if (sel) LightPill else Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+                                .border(2.dp, if (sel) Accent else Color.Transparent, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                                Ico(d.ic, if (sel) CocoBlack else TextHi, 26.dp)
+                            }
+                            if (sel) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(22.dp).background(Accent, CircleShape),
+                                contentAlignment = Alignment.Center) { Ico(Ic.CHECK, TextHi, 12.dp) }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(d.title, style = MaterialTheme.typography.bodySmall, color = if (sel) TextHi else TextMid)
+                    }
+                }
+            }
+        }
+        GlassCard(pad = 16) {
+            Eyebrow("On your home screen", TextHi)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(18.dp)).padding(vertical = 12.dp)) {
+                listOf("Photos", "Maps", "", "Mail").forEach { n ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (n.isEmpty()) DisguiseArt(g, 52.dp)
+                        else Box(Modifier.size(52.dp).background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp)))
+                        Spacer(Modifier.height(6.dp))
+                        // Android swaps the label with the icon (launcher aliases in the manifest)
+                        Text(if (n.isEmpty()) (if (on) g.title else "Iris") else n, style = MaterialTheme.typography.labelMedium, color = if (n.isEmpty()) TextHi else TextMid)
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text("The icon and its name change on your home screen (re-add the shortcut if it disappears). Iris opens as ${g.asApp}. To get back in: ${g.unlockHow.take(1).lowercase() + g.unlockHow.drop(1)}",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        if (on) DiscreetCard()
+    }
+}
+
+/** A disguise's home-screen icon, drawn like the launcher icons (res/drawable ic_notes_*, ic_calc_*). */
+@Composable
+fun DisguiseArt(g: Disguise, size: androidx.compose.ui.unit.Dp) {
+    val shape = RoundedCornerShape(size * 0.23f)
+    Box(Modifier.size(size).clip(shape).then(when (g) {
+        Disguise.NOTES -> Modifier.background(Color(0xFFF7F5ED))
+        Disguise.CALCULATOR -> Modifier.background(Color(0xFF292B2E))
+        Disguise.WEATHER -> Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF3D80D9), Color(0xFF8CC4F2))))
+    }), contentAlignment = if (g == Disguise.NOTES) Alignment.TopCenter else Alignment.Center) {
+        when (g) {
+            Disguise.NOTES -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(size * 0.35f).background(Color(0xFFF5C23B)))
+                repeat(3) { i -> Spacer(Modifier.height(size * 0.1f)); Box(Modifier.width(size * (if (i == 2) 0.34f else 0.5f)).height(maxOf(1.dp, size * 0.03f)).background(Color(0xFFC7C7C7))) }
+            }
+            Disguise.CALCULATOR -> Ico(Ic.CALCULATOR, Color(0xFFF2A33B), size * 0.55f)
+            Disguise.WEATHER -> Ico(Ic.SUN, Color(0xFFFFC72E), size * 0.6f)
         }
     }
 }

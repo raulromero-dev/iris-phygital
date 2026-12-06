@@ -29,10 +29,54 @@ import UserNotifications
 //    alert naming the app when the icon changes, so the change only happens while Iris is
 //    showing (Profile's switch, or the next unlock after a first Save and hide), never over the decoy.
 //
+// 2026-12-06 (Draft 4, Aaron): three disguises instead of one, picked in Settings → Display:
+//  - Notes (NotesDecoy): a notes list; typing the code in its search and pressing Search opens Iris,
+//    the help word opens the help text, anything else filters the notes like a real search.
+//  - Calculator (CalculatorDecoy): a working calculator; the code typed as digits, then "=", opens
+//    Iris. It needs a digits-only code (codeDigits), asked for when Calculator is picked. It has no
+//    help word (a calculator has no text to type): the board's 911 button still works over it.
+//  - Weather (WeatherDecoy): as before.
+//  Hide is a gesture now (hold the Sweep tab 2 s, or double-tap it; HideHold in PhygitalApp.swift),
+//  and every alert the app shows while disguised is worded as that disguise (Disguise.alert…).
+//
 // Not a security boundary against someone with the phone's files or a debugger: the code is a
 // salted SHA-256 in UserDefaults and a short PIN can be brute-forced offline. It is meant for a
 // glance over the shoulder or a quick look through the phone. Forgotten code: reinstall the app
 // (which also deletes the log), said in Profile.
+
+/// What Iris looks like in discreet mode (Draft 4, 2026-12-06). Clock (in the frames) is not built.
+enum Disguise: String, CaseIterable {
+    case notes, calculator, weather
+    var title: String { switch self { case .notes: "Notes"; case .calculator: "Calculator"; case .weather: "Weather" } }
+    /// "Iris will lock and look like a notes app."
+    var asApp: String { switch self { case .notes: "a notes app"; case .calculator: "a calculator"; case .weather: "a weather app" } }
+    /// The alternate home-screen icon (Assets.xcassets/<name>.appiconset).
+    var icon: String { switch self { case .notes: "NotesIcon"; case .calculator: "CalculatorIcon"; case .weather: "WeatherIcon" } }
+    var ic: Ic { switch self { case .notes: .doc; case .calculator: .calculator; case .weather: .sun } }
+    /// An alert's title and body while disguised (tracker following, the board's SOS while away).
+    var alert: (String, String) {
+        switch self {
+        case .weather: ("Weather alert", "Severe weather near you. Open the app for details.")
+        default: ("Reminder", "You have 1 new reminder.")
+        }
+    }
+    /// A quiet notification while disguised (a sweep finished): what the lock screen shows.
+    var quiet: (String, String) {
+        switch self {
+        case .weather: ("Weather", "Forecast updated.")
+        case .notes: ("Notes", "You have 1 new reminder")
+        case .calculator: ("Reminder", "You have 1 new reminder")
+        }
+    }
+    /// How the code is typed in, for Settings.
+    var unlockHow: String {
+        switch self {
+        case .notes: "Type your code in the notes search, then Search."
+        case .calculator: "Type your code as digits, then =."
+        case .weather: "Type your code in the city search."
+        }
+    }
+}
 
 @Observable
 final class Discreet: NSObject, CLLocationManagerDelegate {
@@ -40,6 +84,10 @@ final class Discreet: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored private let d = UserDefaults.standard
 
     var enabled: Bool { didSet { d.set(enabled, forKey: "discreet.on"); applyIcon() } }
+    var disguise: Disguise { didSet { d.set(disguise.rawValue, forKey: "discreet.disguise"); applyIcon() } }
+    /// The code is digits only, so the calculator can take it (set with the code; unknown for codes
+    /// chosen before 2026-12-06, which count as not digits and are asked for again).
+    var codeDigits: Bool { didSet { d.set(codeDigits, forKey: "discreet.codeDigits") } }
     var hidden: Bool                                   // showing the decoy right now
     /// The weather screen's saved cities, swiped between; the first is shown first.
     var cities: [String] { didSet { d.set(cities, forKey: "discreet.cities") } }
@@ -61,10 +109,14 @@ final class Discreet: NSObject, CLLocationManagerDelegate {
     // spaces, because the search box capitalises words; old digit codes hash the same as before.
     static let MIN_CODE = 4, MAX_CODE = 20
     static let DEFAULT_MESSAGE = "I need help. Please call me or come find me."
-    static let ICON = "WeatherIcon"                    // Assets.xcassets/WeatherIcon.appiconset
 
     private override init() {
         enabled = d.bool(forKey: "discreet.on")
+        // someone who set up the weather disguise before 2026-12-06 keeps it; new setups get Notes,
+        // Draft 4's default
+        disguise = Disguise(rawValue: d.string(forKey: "discreet.disguise") ?? "")
+            ?? (d.object(forKey: "discreet.on") != nil ? .weather : .notes)
+        codeDigits = d.bool(forKey: "discreet.codeDigits")
         // one city before 2026-11-24 ("discreet.city"); two big cities after it so the list looks used
         let old = d.string(forKey: "discreet.city") ?? "Boston"
         var list = d.stringArray(forKey: "discreet.cities") ?? [old, "New York", "Los Angeles"]
@@ -112,6 +164,7 @@ final class Discreet: NSObject, CLLocationManagerDelegate {
         let salt = UUID().uuidString
         d.set(salt, forKey: "discreet.salt")
         d.set(Self.hash(Self.norm(code), salt), forKey: "discreet.hash")
+        codeDigits = Self.norm(code).allSatisfy(\.isNumber)
     }
 
     /// From the decoy's search box: true (and unhide) only for the exact code.
@@ -171,7 +224,7 @@ final class Discreet: NSObject, CLLocationManagerDelegate {
         DispatchQueue.main.async {
             let app = UIApplication.shared
             guard app.supportsAlternateIcons, !self.hidden, app.applicationState == .active else { return }
-            let want: String? = self.enabled ? Self.ICON : nil
+            let want: String? = self.enabled ? self.disguise.icon : nil
             if app.alternateIconName != want { app.setAlternateIconName(want) { _ in } }
         }
     }
@@ -495,9 +548,9 @@ final class Sos {
     private func notifyAway() {
         let c = UNMutableNotificationContent()
         // discreet mode: worded like the decoy's other alerts (Follow.swift), so a glance shows weather
-        let discreet = Discreet.shared.enabled
-        c.title = discreet ? "Weather alert" : "Your board asked for help"
-        c.body = discreet ? "Severe weather near you. Open the app for details."
+        let discreet = Discreet.shared.enabled, (dt, db) = Discreet.shared.disguise.alert
+        c.title = discreet ? dt : "Your board asked for help"
+        c.body = discreet ? db
             : "Open Iris to \(text ? "text" : "call") \(who.isEmpty ? "your contact" : who)."
         c.sound = .default
         c.interruptionLevel = .timeSensitive
@@ -517,7 +570,26 @@ struct SosOverlay: View {
 
     var body: some View {
         let sos = Sos.shared, number = sos.number
-        VStack(spacing: 0) {
+        Group {
+            // discreet mode (2026-12-06): the disguise's own alert, same countdown (Decoys.swift)
+            if Discreet.shared.enabled {
+                DisguisedSos(left: left, hasNumber: !number.isEmpty, onCancel: { sos.cancel() },
+                             onGo: { if let m = sos.go() { onSms(m) } })
+            } else { plain }
+        }
+        // counts only while Iris is active: tel: opens only from the foreground, and the person
+        // should see the number it is about to reach
+        .onReceive(tick) { _ in
+            guard !number.isEmpty, phase == .active, left > 0 else { return }
+            left -= 1
+            if left == 0, let m = sos.go() { onSms(m) }
+        }
+        .sheet(isPresented: $setup) { SosSheet() }
+    }
+
+    private var plain: some View {
+        let sos = Sos.shared, number = sos.number
+        return VStack(spacing: 0) {
             Text("YOUR BOARD ASKED FOR HELP").font(.system(size: 14, weight: .semibold)).foregroundStyle(AccentText)
             VGap(24)
             if number.isEmpty {
@@ -548,14 +620,6 @@ struct SosOverlay: View {
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Solid.opacity(0.97))
-        // counts only while Iris is active: tel: opens only from the foreground, and the person
-        // should see the number it is about to reach
-        .onReceive(tick) { _ in
-            guard !number.isEmpty, phase == .active, left > 0 else { return }
-            left -= 1
-            if left == 0, let m = sos.go() { onSms(m) }
-        }
-        .sheet(isPresented: $setup) { SosSheet() }
     }
 }
 
