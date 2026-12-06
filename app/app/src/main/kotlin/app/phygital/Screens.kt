@@ -342,6 +342,8 @@ private val LINES = listOf(
     Triple("National Domestic Violence Hotline", "24/7 · or text START to 88788", "1-800-799-7233"),
     Triple("SafeLink · Massachusetts", "Statewide DV hotline · 24/7 · or dial 711", "1-877-785-2020"),
     Triple("VictimConnect Resource Center", "Stalking & crime victims · call or text", "1-855-484-2846"),
+    // Draft 4 (2026-12-06, f23): RAINN added (Aaron); 1-800-656-HOPE, the number on rainn.org
+    Triple("RAINN Sexual Assault Hotline", "24/7 · Confidential", "1-800-656-4673"),
 )
 private const val SAFETY_PLAN = "https://www.thehotline.org/plan-for-safety/"
 private const val PROTECTIVE_ORDERS = "https://www.mass.gov/how-to/request-an-abuse-prevention-order"
@@ -393,8 +395,15 @@ fun HelpScreen(onDial: (String) -> Unit, onText: (String) -> Unit, onLink: (Stri
                 }
             }
         }
+        // Draft 4 (f23): a call from Iris is an ordinary phone call, so it is in the call history
+        Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Ico(Ic.INFO, TextMid, 16.dp)
+            Text(CALL_HISTORY_NOTE, style = MaterialTheme.typography.bodySmall, color = TextMid)
+        }
     }
 }
+
+private const val CALL_HISTORY_NOTE = "Calls show up in your phone's call history. Clear it if someone else might check your phone."
 
 // Profile moved to Settings.kt (Draft 3, 2026-12-01).
 
@@ -554,46 +563,56 @@ fun CompanionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = Slate) } })
 }
 
-// ---------------------------------------------------------------- discreet mode (Profile)
-/** "Choose a code" (twice, 4-20 letters or digits), shared by Profile's Discreet mode switch and the tab
- *  bar's Hide item. hideAfter: the Hide item turns discreet mode on and hides at once.
- *  Port of DiscreetCodeAlert in Screens.swift. */
+// ---------------------------------------------------------------- discreet mode (Settings → Display)
+/** "Choose a code" (twice), shared by Display's switch and disguise picker and the Sweep tab's hide
+ *  gesture. hideAfter: the gesture turns discreet mode on and hides at once. digits: for the
+ *  calculator, digits only (Draft 4, 2026-12-06); [then] runs after a good code is saved (picking
+ *  Calculator). Port of DiscreetCodeAlert in Screens.swift. */
 @Composable
-fun DiscreetCodeDialog(hideAfter: Boolean, onClose: () -> Unit) {
+fun DiscreetCodeDialog(hideAfter: Boolean, digits: Boolean = false, then: (() -> Unit)? = null, onClose: () -> Unit) {
     var code by remember { mutableStateOf("") }
     var again by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    val digits = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, autoCorrectEnabled = false)
+    val g by Discreet.disguise.collectAsStateWithLifecycle()
+    val how = (if (digits) Disguise.CALCULATOR else g).unlockHow.let { it.take(1).lowercase() + it.drop(1) }
+    val kb = androidx.compose.foundation.text.KeyboardOptions(
+        keyboardType = if (digits) androidx.compose.ui.text.input.KeyboardType.NumberPassword else androidx.compose.ui.text.input.KeyboardType.Password,
+        autoCorrectEnabled = false)
     val dots = androidx.compose.ui.text.input.PasswordVisualTransformation()
     AlertDialog(onDismissRequest = onClose, containerColor = Solid,
         title = { Text("Choose a code", style = MaterialTheme.typography.titleLarge) },
         text = { Column {
-            Text(if (hideAfter) "Iris will turn into a weather app. To get back in, type this code in its search box."
-                 else "You'll type it into the weather app's search box to open Iris.", style = MaterialTheme.typography.bodySmall)
+            Text(if (hideAfter) "Iris will look like ${g.asApp}. To get back in: $how" else "To open Iris: $how",
+                style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(code, { code = it.filter(Char::isLetterOrDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("A word or number") },
-                keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(code, { code = it.filter(Char::isLetterOrDigit).take(Discreet.MAX_CODE) }, singleLine = true,
+                label = { Text(if (digits) "4 to 20 digits" else "A word or number") },
+                keyboardOptions = kb, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(again, { again = it.filter(Char::isLetterOrDigit).take(Discreet.MAX_CODE) }, singleLine = true, label = { Text("Same code again") },
-                keyboardOptions = digits, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
+                keyboardOptions = kb, visualTransformation = dots, modifier = Modifier.fillMaxWidth())
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Ember) }
         } },
         confirmButton = { TextButton(onClick = {
             val clash = Discreet.codeClash(code)
             if (clash != null) error = clash
+            else if (digits && !Discreet.norm(code).all(Char::isDigit)) error = "The calculator can only take digits."
             else if (Discreet.validCode(code) && Discreet.norm(code) == Discreet.norm(again)) {
-                Discreet.setCode(code); Discreet.setEnabled(true); onClose()
+                Discreet.setCode(code); Discreet.setEnabled(true)
+                then?.invoke()
+                onClose()
                 if (hideAfter) Discreet.hideAll()
-            } else error = "Use 4 to 20 letters or numbers, the same in both boxes."
+            } else error = "Use 4 to 20 ${if (digits) "digits" else "letters or numbers"}, the same in both boxes."
         }) { Text(if (hideAfter) "Save and hide" else "Save", color = Navy) } },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = Slate) } })
 }
 
-/** Turn the weather disguise on (choosing a code first), change the code, edit the decoy's
- *  cities, set the emergency contact and help city, or hide right now. See Discreet.kt for how
- *  it works and what it doesn't protect. Port of DiscreetCard in Screens.swift. */
+/** The rows under Display's disguise picker while discreet mode is on (Draft 4, 2026-12-06; was the
+ *  Discreet mode card on Profile): the weather decoy's cities, the emergency contact and help word,
+ *  the code, and Hide now. See Discreet.kt for how it works and what it doesn't protect.
+ *  Port of DiscreetCard in Screens.swift. */
 @Composable
 fun DiscreetCard() {
-    val on by Discreet.enabled.collectAsStateWithLifecycle()
+    val g by Discreet.disguise.collectAsStateWithLifecycle()
     val cities by Discreet.cities.collectAsStateWithLifecycle()
     val contactName by Discreet.contactName.collectAsStateWithLifecycle()
     val contactPhone by Discreet.contactPhone.collectAsStateWithLifecycle()
@@ -603,7 +622,7 @@ fun DiscreetCard() {
     var askCities by remember { mutableStateOf(false) }
     var editContact by remember { mutableStateOf(false) }
 
-    if (askCode) DiscreetCodeDialog(hideAfter = false) { askCode = false }
+    if (askCode) DiscreetCodeDialog(hideAfter = false, digits = g == Disguise.CALCULATOR) { askCode = false }
     if (editContact) EmergencyContactDialog { editContact = false }
     if (askCities) {
         var v by remember { mutableStateOf(cities.joinToString(", ")) }
@@ -619,11 +638,7 @@ fun DiscreetCard() {
     }
 
     GlassCard(pad = 12) {
-        RowItem(Ic.LOCK, "Discreet mode", if (on) "Opens as a weather app" else "Disguise Iris as a weather app", square = true) {
-            Toggle(on, { if (it) askCode = true else Discreet.setEnabled(false) })
-        }
-        if (on) {
-            Divider()
+        if (g == Disguise.WEATHER) {
             RowItem(Ic.PIN, "Weather cities", cities.joinToString(", "), onClick = { askCities = true }, square = true) { Chevron() }
             Divider()
             // Weather.kt: real weather for saved cities (coordinates only go to Open-Meteo), or built in only
@@ -631,17 +646,19 @@ fun DiscreetCard() {
                 Toggle(live, { LiveWeather.setEnabled(it) })
             }
             Divider()
+        }
+        // the calculator has no text box, so no help word (the board's 911 button still works)
+        if (g != Disguise.CALCULATOR) {
             RowItem(Ic.PHONE, "Emergency contact",
-                if (Discreet.hasContact()) "${contactName.ifEmpty { contactPhone }} · search $helpCity" else "Text someone from the weather app",
+                if (Discreet.hasContact()) "${contactName.ifEmpty { contactPhone }} · search $helpCity" else "Text someone from the ${g.title.lowercase()} search",
                 onClick = { editContact = true }, square = true) { Chevron() }
             Divider()
-            RowItem(Ic.EDIT, "Change code", "Type it in the weather search to get back in", onClick = { askCode = true }, square = true) { Chevron() }
-            Spacer(Modifier.height(10.dp))
-            PillButton("Hide now", { Discreet.hideAll() }, Modifier.fillMaxWidth(), icon = Ic.LOCK)
         }
+        RowItem(Ic.EDIT, "Change code", g.unlockHow, onClick = { askCode = true }, square = true) { Chevron() }
+        Spacer(Modifier.height(10.dp))
+        PillButton("Hide now", { Discreet.hideAll() }, Modifier.fillMaxWidth(), icon = Ic.LOCK)
         Spacer(Modifier.height(8.dp))
-        Text(if (on) "Iris goes back to the weather screen every time you leave it, and your home screen shows it as Weather (re-add the shortcut if it disappears). To get back in, search for your code. Hide also turns the companion into a power bank; your code turns it back. The companion keeps listening underneath. Forgot the code? Clearing Iris's storage or reinstalling clears it, and your log with it."
-             else "For when someone might look at your phone. Iris opens as a weather app; searching for your code brings it back.",
+        Text("To hide from anywhere: hold Sweep 2 s, or double-tap it. Iris goes back to ${g.asApp} every time you leave it, and your home screen shows it as ${g.title} (re-add the shortcut if it disappears). Hide also turns the companion into a power bank; your code turns it back. The companion keeps listening underneath. Forgot the code? Clearing Iris's storage or reinstalling clears it, and your log with it.",
             style = MaterialTheme.typography.labelMedium)
     }
 }
@@ -668,11 +685,11 @@ fun EmergencyContactDialog(onClose: () -> Unit) {
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(city, { city = it }, singleLine = true, label = { Text("Help city, e.g. Lisbon") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(city, { city = it }, singleLine = true, label = { Text("Help word: a city name, e.g. Lisbon") }, modifier = Modifier.fillMaxWidth())
             Text(if (!cityOk) "Use letters only, 3 or more."
                  else if (clash) "Pick a city that isn't in your weather list."
                  else if (isCode) "That's your unlock code. Pick a different city."
-                 else "Search for this city in the weather app to open a text to your contact with the message below. You still press Send. Afterwards the screen shows that city's weather, like any search.",
+                 else "Search for this word in the notes or weather app to open a text to your contact with the message below. You still press Send. Afterwards the search looks like any other.",
                 style = MaterialTheme.typography.bodySmall, color = if (!cityOk || clash || isCode) Ember else Slate)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(message, { message = it }, label = { Text("Message") }, minLines = 2, modifier = Modifier.fillMaxWidth())

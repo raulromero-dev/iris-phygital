@@ -33,6 +33,8 @@ data class FollowTrack(
     val timeWithS: Double = 0.0, val stops: Int = 0, val level: FollowLevel = FollowLevel.NONE,
     // over the whole record (Normal only keeps one): shown in History, not part of the rule
     val totalS: Double = 0.0, val totalStops: Int = 0, val days: Int = 0,
+    // the record's spans, oldest first (the Log's per-window views, 2026-12-06), as FollowTrack.swift
+    val spans: List<FollowSpan> = emptyList(),
 )
 
 class FollowBook(private val gapS: Double = 60.0) {
@@ -67,7 +69,7 @@ class FollowBook(private val gapS: Double = 60.0) {
     /** The open (latest) span of every tracker, for the periodic save. */
     fun openSpans(): List<Pair<String, FollowSpan>> = entries.mapNotNull { (m, e) -> e.spans.lastOrNull()?.let { m to it } }
 
-    /** Drops everything that ended before `from` (the record keeps 14 days). */
+    /** Drops everything that ended before `from` (the record keeps 60 days since 2026-12-06). */
     fun prune(from: Double) {
         val it = entries.entries.iterator()
         while (it.hasNext()) { val e = it.next().value; e.spans.removeAll { s -> s.end < from }; if (e.spans.isEmpty()) it.remove() }
@@ -90,7 +92,7 @@ class FollowBook(private val gapS: Double = 60.0) {
             val needT = if (away) p.awayTimeS else p.tagTimeS
             val needS = if (away) p.awayStops else p.tagStops
             val level = if (time >= needT && stops.size >= needS) (if (away) FollowLevel.WARNING else FollowLevel.NOTE) else FollowLevel.NONE
-            FollowTrack(mac, e.kind, e.name, e.rssi, e.lastSeen, time, stops.size, level, total, allStops.size, days.size)
+            FollowTrack(mac, e.kind, e.name, e.rssi, e.lastSeen, time, stops.size, level, total, allStops.size, days.size, e.spans.toList())
         }
     }
 }

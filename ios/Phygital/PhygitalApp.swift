@@ -244,13 +244,18 @@ struct RootView: View {
     @State private var share: ShareItem?
     @State private var photo: PhotoFor?        // Take photo, for this entry (nil: a new one)
     @State private var setupDiscreet = false   // Hide tapped before a discreet-mode code exists
+    @State private var holding = false         // the Sweep tab is being held (Draft 4 hide gesture): ring shown
+    @State private var pressing = false
+    @State private var holdProgress = 0.0
+    @State private var lastSweepTap = Date.distantPast
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         ZStack {
-            // discreet mode: the weather decoy covers everything, welcome screen included
+            // discreet mode: the decoy covers everything, welcome screen included (Notes, Calculator
+            // or Weather since 2026-12-06, Decoys.swift)
             if Discreet.shared.hidden {
-                WeatherDecoy()
+                DecoyView()
             } else if !welcomed && !Controller.shared.scripted {
                 WelcomeScreen { welcomed = true }
             } else {
@@ -271,6 +276,9 @@ struct RootView: View {
 
     private func openTool(_ t: String, from: String?) { toolFrom = from; sub = t }
 
+    /// Discreet mode's Hide: the app and the board, or a code first if none is set.
+    private func hide() { if Discreet.shared.enabled { Discreet.shared.hideAll() } else { setupDiscreet = true } }
+
     @ViewBuilder private func entryScreen(_ e: Entry, onBack: @escaping () -> Void) -> some View {
         let ctl = Controller.shared
         EntryScreen(start: e, onBack: onBack, onPhoto: { photo = PhotoFor(entry: $0) },
@@ -279,12 +287,13 @@ struct RootView: View {
 
     private var main: some View {
         let s = AppState.shared, ctl = Controller.shared, run = SweepRun.shared
-        let tabs: [(String, Ic)] = [("Sweep", .sweep), ("Log", .log), ("Help", .help), ("Profile", .profile)]
+        // Draft 4 (2026-12-06): the fourth tab is called Settings (was Profile)
+        let tabs: [(String, Ic)] = [("Sweep", .sweep), ("Log", .log), ("Help", .help), ("Settings", .profile)]
             + (s.debug ? [("Debug", .info)] : [])
-        // Discreet mode's Hide (2026-11-23): last item of the tab bar, which floats over every
-        // screen, so it is one tap from anywhere. Not a page: it turns Iris into the weather
-        // decoy (Discreet.swift), or asks for a code first if none is set.
-        let bar = tabs + [("Hide", .lock)]
+        // Discreet mode's Hide was the tab bar's last item (2026-11-23). Draft 4 (2026-12-06, Aaron)
+        // makes it a gesture on the Sweep tab instead, one press from anywhere like the item was:
+        // hold it 2 s (a ring fills, "Keep holding…") or double-tap it. Settings → Display says so.
+        let bar = tabs
         let current = tab < tabs.count ? tab : 0
         // Thermal was full screen without the tab bar for a while (2026-12-01); it is a normal page
         // again (2026-12-04, as Android), so no screen hides the bar now.
@@ -320,7 +329,7 @@ struct RootView: View {
                         if let e = entry { entryScreen(e, onBack: { entry = nil }) }
                         else { LogScreen(onExport: { exporting = true }, onEntry: { entry = $0 }) }
                     case "Help": HelpScreen(onDial: { ctl.dial($0) }, onText: { ctl.sms($0) }, onLink: { ctl.openURL($0) })
-                    case "Profile": ProfileScreen(a: actions)
+                    case "Settings": ProfileScreen(a: actions)
                     default: DebugScreen(onConnect: { ctl.pair() }, onSend: { ctl.send($0) }, hasSpire: ctl.hasSpire)
                     }
                 }
@@ -336,12 +345,29 @@ struct RootView: View {
             }
             if !tool {
                 // Draft 3: the Sweep tab shows how many devices this sweep found (was: every lead heard)
-                TabBar(tabs: bar, selected: current, badge: run.phase != .idle ? run.found.count : 0) { i in
-                    if i == tabs.count {
-                        if Discreet.shared.enabled { Discreet.shared.hideAll() } else { setupDiscreet = true }
-                    } else { tab = i; sub = nil; entry = nil }
+                TabBar(tabs: bar, selected: current, badge: run.phase != .idle ? run.found.count : 0,
+                       onHolding: { on in
+                           pressing = on
+                           if on {
+                               // shown after 0.2 s, so a plain tap on Sweep doesn't flash it; the ring
+                               // fills over what is left of the 2 s
+                               DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                                   guard pressing else { return }
+                                   withAnimation(.easeOut(duration: 0.15)) { holding = true }
+                                   withAnimation(.linear(duration: HideHold.HOLD_S - 0.2)) { holdProgress = 1 }
+                               }
+                           } else { holding = false; holdProgress = 0 }
+                       },
+                       onHeld: { pressing = false; holding = false; holdProgress = 0; hide() }) { i in
+                    // a second tap on Sweep within 0.35 s hides; the first one still acts at once
+                    if i == 0 {
+                        if Date().timeIntervalSince(lastSweepTap) < 0.35 { lastSweepTap = .distantPast; hide(); return }
+                        lastSweepTap = Date()
+                    }
+                    tab = i; sub = nil; entry = nil
                 }
             }
+            if holding { HideHold(progress: holdProgress, tabs: bar.count).allowsHitTesting(false).transition(.opacity) }
             // pairing (Draft 3 01b-pair-searching): a full screen over everything, as the picker was a sheet
             if s.picking {
                 PairScreen(onPick: { ctl.choose($0) }, onBack: { s.picking = false })
@@ -372,7 +398,9 @@ struct RootView: View {
 // bar with rounded top corners, look v2.)
 struct TabBar: View {
     static let height: CGFloat = 84                    // capsule + its margin: the pages' bottom inset
-    let tabs: [(String, Ic)]; let selected: Int; var badge = 0; let onSelect: (Int) -> Void
+    let tabs: [(String, Ic)]; let selected: Int; var badge = 0
+    var onHolding: (Bool) -> Void = { _ in }; var onHeld: () -> Void = {}   // the Sweep tab's hide hold
+    let onSelect: (Int) -> Void
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(tabs.enumerated()), id: \.offset) { i, t in
@@ -392,12 +420,61 @@ struct TabBar: View {
                     Text(t.0).font(.system(size: 12, weight: on ? .medium : .regular)).foregroundStyle(on ? TextHi : TextMid)
                 }
                 .frame(maxWidth: .infinity)
-                .tappable { onSelect(i) }
+                .contentShape(Rectangle())
+                .onTapGesture { onSelect(i) }
+                .modifier(SweepHold(on: i == 0, onHolding: onHolding, onHeld: onHeld))
             }
         }
         .padding(.horizontal, 6).padding(.vertical, 8)
         .modifier(GlassCapsule())
         .padding(.horizontal, 12).padding(.bottom, 2)
+    }
+}
+
+/// Sweep only: held 2 s, Iris hides (Draft 4 f31); onPressingChanged drives the ring.
+private struct SweepHold: ViewModifier {
+    let on: Bool; let onHolding: (Bool) -> Void; let onHeld: () -> Void
+    func body(content: Content) -> some View {
+        if on {
+            content.onLongPressGesture(minimumDuration: HideHold.HOLD_S, maximumDistance: 40, perform: onHeld, onPressingChanged: onHolding)
+        } else { content }
+    }
+}
+
+/// Draft 4 f31: while the Sweep tab is held, the page dims and a ring fills over 2 s; "Keep holding…"
+/// says what letting it fill does. Shown 0.2 s into the press (RootView), so a tap doesn't flash it.
+struct HideHold: View {
+    static let HOLD_S = 2.0
+    let progress: Double; let tabs: Int
+    var body: some View {
+        let d = Discreet.shared
+        GeometryReader { g in
+            ZStack(alignment: .bottomLeading) {
+                Color.black.opacity(0.6).ignoresSafeArea()
+                VStack(spacing: 14) {
+                    ZStack {
+                        Circle().stroke(Color.white.opacity(0.15), lineWidth: 6)
+                        Circle().trim(from: 0, to: progress).stroke(Accent, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Ico(.shield, TextHi, 34)
+                    }
+                    .frame(width: 112, height: 112)
+                    Text("Keep holding…").tf(22, .semibold).foregroundStyle(TextHi)
+                    Text(d.enabled ? "Iris will lock and look like \(d.disguise.asApp). Logs stay hidden until you unlock."
+                         : "Then choose a code: Iris will look like \(d.disguise.asApp) until you type it.")
+                        .ts(.body, TextHi).multilineTextAlignment(.center).padding(.horizontal, 32)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // the ring around the Sweep tab and the hint above it, where the finger is
+                let w = (g.size.width - 36) / CGFloat(max(tabs, 1))
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Hold Sweep 2 s, or double-tap").tf(14, .medium).foregroundStyle(TextHi)
+                        .padding(.horizontal, 12).padding(.vertical, 7).background(Accent, in: Capsule())
+                    Circle().stroke(Accent, lineWidth: 2).frame(width: 84, height: 84)
+                        .padding(.leading, 18 + w / 2 - 42)
+                }
+                .padding(.leading, 12).padding(.bottom, -6)
+            }
+        }
     }
 }
 

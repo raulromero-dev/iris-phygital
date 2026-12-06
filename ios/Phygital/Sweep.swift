@@ -189,8 +189,9 @@ final class SweepRun {
         guard Prefs.shared.notify else { return }
         let discreet = Discreet.shared.enabled
         let c = UNMutableNotificationContent()
-        c.title = discreet ? "Weather" : title
-        c.body = discreet ? "Forecast updated." : body
+        let (qt, qb) = Discreet.shared.disguise.quiet      // worded as the disguise (2026-12-06)
+        c.title = discreet ? qt : title
+        c.body = discreet ? qb : body
         c.sound = Prefs.shared.quiet ? nil : .default
         let id = "sweep-\(abs((title + body).hashValue))"
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))

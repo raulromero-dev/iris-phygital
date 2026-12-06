@@ -20,7 +20,7 @@ import UIKit
 // time with a device but only the stops where the user got on and off.
 
 // The record (iPhone 2026-12-04, port of Follow.kt 2026-12-01): the Normal check keeps a running
-// record on the phone, in Application Support/follow/ (JSON lines, 14 days, never sent anywhere):
+// record on the phone, in Application Support/follow/ (JSON lines, 60 days since 2026-12-06, never sent anywhere):
 // stops, visits and each tracker's spans (FollowBook.swift). It continues where it left off when the
 // app is reopened (stops keep their numbers, so yesterday's café is the same stop) and starts again
 // by itself if it was running. The Log's summary reads it (`history`). The rule and its numbers are
@@ -34,7 +34,7 @@ struct FollowVisit { let stop: Int; let start: Double; let end: Double }
 final class FollowCheck: NSObject, CLLocationManagerDelegate {
     static let shared = FollowCheck()
     static let GAP_S = 60.0                       // sightings closer than this count as continuous
-    static let KEEP_S = 14 * 86400.0              // the record keeps 14 days (FUSION.md §5b)
+    static let KEEP_S = 60 * 86400.0              // the record keeps 60 days (Aaron, 2026-12-06: was 14; the Log's 30 days and All need more)
 
     var running = false
     var preset = FollowPreset.normal
@@ -227,7 +227,7 @@ final class FollowCheck: NSObject, CLLocationManagerDelegate {
         book.load(mac: mac, kind: kind, name: o["name"] as? String ?? "", rssi: o["rssi"] as? Int ?? -100, s)
     }
 
-    /// Reads the record and drops anything older than 14 days (files are rewritten when they shrink).
+    /// Reads the record and drops anything older than KEEP_S (60 days) (files are rewritten when they shrink).
     private func loadRecord() {
         let now = Date().timeIntervalSince1970, from = now - Self.KEEP_S
         book = FollowBook(gapS: Self.GAP_S); stopsSeen = []; visits = []; maxStopId = 0
@@ -252,7 +252,7 @@ final class FollowCheck: NSObject, CLLocationManagerDelegate {
                 if let d2 = try? JSONSerialization.data(withJSONObject: o) { try? d2.write(to: url("open.json"), options: .atomic) }
             }
         }
-        // 14 days: prune in memory, then rewrite the files that held older rows
+        // KEEP_S: prune in memory, then rewrite the files that held older rows
         book.prune(from)
         visits.removeAll { $0.end < from }
         if lines("spans.jsonl").contains(where: { ($0["e"] as? Double ?? now) < from }) {
@@ -285,8 +285,8 @@ final class FollowCheck: NSObject, CLLocationManagerDelegate {
         let c = UNMutableNotificationContent()
         if Discreet.shared.enabled {
             // discreet mode: the lock screen shows a weather alert, not "a tracker is following you"
-            c.title = "Weather alert"
-            c.body = "Conditions are changing near you. Open the app for details."
+            // worded as the disguise picked in Display (2026-12-06: Notes, Calculator or Weather)
+            (c.title, c.body) = Discreet.shared.disguise.alert
         } else {
             c.title = "An unknown tracker may be following you"
             c.body = "\(t.name) has been with you at \(t.stops) places over \(Int(t.timeWithS / 60)) min. Open Iris to find it."

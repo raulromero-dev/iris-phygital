@@ -8,7 +8,7 @@ import Foundation
 // changes. A stop change within 60 s starts the new span where the old one ended, so no time is
 // lost. Time with you is the sum of span lengths, stops are the distinct stop ids of its spans:
 // the same numbers the old in-memory hit list gave, from a few rows per tracker per place, so a
-// 14-day record fits on disk.
+// 60-day record (14 until 2026-12-06) fits on disk.
 
 struct FollowSpan: Equatable { var start: Double; var end: Double; var stop: Int? }
 
@@ -31,7 +31,7 @@ struct FollowTrack: Identifiable {
     let mac: String, kind: String, name: String, rssi: Int, lastSeen: Double
     // inside the preset's window: what the rule looks at
     var timeWithS: Double = 0, stops = 0, level = FollowLevel.none
-    // over the whole record (Normal keeps 14 days): History and the Log, not part of the rule
+    // over the whole record (Normal keeps 60 days since 2026-12-06): History and the Log, not part of the rule
     var totalS: Double = 0, totalStops = 0, days = 0
     var spans: [FollowSpan] = []                 // the record's spans, oldest first (the Log's day dots)
     var id: String { mac }
@@ -70,7 +70,7 @@ final class FollowBook {
     /// The open (latest) span of every tracker, for the periodic save.
     func openSpans() -> [(String, FollowSpan)] { entries.compactMap { m, e in e.spans.last.map { (m, $0) } } }
 
-    /// Drops everything that ended before `from` (the record keeps 14 days).
+    /// Drops everything that ended before `from` (the record keeps 60 days since 2026-12-06).
     func prune(_ from: Double) {
         for (m, e) in entries { e.spans.removeAll { $0.end < from }; if e.spans.isEmpty { entries[m] = nil } }
     }

@@ -170,28 +170,27 @@ struct HintLine: View {
 }
 
 /// The tool card under Sweep and Locate (Thermal; IR glint was removed 2026-12-01).
+/// Draft 4 (2026-12-06, frames f05/f09): one wide row, as a list row ("Thermal / See warm
+/// electronics", DEVICE chip, arrow) instead of Draft 3's square tile, since IR glint left the pair.
 struct ToolTile: View {
     let ic: Ic; let tag: String; let title: String; let sub: String
     var enabled = true; var hot = false; let onClick: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Ico(ic, TextHi, 22).frame(width: 40, height: 40)
-                    .background(hot ? Accent : Color.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                Spacer()
-                Text(tag.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(CAPS * 12).foregroundStyle(TextMid)
-                    .padding(.horizontal, 10).padding(.vertical, 4).background(Color.white.opacity(0.10), in: Capsule())
+        HStack(spacing: 0) {
+            Ico(ic, TextHi, 22).frame(width: 44, height: 44).background(hot ? Accent : Color.white.opacity(0.12), in: Circle())
+            HGap(14)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).tf(19, .medium).foregroundStyle(TextHi).lineLimit(1)
+                Text(sub).ts(.bodySmall, hot ? AccentText : TextMid).lineLimit(1)
             }
-            VGap(18)
-            HStack {
-                Text(title).ts(.titleLarge).lineLimit(1)
-                Spacer(minLength: 4)
-                Ico(.arrow, TextHi, 18)
-            }
-            Text(sub).ts(.bodySmall, hot ? AccentText : TextMid).lineLimit(2, reservesSpace: true)
+            Spacer(minLength: 8)
+            Text(tag.uppercased()).font(.system(size: 12, weight: .semibold)).tracking(CAPS * 12).foregroundStyle(TextMid)
+                .padding(.horizontal, 10).padding(.vertical, 4).background(Color.white.opacity(0.10), in: Capsule())
+            HGap(12)
+            Ico(.arrow, TextHi, 18)
         }
-        .padding(16)
+        .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Dark, in: CardShape).overlay(CardShape.stroke(CardEdge, lineWidth: 1))
         .opacity(enabled ? 1 : 0.6)
@@ -204,11 +203,9 @@ struct Tools: View {
     let onThermal: () -> Void; var heat = 0
     var body: some View {
         let st = AppState.shared.status
-        HStack(alignment: .top, spacing: 12) {
-            ToolTile(ic: .thermo, tag: "Device", title: "Thermal",
-                     sub: st?.thermal == false ? "No camera on the device" : heat >= 1 ? "Warm spot" : "See warm electronics",
-                     hot: heat >= 1, onClick: onThermal)
-        }
+        ToolTile(ic: .thermo, tag: "Device", title: "Thermal",
+                 sub: st?.thermal == false ? "No camera on the device" : heat >= 1 ? "Warm spot" : "See warm electronics",
+                 hot: heat >= 1, onClick: onThermal)
     }
 }
 

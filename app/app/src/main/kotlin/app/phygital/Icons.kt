@@ -19,7 +19,9 @@ import androidx.compose.ui.unit.dp
 enum class Ic { SWEEP, LOG, HELP, PROFILE, WIFI, BT, THERMO, CAMERA, PHONE, DEVICE, ARROW, BACK, LOCATE, ALERT,
     CHECK, DOWNLOAD, LOCK, INFO, X, VIBRATE, SHIELD, SOUND, EDIT, LINK, CALENDAR, PIN, HEAT, CHEVRON, LOGOUT, USERS, SCAN,
     // Draft 3 (2026-12-01)
-    BACK_CHEV, GLINT, SHARE, FLAG, MESSAGE, EXTERNAL, BELL, PLUS, FLIP, DOC, TARGET }
+    BACK_CHEV, GLINT, SHARE, FLAG, MESSAGE, EXTERNAL, BELL, PLUS, FLIP, DOC, TARGET,
+    // Draft 4 (2026-12-06): Display's disguise tiles
+    CALCULATOR, SUN }
 
 @Composable
 fun Ico(ic: Ic, tint: Color = Navy, size: Dp = 22.dp, stroke: Float = 1.8f) {
@@ -87,6 +89,11 @@ fun Ico(ic: Ic, tint: Color = Navy, size: Dp = 22.dp, stroke: Float = 1.8f) {
             Ic.FLIP -> { rrect(3f, 6f, 18f, 14f, 3f); line(9f, 6f, 10.5f, 3.5f); line(15f, 6f, 13.5f, 3.5f); arc(12f, 13f, 3.5f, 200f, 250f); poly(15.3f, 9.6f, 15.5f, 12f, 13.3f, 11.6f) }
             Ic.DOC -> { poly(14f, 3f, 6f, 3f, 6f, 21f, 18f, 21f, 18f, 7f, 14f, 3f, close = true); line(9f, 13f, 15f, 13f); line(9f, 17f, 13f, 17f) }
             Ic.TARGET -> { circle(12f, 12f, 8.5f); circle(12f, 12f, 4f); circle(12f, 12f, 1.3f, true) }
+            Ic.CALCULATOR -> { rrect(5f, 3f, 14f, 18f, 2f); rrect(8f, 6f, 8f, 4f, 1f)
+                listOf(9f to 13f, 12f to 13f, 15f to 13f, 9f to 17f, 12f to 17f, 15f to 17f).forEach { (x, y) -> circle(x, y, 0.9f, true) } }
+            Ic.SUN -> { circle(12f, 12f, 4f)
+                line(12f, 2.5f, 12f, 5f); line(12f, 19f, 12f, 21.5f); line(2.5f, 12f, 5f, 12f); line(19f, 12f, 21.5f, 12f)
+                line(5.3f, 5.3f, 7f, 7f); line(17f, 17f, 18.7f, 18.7f); line(5.3f, 18.7f, 7f, 17f); line(17f, 7f, 18.7f, 5.3f) }
         }
     }
 }

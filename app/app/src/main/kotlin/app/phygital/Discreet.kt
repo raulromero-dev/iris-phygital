@@ -99,10 +99,38 @@ import kotlin.math.roundToInt
 //    Some launchers take a few seconds to update, and the old home-screen shortcut disappears
 //    (the user re-adds the new one); said in Profile.
 //
+// 2026-12-06 (Draft 4, Aaron): three disguises instead of one, picked in Settings → Display:
+//  - Notes (NotesDecoy): a notes list; typing the code in its search and pressing Search opens Iris,
+//    the help word opens the help text, anything else filters the notes like a real search.
+//  - Calculator (CalculatorDecoy): a working calculator; the code typed as digits, then "=", opens
+//    Iris. It needs a digits-only code (codeDigits), asked for when Calculator is picked. It has no
+//    help word (a calculator has no text to type): the board's 911 button still works over it.
+//  - Weather (WeatherDecoy): as before.
+//  The launcher name and icon follow the disguise (LauncherNotes / LauncherCalculator /
+//  LauncherWeather). Hide is a gesture now (hold the Sweep tab 2 s, or double-tap it; HideHold in
+//  MainActivity.kt), and every alert the app shows while disguised is worded as that disguise.
+//
 // Not a security boundary against someone with the phone's files or a debugger: the code is a
 // salted SHA-256 in SharedPreferences and a short PIN can be brute-forced offline. It is meant
 // for a glance over the shoulder or a quick look through the phone. Forgotten code: clear the
 // app's storage or reinstall (which also deletes the log), said in Profile.
+/** What Iris looks like in discreet mode (Draft 4, 2026-12-06). Clock (in the frames) is not built. */
+enum class Disguise(val title: String, val asApp: String, val alias: String, val ic: Ic) {
+    NOTES("Notes", "a notes app", "LauncherNotes", Ic.DOC),
+    CALCULATOR("Calculator", "a calculator", "LauncherCalculator", Ic.CALCULATOR),
+    WEATHER("Weather", "a weather app", "LauncherWeather", Ic.SUN);
+    /** An alert's title and body while disguised (tracker following, the board's SOS while away). */
+    val alert get() = if (this == WEATHER) "Weather alert" to "Severe weather near you. Open the app for details."
+                      else "Reminder" to "You have 1 new reminder."
+    /** A quiet notification while disguised (a sweep finished): what the lock screen shows. */
+    val quiet get() = when (this) { WEATHER -> "Weather" to "Forecast updated."; NOTES -> "Notes" to "You have 1 new reminder"
+                                    CALCULATOR -> "Reminder" to "You have 1 new reminder" }
+    /** How the code is typed in, for Settings. */
+    val unlockHow get() = when (this) { NOTES -> "Type your code in the notes search, then Search."
+                                        CALCULATOR -> "Type your code as digits, then =."
+                                        WEATHER -> "Type your code in the city search." }
+}
+
 object Discreet {
     // The code: 4-20 letters and/or digits (a word since 2026-11-24: in a city search a word looks
     // like any other search). Compared without case or surrounding spaces; old digit codes hash
@@ -110,6 +138,10 @@ object Discreet {
     const val MIN_CODE = 4; const val MAX_CODE = 20
     const val DEFAULT_MESSAGE = "I need help. Please call me or come find me."
     val enabled = MutableStateFlow(false)
+    val disguise = MutableStateFlow(Disguise.NOTES)
+    /** The code is digits only, so the calculator can take it (unknown for codes chosen before
+     *  2026-12-06, which count as not digits and are asked for again). */
+    val codeDigits = MutableStateFlow(false)
     val hidden = MutableStateFlow(false)                        // showing the decoy right now
     /** The weather screen's saved cities, swiped between; the first is shown first. */
     val cities = MutableStateFlow(listOf("Boston"))
@@ -129,6 +161,10 @@ object Discreet {
     fun init(ctx: Context) {
         val p = ctx.getSharedPreferences("discreet", Context.MODE_PRIVATE); prefs = p; app = ctx.applicationContext
         enabled.value = p.getBoolean("on", false)
+        // someone who set up the weather disguise before 2026-12-06 keeps it; new setups get Notes
+        disguise.value = runCatching { Disguise.valueOf(p.getString("disguise", "") ?: "") }.getOrNull()
+            ?: if (p.contains("on")) Disguise.WEATHER else Disguise.NOTES
+        codeDigits.value = p.getBoolean("codeDigits", false)
         // one city before 2026-11-24 ("city"); two big cities after it so the list looks used
         val old = p.getString("city", "Boston") ?: "Boston"
         cities.value = (p.getString("cities", null)?.split("\n")?.filter { it.isNotBlank() } ?: listOf(old, "New York", "Los Angeles"))
@@ -142,7 +178,8 @@ object Discreet {
         hidden.value = enabled.value                            // a fresh launch opens on the decoy
     }
 
-    fun setEnabled(on: Boolean) { enabled.value = on; prefs?.edit()?.putBoolean("on", on)?.apply(); applyLauncher(on) }
+    fun setEnabled(on: Boolean) { enabled.value = on; prefs?.edit()?.putBoolean("on", on)?.apply(); applyLauncher() }
+    fun setDisguise(d: Disguise) { disguise.value = d; prefs?.edit()?.putString("disguise", d.name)?.apply(); applyLauncher() }
     fun setCities(list: List<String>) {
         val l = list.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
         if (l.isEmpty()) return
@@ -179,7 +216,8 @@ object Discreet {
 
     fun setCode(code: String) {
         val salt = UUID.randomUUID().toString()
-        prefs?.edit()?.putString("salt", salt)?.putString("hash", hash(norm(code), salt))?.apply()
+        codeDigits.value = norm(code).all { it.isDigit() }
+        prefs?.edit()?.putString("salt", salt)?.putString("hash", hash(norm(code), salt))?.putBoolean("codeDigits", codeDigits.value)?.apply()
     }
 
     /** From the decoy's search box: true (and unhide) only for the exact code. */
@@ -246,7 +284,8 @@ object Discreet {
     }
 
     // ---- the launcher entry follows the switch (manifest activity-aliases)
-    private fun applyLauncher(on: Boolean) {
+    private fun applyLauncher() {
+        val on = enabled.value
         val c = app ?: return
         val pm = c.packageManager
         fun set(name: String, enable: Boolean) = runCatching {
@@ -254,7 +293,10 @@ object Discreet {
                 if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP)
         }
-        set("LauncherWeather", on); set("LauncherDefault", !on)     // enable the new one first: never zero launchers
+        // enable the new one first: never zero launchers
+        val want = if (on) disguise.value.alias else "LauncherDefault"
+        set(want, true)
+        (Disguise.entries.map { it.alias } + "LauncherDefault").filter { it != want }.forEach { set(it, false) }
     }
 
     private fun hash(code: String, salt: String) =
@@ -528,8 +570,9 @@ object Sos {
         if (Build.VERSION.SDK_INT >= 33 &&
             c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         // discreet mode: worded like the decoy's other alerts (Follow.kt), so a glance shows weather
-        val title = if (Discreet.enabled.value) "Weather alert" else "Your board asked for help"
-        val body = if (Discreet.enabled.value) "Severe weather near you. Open the app for details."
+        val (dt, db) = Discreet.disguise.value.alert           // worded as the disguise (2026-12-06)
+        val title = if (Discreet.enabled.value) dt else "Your board asked for help"
+        val body = if (Discreet.enabled.value) db
                    else "Open Iris to ${if (text.value) "text" else "call"} ${who().ifEmpty { "your contact" }}."
         val open = android.app.PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             android.app.PendingIntent.FLAG_IMMUTABLE)
@@ -563,6 +606,9 @@ fun SosOverlay() {
         Sos.go(ctx)
     }
     if (setup) SosDialog { setup = false }
+    // discreet mode (2026-12-06): the disguise's own alert, same countdown (Decoys.kt)
+    val discreet by Discreet.enabled.collectAsStateWithLifecycle()
+    if (discreet) { DisguisedSos(left, number.isNotEmpty(), onCancel = { Sos.cancel() }, onGo = { Sos.go(ctx) }); return }
     Box(Modifier.fillMaxSize().background(Solid.copy(alpha = 0.97f)).clickable(enabled = false) {}, contentAlignment = Alignment.Center) {
         Column(Modifier.padding(28.dp).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("YOUR BOARD ASKED FOR HELP", color = AccentText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

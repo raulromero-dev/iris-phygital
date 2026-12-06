@@ -2,9 +2,12 @@ import SwiftUI
 
 // ---------------------------------------------------------------- log (Draft 3, 2026-12-01)
 // Frames 03-log-7d and 03b-log-entry-signal-bars (option E1 of three). Everything stays on the phone.
-// Port of app/…/LogScreens.kt. Since 2026-12-04 the follow check's 14-day record (Follow.swift) feeds
-// the Log on the iPhone too: the "Often seen with you" summary for the chosen window, and its
-// trackers join "Seen with you" with their day dots and time with you.
+// Port of app/…/LogScreens.kt. Since 2026-12-04 the follow check's record (Follow.swift; 60 days
+// since 2026-12-06, was 14) feeds the Log on the iPhone too: the "Often seen with you" summary for
+// the chosen window, and its trackers join "Seen with you" with their time with you.
+// Draft 4 (2026-12-06, frames f19–f22 in docs/design/draft4-2026-12-05/): each window has its own
+// view: 24 h a time-of-day strip, 7 days the day dots, 30 days a tick per day and the usual times,
+// All the top tracker's days per week and its stops.
 
 private let WINDOWS: [(String, Int64)] = [("24 h", 1), ("7 days", 7), ("30 days", 30), ("All", 0)]
 
@@ -35,17 +38,123 @@ private func hm(_ s: Double) -> String { let m = Int(s / 60); return m >= 60 ? "
 private func maskMac(_ m: String) -> String { m.count >= 17 ? m.prefix(5) + ":••:" + m.suffix(5) : m }
 
 /// A follow-record tracker inside the Log's window [from, to] (seconds): its spans clipped to it.
+/// `days` are the local midnights it touched (Draft 4, 2026-12-06: was a day id per span end, which
+/// missed the middle days of a span over two midnights; the per-window views count days from these).
 struct FollowInWindow {
-    let t: FollowTrack; let timeS: Double; let stops: Int; let days: Set<Int>
+    let t: FollowTrack; let timeS: Double; let stops: Int; let days: Set<Double>; let spans: [FollowSpan]
     init(_ t: FollowTrack, from: Double, to: Double) {
         self.t = t
-        var time = 0.0, stops = Set<Int>(), days = Set<Int>()
-        for s in t.spans where s.end >= from && s.start <= to {
-            let a = max(s.start, from), b = min(s.end, to)
-            time += b - a; if let st = s.stop { stops.insert(st) }
-            days.insert(FollowCheck.dayOf(a)); days.insert(FollowCheck.dayOf(b))
+        let clipped = LogStats.clip(t.spans, from: from, to: to)
+        spans = clipped
+        timeS = clipped.reduce(0) { $0 + $1.end - $1.start }
+        stops = Set(clipped.compactMap(\.stop)).count
+        days = LogStats.days(clipped)
+    }
+}
+
+/// Draft 4 (2026-12-06): the numbers behind the Log's per-window views (frames f19–f22), from the
+/// follow record's spans only. No views here, so the Kotlin twin (LogStats in LogScreens.kt) runs in
+/// JVM tests (LogStatsTest). Each piece that summarises a habit or a trend is shown only when there
+/// is enough data for it to mean something; otherwise the view leaves it out rather than guess.
+enum LogStats {
+    static func clip(_ spans: [FollowSpan], from: Double, to: Double) -> [FollowSpan] {
+        spans.compactMap { s in s.end >= from && s.start <= to ? FollowSpan(start: max(s.start, from), end: min(s.end, to), stop: s.stop) : nil }
+    }
+
+    /// Local midnights (seconds) of every day a span touches.
+    static func days(_ spans: [FollowSpan], _ cal: Calendar = .current) -> Set<Double> {
+        var out = Set<Double>()
+        for s in spans {
+            var d = cal.startOfDay(for: Date(timeIntervalSince1970: s.start))
+            let end = Date(timeIntervalSince1970: s.end)
+            while d <= end { out.insert(d.timeIntervalSince1970); d = cal.date(byAdding: .day, value: 1, to: d)! }
         }
-        timeS = time; self.stops = stops.count; self.days = days
+        return out
+    }
+
+    /// "Usually weekdays, 8–9 AM and 5–7 PM" (f21). Simple counting, no model:
+    /// - at least 5 days seen, else nothing (two or three days are a coincidence, not a habit);
+    /// - "weekdays" / "weekends" when 80 % or more of those days fall on them;
+    /// - an hour counts as usual when the tracker was near in it on at least half of the days seen
+    ///   (and on 3 or more); consecutive usual hours merge into ranges. More than two ranges, or more
+    ///   than 8 hours in all, is no pattern, so the hours are left out.
+    static func usual(_ spans: [FollowSpan], _ cal: Calendar = .current) -> String? {
+        let seen = days(spans, cal)
+        guard seen.count >= 5 else { return nil }
+        let wk = Double(seen.filter { !cal.isDateInWeekend(Date(timeIntervalSince1970: $0)) }.count) / Double(seen.count)
+        let when: String? = wk >= 0.8 ? "weekdays" : wk <= 0.2 ? "weekends" : nil
+        var hourDays = [Set<Double>](repeating: [], count: 24)
+        for s in spans {
+            var t = s.start
+            repeat {
+                let d = Date(timeIntervalSince1970: t)
+                hourDays[cal.component(.hour, from: d)].insert(cal.startOfDay(for: d).timeIntervalSince1970)
+                guard let next = cal.dateInterval(of: .hour, for: d)?.end else { break }
+                t = next.timeIntervalSince1970
+            } while t < s.end
+        }
+        let need = max(3, (seen.count + 1) / 2)
+        var ranges: [(Int, Int)] = []
+        for h in 0..<24 where hourDays[h].count >= need {
+            if let l = ranges.last, l.1 == h { ranges[ranges.count - 1].1 = h + 1 } else { ranges.append((h, h + 1)) }
+        }
+        let width = ranges.reduce(0) { $0 + $1.1 - $1.0 }
+        let hours = ranges.isEmpty || ranges.count > 2 || width > 8 ? nil : ranges.map { hourRange($0.0, $0.1) }.joined(separator: " and ")
+        let parts = [when, hours].compactMap { $0 }
+        return parts.isEmpty ? nil : "Usually " + parts.joined(separator: ", ")
+    }
+
+    /// 8, 9 -> "8–9 AM"; 11, 13 -> "11 AM–1 PM".
+    static func hourRange(_ a: Int, _ b: Int) -> String {
+        func h12(_ h: Int) -> Int { h % 12 == 0 ? 12 : h % 12 }
+        func ap(_ h: Int) -> String { h % 24 < 12 ? "AM" : "PM" }
+        return ap(a) == ap(b) ? "\(h12(a))–\(h12(b)) \(ap(a))" : "\(h12(a)) \(ap(a))–\(h12(b)) \(ap(b))"
+    }
+
+    /// Days seen in each week (local calendar weeks), oldest first, from the week of the first sighting
+    /// to this week; the last `n` of them (8 bars fit the card).
+    static func weeks(_ spans: [FollowSpan], now: Double, n: Int = 8, _ cal: Calendar = .current) -> [(start: Double, days: Int)] {
+        let seen = days(spans, cal)
+        guard let first = seen.min() else { return [] }
+        func wk(_ t: Double) -> Date { cal.dateInterval(of: .weekOfYear, for: Date(timeIntervalSince1970: t))!.start }
+        var out: [(start: Double, days: Int)] = []
+        var w = wk(first); let last = wk(now)
+        while w <= last {
+            let next = cal.date(byAdding: .weekOfYear, value: 1, to: w)!
+            let a = w.timeIntervalSince1970, b = next.timeIntervalSince1970
+            out.append((a, seen.filter { $0 >= a && $0 < b }.count))
+            w = next
+        }
+        return Array(out.suffix(n))
+    }
+
+    /// "4× more often" (f22): the mean days per week of the later half of the full weeks against the
+    /// earlier half. Callers pass full weeks only (not the first week, which the record or the 60-day
+    /// limit cuts short, nor this week). Needs 4 full weeks and a nonzero earlier half, and only says
+    /// something when it is at least double. Caveat: weeks when the follow check was off count as
+    /// unseen, so the card keeps its "a lead, not proof" line.
+    static func moreOften(_ full: [Int]) -> Int? {
+        guard full.count >= 4 else { return nil }
+        let h = full.count / 2
+        let early = Double(full.prefix(h).reduce(0, +)) / Double(h)
+        let late = Double(full.suffix(full.count - h).reduce(0, +)) / Double(full.count - h)
+        guard early > 0, late / early >= 2 else { return nil }
+        return Int(late / early)
+    }
+
+    /// Days seen at each stop, most first (f22's "Home 7 · Car 5"; stops have numbers, not names).
+    static func stopDays(_ spans: [FollowSpan], _ cal: Calendar = .current) -> [(stop: Int, days: Int)] {
+        Dictionary(grouping: spans.filter { $0.stop != nil }, by: { $0.stop! })
+            .map { (stop: $0.key, days: days($0.value, cal).count) }
+            .sorted { $0.days != $1.days ? $0.days > $1.days : $0.stop < $1.stop }
+    }
+
+    /// How long between two times, in words: "5 days", "over 3 weeks", "almost 6 weeks".
+    static func duration(_ s: Double) -> String {
+        let d = s / 86400
+        if d < 13.5 { let n = max(1, Int(d.rounded())); return "\(n) day\(n == 1 ? "" : "s")" }
+        let w = d / 7, whole = Int(w), frac = w - Double(whole)
+        return frac >= 0.7 ? "almost \(whole + 1) weeks" : frac >= 0.3 ? "over \(whole) weeks" : "\(whole) weeks"
     }
 }
 
@@ -67,14 +176,23 @@ struct LogScreen: View {
             .filter { t in !KnownDevices.shared.list.contains { $0.key == KnownDevices.key(t.mac, "B") } }
             .map { FollowInWindow($0, from: Double(since) / 1000, to: Double(now) / 1000) }
             .filter { $0.timeS > 0 }
+        let top = oftenPick(follow, win)
 
         Page {
             Header("Detection history", "Log")   // the design's calendar button is not built: no date picker yet
             Segmented(options: WINDOWS.map(\.0), selected: win) { win = $0 }
 
-            OftenSeen(follow: follow, win: win)
+            // Draft 4 (2026-12-06): each window has its own view (f19–f22). 24 h: when it was near
+            // through the day; 7 days: a dot per day (as before); 30 days: a tick per day and the usual
+            // times; All: the top tracker's whole record, week by week, and where.
+            if let top { OftenSeen(f: top, win: win) }
             let rows = seenRows(groups, follow)
-            if !rows.isEmpty { SeenWithYou(rows: rows) }
+            switch win {
+            case 0: if !rows.isEmpty { NearToday(rows: rows, now: Double(now) / 1000) }
+            case 1: if !rows.isEmpty { SeenWithYou(rows: rows) }
+            case 2: if !rows.isEmpty { SeenMonth(rows: rows) }
+            default: if let top { WeeksCard(f: top, now: Double(now) / 1000) }
+            }
 
             if entries.isEmpty {
                 GlassCard {
@@ -85,7 +203,8 @@ struct LogScreen: View {
             } else {
                 GlassCard(fill: Dark, pad: 16) {
                     HStack {
-                        Eyebrow("\(WINDOWS[win].0 == "7 days" ? "This week" : WINDOWS[win].0) (\(entries.count)) · \(day(entries[0].at))", TextHi)
+                        // the frames' names for the windows ("Today", "This month", "Full record")
+                        Eyebrow("\(["Today", "This week", "This month", "Full record"][win]) (\(entries.count)) · \(day(entries[0].at))", TextHi)
                         Spacer()
                         if entries.count > 5 {
                             Ico(expanded ? .x : .plus, TextHi, 14).frame(width: 30, height: 30).background(Color.white.opacity(0.15), in: Circle())
@@ -112,55 +231,90 @@ private func seenGroups(_ entries: [Entry]) -> [[Entry]] {
 
 /// "Often seen with you" (03-log, Android's card): the follow record's tracker seen on the most days
 /// and at the most places in the window. Only when it is more than one day or one place: a single
-/// sighting is what Sweep already shows. Worded as a lead (CLAUDE.md rules).
+/// sighting is what Sweep already shows. In 24 h, days mean nothing, so it needs two places.
+private func oftenPick(_ follow: [FollowInWindow], _ win: Int) -> FollowInWindow? {
+    let need = { (f: FollowInWindow) in win == 0 ? f.stops >= 2 : f.days.count >= 2 || f.stops >= 2 }
+    return follow.filter(need).max(by: { ($0.days.count * 100 + $0.stops, $0.timeS) < ($1.days.count * 100 + $1.stops, $1.timeS) })
+}
+
+/// The top card. 24 h / 7 / 30 days: how many days and places (f19–f21), and in 30 days the usual
+/// times when there is a pattern (LogStats.usual). All (f22): since when, for how long, how many days
+/// and places. Worded as a lead (CLAUDE.md rules): "seen", "near you", never "followed".
 private struct OftenSeen: View {
-    let follow: [FollowInWindow]; let win: Int
+    let f: FollowInWindow; let win: Int
     var body: some View {
-        let need = { (f: FollowInWindow) in win == 0 ? f.stops >= 2 : f.days.count >= 2 || f.stops >= 2 }
-        if let f = follow.filter(need).max(by: { ($0.days.count * 100 + $0.stops, $0.timeS) < ($1.days.count * 100 + $1.stops, $1.timeS) }) {
-            let places = "\(f.stops) place\(f.stops == 1 ? "" : "s")"
-            let head = switch win {
-            case 0: "Seen at \(places) today"
-            case 1: "Seen \(f.days.count) of 7 days at \(places)"
-            case 2: "Seen \(f.days.count) of 30 days at \(places)"
-            default: "Seen \(f.days.count) of the last 14 days at \(places)"   // the record keeps 14 days
+        let places = f.stops == 0 ? "" : " in \(f.stops) place\(f.stops == 1 ? "" : "s")"
+        let first = f.spans.first?.start ?? 0, last = f.spans.last?.end ?? 0
+        let head = switch win {
+        case 0: "Seen\(places) today"
+        case 1: "Seen \(f.days.count) of 7 days\(places)"
+        case 2: "Seen \(f.days.count) of 30 days\(places)"
+        default: "Near you on and off for \(LogStats.duration(last - first))"
+        }
+        let sub = win == 3
+            ? "\(displayName(f.t.name)) · ID \(maskMac(f.t.mac)) · \(f.days.count) day\(f.days.count == 1 ? "" : "s") · \(f.stops) place\(f.stops == 1 ? "" : "s")"
+            : "\(displayName(f.t.name)) · ID \(maskMac(f.t.mac)) · \(hm(f.timeS)) with you"
+        GlassCard(fill: Dark, pad: 18) {
+            HStack(spacing: 12) {
+                Ico(.pin, TextHi, 18).frame(width: 36, height: 36).background(Accent, in: Circle())
+                Eyebrow(win == 3 ? "Seen with you since \(fmtTime("MMM d", Int64(first * 1000)))" : "Often seen with you", AccentText)
             }
-            GlassCard(fill: Dark, pad: 18) {
-                HStack(spacing: 12) {
-                    Ico(.pin, TextHi, 18).frame(width: 36, height: 36).background(Accent, in: Circle())
-                    Eyebrow("Often seen with you", AccentText)
+            VGap(12)
+            Text(head).ts(.titleLarge).fixedSize(horizontal: false, vertical: true)
+            VGap(2)
+            Text(sub).ts(.bodySmall).lineLimit(2)
+            if win == 2, let u = LogStats.usual(f.spans) {
+                VGap(10)
+                HStack(spacing: 8) {
+                    ClockGlyph(color: TextHi).frame(width: 16, height: 16)
+                    Text(u).tf(16, .medium).foregroundStyle(TextHi).lineLimit(2)
                 }
-                VGap(12)
-                Text(head).ts(.titleLarge)
-                VGap(2)
-                Text("\(displayName(f.t.name)) · ID \(maskMac(f.t.mac)) · \(hm(f.timeS)) with you").ts(.bodySmall).lineLimit(2)
-                VGap(6)
-                Text("A lead, not proof: find it and look before you decide.").ts(.bodySmall, TextMid)
             }
+            VGap(6)
+            Text("A lead, not proof: find it and look before you decide.").ts(.bodySmall, TextMid)
+        }
+    }
+}
+
+/// f21's clock (Icons.swift has none; drawn here so the icon sheet stays as it is).
+private struct ClockGlyph: View {
+    let color: Color
+    var body: some View {
+        GeometryReader { g in
+            let s = min(g.size.width, g.size.height), c = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
+            Path { p in
+                p.addEllipse(in: CGRect(x: c.x - s * 0.42, y: c.y - s * 0.42, width: s * 0.84, height: s * 0.84))
+                p.move(to: c); p.addLine(to: CGPoint(x: c.x, y: c.y - s * 0.26))
+                p.move(to: c); p.addLine(to: CGPoint(x: c.x + s * 0.2, y: c.y + s * 0.1))
+            }
+            .stroke(color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
         }
     }
 }
 
 /// One "Seen with you" row: a sweep find, a follow-record tracker, or both (same address).
+/// Since 2026-12-06 it carries the times themselves (sweep finds as instants, follow spans clipped to
+/// the window) so each window can draw them its own way.
 struct SeenItem: Identifiable {
     let id: String; let name: String; let icon: Ic; let hot: Bool
-    let seenOn: (Int64) -> Bool          // a day start (ms) -> seen that day
+    let times: [Double]                  // sweep finds (s)
+    let spans: [FollowSpan]              // follow record, clipped to the window
     let nearby: String; let score: Int
+    /// Near at any time in [a, b) (seconds)?
+    func seen(_ a: Double, _ b: Double) -> Bool {
+        times.contains { $0 >= a && $0 < b } || spans.contains { $0.end >= a && $0.start < b }
+    }
 }
 
 /// The sweep finds and the follow record, merged by address; most notable first, five at most.
 private func seenRows(_ groups: [[Entry]], _ follow: [FollowInWindow]) -> [SeenItem] {
     let byMac = Dictionary(follow.map { ($0.t.mac.uppercased(), $0) }, uniquingKeysWith: { a, _ in a })
-    func followDay(_ f: FollowInWindow?) -> (Int64) -> Bool {
-        { d in f.map { $0.days.contains(FollowCheck.dayOf(Double(d) / 1000 + 43200)) } ?? false }   // noon of that day
-    }
     var items: [SeenItem] = groups.map { l in
         let e = l.max { $0.weight < $1.weight }!
         let f = byMac[e.mac.uppercased()]
         let rooms = Set(l.map(\.room)).count
-        let fd = followDay(f)
         return SeenItem(id: e.mac.uppercased(), name: e.name, icon: entryIcon(e), hot: e.risk == .high || f?.t.level == .warning,
-                        seenOn: { d in l.contains { $0.at >= d && $0.at < d + 86_400_000 } || fd(d) },
+                        times: l.map { Double($0.at) / 1000 }, spans: f?.spans ?? [],
                         nearby: f.map { hm($0.timeS) } ?? (rooms <= 1 ? "Fixed" : "\(rooms) rooms"),
                         score: (l.map(\.weight).max() ?? 0) * 1000 + l.count)
     }
@@ -172,7 +326,7 @@ private func seenRows(_ groups: [[Entry]], _ follow: [FollowInWindow]) -> [SeenI
         let hot = f.t.level == .warning || often
         let w = hot ? 95 : f.t.kind == "away" ? 80 : 50
         items.append(SeenItem(id: f.t.mac.uppercased(), name: f.t.name, icon: .bt, hot: hot,
-                              seenOn: followDay(f), nearby: hm(f.timeS), score: w * 1000 + f.days.count * 10 + f.stops))
+                              times: [], spans: f.spans, nearby: hm(f.timeS), score: w * 1000 + f.days.count * 10 + f.stops))
     }
     return Array(items.sorted { $0.score > $1.score }.prefix(5))
 }
@@ -208,20 +362,175 @@ private struct SeenRow: View {
         // the name gets its own line: beside the 7 day dots it had ~5 characters, so two AirTags both
         // read "AirTag…" (break-ui, 2026-12-04). The dots and time stay under the header's columns.
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                Ico(r.icon, TextHi, 16).frame(width: 30, height: 30).background(r.hot ? Accent : Color.white.opacity(0.12), in: Circle())
-                Text(displayName(r.name)).ts(.titleMedium).lineLimit(1).truncationMode(.middle)
-            }
+            SeenName(r: r)
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
                 ForEach(dayStarts, id: \.self) { d in
-                    let seen = r.seenOn(d)
+                    let seen = r.seen(Double(d) / 1000, Double(d) / 1000 + 86400)
                     Circle().fill(!seen ? TextLo : r.hot ? Accent : TextHi).frame(width: seen ? 14 : 4, height: seen ? 14 : 4).frame(width: 20)
                 }
-                Text(r.nearby).tf(17, .medium).foregroundStyle(r.hot ? AccentText : TextHi).lineLimit(1).frame(width: 80, alignment: .trailing)
+                Nearby(r: r)
             }
         }
         .padding(.vertical, 8)
+    }
+}
+
+private struct SeenName: View {
+    let r: SeenItem
+    var body: some View {
+        HStack(spacing: 10) {
+            Ico(r.icon, TextHi, 16).frame(width: 30, height: 30).background(r.hot ? Accent : Color.white.opacity(0.12), in: Circle())
+            Text(displayName(r.name)).ts(.titleMedium).lineLimit(1).truncationMode(.middle)
+        }
+    }
+}
+
+private struct Nearby: View {
+    let r: SeenItem
+    var body: some View {
+        Text(r.nearby).tf(17, .medium).foregroundStyle(r.hot ? AccentText : TextHi).lineLimit(1).frame(width: 80, alignment: .trailing)
+    }
+}
+
+/// A strip's marks as fractions of its width: a tick (one day) or a bar from a to b (a span; a sweep
+/// find is a = b and shows as a dot).
+private struct Mark { let a: Double; let b: Double }
+
+/// The strip cards (f20, f21): axis labels over a dotted line per device, marks where it was near,
+/// time nearby on the right. Names keep their own line, as in the 7-day view (break-ui, 2026-12-04).
+private struct StripCard: View {
+    let title: String; let rows: [SeenItem]; let labels: [(Double, String)]; let ticks: Bool
+    let marks: (SeenItem) -> [Mark]
+    var body: some View {
+        GlassCard(fill: Dark, pad: 16) {
+            Eyebrow(title, TextHi)
+            VGap(12)
+            HStack(spacing: 0) {
+                GeometryReader { g in
+                    ForEach(Array(labels.enumerated()), id: \.offset) { i, l in
+                        Text(l.1).tf(13, i == labels.count - 1 ? .bold : .regular).foregroundStyle(i == labels.count - 1 ? TextHi : TextLo)
+                            .lineLimit(1).fixedSize()
+                            .position(x: min(max(l.0 * g.size.width, 22), g.size.width - 22), y: 9)
+                    }
+                }
+                .frame(height: 18)
+                Text("Time nearby").ts(.bodySmall, TextMid).lineLimit(1).frame(width: 80, alignment: .trailing)
+            }
+            ForEach(rows) { r in
+                HLine()
+                VStack(alignment: .leading, spacing: 6) {
+                    SeenName(r: r)
+                    HStack(spacing: 0) {
+                        Strip(marks: marks(r), ticks: ticks, color: r.hot ? Accent : TextHi).frame(height: 20)
+                        Nearby(r: r)
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+        }
+    }
+}
+
+private struct Strip: View {
+    let marks: [Mark]; let ticks: Bool; let color: Color
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            Path { p in p.move(to: CGPoint(x: 0, y: h / 2)); p.addLine(to: CGPoint(x: w, y: h / 2)) }
+                .stroke(TextLo, style: StrokeStyle(lineWidth: 1, dash: [2, 4]))
+            ForEach(Array(marks.enumerated()), id: \.offset) { _, m in
+                if ticks {
+                    Capsule().fill(color).frame(width: 3, height: 18).position(x: m.a * w, y: h / 2)
+                } else {
+                    let len = max(10, (m.b - m.a) * w)
+                    Capsule().fill(color).frame(width: len, height: 10)
+                        .position(x: min(max((m.a + m.b) / 2 * w, len / 2), w - len / 2), y: h / 2)
+                }
+            }
+        }
+        .padding(.trailing, 8)
+    }
+}
+
+/// 24 h (f20): when each device was near over the last 24 hours. Labels at the midnight and noon
+/// inside the window (the frame's "10 PM / 10 AM" are its mock clock), then "Now".
+private struct NearToday: View {
+    let rows: [SeenItem]; let now: Double
+    var body: some View {
+        let from = now - 86400, cal = Calendar.current
+        let f = { (t: Double) in (t - from) / 86400 }
+        let start = cal.startOfDay(for: Date(timeIntervalSince1970: from)).timeIntervalSince1970
+        let labels: [(Double, String)] = [start + 43200, start + 86400, start + 129600]
+            .filter { f($0) >= 0.1 && f($0) <= 0.82 }.map { (f($0), fmtTime("h a", Int64($0 * 1000))) } + [(1, "Now")]
+        StripCard(title: "Near you today", rows: rows, labels: labels, ticks: false) { r in
+            r.spans.map { Mark(a: f($0.start), b: f($0.end)) } + r.times.map { Mark(a: f($0), b: f($0)) }
+        }
+    }
+}
+
+/// 30 days (f21): a tick for each day a device was near, day 1 on the left, today on the right.
+private struct SeenMonth: View {
+    let rows: [SeenItem]
+    var body: some View {
+        let cal = Calendar.current, today = cal.startOfDay(for: Date())
+        let dayStarts: [Double] = (0..<30).reversed().map { cal.date(byAdding: .day, value: -$0, to: today)!.timeIntervalSince1970 }
+        let x = { (i: Int) in (Double(i) + 0.5) / 30 }
+        let labels = [0, 14, 29].map { (x($0), fmtTime("MMM d", Int64(dayStarts[$0] * 1000))) }
+        StripCard(title: "Seen with you", rows: rows, labels: labels, ticks: true) { r in
+            dayStarts.indices.filter { i in r.seen(dayStarts[i], i == 29 ? .infinity : dayStarts[i + 1]) }.map { Mark(a: x($0), b: x($0)) }
+        }
+    }
+}
+
+/// All (f22): days seen per week for the top tracker, a "× more often" pill when the trend is clear
+/// (LogStats.moreOften), and the stops it was seen at.
+private struct WeeksCard: View {
+    let f: FollowInWindow; let now: Double
+    var body: some View {
+        let weeks = LogStats.weeks(f.spans, now: now)
+        let more = weeks.count >= 3 ? LogStats.moreOften(weeks.dropFirst().dropLast().map(\.days)) : nil
+        let top = CGFloat(max(weeks.map(\.days).max() ?? 1, 1))
+        let places = LogStats.stopDays(f.spans)
+        GlassCard(fill: Dark, pad: 16) {
+            HStack {
+                Eyebrow("Days seen per week", TextHi)
+                Spacer()
+                if let more {
+                    Text("\(more)× more often").tf(13, .medium).foregroundStyle(AccentText)
+                        .padding(.horizontal, 10).padding(.vertical, 4).background(Accent.opacity(0.22), in: Capsule())
+                }
+            }
+            VGap(16)
+            HStack(alignment: .bottom, spacing: 6) {
+                ForEach(Array(weeks.enumerated()), id: \.offset) { i, w in
+                    let current = i == weeks.count - 1
+                    VStack(spacing: 6) {
+                        Text("\(w.days)").tf(14, .medium).foregroundStyle(TextMid)
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(current ? Accent.opacity(0.18) : w.days == 0 ? Color.white.opacity(0.12) : Accent)
+                            .overlay(current ? RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .strokeBorder(Accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) : nil)
+                            .frame(height: max(6, 84 * CGFloat(w.days) / top))
+                        Text(current ? "This wk" : fmtTime("MMM d", Int64(w.start * 1000))).tf(12).foregroundStyle(TextMid)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            if !places.isEmpty {
+                VGap(14); HLine(); VGap(14)
+                HStack(spacing: 12) {
+                    Ico(.pin, TextHi, 16).frame(width: 36, height: 36).background(Color.white.opacity(0.12), in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Seen in \(places.count) place\(places.count == 1 ? "" : "s")").ts(.titleMedium)
+                        // stops are numbered, not named (Follow.swift); "Stop 2" is the same stop as in History
+                        Text(places.prefix(4).map { "Stop \($0.stop): \($0.days)" }.joined(separator: " · ")
+                             + " day\(places.count == 1 && places[0].days == 1 ? "" : "s")").ts(.bodySmall).lineLimit(2)
+                    }
+                }
+            }
+        }
     }
 }
 

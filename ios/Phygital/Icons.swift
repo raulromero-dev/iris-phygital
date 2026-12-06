@@ -5,7 +5,9 @@ import SwiftUI
 enum Ic { case sweep, log, help, profile, wifi, bt, thermo, camera, phone, device, arrow, back, locate, alert,
           check, download, lock, info, x, vibrate, shield, sound, edit, link, calendar, pin, heat, chevron, logout, users, scan,
           // Draft 3 (2026-12-01), same shapes as Icons.kt
-          backChev, glint, share, flag, message, external, bell, plus, flip, doc, target }
+          backChev, glint, share, flag, message, external, bell, plus, flip, doc, target,
+          // Draft 4 (2026-12-06): Display's disguise tiles
+          calculator, sun }
 
 /// Collects stroked and filled shapes in 24-unit grid coordinates.
 private struct Pen {
@@ -108,6 +110,11 @@ struct Ico: View {
         case .flip: d.rrect(3, 6, 18, 14, 3); d.line(9, 6, 10.5, 3.5); d.line(15, 6, 13.5, 3.5); d.arc(12, 13, 3.5, 200, 250); d.poly(15.3, 9.6, 15.5, 12, 13.3, 11.6)
         case .doc: d.poly(14, 3, 6, 3, 6, 21, 18, 21, 18, 7, 14, 3, close: true); d.line(9, 13, 15, 13); d.line(9, 17, 13, 17)
         case .target: d.circle(12, 12, 8.5); d.circle(12, 12, 4); d.circle(12, 12, 1.3, fill: true)
+        case .calculator: d.rrect(5, 3, 14, 18, 2); d.rrect(8, 6, 8, 4, 1)
+            for (x, y) in [(9.0, 13.0), (12.0, 13.0), (15.0, 13.0), (9.0, 17.0), (12.0, 17.0), (15.0, 17.0)] { d.circle(CGFloat(x), CGFloat(y), 0.9, fill: true) }
+        case .sun: d.circle(12, 12, 4)
+            d.line(12, 2.5, 12, 5); d.line(12, 19, 12, 21.5); d.line(2.5, 12, 5, 12); d.line(19, 12, 21.5, 12)
+            d.line(5.3, 5.3, 7, 7); d.line(17, 17, 18.7, 18.7); d.line(5.3, 18.7, 7, 17); d.line(17, 7, 18.7, 5.3)
         }
     }
 }

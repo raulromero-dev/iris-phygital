@@ -5,6 +5,10 @@ import SwiftUI
 // -data-privacy-alt and -export-sheet. Not built: account frames (no accounts), Display (Hide stays as is).
 // The app's rows that have no frame (room, my devices, trusted contact, Debug, Discreet mode) follow
 // under "More". Port of app/…/Settings.kt.
+// Draft 4 (2026-12-06, frames f24, f26-f30): the tab is called Settings; Display is built (discreet
+// mode's disguise: Notes, Calculator or Weather, and its code/contact rows, which were a card on this
+// page); Sweep settings lose "While you sweep" (Sound is Notifications' Haptics only, the device's
+// haptics moved to Device); Data & Privacy puts the export choices on the page (f30).
 
 struct ProfileActions {
     let onPair: () -> Void
@@ -26,6 +30,7 @@ struct ProfileScreen: View {
         case "sweep": SweepSettings { page = nil }
         case "notify": NotifySettings(a: a) { page = nil }
         case "privacy": PrivacySettings(a: a) { page = nil }
+        case "display": DisplaySettings { page = nil }
         case "mine": MineScreen { page = nil }
         default: SettingsHome(a: a) { page = $0 }
         }
@@ -90,13 +95,18 @@ private struct SettingsHome: View {
             }
             GlassCard(pad: 16) {
                 Eyebrow("Preferences", TextHi)
-                let on = 1 + (p.thermal ? 1 : 0) + (p.haptics ? 1 : 0)
-                PrefRow(ic: .sweep, title: "Sweep", sub: "\(on) of 3 checks on", onClick: { open("sweep") }) {
-                    ForEach(Array([(Ic.wifi, true), (.thermo, p.thermal), (.vibrate, p.haptics)].enumerated()), id: \.offset) { _, x in
+                let on = 1 + (p.thermal ? 1 : 0)
+                PrefRow(ic: .sweep, title: "Sweep", sub: "\(on) of 2 checks on", onClick: { open("sweep") }) {
+                    ForEach(Array([(Ic.wifi, true), (.thermo, p.thermal)].enumerated()), id: \.offset) { _, x in
                         Ico(x.0, x.1 ? TextHi : TextLo, 15).frame(width: 30, height: 30)
                             .background(x.1 ? Color.white.opacity(0.16) : .clear, in: Circle())
                             .overlay(Circle().stroke(Color.white.opacity(x.1 ? 0 : 0.3), lineWidth: 1))
                     }
+                }
+                HLine()
+                PrefRow(ic: .device, title: "Display", sub: d.enabled ? "App icon disguised as \(d.disguise.title)" : "Iris looks like Iris",
+                        onClick: { open("display") }) {
+                    if d.enabled { DisguiseArt(g: d.disguise, size: 30) }
                 }
                 HLine()
                 PrefRow(ic: .bell, title: "Notifications", sub: p.quiet ? "Haptics only, no sound" : "Sound and banners", onClick: { open("notify") }) {
@@ -124,7 +134,6 @@ private struct SettingsHome: View {
                 HLine()
                 RowItem(.info, "Debug", "Raw lines and transport", square: true) { PToggle(s.debug, { s.debug = $0 }) }
             }
-            DiscreetCard()
             HStack(spacing: 6) {
                 Ico(.lock, TextMid, 14)
                 Text("Iris · listens only · your log stays on this phone").ts(.bodySmall).multilineTextAlignment(.center)
@@ -225,6 +234,12 @@ private struct DeviceSettings: View {
                     Text("What it shows on its own screen. Tap to switch.").ts(.label)
                 }
             }
+            // from Sweep settings' "While you sweep" (gone in Draft 4): the device's own buzz
+            GlassCard(pad: 12) {
+                RowItem(.vibrate, "Haptics", "The device pulses faster as signals get stronger", square: true) {
+                    PToggle(Prefs.shared.haptics, { Prefs.shared.haptics = $0 }, enabled: connected)
+                }
+            }
             HStack(spacing: 12) {
                 ActionButton("Find device", { a.onSend("PING") }, .ghost, icon: .vibrate, enabled: connected)
                 ActionButton("Unpair", { unpair = true }, .ghost, icon: .link, enabled: chosen != nil || connected)
@@ -277,18 +292,9 @@ private struct SweepSettings: View {
             GlassCard(pad: 16) { DeviceRow() }
             GlassCard(pad: 12) {
                 Eyebrow("What Iris checks", TextHi)
-                RowItem(.wifi, "Wi-Fi + BLE scan", "Cameras and trackers that transmit. Always on.", square: true) { PToggle(true, { _ in }, enabled: false) }
+                RowItem(.wifi, "Wi-Fi + BLE scan", "Wireless signals from nearby devices. Always on.", square: true) { PToggle(true, { _ in }, enabled: false) }
                 HLine()
-                RowItem(.thermo, "Thermal", "From your Iris device", square: true) { PToggle(p.thermal, { p.thermal = $0 }) }
-                HLine()
-            }
-            GlassCard(pad: 12) {
-                Eyebrow("While you sweep", TextHi)
-                RowItem(.vibrate, "Haptics", "The device pulses faster as signals get stronger", square: true) {
-                    PToggle(p.haptics, { p.haptics = $0 }, enabled: connected)
-                }
-                HLine()
-                RowItem(.sound, "Sound", "Off keeps it discreet", square: true) { PToggle(!p.quiet, { p.quiet = !$0 }, enabled: connected) }
+                RowItem(.thermo, "Thermal", "Hot spots from electronics", square: true) { PToggle(p.thermal, { p.thermal = $0 }) }
             }
             GlassCard(pad: 16) {
                 Eyebrow("Sweep mode", TextHi)
@@ -305,28 +311,120 @@ private struct SweepSettings: View {
     }
 }
 
+// ---- Display (Draft 4 f28): discreet mode's disguise
+private struct DisplaySettings: View {
+    let onBack: () -> Void
+    @State private var askCode = false
+    @State private var askDigits = false
+    var body: some View {
+        let d = Discreet.shared
+        Page {
+            Header("Settings", "Display", onBack: onBack)
+            GlassCard(pad: 12) {
+                // on asks for a code each time (as Profile's switch did): the code is how back in
+                RowItem(.lock, "Disguise app icon", "Iris shows up as the app you pick", square: true) {
+                    PToggle(d.enabled, { on in if on { askCode = true } else { d.enabled = false } })
+                }
+            }
+            GlassCard(pad: 16) {
+                Eyebrow("Choose a disguise", TextHi)
+                VGap(12)
+                HStack(spacing: 0) {
+                    ForEach(Disguise.allCases, id: \.self) { g in
+                        let on = d.disguise == g
+                        VStack(spacing: 8) {
+                            Ico(g.ic, on ? CocoBlack : TextHi, 26).frame(width: 60, height: 60)
+                                .background(on ? LightPill : Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Accent : .clear, lineWidth: 2))
+                                .overlay(alignment: .topTrailing) {
+                                    if on { Ico(.check, TextHi, 12).frame(width: 22, height: 22).background(Accent, in: Circle()).offset(x: 8, y: -8) }
+                                }
+                            Text(g.title).ts(.bodySmall, on ? TextHi : TextMid)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .tappable {
+                            // the calculator takes digits only: a code with letters (or one from before
+                            // 2026-12-06, unknown) is replaced first, then the disguise switches
+                            if g == .calculator && d.enabled && !d.codeDigits { askDigits = true } else { d.disguise = g }
+                        }
+                    }
+                }
+            }
+            GlassCard(pad: 16) {
+                Eyebrow("On your home screen", TextHi)
+                VGap(12)
+                HStack(spacing: 14) {
+                    ForEach(["Photos", "Maps", "", "Mail"], id: \.self) { n in
+                        VStack(spacing: 6) {
+                            if n.isEmpty { DisguiseArt(g: d.disguise, size: 52) }
+                            else { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.14)).frame(width: 52, height: 52) }
+                            // iOS keeps the name "Iris" under an alternate icon (Discreet.swift applyIcon)
+                            Text(n.isEmpty ? "Iris" : n).ts(.label, n.isEmpty ? TextHi : TextMid)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .padding(.vertical, 12).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                VGap(10)
+                Text("The icon changes on your home screen; iOS keeps the name Iris under it. Iris opens as \(d.disguise.asApp). To get back in: \(d.disguise.unlockHow.prefix(1).lowercased() + d.disguise.unlockHow.dropFirst())")
+                    .ts(.bodySmall).fixedSize(horizontal: false, vertical: true)
+            }
+            if d.enabled { DiscreetCard() }
+        }
+        .modifier(DiscreetCodeAlert(shown: $askCode, hideAfter: false, digits: d.disguise == .calculator))
+        .modifier(DiscreetCodeAlert(shown: $askDigits, hideAfter: false, digits: true, then: { d.disguise = .calculator }))
+    }
+}
+
+/// A disguise's home-screen icon, drawn like the alternate app icons (Assets.xcassets), which an app
+/// can't load as images.
+struct DisguiseArt: View {
+    let g: Disguise; let size: CGFloat
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
+        ZStack {
+            switch g {
+            case .notes:
+                shape.fill(Color(red: 0.97, green: 0.96, blue: 0.93))
+                VStack(spacing: size * 0.1) {
+                    Rectangle().fill(Color(red: 0.96, green: 0.76, blue: 0.23)).frame(height: size * 0.35)
+                    ForEach(0..<3) { i in Rectangle().fill(Color(white: 0.78)).frame(width: size * (i == 2 ? 0.34 : 0.5), height: max(1, size * 0.03)) }
+                    Spacer(minLength: 0)
+                }
+            case .calculator:
+                shape.fill(Color(red: 0.16, green: 0.17, blue: 0.18))
+                Ico(.calculator, Color(red: 0.95, green: 0.64, blue: 0.23), size * 0.55)
+            case .weather:
+                shape.fill(LinearGradient(colors: [Color(red: 0.24, green: 0.5, blue: 0.85), Color(red: 0.55, green: 0.77, blue: 0.95)], startPoint: .top, endPoint: .bottom))
+                Ico(.sun, Color(red: 1, green: 0.78, blue: 0.18), size * 0.6)
+            }
+        }
+        .frame(width: size, height: size).clipShape(shape)
+    }
+}
+
 // ---- Notifications (05-profile-notification-settings)
 private struct NotifySettings: View {
     let a: ProfileActions; let onBack: () -> Void
     var body: some View {
-        let p = Prefs.shared, discreet = Discreet.shared.enabled
+        let p = Prefs.shared, discreet = Discreet.shared.enabled, g = Discreet.shared.disguise
         Page {
             Header("Settings", "Notifications", onBack: onBack)
             GlassCard(pad: 16) {
                 Eyebrow("What your lock screen shows", TextHi)
                 VGap(12)
                 HStack(spacing: 14) {
-                    Ico(discreet ? .heat : .target, CocoBlack, 24).frame(width: 46, height: 46).background(LightPill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Ico(discreet ? g.ic : .target, CocoBlack, 24).frame(width: 46, height: 46).background(LightPill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(discreet ? "Weather" : "Iris").tf(18, .medium).foregroundStyle(TextHi)
-                        Text(discreet ? "Forecast updated." : "Sweep finished · 2 devices to look at").ts(.bodySmall)
+                        Text(discreet ? g.quiet.0 : "Iris").tf(18, .medium).foregroundStyle(TextHi)
+                        Text(discreet ? g.quiet.1 : "Sweep finished · 2 devices to look at").ts(.bodySmall)
                     }
                     Spacer(minLength: 0)
                     Text("now").ts(.bodySmall)
                 }
                 .padding(14).background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                 VGap(8)
-                Text(discreet ? "Discreet mode is on: notifications look like a weather app's." : "With Discreet mode on, they look like a weather app's.").ts(.label)
+                Text(discreet ? "Discreet mode is on: notifications look like \(g.asApp)'s." : "With discreet mode on (Display), they look like \(g.asApp)'s.").ts(.label)
             }
             GlassCard(pad: 12) {
                 Eyebrow("Alerts", TextHi)
@@ -351,45 +449,39 @@ private struct NotifySettings: View {
 // ---- Data & Privacy (05-profile-data-privacy-alt) and the export sheet
 private struct PrivacySettings: View {
     let a: ProfileActions; let onBack: () -> Void
-    @State private var export = false
     @State private var erase = false
+    @AppStorage("export.pdf") private var pdf = true
+    @AppStorage("export.csv") private var csv = true
+    @AppStorage("export.photos") private var photos = true
+    @AppStorage("export.notes") private var notes = true
 
     var body: some View {
         let all = EvidenceLog.shared.entries
         Page {
             Header("Settings", "Data & Privacy", onBack: onBack)
-            GlassCard(pad: 16) {
-                Eyebrow("On this phone", TextHi)
-                VGap(12)
-                HStack(spacing: 10) {
-                    ForEach(Array([(all.count, "Log entries"), (all.reduce(0) { $0 + $1.photos.count }, "Photos"), (all.reduce(0) { $0 + $1.notes.count }, "Notes")].enumerated()),
-                            id: \.offset) { _, x in
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text("\(x.0)").tf(34, .medium).foregroundStyle(TextHi)
-                            Text(x.1).ts(.bodySmall).lineLimit(1)
-                        }
-                        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    }
-                }
-                VGap(12)
-                HStack(spacing: 8) { Ico(.lock, Good, 16); Text("Stored only on this phone. Never uploaded.").ts(.bodySmall, TextHi) }
-            }
+            // f30: what "Download my data" puts in, on the page (was a sheet from an Export row).
+            // Remembered between visits; the Log's Export sheet still picks a range.
             GlassCard(pad: 12) {
                 Eyebrow("Your data", TextHi)
-                RowItem(.doc, "Export report", "PDF evidence report or CSV", square: true) {
-                    Text("Export").tf(16).foregroundStyle(TextHi).padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(Color.white.opacity(0.16), in: Capsule()).tappable { export = true }
-                }
+                RowItem(.doc, "PDF evidence report", "Summary, timeline, photos, and notes", square: true) { PToggle(pdf, { pdf = $0 }) }
                 HLine()
-                RowItem(.download, "Download my data", "Log, photos and notes as a ZIP", onClick: { if let z = Exporter.zip() { a.onExport([z]) } }, square: true) { Chevron() }
+                RowItem(.download, "CSV data", "Every detection, for spreadsheets", square: true) { PToggle(csv, { csv = $0 }) }
+                HLine()
+                RowItem(.camera, "Include photos", "\(all.reduce(0) { $0 + $1.photos.count }) photos on this phone", square: true) { PToggle(photos, { photos = $0 }) }
+                HLine()
+                RowItem(.shield, "Include notes", "Only notes you wrote", square: true) { PToggle(notes, { notes = $0 }) }
+                VGap(4)
+                HStack(spacing: 8) { Ico(.lock, Good, 16); Text("\(all.count) log entries, stored only on this phone. Never uploaded.").ts(.bodySmall, TextHi) }
+                    .padding(.horizontal, 4).padding(.bottom, 6)
             }
+            ActionButton("Download my data", {
+                a.onExport(Exporter.build(days: 0, pdf: pdf, csv: csv, photos: photos, notes: notes))
+            }, .dark, icon: .download, enabled: (pdf || csv) && !all.isEmpty)
             GlassCard(pad: 12) {
                 RowItem(.alert, "Erase all data", "Log, photos, and notes · can't be undone", onClick: { erase = true }, titleColor: AccentText,
                         iconBg: Accent.opacity(0.2), iconTint: AccentText, square: true) { Chevron() }
             }
         }
-        .d3Sheet(isPresented: $export) { ExportSheet(a: a) { export = false } }
         .alert("Erase all data?", isPresented: $erase) {
             Button("Erase", role: .destructive) { EvidenceLog.shared.clear() }
             Button("Keep", role: .cancel) {}
