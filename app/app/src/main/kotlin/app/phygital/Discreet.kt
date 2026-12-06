@@ -600,7 +600,7 @@ fun SosOverlay() {
 
 /** Settings → "Board's 911 button": call or text, and which number (empty = the trusted contact). */
 @Composable
-fun SosDialog(onClose: () -> Unit) {
+fun SosDialog(askNotify: () -> Unit = {}, onClose: () -> Unit) {
     var number by remember { mutableStateOf(Sos.own.value) }
     var asText by remember { mutableStateOf(Sos.text.value) }
     val contact = Discreet.contactPhone.value
@@ -625,7 +625,10 @@ fun SosDialog(onClose: () -> Unit) {
                  else "Only this number. Type your local emergency number here if that is who it should reach.",
                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = if (!ok) Ember else Slate)
         } },
-        confirmButton = { androidx.compose.material3.TextButton(enabled = ok, onClick = { Sos.set(number, asText); onClose() }) {
+        confirmButton = { androidx.compose.material3.TextButton(enabled = ok, onClick = {
+            Sos.set(number, asText)
+            askNotify()       // the "asked for help" notification is the way back to the countdown when Iris is off screen
+            onClose() }) {
             Text("Save", color = if (ok) Navy else Slate) } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text("Cancel", color = Slate) } })
 }

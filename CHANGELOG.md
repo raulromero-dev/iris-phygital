@@ -36,6 +36,20 @@ linked phone must place the call. Aaron: for testing it should reach an ordinary
 - Next: board side could show `SOSACK` (e.g. "Phone is calling"); `docs/PROTOCOL.md` will conflict
   with board/ui-frames-2026-12-05's own SOS row when both merge: keep this branch's wording.
 
+## 2026-12-05 · Aaron · board/sweep-handover · Board's SOS reaches Iris while it's off screen
+
+Why: Aaron tested board 2's 911 button with Iris in the background and nothing prompted the call:
+iOS suspends an app a few seconds after it leaves the screen, so the `SOS` line never arrived.
+- **iPhone (`ios/Info.plist`):** `UIBackgroundModes = bluetooth-central`, so iOS wakes Iris for each
+  Bluetooth line and `Sos.arrived()` posts the "asked for help" notification (iOS never lets an app place
+  a call from the background; the tap brings up the countdown). Also keeps the follow check hearing SEEN
+  lines with the screen off. Cost: Iris wakes for every line while off screen, thermal frames included
+  (the apps keep `THERM,1` on, which is also what keeps the board's tracker scan paused while linked).
+- **Both apps (`Discreet.swift`/`Discreet.kt` SosSheet/SosDialog, `Settings.kt`):** saving "Board's 911
+  button" asks for notification permission, the only way back to the countdown from the background.
+- From the SOS app session's patch (made against ea6696f). Tested: Android 15 unit tests pass, iOS builds
+  for device; not yet installed on the iPhone or tried with Iris off screen.
+
 ## 2026-12-05 · Aaron · board/sweep-handover · Tracker scan never runs with a phone linked; app sweeps hand the scan to the board; live telemetry
 
 Why: Alpha's Bluetooth controller crash (`BLE assert rwble.c 513`, 2026-12-04 entries) needs the

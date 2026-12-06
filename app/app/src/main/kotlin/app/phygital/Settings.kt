@@ -96,7 +96,7 @@ private fun SettingsHome(a: ProfileActions, open: (String) -> Unit) {
     if (rename) RenameDialog(room) { it?.let(a.onRoom); rename = false }
     if (contact) EmergencyContactDialog { contact = false }
     var sos by remember { mutableStateOf(false) }
-    if (sos) SosDialog { sos = false }
+    if (sos) SosDialog(askNotify = a.askNotify) { sos = false }
     val sosOwn by Sos.own.collectAsStateWithLifecycle()
     val sosText by Sos.text.collectAsStateWithLifecycle()
     Page {

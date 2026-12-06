@@ -602,7 +602,11 @@ struct SosSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        Sos.shared.own = number.trimmingCharacters(in: .whitespaces); Sos.shared.text = asText; dismiss()
+                        Sos.shared.own = number.trimmingCharacters(in: .whitespaces); Sos.shared.text = asText
+                        // the "asked for help" notification is the only way back to the countdown
+                        // when Iris is off screen: ask for it here (iOS asks once, then only Settings can)
+                        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+                        dismiss()
                     }.disabled(!ok)
                 }
             }
