@@ -103,7 +103,12 @@ def ep_view(e, known):
     return {**e, **b, "minutes": max(1, round((e["end"] - e["start"]) / 60)), "kind": activity.kind(len(e.get("stops", [])))}
 
 
+RAW = [None]   # --raw: every serial line with wall-clock time, for long recordings (runs/, local only)
+
+
 def push_line(t, l):
+    if RAW[0]:
+        RAW[0].write(time.strftime("%Y-%m-%d %H:%M:%S") + f".{int(time.time() * 1000) % 1000:03d} {l}\n")
     SEQ[0] += 1
     LINES.append((SEQ[0], t, l))
 
@@ -424,7 +429,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", required=True); ap.add_argument("--http", type=int, default=8796)
     ap.add_argument("--scan", action="store_true", help="start scanning at once")
+    ap.add_argument("--raw", action="store_true", help="also log every serial line to runs/raw_<start>.log")
     a = ap.parse_args()
+    if a.raw:
+        LOGDIR.mkdir(exist_ok=True)
+        RAW[0] = open(LOGDIR / time.strftime("raw_%Y%m%d_%H%M.log"), "a", buffering=1)
     PORT = a.port
     SER = serial.Serial(a.port, 115200, timeout=0.5)
     threading.Thread(target=reader, daemon=True).start()

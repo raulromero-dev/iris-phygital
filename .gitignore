@@ -7,3 +7,4 @@ data/recordings/
 .gradle/
 tools/tft_sim/out/
 experiments/cellular_test/runs/
+experiments/cellular_sampling/runs/

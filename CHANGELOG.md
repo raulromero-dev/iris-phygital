@@ -5,6 +5,31 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-06 · Raul (with Claude) · experiments/cellular-sampling · Cellular receiver fixed on core 3.3.12; occasional-sampling experiment
+
+Why: Raul wanted to test cellular on the board and to see whether one board could keep its Wi-Fi/Bluetooth
+job and also listen to cellular now and then. All of it is in `experiments/`; nothing touches `Phygital.ino`.
+
+- `experiments/cellular_test/cellular_test.ino`: crash-looped on arduino-esp32 3.3.12. The memory fence kept a
+  128 kB block, so Wi-Fi got no RX buffers and `set_chanfreq` crashed. `fenceAperture()` now keeps only the
+  64 kB aperture plus a 2 kB margin, leaving 143 kB free.
+- `experiments/cellular_test/dash.py`: a `--raw` flag logs every serial line with wall-clock time, for long
+  recordings.
+- New `experiments/cellular_sampling/`:
+  - `sparse.py` runs the receiver on an occasional schedule (one slice, 2 s every 30 s) through the same rule.
+  - Its README covers the one-chip questions (radio, phone link, memory, GPL), what occasional sampling costs
+    (about 15 min to flag with the current rule), the carrier tags (n41 = T-Mobile; PCS 1900 still unknown for
+    Boston), and the 2026-12-06 runs.
+- `.gitignore`: `experiments/cellular_sampling/runs/` stays local.
+
+Tested:
+- On Raul's board flashed as the receiver: 17 min continuous (16 rounds, no crash) and 12 min occasional.
+- `activity.py` self-test and the 2026-11-20 replay are unchanged.
+- The board was flashed back to Phygital (main `6e8355f`) afterwards and checked: Wi-Fi, Bluetooth and thermal
+  frames all running, still paired.
+
+Next: a controlled test, a phone streaming next to the antenna at known times on each carrier, to get detection
+delay and real PCS carrier tags. Thresholds are unchanged and still UNCALIBRATED.
 ## 2026-12-06 · Aaron (with Claude) · board/sweep-handover · Phone UI to Draft 4 (decoys, hide gesture, Log per window, Help, Settings)
 
 Why: Aaron's Draft 4 phone frames (exported 2026-12-05, `docs/design/draft4-2026-12-05/`, its

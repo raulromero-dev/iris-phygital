@@ -131,6 +131,18 @@ where the phone itself sent mobile data during the dwell. For best results,
 put the phone in airplane mode with Bluetooth and location on. The main board
 stays on Bluetooth.
 
+## Core 3.3.12 fix and long recordings (2026-12-06)
+
+- **Memory fix.** On arduino-esp32 3.3.12 (pinned for Phygital on 2026-11-23) the sketch crash-looped.
+  The fence kept a 128 kB block that started about 60 kB below the capture aperture. Wi-Fi then got no
+  RX buffers (`Expected to init 8 rx buffer, actual is 0`), and `set_chanfreq` crashed.
+  `fenceAperture()` now re-takes only the aperture plus a 2 kB margin. It boots with 143 kB of
+  internal heap free and prints the trim it chose.
+- **Long recordings.** `dash.py --scan --raw` also writes every serial line with wall-clock time to
+  `runs/raw_<start>.log`.
+- **More.** Occasional sampling (cellular now and then instead of all the time), the
+  2026-12-06 runs and the carrier tags are in [../cellular_sampling](../cellular_sampling/README.md).
+
 ## Live viewer (`live.py`)
 
     .venv/bin/python experiments/cellular_test/live.py --port /dev/cu.usbmodem2101 --http 8795
