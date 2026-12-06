@@ -5,6 +5,14 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-05 · Codex for Raul · docs/confirmed-purchases-2026-12-05 · Confirmed purchases and uses
+
+Why: Keep the reviewed hardware purchases and their roles with the Phygital device project.
+- Added `docs/PURCHASES.md`: nine confirmed orders, sixteen item lines, one sentence per item explaining its use, product/receipt links, and the $424.76 total including the separate DHL payment.
+- Linked the purchase document from the README; original receipt PDFs stay in the private local archive.
+- Tested: checked quantities against the reviewed records, reconciled the $397.08 order subtotal plus $27.68 import payment, checked Markdown whitespace and repository-relative links, and confirmed no local filesystem links remain.
+- Next: add the standalone XIAO board and Grove/I²C hub when their receipts are matched; no firmware or detection changes.
+
 ## 2026-12-04 · Aaron · board/coex-tests · Crash test builds; Wi-Fi hopping is part of the BLE controller crash
 
 Why: Alpha's Bluetooth controller asserts (`BLE assert rwble.c 513`, interrupt watchdog, reboot)

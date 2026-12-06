@@ -63,6 +63,11 @@ heard in 100% of five-second windows while on and never while off. Its address,
 [`CLAUDE.md`](CLAUDE.md) has the same map with build commands and project
 rules, for anyone (or any coding assistant) working on the code.
 
+## Purchases
+
+[Confirmed purchases and uses](docs/PURCHASES.md) lists the prototype parts,
+test devices, receipt links and recorded costs, with one sentence on each item’s role.
+
 ## Code
 
 | Path | What it is |
