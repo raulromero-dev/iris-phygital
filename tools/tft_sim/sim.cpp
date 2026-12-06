@@ -3,7 +3,7 @@
 // an emulated 240x320 panel and writes them as PNGs (tools/tft_sim/run.sh). Use it to check
 // layout, text size and wording before flashing the board.
 #include "Arduino.h"
-uint32_t simNow = 5000;
+uint32_t simNow = 20000000;   // 5.5 h in, so "2 h ago" fits
 SimSerial Serial; SimESP ESP; SimWire Wire;
 #include "SPI.h"
 SimSPI SPI;
@@ -64,8 +64,17 @@ const uint32_t DECOY_WAKE_MS = 10000;
 bool decoyAwake() { return millis() - decoyWakeAt < DECOY_WAKE_MS; }
 int simPercent = 86;
 int decoyPercent() { return simPercent; }
+bool simUsb = false;
+bool usbPowered() { return simUsb; }
+const int DECOY_CHARGE_S_PER_PCT = 76;
+volatile bool hapticOn = true;
+volatile bool radiosPaused = false;
+void setRadiosPaused(bool on, const char *) { radiosPaused = on; }
+void clearTarget(uint8_t mode) { target.has = false; target.mode = mode; target.candIdx = -1; target.name[0] = 0; }
+void emitLine(const char *line) { printf("emit %s\n", line); }
 
 #include "../../tft_ui.h"
+bool splash = false;
 
 // ---- scenes.txt drives everything (see the file for the keywords)
 static void cand(int i, const char *name, char radio, int rssi, int weight) {
@@ -87,12 +96,15 @@ static void syntheticFrame(bool warmSpot) {
 static void resetScene() {
   page = 0; soundOn = true; phoneConnected = false; wifiAlert = tagAlert = false; candCount = 0; devTotal = 0;
   target = Target{TM_AUTO, false, {0}, 0, 0, 0, 0, -1, ""}; simRssi = -48; simSeen = true; simTagN = 0; toastAt = 0;
-  discreet = false; decoyWakeAt = simNow; simPercent = 86;
+  discreet = false; decoyWakeAt = simNow; simPercent = 86; simUsb = false; hapticOn = true; thermalOk = true;
+  sweepView = SV_RESULT; sweepConstant = true; lastSweepAt = 0; lastSweepFlagged = 0; settingsOpen = false; sosAsk = false;
+  locked = false; lockLen = 0; lockEntry[0] = 0; splash = false;
   host = HostDet{false, false, false, -1, -1, 0, 0, 0};
   syntheticFrame(false);
 }
 static void save(const char *name) {
-  renderAll(); push(0, 0, TW, TH);
+  if (splash) renderSplash(); else renderAll();
+  push(0, 0, TW, TH);
   char path[256]; snprintf(path, sizeof(path), "out/%s.raw", name);
   FILE *f = fopen(path, "wb");
   for (int i = 0; i < SIM_W * SIM_H; i++) { uint16_t c = simPanel[i]; uint8_t rgb[3] = {(uint8_t)((c >> 8) & 0xF8), (uint8_t)((c >> 3) & 0xFC), (uint8_t)((c << 3) & 0xF8)}; fwrite(rgb, 1, 3, f); }
@@ -127,6 +139,23 @@ int main(int argc, char **argv) {
     else if (!strcmp(key, "devices")) devTotal = atoi(arg);
     else if (!strcmp(key, "discreet")) discreet = atoi(arg);
     else if (!strcmp(key, "decoy")) { if (!strcmp(arg, "asleep")) decoyWakeAt = simNow - DECOY_WAKE_MS - 1; else simPercent = atoi(arg); }
+    else if (!strcmp(key, "usb")) simUsb = atoi(arg);
+    else if (!strcmp(key, "haptic")) hapticOn = atoi(arg);
+    else if (!strcmp(key, "splash")) splash = true;
+    else if (!strcmp(key, "settings")) { settingsOpen = true; settingsPage = page; }
+    else if (!strcmp(key, "mode")) { sweepConstant = strcmp(arg, "demand") != 0; sweepView = sweepConstant ? SV_RESULT : SV_READY; }
+    else if (!strcmp(key, "view")) {   // ready | sweeping <s elapsed> | result | detail <cand>
+      char v[16] = ""; int n = 0; sscanf(arg, "%15s %d", v, &n);
+      if (!strcmp(v, "ready")) sweepView = SV_READY;
+      else if (!strcmp(v, "sweeping")) { sweepView = SV_SWEEPING; sweepStartAt = simNow - n * 1000 - 700; }
+      else if (!strcmp(v, "detail") && n < candCount) { sweepView = SV_DETAIL; memcpy(detailMac, cands[n].mac, 6); snprintf(detailName, 33, "%s", cands[n].name); }
+      else sweepView = SV_RESULT;
+    }
+    else if (!strcmp(key, "lastsweep")) { int m, f; if (sscanf(arg, "%d %d", &m, &f) == 2) { lastSweepAt = simNow - m * 60000u; lastSweepFlagged = f; } }
+    else if (!strcmp(key, "lock")) { lockCode = "2580"; locked = true; lockLen = atoi(arg); }
+    else if (!strcmp(key, "pair")) { static char t[24]; snprintf(t, sizeof(t), "CODE %s", arg); showToast(t, 30000); simNow += 8000; }
+    else if (!strcmp(key, "sos")) sosAsk = true;
+    else if (!strcmp(key, "nocam")) thermalOk = false;
     else fprintf(stderr, "scenes.txt: unknown key '%s'\n", key);
   }
   if (open) save(scene);

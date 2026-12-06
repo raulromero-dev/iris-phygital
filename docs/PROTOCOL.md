@@ -39,6 +39,7 @@ refuses writes (Insufficient Encryption / Authentication). Dev mode
 | `FEAT,<mac>,<ch>,<rssi>,<frames>,<bytes>,<nulls>,<big>,<dwells>,<windowMs>,<acks>,<bas>` | upload traffic of one busy Wi-Fi transmitter in the last report window, as heard (not normalized): frames, bytes, empty Null/QoS-Null frames, frames ≥ 1000 B, dwells on its channel in the window (listening time = dwells × 120 ms), window length, then the ACKs and BlockAcks addressed to it (receipts for its uploads, visible even when the uploads are Wi-Fi 6). Top 8 by frames + receipts, so a camera that only shows empty frames still appears. Includes randomized (phone) addresses. Measurement only: no rule uses it yet (added 2026-11-22) | every 5 s, before STATUS |
 | `SEEN,<mac>,B,<kind>,<rssi>,<name>` | follow check (FUSION §5b, built 2026-11-22): one tracker heard in the last 5 s with RSSI ≥ −85 that is **not** with its owner; `kind` = `away` (a tag that reports its owner is absent: AirTag, Find My item, SmartTag, Google/Find Hub tag) or `tag` (trackers without that signal: Tile, Chipolo, Pebblebee, UNKNOWN state); name = tracker type + owner state. Tags NEAR their owner are left out. At most 40, other static Bluetooth and Wi-Fi not yet | every 5 s, after the DEV batch |
 | `PLACE,<bssid>,…` | up to 8 strongest access point BSSIDs heard in the last 5 s, so the app can tell stops apart indoors (built 2026-11-22) | every 5 s |
+| `SOS,<source>` | the person asked for help on the board (2026-12-05): `source` = `touch` (the 911 pill on the touch screen, after its Cancel / Call confirm) or `button` (three quick presses of D1, no confirm on the board: the phone's countdown is the cancel step; silent in discreet mode). The board cannot call; the app should call or text its emergency contact. Sent only while a phone is linked; the board shows "Asking phone" and nothing confirms it yet. The apps do not act on it yet | on request |
 | `[VENDOR] …`, `[TAG] …`, `[ADV] …`, `[DEV] …`, `--- WiFi ---`, `min … max …` | human-readable reports and survey lines | serial and BLE |
 
 Thermal characteristic chunks: `[seq u8][offset u16 LE][int16 LE centi-°C × n]`,
@@ -67,7 +68,7 @@ TARGET,NONE           no target
 PAGE,<0-3>            OLED page: 0 heat, 1 wifi, 2 locator, 3 trackers
 SOUND,<0|1>           buzzer on/off
 DISCREET,<0|1>        discreet mode (2026-11-24): the board poses as a power bank (battery + % on both screens,
-                      silent, no toasts, Bluetooth name "Power Bank" instead of "Phygital"), saved in flash; same as three quick presses. USB or the paired phone (the apps'
+                      silent, no toasts, Bluetooth name "Power Bank" instead of "Phygital"), saved in flash; on the board, the touch screen's header turns it on and a 3 s hold on the decoy turns it off (three quick presses did both until 2026-12-05; they now send `SOS,button`). USB or the paired phone (the apps'
                       Hide sends 1; the unlock code sends 0 if Hide sent the 1). No reply
 THERM,<0|1>           stream thermal frames over BLE
 SURVEY,<0|1>          survey mode ([ADV]/[DEV] lines for tools/survey.py); USB serial only
