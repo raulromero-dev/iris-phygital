@@ -68,7 +68,7 @@ TARGET,NONE           no target
 PAGE,<0-3>            OLED page: 0 heat, 1 wifi, 2 locator, 3 trackers
 SOUND,<0|1>           buzzer on/off
 DISCREET,<0|1>        discreet mode (2026-11-24): the board poses as a power bank (battery + % on both screens,
-                      silent, no toasts, Bluetooth name "Power Bank" instead of "Phygital"), saved in flash; same as three quick presses. USB or the paired phone (the apps'
+                      silent, no toasts, Bluetooth name "Power Bank" instead of "Phygital"), saved in flash; on the board, the touch screen's header turns it on and a 3 s hold on the decoy turns it off (three quick presses did both until 2026-12-05; they now send `SOS,button`). USB or the paired phone (the apps'
                       Hide sends 1; the unlock code sends 0 if Hide sent the 1). No reply
 SOSACK,<state>        the app's answer to SOS (2026-12-05): ask (countdown showing), nonumber (no number set: the app
                       says so), cancel (cancelled on the phone), call / text (dialer or Messages opened; the person

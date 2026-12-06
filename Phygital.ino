@@ -2,6 +2,7 @@
 // + Bluetooth tracker scan (AirTag, SmartTag, Google Find Hub tags, Tile, Chipolo, Pebblebee)
 // OLED pages: 1 thermal image, 2 Wi-Fi scan, 3 locator, 4 Bluetooth trackers.
 // Button D1: one press = sound on/off, two quick presses = next page,
+//            three quick presses = SOS to the linked phone (2026-12-05),
 //            hold (0.7 s) on the locator page = next target.
 // Locator: follows one target device, any Wi-Fi transmitter or Bluetooth
 //   advertiser, using whichever of its two signals is heard (strongest wins);
@@ -200,6 +201,16 @@ volatile uint8_t curCh = 1;
 // sends them, so default behaviour is unchanged.
 volatile uint8_t parkCh   = 0;      // 0 = hop as usual, 1..13 = stay on that channel
 volatile bool    bleScanOn = true;  // false = pause the tracker scan (phone link stays up)
+// Radio pause (2026-12-05, Aaron, a test): with the touch screen's On demand sweep, the Wi-Fi sniffer
+// (promiscuous mode and channel hopping) and the tracker scan stop between sweeps, to find out whether
+// that saves battery and keeps the thermal camera from dropping out. The phone link stays up. tft_ui.h
+// decides when (tftTick: never while a phone is linked, locating, sweeping or in discreet mode). While
+// paused the 5 s reports freeze, so the last sweep's devices and trackers stay on screen instead of
+// timing out; the first report after a pause drops whatever was not heard again.
+volatile bool radiosPaused = false;
+uint32_t radiosPausedAt = 0;
+// setRadiosPaused() is defined next to hopTask (a function this high up would move the
+// Arduino-generated prototypes above struct Tag)
 
 // Tracker scan vs phone link (2026-12-05, Aaron). The Bluetooth controller asserts
 // (rwble.c 513, interrupt watchdog, reboot) when the tracker scan runs while a phone is linked:
@@ -345,6 +356,7 @@ volatile uint16_t bleMtu = 23;
 // whole pairing again without a laptop.
 bool devLink = false;
 BLEServer *linkServer = NULL;          // set in startLink(); forgetPhones() drops the phone through it
+volatile bool sosReq = false;          // three presses: SOS, sent from loop context (emitLine reaches BLE)
 volatile bool forgetReq = false;       // set by the button task, done in loop context                 // loaded from flash in setup(); fixed until restart
 volatile bool linkSecure = false;     // this connection is encrypted + authenticated
 // Set when a pairing attempt fails and the link is not secure; loop() drops the phone so the
@@ -376,7 +388,11 @@ QueueHandle_t cmdQueue;              // lines written by the phone, read in loop
 
 // ======================= Button =================================
 // One press: sound on/off. Two presses, each within DOUBLE_MS of the last: next
-// page. Three: discreet mode on/off (power bank decoy, below). Hold LONG_MS on the
+// page. Three: SOS (2026-12-05, Aaron: "let's do 3 presses?"): the linked phone counts down 10 s and
+// then calls or texts the person's chosen contact; there is no sheet on the board, the phone's
+// countdown is the cancel step, and in discreet mode it goes out silently. It used to toggle
+// discreet mode, which is now turned on from the touch screen's header (or DISCREET,1) and off
+// with a 3 s hold on the decoy screen (or DISCREET,0). Hold LONG_MS on the
 // locator page: next target. Presses count on release, so a hold does not also
 // toggle the sound.
 // Checked every 10 ms in its own task, so it works while the thermal read blocks.
@@ -396,23 +412,42 @@ volatile uint32_t toastMs = TOAST_MS;   // per message: the pairing code stays u
 void showToast(const char *msg, uint32_t ms = TOAST_MS) { toastMsg = msg; toastMs = ms; toastAt = millis(); }
 
 // ---- discreet mode (2026-11-24, pinup feedback: "what if the person you fear finds it?")
-// Three quick presses (or DISCREET,1 from USB / the paired app) turn the board into a
+// The touch screen's header (or DISCREET,1 from USB / the paired app) turns the board into a
 // plain power bank: the OLED (and the touch screen, when fitted) show only a battery
 // level for DECOY_WAKE_MS after a press or a tap, then go dark, like a real power bank.
 // While it's on: no buzzer, no toasts (so no pairing code, no "APP LINKED"), no link
 // glyph, touches and holds do nothing, one or two presses just light the battery. The
 // radios and the phone link keep running underneath, so a bonded phone still sees
 // everything. Saved in flash: a power cycle comes back as the power bank, never as a
-// splash that says phygital. Three quick presses again (or DISCREET,0) bring it back.
+// splash that says phygital. A 3 s hold on the touch screen's decoy (or DISCREET,0) brings it back
+// (three quick presses did both until 2026-12-05; they now send SOS, see the button notes). A board
+// with no touch screen can only leave discreet mode through DISCREET,0 (the app or USB).
 // A power bank, not a clock: the board has no clock to show without a phone or network.
-// The percentage is fake but steady (starts at 86 %, loses 1 % every 7 minutes, stops at 17).
+// The percentage is fake but steady: it starts at 86 %, loses 1 % every 7 minutes off USB (stops
+// at 17) and, since 2026-12-05 (Aaron: "if it's plugged in it'll actually charge"), climbs 1 %
+// every DECOY_CHARGE_S_PER_PCT while USB is live, so the touch screen's "Charging" face holds up.
+// usbPowered() sees a USB host (a laptop, or a phone/charger that enumerates); a plain wall
+// charger looks like battery to the board unless VBUS is wired to an ADC pin.
 // The Bluetooth name follows too: DISCREET_BLE_NAME while on, BLE_NAME otherwise (applyAdvert).
 // A phone that already paired keeps showing its own cached name ("Phygital") in its settings.
 volatile bool discreet = false;
 volatile uint32_t decoyWakeAt = 0;      // last press/tap (0 at boot: shows the battery on power-up)
 const uint32_t DECOY_WAKE_MS = 10000;
 bool decoyAwake() { return millis() - decoyWakeAt < DECOY_WAKE_MS; }
-int decoyPercent() { int p = 86 - (int)(millis() / 420000UL); return p < 17 ? 17 : p; }
+const int DECOY_CHARGE_S_PER_PCT = 76;   // ~1 h 40 m from 21 % to full, the frames' "Full in 1 h 40 m"
+#if ARDUINO_USB_MODE
+bool usbPowered() { return HWCDC::isPlugged(); }   // USB host present (USBMode=hwcdc, the FQBN in CLAUDE.md)
+#else
+bool usbPowered() { return false; }                // TinyUSB build: no cheap check, the decoy only discharges
+#endif
+int decoyPercent() {
+  static float p = 86; static uint32_t last = 0;   // OLED and touch screen both read it from loop()
+  uint32_t now = millis();
+  float dt = (now - last) / 1000.0f; last = now;
+  p += usbPowered() ? dt / DECOY_CHARGE_S_PER_PCT : -dt / 420.0f;
+  p = p < 17 ? 17 : p > 100 ? 100 : p;
+  return (int)p;
+}
 void setDiscreet(bool on, const char *why) {
   if (on == discreet) return;
   discreet = on;
@@ -476,7 +511,8 @@ void buttonTask(void *) {
     // three presses fit without racing; a single press still acts DOUBLE_MS after it.
     if (presses && !down && t - lastPress > DOUBLE_MS) {
       if (presses >= 3) {
-        setDiscreet(!discreet, "button");
+        sosReq = true;                                            // sent from loop context (BLE)
+        Serial.println("BUTTON triple -> SOS");
       } else if (discreet) {
         decoyWakeAt = t;                                          // one or two presses: show the battery
       } else if (presses == 2) {
@@ -832,6 +868,14 @@ void readHost() {
     }
   }
   if (forgetReq) { forgetReq = false; forgetPhones("button"); }
+  if (sosReq) {                       // three presses: ask the phone; quiet in discreet mode
+    sosReq = false;
+    if (phoneConnected) {
+      emitLine("SOS,button");
+      if (!discreet) { showToast("ASKING PHONE", 3000); if (soundOn) tone(BUZZER_PIN, 2400, 60); }
+    } else if (!discreet) showToast("NO PHONE");
+    Serial.printf("SOS button -> %s\n", phoneConnected ? "sent to the phone" : "no phone linked");
+  }
   if (dropReq) { dropReq = false; if (phoneConnected && linkServer) linkServer->disconnect(linkServer->getConnId()); }
   // sweep hand-over (see sweepUntil)
   if (sweepDropAt && (int32_t)(millis() - sweepDropAt) >= 0) {
@@ -1026,6 +1070,15 @@ void sniffer(void *buf, wifi_promiscuous_pkt_type_t type) {
   }
 }
 
+// The radio pause (see radiosPaused): stop sniffing and hopping, or start again
+void setRadiosPaused(bool on, const char *why) {
+  if (on == radiosPaused) return;
+  radiosPausedAt = millis();
+  radiosPaused = on;
+  esp_wifi_set_promiscuous(!on);
+  Serial.printf("RADIOS -> %s (%s)\n", on ? "paused: Wi-Fi sniffer and tracker scan off, phone link up" : "on", why);
+}
+
 // Build B (see LINKED_DWELL_MS): slower hopping only while a phone is linked.
 int hopDwellMs() { return (LINKED_DWELL_MS > 0 && phoneConnected) ? LINKED_DWELL_MS : DWELL_MS; }
 
@@ -1035,6 +1088,7 @@ void hopTask(void *) {
   int i = 0;
   bool onTarget = false;
   while (true) {
+    if (radiosPaused) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }   // no retunes while paused
     if (parkCh) {                       // measurement: stay on one channel
       curCh = parkCh;
       portENTER_CRITICAL(&wifiMux); if (curCh < 15) dwellsOn[curCh]++; portEXIT_CRITICAL(&wifiMux);
@@ -1413,7 +1467,7 @@ void bleTask(void *) {
     // paused: SCAN,0 / CONFIRM, or the app's Thermal view open on a linked phone (see sweepUntil).
     // A sweep overrides both: it is the moment the user asked for trackers.
     bool thermPause = phoneConnected && thermStream;
-    bool run = sweeping() || (bleScanOn && !thermPause);
+    bool run = (sweeping() || (bleScanOn && !thermPause)) && !radiosPaused;   // the touch screen's radio pause (never during a sweep)
     static int8_t wasPaused = -1;
     if (thermPause != wasPaused) {                       // log changes, not the first state at boot
       if (wasPaused >= 0) Serial.printf("SCAN %s\n", thermPause ? "paused: app Thermal open" : "resumed (Thermal closed)");
@@ -1428,7 +1482,7 @@ void bleTask(void *) {
 // Trackers heard recently: suspects first, then strongest. Returns the count.
 int tagSnapshot(Tag *out, int maxOut) {
   static Tag *snap = psArray<Tag>(MAX_TAG);   // PSRAM: see psArray
-  uint32_t now = millis();
+  uint32_t now = radiosPaused ? radiosPausedAt : millis();   // paused: the clock stops for the trackers too
   portENTER_CRITICAL(&bleMux);
   int k = 0;
   for (int i = 0; i < tagCount; i++)
@@ -1461,6 +1515,7 @@ void bleReport() {
   static uint32_t lastReport = 0;
   static Tag list[MAX_TAG];
   uint32_t now = millis();
+  if (radiosPaused) { lastReport = now; return; }   // frozen: keep the last sweep's trackers and tagAlert
   if (now - lastReport < REPORT_MS) return;
   lastReport = now;
   int n = tagSnapshot(list, MAX_TAG);
@@ -1650,6 +1705,23 @@ void hapticTask(void *) {
 }
 
 // ======================= Wi-Fi report ===========================
+// HEALTH line, every REPORT_MS from wifiReport(), also while the radios are paused (2026-12-05: the
+// radio-pause test compares mlx_lost / frames_failed with radios=on vs radios=paused).
+void healthLine() {
+  // HEALTH (2026-12-01): memory (free now / lowest since boot / biggest free block, PSRAM), uptime, the
+  // thermal camera's failures, and the charger's status registers when one answers at 0x6B (read only:
+  // REG0B = VBUS/charge/power-good/VSYS state, REG0C = faults, REG14 = part number on BQ2589x chips).
+  int c[3] = {-1, -1, -1}; const uint8_t regs[3] = {0x0B, 0x0C, 0x14};
+  for (int i = 0; i < 3; i++) {
+    Wire.beginTransmission(0x6B); Wire.write(regs[i]);
+    if (Wire.endTransmission(false) == 0 && Wire.requestFrom((uint8_t)0x6B, (uint8_t)1) == 1) c[i] = Wire.read();
+  }
+  Serial.printf("HEALTH up=%lus heap=%u min=%u big=%u psram=%u frames_failed=%lu last_err=%d mlx_lost=%lu mlx_starts=%lu chg0B=%02X chg0C=%02X chg14=%02X radios=%s\n",
+                millis() / 1000, ESP.getFreeHeap(), ESP.getMinFreeHeap(), ESP.getMaxAllocHeap(), ESP.getFreePsram(),
+                (unsigned long)frameFailCount, lastFrameErr, (unsigned long)mlxLostCount, (unsigned long)mlxStartCount,
+                c[0] & 0xFF, c[1] & 0xFF, c[2] & 0xFF, radiosPaused ? "paused" : "on");
+}
+
 // Every REPORT_MS: rank devices by upload bytes, list camera-like network names
 void wifiReport() {
   static uint32_t lastReport = 0;
@@ -1657,6 +1729,12 @@ void wifiReport() {
   static AP apSnap[MAX_AP];
   static Device *devSnap = psArray<Device>(MAX_DEV);
   uint32_t now = millis();
+  // frozen while paused; lastReport follows the clock so the first window after a pause is a normal
+  // 5 s one (a window stretched over the pause would divide the upload rates by its length)
+  if (radiosPaused) {
+    if (now - lastReport >= REPORT_MS) { lastReport = now; healthLine(); }
+    return;
+  }
   if (now - lastReport < REPORT_MS) return;
   uint32_t elapsed = now - lastReport;
   lastReport = now;
@@ -1762,20 +1840,7 @@ void wifiReport() {
   wifiAlert = (nearUploaders > 0) || (apCam > 0) || (vendorSuspects > 0);
 
   // ---- Serial report ----
-  // HEALTH (2026-12-01): memory (free now / lowest since boot / biggest free block, PSRAM), uptime, the
-  // thermal camera's failures, and the charger's status registers when one answers at 0x6B (read only:
-  // REG0B = VBUS/charge/power-good/VSYS state, REG0C = faults, REG14 = part number on BQ2589x chips).
-  {
-    int c[3] = {-1, -1, -1}; const uint8_t regs[3] = {0x0B, 0x0C, 0x14};
-    for (int i = 0; i < 3; i++) {
-      Wire.beginTransmission(0x6B); Wire.write(regs[i]);
-      if (Wire.endTransmission(false) == 0 && Wire.requestFrom((uint8_t)0x6B, (uint8_t)1) == 1) c[i] = Wire.read();
-    }
-    Serial.printf("HEALTH up=%lus heap=%u min=%u big=%u psram=%u frames_failed=%lu last_err=%d mlx_lost=%lu mlx_starts=%lu chg0B=%02X chg0C=%02X chg14=%02X\n",
-                  millis() / 1000, ESP.getFreeHeap(), ESP.getMinFreeHeap(), ESP.getMaxAllocHeap(), ESP.getFreePsram(),
-                  (unsigned long)frameFailCount, lastFrameErr, (unsigned long)mlxLostCount, (unsigned long)mlxStartCount,
-                  c[0] & 0xFF, c[1] & 0xFF, c[2] & 0xFF);
-  }
+  healthLine();
   Serial.printf("\n--- WiFi --- networks: %d  cam-like names: %d  streaming near: %d  "
                 "devices: %d  vendor matches: %d (suspects: %d)\n",
                 apTotal, apCam, nearUploaders, nd, nm, vendorSuspects);
@@ -1820,6 +1885,7 @@ void candidatesReport() {
   static uint32_t last = 0;
   static Tag list[MAX_TAG];
   uint32_t now = millis();
+  if (radiosPaused) { last = now; return; }   // frozen: the DEV list stays the last sweep's
   if (now - last < REPORT_MS) return;
   last = now;
 
