@@ -211,6 +211,23 @@ volatile bool radiosPaused = false;
 uint32_t radiosPausedAt = 0;
 // setRadiosPaused() is defined next to hopTask (a function this high up would move the
 // Arduino-generated prototypes above struct Tag)
+
+// Tracker scan vs phone link (2026-12-05, Aaron). The Bluetooth controller asserts
+// (rwble.c 513, interrupt watchdog, reboot) when the tracker scan runs while a phone is linked:
+// 42 s to 13 min with the scan on (Wi-Fi hopping or parked on channel 6, scan bursts, prefer-BT
+// coex), never with the scan off (23 min on 12-04, 20 min on 12-05 with Thermal streaming to
+// the iPhone). So the two never run together in the cases the app drives:
+//  - the app's Thermal view is open (THERM,1): the scan pauses. Someone reading the heat view
+//    isn't searching for trackers, and heat streaming made the crash come soonest (1-2.5 min);
+//  - SWEEP,<s> from the app: the board drops the phone, stops advertising so it can't
+//    reconnect mid-sweep, scans for <s> seconds, then advertises again and sends SWEEP,DONE
+//    once the app is back. The app expects the drop and shows "Sweeping" instead of
+//    "disconnected" (Link.kt / Link.swift), and no APP OFF toast or chirp here.
+// Still open: a phone linked on other screens with the scan on can crash (about 13 min, once).
+volatile uint32_t sweepUntil = 0;    // millis() when the current sweep ends; 0 = no sweep
+uint32_t sweepDropAt = 0;            // when to drop the phone (after SWEEP,START has gone out)
+uint32_t sweepDoneAt = 0;            // sweep ended; SWEEP,DONE waits for the app (or 60 s)
+bool sweepHandover = false;          // this sweep dropped the phone (started over Bluetooth)
 volatile bool    favourOn  = true;  // false = plain 1..11 sweep even with a Wi-Fi target
 volatile bool    radioLog  = false; // RADIO line every second
 volatile uint32_t rxMgmt = 0, rxData = 0;   // frames heard (sniffer task is the only writer)
@@ -347,6 +364,9 @@ volatile bool linkSecure = false;     // this connection is encrypted + authenti
 volatile bool dropReq = false;
 char pairMsg[20];                     // "CODE 123456" for the toast
 bool linkOpen() { return devLink || linkSecure; }
+// defined here, not next to sweepUntil: the Arduino builder puts its function prototypes at the first
+// function it finds, and above struct Tag that breaks every prototype that takes a Tag
+bool sweeping() { return sweepUntil && (int32_t)(sweepUntil - millis()) > 0; }
 // The board's own name (2026-11-22), e.g. "Aaron's", so a team can tell boards apart in
 // the app. Saved in flash, set with NAME,<text> from the paired app (or USB), reported
 // as the last INFO field. Never advertised: strangers scanning still see only the
@@ -745,6 +765,16 @@ void handleLine(const char *line, bool fromPhone = false) {
             : sec[1] == '-' ? WIFI_SECOND_CHAN_BELOW : WIFI_SECOND_CHAN_NONE;
     Serial.printf("CH -> %s %d %s\n", parkCh ? "park" : "hop", parkCh,
                   parkSec == WIFI_SECOND_CHAN_ABOVE ? "HT40+" : parkSec == WIFI_SECOND_CHAN_BELOW ? "HT40-" : "HT20");
+  } else if (!strncmp(line, "SWEEP,", 6)) {
+    // SWEEP,<seconds> (10-120, default 90): see sweepUntil. From USB it only forces the scan on
+    // for that long (nothing to drop); SWEEP,OFF ends one early.
+    if (!strcmp(line + 6, "OFF")) { if (sweepUntil) sweepUntil = millis(); return; }
+    int sec = atoi(line + 6); if (sec <= 0) sec = 90; sec = constrain(sec, 10, 120);
+    sweepUntil = millis() + sec * 1000UL; if (!sweepUntil) sweepUntil = 1;
+    char b[32]; snprintf(b, sizeof(b), "SWEEP,START,%d", sec); emitLine(b);
+    sweepHandover = fromPhone && phoneConnected;
+    if (sweepHandover) sweepDropAt = millis() + 400;   // let SWEEP,START reach the app first
+    showToast("SWEEPING", sec * 1000UL);
   } else if (!strncmp(line, "SCAN,", 5)) {
     bleScanOn = line[5] == '1';
     Serial.printf("SCAN -> %s\n", bleScanOn ? "on" : "off (after this round)");
@@ -847,6 +877,23 @@ void readHost() {
     Serial.printf("SOS button -> %s\n", phoneConnected ? "sent to the phone" : "no phone linked");
   }
   if (dropReq) { dropReq = false; if (phoneConnected && linkServer) linkServer->disconnect(linkServer->getConnId()); }
+  // sweep hand-over (see sweepUntil)
+  if (sweepDropAt && (int32_t)(millis() - sweepDropAt) >= 0) {
+    sweepDropAt = 0;
+    if (phoneConnected && linkServer) { Serial.println("SWEEP -> phone dropped for the scan"); linkServer->disconnect(linkServer->getConnId()); }
+  }
+  if (sweepUntil && !sweeping()) {
+    sweepUntil = 0; showToast("SWEEP DONE");
+    if (sweepHandover) sweepDoneAt = millis();         // the app gets SWEEP,DONE once it's back
+    else emitLine("SWEEP,DONE");                       // USB / bridge: nothing was dropped
+    sweepHandover = false;
+    Serial.println("SWEEP -> done, advertising again");
+    if (!phoneConnected) BLEDevice::startAdvertising();
+  }
+  if (sweepDoneAt) {
+    if (phoneConnected && linkOpen()) { emitLine("SWEEP,DONE"); sweepDoneAt = 0; }
+    else if (millis() - sweepDoneAt > 60000) sweepDoneAt = 0;   // the app never came back
+  }
   saveDiscreet();
   CmdLine cmd;
   while (cmdQueue && xQueueReceive(cmdQueue, &cmd, 0) == pdTRUE) handleLine(cmd.s, true);   // from the phone
@@ -1222,8 +1269,11 @@ class LinkServer : public BLEServerCallbacks {
   }
   void onDisconnect(BLEServer *) override {
     phoneConnected = false; linkSecure = false; thermStream = false; bleMtu = 23;
-    showToast("APP OFF");
     Serial.println("PHONE disconnected");
+    // a sweep dropped it on purpose: no APP OFF, and no advertising until the scan is done,
+    // so the app can't reconnect into the scan (loop() advertises again when the sweep ends)
+    if (sweeping()) return;
+    showToast("APP OFF");
     BLEDevice::startAdvertising();                   // advertising stops on connect; resume
   }
 #if defined(CONFIG_NIMBLE_ENABLED)
@@ -1332,7 +1382,7 @@ void applyAdvert() {
 #else
   esp_ble_gap_set_device_name(name);
 #endif
-  if (!phoneConnected) BLEDevice::startAdvertising();
+  if (!phoneConnected && !sweeping()) BLEDevice::startAdvertising();   // not mid-sweep: see sweepUntil
   Serial.printf("BLE name -> %s\n", name);
 }
 
@@ -1414,7 +1464,16 @@ void bleTask(void *) {
   while (true) {
     // SCAN,0 takes effect when the current 5 s round ends (no mid-scan stop:
     // simpler and avoids racing the scan from another task)
-    if (!bleScanOn || radiosPaused) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
+    // paused: SCAN,0 / CONFIRM, or the app's Thermal view open on a linked phone (see sweepUntil).
+    // A sweep overrides both: it is the moment the user asked for trackers.
+    bool thermPause = phoneConnected && thermStream;
+    bool run = (sweeping() || (bleScanOn && !thermPause)) && !radiosPaused;   // the touch screen's radio pause (never during a sweep)
+    static int8_t wasPaused = -1;
+    if (thermPause != wasPaused) {                       // log changes, not the first state at boot
+      if (wasPaused >= 0) Serial.printf("SCAN %s\n", thermPause ? "paused: app Thermal open" : "resumed (Thermal closed)");
+      wasPaused = thermPause;
+    }
+    if (!run) { vTaskDelay(pdMS_TO_TICKS(100)); continue; }
     scan->start(BLE_SCAN_S, false);
     scan->clearResults();
   }

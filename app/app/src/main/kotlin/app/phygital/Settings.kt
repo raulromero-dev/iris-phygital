@@ -95,6 +95,10 @@ private fun SettingsHome(a: ProfileActions, open: (String) -> Unit) {
     var contact by remember { mutableStateOf(false) }
     if (rename) RenameDialog(room) { it?.let(a.onRoom); rename = false }
     if (contact) EmergencyContactDialog { contact = false }
+    var sos by remember { mutableStateOf(false) }
+    if (sos) SosDialog(askNotify = a.askNotify) { sos = false }
+    val sosOwn by Sos.own.collectAsStateWithLifecycle()
+    val sosText by Sos.text.collectAsStateWithLifecycle()
     Page {
         Header("", "Settings")
         GlassCard(pad = 18) {
@@ -128,6 +132,11 @@ private fun SettingsHome(a: ProfileActions, open: (String) -> Unit) {
             RowItem(Ic.DEVICE, "My devices", if (known.isEmpty()) "Hold a device on Sweep to mark it as yours" else "${known.size} marked as yours", onClick = { open("mine") }, square = true) { Chevron() }
             Divider()
             RowItem(Ic.USERS, "Trusted contact", listOf(Discreet.contactName.value, Discreet.contactPhone.value).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Who gets your help text" }, onClick = { contact = true }, square = true) { Chevron() }
+            Divider()
+            // the board's 911 pill (2026-12-05): which number the phone reaches, and call or text (Discreet.kt)
+            RowItem(Ic.PHONE, "Board's 911 button", sosNumberOf(sosOwn, Discreet.contactPhone.value).let { n ->
+                if (n.isEmpty()) "No number set" else "${if (sosText) "Texts" else "Calls"} ${if (sosOwn.isBlank()) "trusted contact" else n}" },
+                onClick = { sos = true }, square = true) { Chevron() }
             Divider()
             RowItem(Ic.INFO, "Debug", "Raw lines and transport", square = true) { Toggle(debug, { AppState.debug.value = it }) }
         }

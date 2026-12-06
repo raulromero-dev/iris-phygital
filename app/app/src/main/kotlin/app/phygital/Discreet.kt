@@ -459,3 +459,176 @@ private fun DecoyTile(title: String, value: String, modifier: Modifier, foot: St
         if (foot != null) Text(foot, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
     }
 }
+
+// ---------------------------------------------------------------- the board's 911 pill (2026-12-05)
+// The board's touch screen has a 911 pill in its header. The board has no cellular radio, so after
+// its own Cancel / Call sheet it sends SOS,touch and the phone places the call or text (Aaron,
+// 2026-12-05). Here: which number and how (a setting, Settings → "Board's 911 button"), the
+// countdown the app shows first, and the SOSACK replies to the board (docs/PROTOCOL.md).
+//  - The number is the setting's own number, or the trusted contact's when that is empty. Nothing
+//    is built in, never 911: for testing it reaches an ordinary contact, and someone who wants the
+//    emergency number types it in.
+//  - Two confirms in a row (board sheet, phone countdown) because a pocket tap must not call
+//    anyone; the countdown goes ahead by itself so a person who can't touch the phone still gets
+//    the dialer up. It only counts while Iris is on screen (a dialer can't open from the
+//    background on Android 10+): away, a notification brings the person back to it.
+//  - Call opens the dialer with the number filled in (ACTION_DIAL, no CALL_PHONE permission): one
+//    more tap on the phone's own Call button. Text opens Messages with the help message (and
+//    location, if the trusted-contact setting allows it); the person presses Send.
+object Sos {
+    const val COUNTDOWN_S = 10
+    private const val CHANNEL = "sos"
+    val own = MutableStateFlow("")                // the setting's own number; empty = the trusted contact's
+    val text = MutableStateFlow(false)            // false = call, true = text
+    /** Set by MainActivity: sends a line to the board when one is connected. */
+    var sendToBoard: ((String) -> Unit)? = null
+    /** Set by MainActivity: true while Iris is on screen (onStart … onStop). */
+    @Volatile var onScreen = false
+    private var prefs: SharedPreferences? = null
+    private var app: Context? = null
+
+    fun init(ctx: Context) {
+        val p = ctx.getSharedPreferences("sos", Context.MODE_PRIVATE); prefs = p; app = ctx.applicationContext
+        own.value = p.getString("own", "") ?: ""
+        text.value = p.getBoolean("text", false)
+        ctx.getSystemService(android.app.NotificationManager::class.java)?.createNotificationChannel(
+            android.app.NotificationChannel(CHANNEL, "Board help button", android.app.NotificationManager.IMPORTANCE_HIGH))
+    }
+
+    fun set(number: String, asText: Boolean) {
+        own.value = number.trim(); text.value = asText
+        prefs?.edit()?.putString("own", own.value)?.putBoolean("text", asText)?.apply()
+    }
+
+    fun number() = sosNumberOf(own.value, Discreet.contactPhone.value)
+    /** Who the countdown names: the contact's name when the number is theirs, else the number. */
+    fun who(): String = if (own.value.isBlank() && Discreet.contactName.value.isNotBlank()) Discreet.contactName.value else number()
+
+    /** AppState.onSos: tell the board the phone has it, and call the person back if Iris is away. */
+    fun arrived(a: SosAsk) {
+        sendToBoard?.invoke(if (number().isEmpty()) "SOSACK,nonumber" else "SOSACK,ask")
+        if (!onScreen) notifyAway()
+    }
+
+    fun cancel() { AppState.sos.value = null; sendToBoard?.invoke("SOSACK,cancel") }
+
+    /** The countdown ran out or the person pressed Call now / Text now. */
+    fun go(ctx: Context) {
+        val n = number()
+        AppState.sos.value = null
+        if (n.isEmpty()) return
+        val i = if (text.value) Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$n")).putExtra("sms_body", Discreet.helpText())
+                else Intent(Intent.ACTION_DIAL, Uri.parse("tel:$n"))
+        val ok = runCatching { ctx.startActivity(i) }.isSuccess
+        sendToBoard?.invoke(if (!ok) "SOSACK,failed" else if (text.value) "SOSACK,text" else "SOSACK,call")
+    }
+
+    private fun notifyAway() {
+        val c = app ?: return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        // discreet mode: worded like the decoy's other alerts (Follow.kt), so a glance shows weather
+        val title = if (Discreet.enabled.value) "Weather alert" else "Your board asked for help"
+        val body = if (Discreet.enabled.value) "Severe weather near you. Open the app for details."
+                   else "Open Iris to ${if (text.value) "text" else "call"} ${who().ifEmpty { "your contact" }}."
+        val open = android.app.PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            android.app.PendingIntent.FLAG_IMMUTABLE)
+        val n = android.app.Notification.Builder(c, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(title).setContentText(body).setContentIntent(open).setAutoCancel(true)
+            .setCategory(android.app.Notification.CATEGORY_CALL).build()
+        c.getSystemService(android.app.NotificationManager::class.java)?.notify(CHANNEL.hashCode(), n)
+    }
+}
+
+/** Over everything (the weather decoy too): the board asked for help. A countdown, then the
+ *  dialer or Messages; Cancel stops it. Without a number it says so and offers the setting. */
+@Composable
+fun SosOverlay() {
+    val ask by AppState.sos.collectAsStateWithLifecycle()
+    if (ask == null) return
+    val ctx = LocalContext.current
+    val life = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    val asText by Sos.text.collectAsStateWithLifecycle()
+    val number = Sos.number()
+    var left by remember(ask) { mutableStateOf(Sos.COUNTDOWN_S) }
+    var setup by remember { mutableStateOf(false) }
+    BackHandler { Sos.cancel() }
+    // counts only while Iris is resumed: a dialer can't open from the background, and the person
+    // should see the number it is about to reach
+    if (number.isNotEmpty()) LaunchedEffect(ask) {
+        while (left > 0) {
+            delay(1000)
+            if (life.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) left--
+        }
+        Sos.go(ctx)
+    }
+    if (setup) SosDialog { setup = false }
+    Box(Modifier.fillMaxSize().background(Solid.copy(alpha = 0.97f)).clickable(enabled = false) {}, contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(28.dp).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("YOUR BOARD ASKED FOR HELP", color = AccentText, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(24.dp))
+            if (number.isEmpty()) {
+                Text("No number is set for the board's 911 button.", color = TextHi, fontSize = 22.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text("Add a trusted contact or a number, then press the button on the board again.", color = TextMid, fontSize = 15.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(32.dp))
+                ActionButton("Set a number", { setup = true }, Modifier.fillMaxWidth(), Btn.ACCENT, Ic.PHONE)
+                Spacer(Modifier.height(12.dp))
+                ActionButton("Close", { Sos.cancel() }, Modifier.fillMaxWidth(), Btn.GHOST)
+            } else {
+                Box(Modifier.size(132.dp).background(Accent, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("$left", color = TextHi, fontSize = 56.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(24.dp))
+                Text("${if (asText) "Texting" else "Calling"} ${Sos.who()}", color = TextHi, fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                if (Sos.who() != number) Text(number, color = TextMid, fontSize = 16.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(if (asText) "Messages opens with your help message. You press Send." else "The phone app opens with the number. You press Call.",
+                    color = TextMid, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(32.dp))
+                ActionButton(if (asText) "Text now" else "Call now", { Sos.go(ctx) }, Modifier.fillMaxWidth(), Btn.ACCENT,
+                    if (asText) Ic.MESSAGE else Ic.PHONE)
+                Spacer(Modifier.height(12.dp))
+                ActionButton("Cancel", { Sos.cancel() }, Modifier.fillMaxWidth(), Btn.GHOST)
+            }
+        }
+    }
+}
+
+/** Settings → "Board's 911 button": call or text, and which number (empty = the trusted contact). */
+@Composable
+fun SosDialog(askNotify: () -> Unit = {}, onClose: () -> Unit) {
+    var number by remember { mutableStateOf(Sos.own.value) }
+    var asText by remember { mutableStateOf(Sos.text.value) }
+    val contact = Discreet.contactPhone.value
+    val ok = number.isBlank() || number.count { it.isDigit() } >= 3
+    androidx.compose.material3.AlertDialog(onDismissRequest = onClose, containerColor = Solid,
+        title = { Text("Board's 911 button", style = androidx.compose.material3.MaterialTheme.typography.titleLarge) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text("The board can't call. When you press 911 on its screen and confirm, this phone counts down from ${Sos.COUNTDOWN_S} and then opens the call or text below.",
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Send a text instead of calling", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Toggle(asText, { asText = it })
+            }
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.material3.OutlinedTextField(number, { number = it }, singleLine = true, label = { Text("Number") },
+                placeholder = { Text(if (contact.isNotBlank()) "Trusted contact: $contact" else "e.g. a friend's number") },
+                keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+            Text(if (!ok) "Use at least 3 digits."
+                 else if (number.isBlank() && contact.isBlank()) "Empty uses your trusted contact, and none is set yet."
+                 else if (number.isBlank()) "Empty uses your trusted contact."
+                 else "Only this number. Type your local emergency number here if that is who it should reach.",
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = if (!ok) Ember else Slate)
+        } },
+        confirmButton = { androidx.compose.material3.TextButton(enabled = ok, onClick = {
+            Sos.set(number, asText)
+            askNotify()       // the "asked for help" notification is the way back to the countdown when Iris is off screen
+            onClose() }) {
+            Text("Save", color = if (ok) Navy else Slate) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onClose) { Text("Cancel", color = Slate) } })
+}

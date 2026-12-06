@@ -5,6 +5,20 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-05 · Aaron · merge/sweep-handover · board/sweep-handover merged into main (app SOS, scan vs phone link)
+
+Why: Aaron asked to merge the apps' SOS handling, which lives on board/sweep-handover with the tracker-scan
+rule and telemetry tools (entries below). Conflicts with the touch-screen restyle resolved keeping both:
+- `bleTask`: the scan runs when `(sweeping() || (bleScanOn && !thermPause)) && !radiosPaused`; the radio
+  pause never applies during a sweep.
+- `tftTick` (tft_ui.h): the On demand radio pause also stays off while the app's SWEEP runs, because that
+  sweep drops the phone link and the link alone no longer keeps the radios on.
+- docs/PROTOCOL.md: the SOS row takes the app branch's wording (what the apps actually do).
+- Tested: firmware compiles; tft simulator renders all 22 scenes. Not flashed; the app side was tested on
+  its branch (iOS simulator + iPhone build, Android JVM tests).
+- Open: three quick presses looked like they restart board 2 (the app session is recording serial to find
+  out why).
+
 ## 2026-12-05 · Aaron · board/ui-frames-2026-12-05 · Touch screen restyled to the new board frames; 911, lock, charging decoy
 
 Why: Aaron's new board frames (`docs/design/board-ui-2026-12-05/frames.webp`) for board 2's 2.8" screen.
@@ -42,6 +56,98 @@ Why: Aaron's new board frames (`docs/design/board-ui-2026-12-05/frames.webp`) fo
   20 min On demand idle, phone unlinked; compare `mlx_lost` / `frames_failed` in HEALTH. Battery: no gauge
   yet, so measure current with a USB power meter, or identify the chip at 0x6B (if it is a BQ2589x its
   ADC gives battery voltage and charge state, and the % could become real).
+## 2026-12-05 · Aaron (with Claude) · claude/sweet-swirles-43c21b · Apps act on the board's 911 pill (SOS line)
+
+Why: the board's restyled touch screen has a 911 pill (branch board/ui-frames-2026-12-05). The
+board has no cellular radio, so after its own Cancel / Call sheet it sends `SOS,touch` and the
+linked phone must place the call. Aaron: for testing it should reach an ordinary contact, not 911.
+- The board (board/ui-frames-2026-12-05) sends `SOS,touch` (911 pill) or `SOS,button` (three quick
+  presses, which no longer toggle discreet mode); the apps treat both the same.
+- `State.kt` / `State.swift`: parse `SOS,<source>` into `AppState.sos` (one ask at a time; a
+  repeat during the countdown is ignored so it can't delay it) and `onSos`; `sosNumberOf()` picks
+  the number: the setting's own number, else the trusted contact's, else none. Nothing built in.
+- `Discreet.kt` / `Discreet.swift`: `Sos` (setting: call or text, optional own number), `SosOverlay`
+  (full screen over everything, the weather decoy included: 10 s countdown, Call/Text now, Cancel;
+  "No number set" with a way to set one) and `SosDialog` / `SosSheet`. Call opens the dialer
+  (Android `ACTION_DIAL`, no CALL_PHONE permission) or `tel:` (iOS asks once more); Text opens
+  Messages with the trusted-contact help message. The countdown only runs while Iris is on screen
+  (neither OS lets a dialer open from the background); away, a notification brings the person back
+  (worded as weather in discreet mode).
+- Settings → More → "Board's 911 button" on both apps.
+- New phone → board command `SOSACK,<ask|nonumber|cancel|call|text|failed>` (docs/PROTOCOL.md).
+  The board ignores it for now (unknown commands are dropped); meant for a "phone is calling" toast.
+- `tools/bridge.py`: lines typed into the bridge's terminal go to the app as board lines (`sos` =
+  `SOS,touch`), `--replay --sos-after S` sends one automatically; SOSACK replies are printed.
+- Tested: `./gradlew testDebugUnitTest` (new `SosTest`: parsing, one ask at a time, number choice)
+  and `assembleDebug` pass. iOS simulator build via the bridge (`--replay`): call countdown →
+  `SOSACK,ask` → `SOSACK,failed` (the simulator has no Phone app), text → Messages opened with the
+  help message (`SOSACK,text`), Cancel → `SOSACK,cancel`, no number → `SOSACK,nonumber` and the
+  setting sheet. NOT tested: the Android app on an emulator or phone (no emulator installed on this
+  Mac), a real iPhone call, the background notification.
+- Next: board side could show `SOSACK` (e.g. "Phone is calling"); `docs/PROTOCOL.md` will conflict
+  with board/ui-frames-2026-12-05's own SOS row when both merge: keep this branch's wording.
+
+## 2026-12-05 · Aaron · board/sweep-handover · Board's SOS reaches Iris while it's off screen
+
+Why: Aaron tested board 2's 911 button with Iris in the background and nothing prompted the call:
+iOS suspends an app a few seconds after it leaves the screen, so the `SOS` line never arrived.
+- **iPhone (`ios/Info.plist`):** `UIBackgroundModes = bluetooth-central`, so iOS wakes Iris for each
+  Bluetooth line and `Sos.arrived()` posts the "asked for help" notification (iOS never lets an app place
+  a call from the background; the tap brings up the countdown). Also keeps the follow check hearing SEEN
+  lines with the screen off. Cost: Iris wakes for every line while off screen, thermal frames included
+  (the apps keep `THERM,1` on, which is also what keeps the board's tracker scan paused while linked).
+- **Both apps (`Discreet.swift`/`Discreet.kt` SosSheet/SosDialog, `Settings.kt`):** saving "Board's 911
+  button" asks for notification permission, the only way back to the countdown from the background.
+- From the SOS app session's patch (made against ea6696f). Tested: Android 15 unit tests pass, iOS builds
+  for device; not yet installed on the iPhone or tried with Iris off screen.
+
+## 2026-12-05 · Aaron · board/sweep-handover · Tracker scan never runs with a phone linked; app sweeps hand the scan to the board; live telemetry
+
+Why: Alpha's Bluetooth controller crash (`BLE assert rwble.c 513`, 2026-12-04 entries) needs the
+tracker scan and a phone link at the same time. Today's tests on Alpha (normal build, iPhone linked,
+Thermal streaming, screen on):
+
+| Tracker scan + phone linked | Result |
+|---|---|
+| Wi-Fi parked on channel 6 (`CH,6`), repeat of 12-04's clean run | **crashed 63 s after the link** (20:47:57, param 00400100): channel 6 is not a fix, 12-04's 20 min was luck |
+| Scan off (`SCAN,0`), Wi-Fi hopping | **20 min 25 s clean** (21:30-21:50), lowest free RAM 72 kB, heat view kept updating on the phone |
+
+Every setup with the scan on has crashed (42 s to 13 min); scan off is clean twice (23 + 20 min). Aaron
+(now leading engineering) chose: no scan while the app is linked, and a sweep the app starts hands the
+scan to the board with the link dropped and the drop hidden.
+- **Board (`Phygital.ino`, see the comment at `sweepUntil`):**
+  - the scan pauses while a phone is linked with `THERM,1`. Both apps send `THERM,1` on every connection
+    (the heat detector runs on the phone), so in practice the scan is off whenever the app is linked.
+    Serial logs `SCAN paused: app Thermal open` / `SCAN resumed (Thermal closed)`.
+  - new `SWEEP,<s>|OFF` (10-120 s, default 90): replies `SWEEP,START,<s>`; from the phone it drops the
+    link 0.4 s later with no APP OFF toast, stops advertising so the phone can't reconnect into the scan,
+    scans `<s>` s (overrides `SCAN,0` and the pause), then advertises again and sends `SWEEP,DONE` once the
+    app is linked. From USB nothing drops and `SWEEP,DONE` follows at once. Toasts SWEEPING / SWEEP DONE.
+  - `sweeping()` sits below the structs: the Arduino builder inserts its prototypes at the first function,
+    and one above `struct Tag` broke every prototype taking a Tag.
+- **Apps (`Sweep.kt`/`Sweep.swift`, `MainActivity.kt`/`PhygitalApp.swift`, `State.kt`/`State.swift`):**
+  an on-demand sweep sends `SWEEP,90` and sets `handoff`; while it's set, a drop and the search for the
+  board are not shown (the link stays "connected"), progress runs on a timer (no STATUS lines while
+  dropped), and the board's return ends the hand-over. The sweep ends with the first DEV batch after
+  the board is back (trackers stay listed 60 s on the board), or 6 s after `SWEEP,DONE` in a room with
+  no leads; if the board isn't back 30 s after the sweep, the link gives up as before and the sweep ends
+  with `lost`. Always on is unchanged (rolling, no hand-over).
+- **What this changes:** with the app linked, trackers are only found during a sweep. The follow check
+  (SEEN lines) and Always on get no tracker data while linked. The board alone scans as before.
+- **Live telemetry (`tools/telemetry.py` + `tools/telemetry.html`, for the final deliverable's dashboard
+  URL and archive):** one program holds each board's port (replaces the ad-hoc crash watchers), keeps the
+  full log in `data/surveys/tele-*.log` (local), writes a masked archive to `data/telemetry/<date>/*.ndjson`
+  and serves a read-only live page on 127.0.0.1:8790 (board state, phone link, uptime/memory/restarts/
+  crashes, thermal image, leads, locator, events, archive downloads). Every MAC becomes `dev-xxxx` (HMAC,
+  salt local in `data/surveys/.telemetry_salt`; own devices by label from `data/surveys/own_devices.csv`);
+  only structured lines are kept, so network names, `[VENDOR]`/`[ADV]` text and PLACE never leave the
+  laptop. A public URL comes from `cloudflared tunnel --url http://127.0.0.1:8790` (random
+  trycloudflare.com address, only while it runs).
+- Tested: board compiles (arduino-esp32 3.3.12); Android `assembleDebug` + 11 unit tests pass; iOS builds
+  for the simulator; telemetry replayed today's channel-6 log (1 crash, 1 restart, 0 raw MACs in the
+  archive) and ran live on Alpha + board 2 (thermal image shown). On-device sweep test: see below.
+- Next: flash Alpha, check `SCAN paused` on link and a full sweep from the iPhone (drop hidden, results
+  back); then decide whether the follow check needs periodic short sweeps while linked.
 
 ## 2026-12-05 · Codex for Raul · docs/confirmed-purchases-2026-12-05 · Confirmed purchases and uses
 

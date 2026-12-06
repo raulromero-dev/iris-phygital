@@ -73,6 +73,7 @@ private struct SettingsHome: View {
     let a: ProfileActions; let open: (String) -> Void
     @State private var rename = false
     @State private var contact = false
+    @State private var sos = false
 
     var body: some View {
         let s = AppState.shared, p = Prefs.shared, d = Discreet.shared
@@ -115,6 +116,12 @@ private struct SettingsHome: View {
                         ? "Who gets your help text" : [d.contactName, d.contactPhone].filter { !$0.isEmpty }.joined(separator: " · "),
                         onClick: { contact = true }, square: true) { Chevron() }
                 HLine()
+                // the board's 911 pill (2026-12-05): which number the phone reaches, and call or text (Discreet.swift)
+                let sosN = Sos.shared.number, sosOwn = Sos.shared.own.trimmingCharacters(in: .whitespaces)
+                RowItem(.phone, "Board's 911 button",
+                        sosN.isEmpty ? "No number set" : "\(Sos.shared.text ? "Texts" : "Calls") \(sosOwn.isEmpty ? "trusted contact" : sosN)",
+                        onClick: { sos = true }, square: true) { Chevron() }
+                HLine()
                 RowItem(.info, "Debug", "Raw lines and transport", square: true) { PToggle(s.debug, { s.debug = $0 }) }
             }
             DiscreetCard()
@@ -126,6 +133,7 @@ private struct SettingsHome: View {
         }
         .modifier(RenameAlert(shown: $rename, current: s.room, onDone: a.onRoom))
         .sheet(isPresented: $contact) { EmergencyContactSheet() }
+        .sheet(isPresented: $sos) { SosSheet() }
     }
 }
 

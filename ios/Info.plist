@@ -17,6 +17,15 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>While a follow check runs, Iris notes where you stop, to tell whether an unknown tracker has been with you at several places. If you add your location to your emergency text, the text you send carries a map link. Locations stay on this phone until you send them.</string>
 	<!-- Saved room-map walks (Documents/walks) show up in the Files app, like Android's walks/ folder -->
+	<!-- Board's 911 button (2026-12-05): without this iOS suspends Iris a few seconds after it leaves
+	     the screen, so the board's SOS line never arrived and nothing prompted the call. With it,
+	     iOS wakes Iris for each Bluetooth line; Sos.arrived() then posts the "asked for help"
+	     notification (iOS never lets an app open a call from the background, so the tap brings the
+	     countdown up). It also keeps the follow check hearing SEEN lines with the screen off. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
