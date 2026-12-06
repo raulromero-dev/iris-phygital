@@ -105,6 +105,7 @@ object AppState {
             // follow check (Follow.kt, 2026-11-30 port of the iOS one): SEEN,<mac>,B,<kind>,<rssi>,<name>
             "SEEN" -> if (f.size >= 6) FollowCheck.onSeen(f[1], f[3], f[4].toIntOrNull() ?: -100, f.drop(5).joinToString(","))
             "PLACE" -> FollowCheck.onPlace(f.drop(1))
+            "SWEEP" -> if (f.getOrNull(1) == "DONE") SweepRun.onBoardDone()   // sweep hand-over (Sweep.kt)
             "CONFIRM" -> ConfirmRun.onConfirm(f)                // "Confirm this camera" (Confirm.kt)
             "WATCH" -> ConfirmRun.onWatch(f)
             "INFO" -> { info.value = line; if (f.size >= 5) device.value = Info(f[2], f[3] == "1", f[4].toIntOrNull() ?: 0,

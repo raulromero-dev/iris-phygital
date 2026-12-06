@@ -173,6 +173,17 @@ final class Controller: LinkListener {
     // Draft 3 (2026-12-01): a sweep is a tap of Start (SweepRun), not a connection. On connecting the
     // companion gets this phone's haptics/sound settings; Always on starts a rolling sweep.
     func onState(_ s: LinkState) {
+        // Sweep hand-over (Sweep.swift SweepRun.handoff): the board dropped the link on purpose to scan
+        // alone. Keep showing "connected" while Link.swift searches for it, and treat its return as
+        // the sweep's end, not a new connection. Only a real give-up (.off) reaches the user.
+        let run = SweepRun.shared
+        if run.handoff {
+            switch s {
+            case .connected: run.onLinkBack(); Prefs.shared.applyToBoard(); return
+            case .off: run.onLinkLost()
+            default: return
+            }
+        }
         let st = AppState.shared
         let was = st.link
         if st.link != s { st.link = s }

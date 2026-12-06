@@ -5,6 +5,54 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-05 · Aaron · board/sweep-handover · Tracker scan never runs with a phone linked; app sweeps hand the scan to the board; live telemetry
+
+Why: Alpha's Bluetooth controller crash (`BLE assert rwble.c 513`, 2026-12-04 entries) needs the
+tracker scan and a phone link at the same time. Today's tests on Alpha (normal build, iPhone linked,
+Thermal streaming, screen on):
+
+| Tracker scan + phone linked | Result |
+|---|---|
+| Wi-Fi parked on channel 6 (`CH,6`), repeat of 12-04's clean run | **crashed 63 s after the link** (20:47:57, param 00400100): channel 6 is not a fix, 12-04's 20 min was luck |
+| Scan off (`SCAN,0`), Wi-Fi hopping | **20 min 25 s clean** (21:30-21:50), lowest free RAM 72 kB, heat view kept updating on the phone |
+
+Every setup with the scan on has crashed (42 s to 13 min); scan off is clean twice (23 + 20 min). Aaron
+(now leading engineering) chose: no scan while the app is linked, and a sweep the app starts hands the
+scan to the board with the link dropped and the drop hidden.
+- **Board (`Phygital.ino`, see the comment at `sweepUntil`):**
+  - the scan pauses while a phone is linked with `THERM,1`. Both apps send `THERM,1` on every connection
+    (the heat detector runs on the phone), so in practice the scan is off whenever the app is linked.
+    Serial logs `SCAN paused: app Thermal open` / `SCAN resumed (Thermal closed)`.
+  - new `SWEEP,<s>|OFF` (10-120 s, default 90): replies `SWEEP,START,<s>`; from the phone it drops the
+    link 0.4 s later with no APP OFF toast, stops advertising so the phone can't reconnect into the scan,
+    scans `<s>` s (overrides `SCAN,0` and the pause), then advertises again and sends `SWEEP,DONE` once the
+    app is linked. From USB nothing drops and `SWEEP,DONE` follows at once. Toasts SWEEPING / SWEEP DONE.
+  - `sweeping()` sits below the structs: the Arduino builder inserts its prototypes at the first function,
+    and one above `struct Tag` broke every prototype taking a Tag.
+- **Apps (`Sweep.kt`/`Sweep.swift`, `MainActivity.kt`/`PhygitalApp.swift`, `State.kt`/`State.swift`):**
+  an on-demand sweep sends `SWEEP,90` and sets `handoff`; while it's set, a drop and the search for the
+  board are not shown (the link stays "connected"), progress runs on a timer (no STATUS lines while
+  dropped), and the board's return ends the hand-over. The sweep ends with the first DEV batch after
+  the board is back (trackers stay listed 60 s on the board), or 6 s after `SWEEP,DONE` in a room with
+  no leads; if the board isn't back 30 s after the sweep, the link gives up as before and the sweep ends
+  with `lost`. Always on is unchanged (rolling, no hand-over).
+- **What this changes:** with the app linked, trackers are only found during a sweep. The follow check
+  (SEEN lines) and Always on get no tracker data while linked. The board alone scans as before.
+- **Live telemetry (`tools/telemetry.py` + `tools/telemetry.html`, for the final deliverable's dashboard
+  URL and archive):** one program holds each board's port (replaces the ad-hoc crash watchers), keeps the
+  full log in `data/surveys/tele-*.log` (local), writes a masked archive to `data/telemetry/<date>/*.ndjson`
+  and serves a read-only live page on 127.0.0.1:8790 (board state, phone link, uptime/memory/restarts/
+  crashes, thermal image, leads, locator, events, archive downloads). Every MAC becomes `dev-xxxx` (HMAC,
+  salt local in `data/surveys/.telemetry_salt`; own devices by label from `data/surveys/own_devices.csv`);
+  only structured lines are kept, so network names, `[VENDOR]`/`[ADV]` text and PLACE never leave the
+  laptop. A public URL comes from `cloudflared tunnel --url http://127.0.0.1:8790` (random
+  trycloudflare.com address, only while it runs).
+- Tested: board compiles (arduino-esp32 3.3.12); Android `assembleDebug` + 11 unit tests pass; iOS builds
+  for the simulator; telemetry replayed today's channel-6 log (1 crash, 1 restart, 0 raw MACs in the
+  archive) and ran live on Alpha + board 2 (thermal image shown). On-device sweep test: see below.
+- Next: flash Alpha, check `SCAN paused` on link and a full sweep from the iPhone (drop hidden, results
+  back); then decide whether the follow check needs periodic short sweeps while linked.
+
 ## 2026-12-05 · Codex for Raul · docs/confirmed-purchases-2026-12-05 · Confirmed purchases and uses
 
 Why: Keep the reviewed hardware purchases and their roles with the Phygital device project.

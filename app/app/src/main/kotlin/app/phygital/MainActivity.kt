@@ -370,6 +370,16 @@ class MainActivity : ComponentActivity(), LinkListener {
     // Draft 3 (2026-12-01): a sweep is a tap of Start (SweepRun), not a connection. On connecting the
     // companion gets this phone's haptics/sound settings; Always on starts a rolling sweep.
     override fun onState(s: LinkState) {
+        // Sweep hand-over (Sweep.kt SweepRun.handoff): the board dropped the link on purpose to scan
+        // alone. Keep showing "connected" while Link.kt searches for it, and treat its return as
+        // the sweep's end, not a new connection. Only a real give-up (OFF) reaches the user.
+        if (SweepRun.handoff.value) {
+            when (s) {
+                LinkState.CONNECTED -> { SweepRun.onLinkBack(); Prefs.applyToBoard(); return }
+                LinkState.OFF -> SweepRun.onLinkLost()
+                else -> return
+            }
+        }
         val was = AppState.link.value
         AppState.link.value = s
         if (s == LinkState.CONNECTED && was != LinkState.CONNECTED) {

@@ -70,6 +70,16 @@ DISCREET,<0|1>        discreet mode (2026-11-24): the board poses as a power ban
                       silent, no toasts, Bluetooth name "Power Bank" instead of "Phygital"), saved in flash; same as three quick presses. USB or the paired phone (the apps'
                       Hide sends 1; the unlock code sends 0 if Hide sent the 1). No reply
 THERM,<0|1>           stream thermal frames over BLE
+                      (2026-12-05) also pauses the board's tracker scan while a phone is linked and THERM is 1;
+                      the apps send THERM,1 on every connection, so in practice the scan is off whenever a phone
+                      is linked (the Bluetooth controller crashes with scan + link: CHANGELOG 2026-12-04/05).
+                      Serial logs SCAN paused: app Thermal open / SCAN resumed (Thermal closed)
+SWEEP,<s>|OFF         (2026-12-05) on-demand sweep: scan for trackers for <s> s (10-120, default 90), overriding
+                      SCAN,0 and the THERM pause. Replies SWEEP,START,<s>. From the phone the board then drops the
+                      link (no APP OFF toast), stops advertising until the sweep ends so the app can't reconnect
+                      mid-scan, then advertises again and sends SWEEP,DONE once the app is linked (given up after
+                      60 s). From USB nothing is dropped and SWEEP,DONE follows at once. The apps expect the drop
+                      and keep showing "connected" (Sweep.kt / Sweep.swift handoff). OFF ends a sweep early
 SURVEY,<0|1>          survey mode ([ADV]/[DEV] lines for tools/survey.py); USB serial only
 DET,<r>,<a>,<s>,<x>,<y>,<dC>,<heat>   heat detector result from the laptop or phone: heat 0 none, 1 lead, 2 strong;
                                    r/a/s are the methods inside it (debug). Old hosts omit <heat>; the board then uses 2 of 3

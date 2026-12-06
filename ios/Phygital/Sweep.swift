@@ -54,6 +54,16 @@ final class SweepRun {
     var doneAt: Int64 = 0
     var last: Last?                                 // the previous finished sweep ("Your last sweep")
     var toast: Toast?
+    // Sweep hand-over (2026-12-05, Phygital.ino sweepUntil; same as Sweep.kt): the board's tracker
+    // scan crashes its Bluetooth controller while a phone is linked, so for an on-demand sweep the
+    // app sends SWEEP,<s>, the board drops the link, scans alone and comes back. `handoff` is true
+    // from the request until the board is back (or gave up): the app keeps showing "connected"
+    // (PhygitalApp.onState) and the user only sees the sweep running.
+    var handoff = false
+    var lost = false                                 // the board didn't come back after a sweep
+    static let BACK_S = 30                           // how long after the sweep to wait for it
+    @ObservationIgnored private var timer: Timer?    // progress runs on its own: no STATUS lines while dropped
+    @ObservationIgnored private var boardDoneAt: Int64 = 0
     @ObservationIgnored private var startedAt: Int64 = 0
     @ObservationIgnored private var dismissed = Set<String>()
     @ObservationIgnored private var seen: [String: Int64] = [:]   // always on: when each lead was last heard
@@ -75,10 +85,26 @@ final class SweepRun {
         found = []; dismissed.removeAll(); seen.removeAll(); progress = 0
         phase = .scanning
         EvidenceLog.shared.startSweep()            // the Log's sessions are sweeps now (was: every connection)
+        lost = false; boardDoneAt = 0
+        if !Prefs.shared.alwaysOn {
+            handoff = true
+            Prefs.shared.send("SWEEP,\(Self.SWEEP_S)")   // over the bridge the board scans without dropping anything
+            timer?.invalidate()
+            timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.advance() }
+        }
     }
 
+    /// The link came back (PhygitalApp.onState): the hand-over is over; the next DEV batch ends the sweep.
+    func onLinkBack() { handoff = false }
+
+    /// The link gave up for real (3 failed tries): end the hand-over and say so.
+    func onLinkLost() { if handoff { handoff = false; lost = true; finish() } }
+
+    /// SWEEP,DONE from the board (State.swift): it has finished scanning and is talking to us again.
+    func onBoardDone() { if phase == .scanning { boardDoneAt = nowMs(); handoff = false } }
+
     /// The link dropped or the user left: a sweep in progress ends with what it heard.
-    func stop() { if phase == .scanning { finish() } }
+    func stop() { if phase == .scanning && !handoff { finish() } }
 
     /// Every DEV batch (5 s) from State.swift.
     func onBatch(_ cands: [Cand]) {
@@ -92,18 +118,32 @@ final class SweepRun {
         // always on: a rolling list of what was heard in the last 2 minutes
         if Prefs.shared.alwaysOn { keys.removeAll { (seen[$0] ?? 0) < now - 120_000 } }
         found = keys.compactMap { byKey[$0] }.sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.rssi > $1.rssi }
+        // the first batch after the board is back carries what it heard alone (trackers stay listed
+        // 60 s on the board, TAG_TIMEOUT), so the sweep can end with it
+        if !handoff && !Prefs.shared.alwaysOn && now - startedAt >= Int64(Self.SWEEP_S) * 1000 { finish() }
     }
 
     /// Every STATUS line (1 s).
     func tick() {
         guard phase == .scanning else { return }
         if Prefs.shared.alwaysOn { progress = 1; return }
+        advance()
+    }
+
+    private func advance() {
+        guard phase == .scanning, !Prefs.shared.alwaysOn else { return }
         let p = Double(nowMs() - startedAt) / Double(Self.SWEEP_S * 1000)
         progress = min(1, max(0, p))
-        if p >= 1 { finish() }
+        guard p >= 1 else { return }
+        // done listening: wait for the board to come back with its results (onBatch ends it); a room
+        // with no leads sends no DEV batch, so SWEEP,DONE plus one report window ends it then
+        if !handoff && boardDoneAt > 0 && nowMs() - boardDoneAt >= 6000 { finish() }
+        else if p * Double(Self.SWEEP_S) >= Double(Self.SWEEP_S + Self.BACK_S) { if handoff { onLinkLost() } else { finish() } }
     }
 
     private func finish() {
+        guard phase == .scanning else { return }
+        timer?.invalidate(); timer = nil
         phase = .done; doneAt = nowMs(); progress = 1
         let l = Last(at: doneAt, found: found)
         last = l

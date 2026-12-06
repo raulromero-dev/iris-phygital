@@ -67,6 +67,18 @@ object SweepRun {
     val doneAt = MutableStateFlow(0L)
     val last = MutableStateFlow<Last?>(null)                  // the previous finished sweep ("Your last sweep")
     val toast = MutableStateFlow<Toast?>(null)
+    // Sweep hand-over (2026-12-05, Phygital.ino sweepUntil): the board's tracker scan crashes its
+    // Bluetooth controller while a phone is linked, so for an on-demand sweep the app sends
+    // SWEEP,<s>, the board drops the link, scans alone and comes back. `handoff` is true from the
+    // request until the board is back (or gave up): MainActivity keeps showing "connected" and
+    // Link.kt doesn't count the drop as a failed try, so the user only sees the sweep running.
+    val handoff = MutableStateFlow(false)
+    val lost = MutableStateFlow(false)                        // the board didn't come back after a sweep
+    private const val BACK_S = 30                             // how long after the sweep to wait for it
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val timer = object : Runnable {                   // progress runs on its own: no STATUS lines while dropped
+        override fun run() { if (phase.value == Phase.SCANNING && !Prefs.alwaysOn.value) { advance(); ui.postDelayed(this, 500) } }
+    }
     private var startedAt = 0L
     private val dismissed = HashSet<String>()
     private val seen = HashMap<String, Long>()                // always-on: when each lead was last heard
@@ -97,10 +109,22 @@ object SweepRun {
         found.value = emptyList(); dismissed.clear(); seen.clear(); progress.value = 0f
         phase.value = Phase.SCANNING
         Log.startSweep()                           // the Log's sessions are sweeps now (was: every connection)
+        lost.value = false; boardDoneAt = 0
+        if (!Prefs.alwaysOn.value) {
+            handoff.value = true
+            Prefs.send("SWEEP,$SWEEP_S")           // over USB or the bridge the board scans without dropping anything
+            ui.removeCallbacks(timer); ui.post(timer)
+        }
     }
 
+    /** The link came back (MainActivity): the hand-over is over; the next DEV batch ends the sweep. */
+    fun onLinkBack() { handoff.value = false }
+
+    /** The link gave up for real (3 failed tries): end the hand-over and say so. */
+    fun onLinkLost() { if (handoff.value) { handoff.value = false; lost.value = true; finish() } }
+
     /** The link dropped or the user left: a sweep in progress ends with what it heard. */
-    fun stop() { if (phase.value == Phase.SCANNING) finish() }
+    fun stop() { if (phase.value == Phase.SCANNING && !handoff.value) finish() }
 
     /** Every DEV batch (5 s) from State.kt. */
     fun onBatch(cands: List<Cand>) {
@@ -113,18 +137,37 @@ object SweepRun {
         // always on: a rolling list of what was heard in the last 2 minutes
         if (Prefs.alwaysOn.value) byKey.keys.removeAll { (seen[it] ?: 0) < now - 120_000 }
         found.value = byKey.values.sortedWith(compareByDescending<Cand> { it.weight }.thenByDescending { it.rssi })
+        // the first batch after the board is back carries what it heard alone (trackers stay listed
+        // 60 s on the board, TAG_TIMEOUT), so the sweep can end with it
+        if (!handoff.value && !Prefs.alwaysOn.value && now - startedAt >= SWEEP_S * 1000L) finish()
     }
 
     /** Every STATUS line (1 s). */
     fun tick() {
         if (phase.value != Phase.SCANNING) return
         if (Prefs.alwaysOn.value) { progress.value = 1f; return }
-        val p = (System.currentTimeMillis() - startedAt) / (SWEEP_S * 1000f)
-        progress.value = p.coerceIn(0f, 1f)
-        if (p >= 1f) finish()
+        advance()
     }
 
+    private fun advance() {
+        val p = (System.currentTimeMillis() - startedAt) / (SWEEP_S * 1000f)
+        progress.value = p.coerceIn(0f, 1f)
+        if (p < 1f) return
+        // done listening: wait for the board to come back with its results (onBatch ends it),
+        // unless it never dropped (USB/bridge) or is BACK_S late
+        // (a room with no leads sends no DEV batch: SWEEP,DONE plus one report window ends it then)
+        val now = System.currentTimeMillis()
+        if (!handoff.value && boardDoneAt > 0 && now - boardDoneAt >= 6000) finish()
+        else if (p * SWEEP_S >= SWEEP_S + BACK_S) { if (handoff.value) onLinkLost() else finish() }
+    }
+
+    private var boardDoneAt = 0L
+    /** SWEEP,DONE from the board (State.kt): it has finished scanning and is talking to us again. */
+    fun onBoardDone() { if (phase.value == Phase.SCANNING) { boardDoneAt = System.currentTimeMillis(); handoff.value = false } }
+
     private fun finish() {
+        if (phase.value != Phase.SCANNING) return
+        ui.removeCallbacks(timer)
         phase.value = Phase.DONE; doneAt.value = System.currentTimeMillis(); progress.value = 1f
         val l = Last(doneAt.value, found.value)
         last.value = l

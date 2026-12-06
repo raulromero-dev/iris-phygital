@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phygital · live telemetry</title>
+<!-- Served by tools/telemetry.py. Read-only: the page only listens to /events.
+     Colours from the app's Theme.kt (Coco Black, Bottle Green, Heather Berry). -->
+<style>
+  :root { --bg:#0d120f; --card:#1b1e18; --card2:#232a25; --line:#343d37; --ink:#f2efe9; --muted:#828e84;
+          --pink:#e4557e; --pinkText:#ff8dae; --good:#4cc38a; --warn:#e9b44c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(1200px 600px at 10% -10%, #3a1f2c 0%, transparent 60%),
+         radial-gradient(900px 500px at 100% 0%, #14301f 0%, transparent 55%), var(--bg);
+         color:var(--ink); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; min-height:100vh; }
+  header { padding:28px 28px 8px; max-width:1300px; margin:0 auto; }
+  h1 { margin:0; font-size:26px; letter-spacing:-.02em; font-weight:700; }
+  h1 span { color:var(--pinkText); }
+  .sub { color:var(--muted); font-size:14px; margin-top:4px; max-width:780px; }
+  main { max-width:1300px; margin:0 auto; padding:16px 28px 40px; display:grid; gap:20px;
+         grid-template-columns:repeat(auto-fit, minmax(560px, 1fr)); }
+  @media (max-width:640px) { main { grid-template-columns:1fr; padding:12px; } header { padding:20px 14px 0; } }
+  .board { background:color-mix(in srgb, var(--card) 92%, transparent); border:1px solid var(--line);
+           border-radius:18px; padding:18px; }
+  .top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .name { font-size:20px; font-weight:700; text-transform:capitalize; }
+  .pill { font-size:12px; font-weight:600; padding:3px 10px; border-radius:99px; background:var(--card2); color:var(--muted); }
+  .pill.live { background:#173a29; color:var(--good); }
+  .pill.bad { background:#3d1522; color:var(--pinkText); }
+  .pill.warn { background:#3a3016; color:var(--warn); }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; margin-right:6px; }
+  .live .dot { animation:pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity:.3; } }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:14px 0; }
+  .stat { background:var(--card2); border-radius:12px; padding:10px 12px; }
+  .stat b { display:block; font-size:19px; font-variant-numeric:tabular-nums; }
+  .stat small { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.08em; }
+  .cols { display:grid; grid-template-columns:200px 1fr; gap:14px; }
+  @media (max-width:640px) { .cols { grid-template-columns:1fr; } .stats { grid-template-columns:repeat(2,1fr); } }
+  h3 { margin:0 0 8px; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; }
+  canvas { width:100%; aspect-ratio:4/3; border-radius:12px; background:#000; image-rendering:auto; display:block; }
+  .therm { color:var(--muted); font-size:12px; margin-top:6px; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  td.w { width:70px; } td.r { text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .bar { height:6px; border-radius:3px; background:var(--card2); overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--pink); }
+  .radio { font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:0 5px; margin-right:6px; }
+  .id { color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  .empty { color:var(--muted); font-size:13px; padding:8px 0; }
+  .loc { margin-top:12px; background:var(--card2); border-radius:12px; padding:10px 12px; display:flex; gap:12px; align-items:center; }
+  .loc b { font-size:17px; }
+  .events { margin-top:14px; font-size:12.5px; }
+  .ev { display:flex; gap:10px; padding:4px 0; border-bottom:1px solid var(--line); }
+  .ev time { color:var(--muted); font-variant-numeric:tabular-nums; min-width:64px; }
+  .ev.crash { color:var(--pinkText); } .ev.boot { color:var(--warn); } .ev.link { color:var(--good); }
+  footer { max-width:1300px; margin:0 auto; padding:0 28px 40px; color:var(--muted); font-size:13px; }
+  footer a { color:var(--pinkText); }
+  #archive li { margin:2px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Phygital <span>· live telemetry</span></h1>
+  <div class="sub">Live readings from our prototype boards on the bench (MDE Fall Studio 2026). The board only listens: it
+    never joins a network or transmits on cellular bands. Device addresses are masked (<code>dev-xxxx</code>) and network names
+    are not shown. A listed device is a lead, not a verdict.</div>
+  <div class="sub" id="conn">Connecting…</div>
+</header>
+<main id="boards"></main>
+<footer>
+  <h3>Telemetry archive (masked, newline-delimited JSON)</h3>
+  <ul id="archive"><li>loading…</li></ul>
+</footer>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const dur = s => s == null ? "—" : s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`
+  : `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`;
+const clock = t => new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const PAGES = ["Heat", "Sweep", "Locate", "Trackers"];
+
+// dark green → wine → pink → white, like the app's heat view
+const STOPS = [[0, [12, 36, 24]], [.35, [52, 61, 55]], [.6, [126, 24, 54]], [.82, [228, 85, 126]], [1, [255, 236, 244]]];
+function heat(x) {
+  x = Math.max(0, Math.min(1, x));
+  for (let i = 1; i < STOPS.length; i++) if (x <= STOPS[i][0]) {
+    const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], k = (x - a) / (b - a);
+    return ca.map((v, j) => Math.round(v + (cb[j] - v) * k));
+  }
+  return STOPS.at(-1)[1];
+}
+function drawFrame(cv, f) {
+  const ctx = cv.getContext("2d"), W = 32, H = 24;
+  if (!f) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, cv.width, cv.height); return null; }
+  const s = [...f].sort((a, b) => a - b), lo = s[8], hi = Math.max(s[759], lo + 4);   // trim outliers
+  const img = ctx.createImageData(W, H);
+  f.forEach((v, i) => { const c = heat((v - lo) / (hi - lo)); img.data.set([...c, 255], i * 4); });
+  const tmp = new OffscreenCanvas(W, H); tmp.getContext("2d").putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(tmp, 0, 0, cv.width, cv.height);
+  return { min: s[0], med: s[384], max: s[767] };
+}
+
+function card(b) {
+  let el = document.getElementById("b-" + b.label);
+  if (!el) {
+    el = document.createElement("section"); el.className = "board"; el.id = "b-" + b.label;
+    el.innerHTML = `<div class="top"><span class="name"></span><span class="pill state"></span><span class="pill link"></span><span class="pill page"></span></div>
+      <div class="stats"></div>
+      <div class="cols"><div><h3>Thermal</h3><canvas width="320" height="240"></canvas><div class="therm"></div></div>
+      <div><h3>Leads nearby</h3><div class="devs"></div><div class="locw"></div></div></div>
+      <div class="events"><h3>Events</h3><div class="evl"></div></div>`;
+    $("#boards").appendChild(el);
+  }
+  const quiet = b.quiet_s == null || b.quiet_s > 8;
+  const st = $(".state", el);
+  st.className = "pill state " + (!b.connected ? "bad" : quiet ? "warn" : "live");
+  st.innerHTML = `<span class="dot"></span>${!b.connected ? "USB unplugged" : quiet ? "quiet " + dur(Math.round(b.quiet_s ?? 0)) : "live"}`;
+  $(".name", el).textContent = b.label;
+  const lk = $(".link", el);
+  lk.className = "pill link " + (b.linked_s != null ? "live" : "");
+  lk.textContent = b.linked_s != null ? `phone linked ${dur(b.linked_s)}` : b.link_known ? "no phone" : "phone: unknown";
+  $(".page", el).textContent = b.status.page != null ? "page: " + PAGES[b.status.page] : "";
+  const up = b.health.up ? parseInt(b.health.up) : null;
+  $(".stats", el).innerHTML = [
+    ["up since boot", dur(up)], ["free memory", b.health.heap ? (b.health.heap / 1024).toFixed(0) + " kB" : "—"],
+    ["restarts", b.boots], ["crashes", b.crashes]].map(([k, v]) => `<div class="stat"><b>${v}</b><small>${k}</small></div>`).join("");
+
+  const t = drawFrame($("canvas", el), b.frame);
+  $(".therm", el).textContent = t ? `${t.min.toFixed(1)}–${t.max.toFixed(1)} °C · median ${t.med.toFixed(1)} °C`
+    : b.status.thermal === false ? "no thermal camera on this board" : "waiting for frames…";
+
+  const devs = b.devices || [];
+  $(".devs", el).innerHTML = devs.length ? `<table>${devs.map(d => `<tr>
+      <td><span class="radio">${d.radio === "W" ? "Wi-Fi" : "BLE"}</span>${esc(d.name)}<br><span class="id">${esc(d.id)}</span></td>
+      <td class="w"><div class="bar"><i style="width:${d.weight}%"></i></div></td>
+      <td class="r">${(d.weight / 100).toFixed(2)}<br>${d.rssi} dBm</td></tr>`).join("")}</table>`
+    : `<div class="empty">No leads right now${b.status.devTotal ? ` (${b.status.devTotal} devices heard)` : ""}.</div>`;
+  $(".locw", el).innerHTML = b.loc ? `<div class="loc"><h3 style="margin:0">Locator</h3><b>${esc(b.loc.label)}</b>
+      <span class="id">${esc(b.loc.id)} · ${esc(b.loc.fused)} dBm</span></div>` : "";
+  $(".evl", el).innerHTML = (b.events || []).map(e =>
+    `<div class="ev ${e.kind}"><time>${clock(e.t)}</time><span>${esc(e.text)}</span></div>`).join("") || `<div class="empty">none yet</div>`;
+}
+
+function connect() {
+  const es = new EventSource("events");
+  es.onmessage = m => {
+    const s = JSON.parse(m.data);
+    $("#conn").textContent = `Updated ${clock(s.now)} · ${s.boards.length} board${s.boards.length === 1 ? "" : "s"}`;
+    s.boards.forEach(card);
+  };
+  es.onerror = () => { $("#conn").textContent = "Connection lost, retrying…"; };
+}
+async function archive() {
+  try {
+    const files = await (await fetch("archive")).json();
+    $("#archive").innerHTML = files.slice(0, 30).map(f =>
+      `<li><a href="archive/${esc(f.file)}" download>${esc(f.file)}</a> · ${(f.bytes / 1024).toFixed(0)} kB</li>`).join("") || "<li>empty</li>";
+  } catch { $("#archive").innerHTML = "<li>unavailable</li>"; }
+}
+connect(); archive(); setInterval(archive, 60000);
+</script>
+</body>
+</html>

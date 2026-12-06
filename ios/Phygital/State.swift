@@ -105,6 +105,7 @@ final class AppState {
             FollowCheck.shared.onSeen(mac: f[1], kind: f[3], rssi: Int(f[4]) ?? -100, name: f.dropFirst(5).joined(separator: ","))
         case "PLACE":
             FollowCheck.shared.onPlace(Array(f.dropFirst()))
+        case "SWEEP": if f.count > 1 && f[1] == "DONE" { SweepRun.shared.onBoardDone() }   // sweep hand-over (Sweep.swift)
         case "CONFIRM": ConfirmRun.shared.onConfirm(f)        // "Confirm this camera" (Confirm.swift)
         case "WATCH": ConfirmRun.shared.onWatch(f)
         case "STATUS" where f.count >= 11:
