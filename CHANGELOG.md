@@ -5,6 +5,44 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-05 · Aaron · board/ui-frames-2026-12-05 · Touch screen restyled to the new board frames; 911, lock, charging decoy
+
+Why: Aaron's new board frames (`docs/design/board-ui-2026-12-05/frames.webp`) for board 2's 2.8" screen.
+- `tft_ui.h` redrawn screen by screen: Starting up, Pairing (the 6-digit BLE code full-screen with a
+  countdown, was a toast), Locked (4-digit keypad), Charging, and the tabs Sweep / Thermal / Log / Settings.
+  Sweep: Ready to sweep, Sweeping radar, High Risk / Quiet result with the top device, device detail
+  (DISMISS / LOCATE), Locate ring (DISMISS / FOUND). Log lists Wi-Fi leads and trackers together.
+- No protocol change for pages (Aaron's choice): Thermal = page 0, Sweep = page 1 (Locate = page 2, so
+  haptics still follow it), Log = page 3, Settings is a touch-screen overlay. OLED and button unchanged.
+- Settings toggles drive the real `hapticOn` and `soundOn`. Constant (default, not saved) keeps the radios
+  on as before. On demand really pauses them, as a test (Aaron: "let's find out"): START runs the Wi-Fi
+  sniffer, hopping and tracker scan for 30 s under a radar, then `setRadiosPaused()` stops them and the
+  5 s reports freeze so the result stays on screen. Never paused while a phone is linked (the app would
+  show a stale "Quiet"), locating, sweeping or in discreet mode. Serial says `RADIOS -> paused|on (why)`;
+  `HEALTH` (now `healthLine()`, also printed while paused) ends with `radios=paused|on`. DISMISS / FOUND only
+  navigate (FOUND clears the target); nothing is hidden. "Flagged" is the existing rule (weight >=
+  VENDOR_ALERT_PCT, or tagSuspect()).
+- 911 pill: Cancel / Call confirm, then a new board -> phone line `SOS,touch` (docs/PROTOCOL.md). The board
+  can't call; the apps don't act on it yet (next: Android + iOS call/text the emergency contact).
+- Three quick presses of D1 now send `SOS,button` (Aaron: "let's do 3 presses?"): no board sheet, the phone's
+  10 s countdown is the cancel step; "Asking phone" / "No phone" toasts, silent in discreet mode. They no
+  longer toggle discreet mode: it turns on from the touch header's battery (or DISCREET,1) and off with a
+  3 s hold on the decoy (or DISCREET,0). A board without a touch screen leaves it only via DISCREET,0.
+  CLAUDE.md "Device behaviour" updated to match (three presses, discreet on/off, the new tabs).
+- Lock: `TFT_LOCK_CODE` in config.h ("" = off, the default): asked at boot and whenever discreet mode ends.
+  Only the touch screen locks.
+- Discreet mode's touch-screen face is the frames' Charging screen. `decoyPercent()` now falls off USB and
+  climbs while `usbPowered()` (HWCDC::isPlugged, a USB host) is true, so "Charging" shows only when
+  plugged into something that enumerates; a plain wall charger reads as battery. The header's battery %
+  is that same made-up number: the board has no battery gauge.
+- Tested: `tools/tft_sim/run.sh` renders 22 scenes (new keys in scenes.txt), compared side by side with the
+  frames; firmware compiles for XIAO_ESP32S3 (PSRAM=opi, core 3.3.12). Not yet flashed or touched on a board.
+- Next: flash board 2 (/dev/cu.usbmodem1101) and check the taps on the real panel; app side of `SOS`.
+  Radio-pause test: on a board with the thermal camera (Alpha, after its crash test), 20 min Constant vs
+  20 min On demand idle, phone unlinked; compare `mlx_lost` / `frames_failed` in HEALTH. Battery: no gauge
+  yet, so measure current with a USB power meter, or identify the chip at 0x6B (if it is a BQ2589x its
+  ADC gives battery voltage and charge state, and the % could become real).
+
 ## 2026-12-05 · Codex for Raul · docs/confirmed-purchases-2026-12-05 · Confirmed purchases and uses
 
 Why: Keep the reviewed hardware purchases and their roles with the Phygital device project.

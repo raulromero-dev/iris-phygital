@@ -36,3 +36,9 @@ const uint8_t  HAPTIC_MIN_AMP  = 45;
 const uint32_t HAPTIC_PULSE_MS = 70;
 // How often to look for the hub again when it isn't answering (plugged in later, or lost).
 const uint32_t HAPTIC_RETRY_MS = 30000;   // look for a missing haptic hub this often (was 5 s: less bus traffic, 2026-12-01)
+
+// ---- Touch-screen lock (2026-12-05, Aaron's "Locked" frame) ----
+// A 4-digit code the touch screen asks for at boot and every time discreet mode ends.
+// "" = no lock. Only the touch screen locks: the OLED, the button and the phone link keep
+// working (so a lost code is never a bricked board: reflash with "" or use the app).
+#define TFT_LOCK_CODE ""
