@@ -70,6 +70,7 @@ const int DECOY_CHARGE_S_PER_PCT = 76;
 volatile bool hapticOn = true;
 volatile bool radiosPaused = false;
 void setRadiosPaused(bool on, const char *) { radiosPaused = on; }
+bool sweeping() { return false; }   // the app's SWEEP handover (Phygital.ino)
 void clearTarget(uint8_t mode) { target.has = false; target.mode = mode; target.candIdx = -1; target.name[0] = 0; }
 void emitLine(const char *line) { printf("emit %s\n", line); }
 

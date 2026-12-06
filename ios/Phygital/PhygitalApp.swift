@@ -54,6 +54,9 @@ final class Controller: LinkListener {
         Walk.shared.onQuarter = { haptic.impactOccurred() }    // a tick every 90° of a room-map turn
         // discreet mode's Hide also disguises the board (DISCREET,1); unlocking turns it back
         Discreet.shared.sendToBoard = { [weak self] line in self?.send(line) }
+        // the board's 911 pill (SOS line, 2026-12-05): the phone places the call or text (Sos in Discreet.swift)
+        Sos.shared.sendToBoard = { [weak self] line in self?.send(line) }
+        AppState.shared.onSos = { Sos.shared.arrived($0) }
         // Draft 3 (2026-12-01): Sweep/Notification settings reach the board (Sweep.swift), and a
         // sweep's notifications show while Iris is open too
         Prefs.shared.send = { [weak self] line in self?.send(line) }
@@ -173,6 +176,17 @@ final class Controller: LinkListener {
     // Draft 3 (2026-12-01): a sweep is a tap of Start (SweepRun), not a connection. On connecting the
     // companion gets this phone's haptics/sound settings; Always on starts a rolling sweep.
     func onState(_ s: LinkState) {
+        // Sweep hand-over (Sweep.swift SweepRun.handoff): the board dropped the link on purpose to scan
+        // alone. Keep showing "connected" while Link.swift searches for it, and treat its return as
+        // the sweep's end, not a new connection. Only a real give-up (.off) reaches the user.
+        let run = SweepRun.shared
+        if run.handoff {
+            switch s {
+            case .connected: run.onLinkBack(); Prefs.shared.applyToBoard(); return
+            case .off: run.onLinkLost()
+            default: return
+            }
+        }
         let st = AppState.shared
         let was = st.link
         if st.link != s { st.link = s }
@@ -233,13 +247,17 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        // discreet mode: the weather decoy covers everything, welcome screen included
-        if Discreet.shared.hidden {
-            WeatherDecoy()
-        } else if !welcomed && !Controller.shared.scripted {
-            WelcomeScreen { welcomed = true }
-        } else {
-            main
+        ZStack {
+            // discreet mode: the weather decoy covers everything, welcome screen included
+            if Discreet.shared.hidden {
+                WeatherDecoy()
+            } else if !welcomed && !Controller.shared.scripted {
+                WelcomeScreen { welcomed = true }
+            } else {
+                main
+            }
+            // the board's 911 countdown (Discreet.swift) covers everything, the decoy included
+            SosLayer()
         }
     }
 

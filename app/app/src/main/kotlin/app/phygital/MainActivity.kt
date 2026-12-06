@@ -102,6 +102,9 @@ class MainActivity : ComponentActivity(), LinkListener {
             afterPerms = {}; perms.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
         ConfirmRun.init(this); ConfirmRun.send = { link?.send(it) }
+        // the board's 911 pill (SOS line, 2026-12-05): the phone places the call or text (Sos in Discreet.kt)
+        Sos.init(this); Sos.sendToBoard = { link?.send(it) }
+        AppState.onSos = { Sos.arrived(it) }
         Prefs.init(this); Prefs.send = { link?.send(it) }    // Draft 3 settings (Sweep.kt)
         SweepRun.init(this)
         AppState.room.value = prefs.getString("room", "This room") ?: "This room"
@@ -123,10 +126,12 @@ class MainActivity : ComponentActivity(), LinkListener {
             PhygitalTheme {
                 // discreet mode: the weather decoy covers everything, welcome screen included
                 val hidden by Discreet.hidden.collectAsStateWithLifecycle()
-                if (hidden) { WeatherDecoy(); return@PhygitalTheme }
+                // the board's 911 countdown (Discreet.kt) covers everything, the decoy included
+                if (hidden) { WeatherDecoy(); SosOverlay(); return@PhygitalTheme }
                 var welcomed by remember { mutableStateOf(scripted || prefs.getBoolean("welcomed", false)) }
                 if (!welcomed) {
                     WelcomeScreen { prefs.edit().putBoolean("welcomed", true).apply(); welcomed = true }
+                    SosOverlay()
                     return@PhygitalTheme
                 }
                 val debug by AppState.debug.collectAsStateWithLifecycle()
@@ -195,6 +200,7 @@ class MainActivity : ComponentActivity(), LinkListener {
                             BackHandler { AppState.picking.value = false }
                             Box(Modifier.fillMaxSize().background(Mist)) { PairScreen(onPick = ::choose, onBack = { AppState.picking.value = false }) }
                         }
+                        SosOverlay()                  // the board asked for help: last, so it is on top
                     }
                 }
             }
@@ -370,6 +376,16 @@ class MainActivity : ComponentActivity(), LinkListener {
     // Draft 3 (2026-12-01): a sweep is a tap of Start (SweepRun), not a connection. On connecting the
     // companion gets this phone's haptics/sound settings; Always on starts a rolling sweep.
     override fun onState(s: LinkState) {
+        // Sweep hand-over (Sweep.kt SweepRun.handoff): the board dropped the link on purpose to scan
+        // alone. Keep showing "connected" while Link.kt searches for it, and treat its return as
+        // the sweep's end, not a new connection. Only a real give-up (OFF) reaches the user.
+        if (SweepRun.handoff.value) {
+            when (s) {
+                LinkState.CONNECTED -> { SweepRun.onLinkBack(); Prefs.applyToBoard(); return }
+                LinkState.OFF -> SweepRun.onLinkLost()
+                else -> return
+            }
+        }
         val was = AppState.link.value
         AppState.link.value = s
         if (s == LinkState.CONNECTED && was != LinkState.CONNECTED) {
@@ -409,7 +425,9 @@ class MainActivity : ComponentActivity(), LinkListener {
     // Discreet mode: back to the weather decoy whenever the app leaves the screen. onStop, not
     // onPause: permission dialogs and the Bluetooth pairing prompt pause the activity too, and
     // hiding then would throw the user out mid-pairing.
-    override fun onStop() { Discreet.hide(); super.onStop() }
+    override fun onStop() { Discreet.hide(); Sos.onScreen = false; super.onStop() }
+    // the 911 countdown only runs, and an SOS only skips its notification, while Iris is on screen
+    override fun onStart() { super.onStart(); Sos.onScreen = true }
 
     override fun onDestroy() { stop(); worker.shutdown(); super.onDestroy() }
 }

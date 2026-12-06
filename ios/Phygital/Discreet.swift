@@ -2,6 +2,7 @@ import SwiftUI
 import CryptoKit
 import CoreLocation
 import MessageUI
+import UserNotifications
 
 // Discreet mode (2026-11-23, pinup feedback: "what if the person you're hiding from picks up
 // your phone?"). When it's on, the app opens as an ordinary weather app and goes back to it
@@ -424,5 +425,191 @@ struct MessageComposer: UIViewControllerRepresentable {
         let dismiss: DismissAction
         init(_ d: DismissAction) { dismiss = d }
         func messageComposeViewController(_ c: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) { dismiss() }
+    }
+}
+
+// ---------------------------------------------------------------- the board's 911 pill (2026-12-05)
+// The board's touch screen has a 911 pill in its header. The board has no cellular radio, so after
+// its own Cancel / Call sheet it sends SOS,touch and the phone places the call or text (Aaron,
+// 2026-12-05). Port of Sos in Discreet.kt: which number and how (a setting, Settings → "Board's
+// 911 button"), the countdown the app shows first, and the SOSACK replies (docs/PROTOCOL.md).
+//  - The number is the setting's own number, or the trusted contact's when that is empty. Nothing
+//    is built in, never 911: for testing it reaches an ordinary contact, and someone who wants the
+//    emergency number types it in.
+//  - Two confirms in a row (board sheet, phone countdown) because a pocket tap must not call
+//    anyone; the countdown goes ahead by itself so a person who can't touch the phone still gets
+//    the call up. It only counts while Iris is active (iOS opens tel: only from the foreground):
+//    away, a notification brings the person back to it.
+//  - Call opens tel:, which iOS always confirms with its own "Call …?" alert. Text opens Messages'
+//    compose sheet with the help message (and location, if the trusted-contact setting allows it);
+//    the person presses Send.
+@Observable
+final class Sos {
+    static let shared = Sos()
+    static let COUNTDOWN_S = 10
+    @ObservationIgnored private let d = UserDefaults.standard
+    var own: String { didSet { d.set(own, forKey: "sos.own") } }       // the setting's own number; empty = the trusted contact's
+    var text: Bool { didSet { d.set(text, forKey: "sos.text") } }      // false = call, true = text
+    /// Set by the Controller: sends a line to the board when one is connected.
+    @ObservationIgnored var sendToBoard: ((String) -> Void)?
+
+    private init() {
+        own = d.string(forKey: "sos.own") ?? ""
+        text = d.bool(forKey: "sos.text")
+    }
+
+    var number: String { sosNumberOf(own: own, contact: Discreet.shared.contactPhone) }
+    /// Who the countdown names: the contact's name when the number is theirs, else the number.
+    var who: String {
+        let name = Discreet.shared.contactName
+        return own.trimmingCharacters(in: .whitespaces).isEmpty && !name.isEmpty ? name : number
+    }
+
+    /// AppState.onSos: tell the board the phone has it, and call the person back if Iris is away.
+    func arrived(_ a: SosAsk) {
+        sendToBoard?(number.isEmpty ? "SOSACK,nonumber" : "SOSACK,ask")
+        if UIApplication.shared.applicationState != .active { notifyAway() }
+    }
+
+    func cancel() { AppState.shared.sos = nil; sendToBoard?("SOSACK,cancel") }
+
+    /// The countdown ran out or the person pressed Call now / Text now. Returns the text to
+    /// compose in Messages' sheet when that is how it goes (the overlay presents it).
+    func go() -> SmsDraft? {
+        let n = number
+        AppState.shared.sos = nil
+        if n.isEmpty { return nil }
+        if text {
+            let draft = SmsDraft(to: n, body: Discreet.shared.helpText())
+            if MFMessageComposeViewController.canSendText() { sendToBoard?("SOSACK,text"); return draft }
+            // no in-app composer (simulator, iPad without Messages): hand it to the Messages app
+            var c = URLComponents(); c.scheme = "sms"; c.path = n
+            c.queryItems = [URLQueryItem(name: "body", value: draft.body)]
+            if let u = c.url { UIApplication.shared.open(u) { ok in self.sendToBoard?(ok ? "SOSACK,text" : "SOSACK,failed") } }
+            return nil
+        }
+        if let u = URL(string: "tel:\(n)") { UIApplication.shared.open(u) { ok in self.sendToBoard?(ok ? "SOSACK,call" : "SOSACK,failed") } }
+        return nil
+    }
+
+    private func notifyAway() {
+        let c = UNMutableNotificationContent()
+        // discreet mode: worded like the decoy's other alerts (Follow.swift), so a glance shows weather
+        let discreet = Discreet.shared.enabled
+        c.title = discreet ? "Weather alert" : "Your board asked for help"
+        c.body = discreet ? "Severe weather near you. Open the app for details."
+            : "Open Iris to \(text ? "text" : "call") \(who.isEmpty ? "your contact" : who)."
+        c.sound = .default
+        c.interruptionLevel = .timeSensitive
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "sos", content: c, trigger: nil))
+    }
+}
+
+/// Over everything (the weather decoy too): the board asked for help. A countdown, then the call
+/// or Messages; Cancel stops it. Without a number it says so and offers the setting.
+struct SosOverlay: View {
+    let ask: SosAsk
+    let onSms: (SmsDraft) -> Void          // Messages' sheet lives on SosLayer: this view goes away with the ask
+    @Environment(\.scenePhase) private var phase
+    @State private var left = Sos.COUNTDOWN_S
+    @State private var setup = false
+    private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        let sos = Sos.shared, number = sos.number
+        VStack(spacing: 0) {
+            Text("YOUR BOARD ASKED FOR HELP").font(.system(size: 14, weight: .semibold)).foregroundStyle(AccentText)
+            VGap(24)
+            if number.isEmpty {
+                Text("No number is set for the board's 911 button.").font(.system(size: 22)).foregroundStyle(TextHi)
+                VGap(8)
+                Text("Add a trusted contact or a number, then press the button on the board again.")
+                    .font(.system(size: 15)).foregroundStyle(TextMid)
+                VGap(32)
+                ActionButton("Set a number", { setup = true }, .accent, icon: .phone)
+                VGap(12)
+                ActionButton("Close", { sos.cancel() }, .ghost)
+            } else {
+                Text("\(left)").font(.system(size: 56, weight: .semibold)).foregroundStyle(TextHi).monospacedDigit()
+                    .frame(width: 132, height: 132).background(Accent, in: Circle())
+                VGap(24)
+                Text("\(sos.text ? "Texting" : "Calling") \(sos.who)").font(.system(size: 24, weight: .semibold)).foregroundStyle(TextHi)
+                if sos.who != number { Text(number).font(.system(size: 16)).foregroundStyle(TextMid) }
+                VGap(6)
+                Text(sos.text ? "Messages opens with your help message. You press Send." : "iOS asks once more, then calls.")
+                    .font(.system(size: 14)).foregroundStyle(TextMid)
+                VGap(32)
+                ActionButton(sos.text ? "Text now" : "Call now", { if let m = sos.go() { onSms(m) } }, .accent, icon: sos.text ? .message : .phone)
+                VGap(12)
+                ActionButton("Cancel", { sos.cancel() }, .ghost)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Solid.opacity(0.97))
+        // counts only while Iris is active: tel: opens only from the foreground, and the person
+        // should see the number it is about to reach
+        .onReceive(tick) { _ in
+            guard !number.isEmpty, phase == .active, left > 0 else { return }
+            left -= 1
+            if left == 0, let m = sos.go() { onSms(m) }
+        }
+        .sheet(isPresented: $setup) { SosSheet() }
+    }
+}
+
+/// Holds the overlay and, after a Text, Messages' compose sheet (which outlives the overlay).
+struct SosLayer: View {
+    @State private var sms: SmsDraft?
+    var body: some View {
+        ZStack {
+            if let a = AppState.shared.sos { SosOverlay(ask: a, onSms: { sms = $0 }).id(a.at) }
+        }
+        .sheet(item: $sms) { MessageComposer(draft: $0) }
+    }
+}
+
+/// Settings → "Board's 911 button": call or text, and which number (empty = the trusted contact).
+struct SosSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var number = Sos.shared.own
+    @State private var asText = Sos.shared.text
+
+    var body: some View {
+        let contact = Discreet.shared.contactPhone
+        let blank = number.trimmingCharacters(in: .whitespaces).isEmpty
+        let ok = blank || number.filter(\.isNumber).count >= 3
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("Send a text instead of calling", isOn: $asText)
+                } footer: {
+                    Text("The board can't call. When you press 911 on its screen and confirm, this phone counts down from \(Sos.COUNTDOWN_S) and then opens the call or text.")
+                }
+                Section {
+                    TextField(contact.isEmpty ? "e.g. a friend's number" : "Trusted contact: \(contact)", text: $number)
+                        .keyboardType(.phonePad).textContentType(.telephoneNumber)
+                } header: { Text("Number") } footer: {
+                    Text(!ok ? "Use at least 3 digits."
+                         : blank && contact.isEmpty ? "Empty uses your trusted contact, and none is set yet."
+                         : blank ? "Empty uses your trusted contact."
+                         : "Only this number. Type your local emergency number here if that is who it should reach.")
+                }
+            }
+            .navigationTitle("Board's 911 button").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        Sos.shared.own = number.trimmingCharacters(in: .whitespaces); Sos.shared.text = asText
+                        // the "asked for help" notification is the only way back to the countdown
+                        // when Iris is off screen: ask for it here (iOS asks once, then only Settings can)
+                        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+                        dismiss()
+                    }.disabled(!ok)
+                }
+            }
+        }
     }
 }

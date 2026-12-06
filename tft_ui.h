@@ -1073,7 +1073,9 @@ void tftTick() {
   if (discreet) sosAsk = false;
   wasDiscreet = discreet;
   // On demand: the radios rest unless something needs them (see the top of this file)
-  const char *why = sweepConstant ? "constant sweep" : phoneConnected ? "phone linked" : discreet ? "discreet"
+  // sweeping(): the app's SWEEP drops the phone while the board scans (board/sweep-handover), so the
+  // link alone would not keep the radios on for it
+  const char *why = sweepConstant ? "constant sweep" : phoneConnected ? "phone linked" : sweeping() ? "app sweep" : discreet ? "discreet"
                   : page == 2 ? "locating" : (page == 1 && sweepView == SV_SWEEPING) ? "sweep" : NULL;
   setRadiosPaused(!why, why ? why : "on-demand idle");
 }
