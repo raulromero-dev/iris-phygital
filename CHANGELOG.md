@@ -5,6 +5,25 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-06 · Aaron (with Claude) · docs/charts · Results slides for the final presentation
+
+Why: the final presentation needs evidence that the device finds things. Three 1920×1080 slides,
+styled like the team's Figma deck ("12/2 Presentation", Section 1), now also placed in Figma below
+the slides as "Results 1–3" for Raul to place.
+- `docs/charts/make_charts.py` renders `A_found.png` (share of 5 s reports that flagged each
+  streaming camera and the Meta glasses in every state, plus 0 camera alerts with both cameras
+  unplugged), `B_trackers.png` (10 of 31 Bluetooth tags flagged in the studio baseline run) and
+  `C_where.png` (distance curve and the thermal warm spot). Counts are parsed from
+  `data/recordings/2026-11-30/*/board.log` (local only) and `data/thermal_runs/`; the distance curve
+  is copied from `docs/HARDWARE.md`. Each slide's footer names its source.
+- Left out on purpose: idle cameras (caught only on wake-up bursts, said in the footer), the TK
+  camera's 0.95 weight (comes from registering our own camera), signal/mechanism charts (Blink
+  traffic, receipts, lead weights, antenna A/B: still in this script's git history if wanted).
+- `docs/charts/fonts/`: Mona Sans (SIL OFL, `OFL.txt`), the deck's font.
+- Tested: rendered and checked each slide by eye; the Figma frames were checked by screenshot.
+- Next person: re-running needs matplotlib, numpy and the local recordings; the next-room glasses
+  run counts reports only up to 15:15:09, when runs.csv says the glasses stopped being heard.
+
 ## 2026-12-06 · Aaron (with Claude) · board/sweep-handover · Phone UI to Draft 4 (decoys, hide gesture, Log per window, Help, Settings)
 
 Why: Aaron's Draft 4 phone frames (exported 2026-12-05, `docs/design/draft4-2026-12-05/`, its
