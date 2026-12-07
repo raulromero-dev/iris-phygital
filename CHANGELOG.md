@@ -5,6 +5,23 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-06 · Aaron (with Claude) · docs/charts · Alpha passes the link + Thermal + sweep test (no firmware change)
+
+Why: the BLE controller crash (`rwble.c 513`) only ever happened with the tracker scan running
+while a phone was linked (CHANGELOG 12-04/12-05). The fix on main (no tracker scan while linked;
+app sweeps hand the scan to the board, 6b82d0b) had not been tested on the device.
+- Tested on Alpha (touch screen, MLX90640), the build from main, Aaron's iPhone with Iris, logged
+  by `tools/telemetry.py` (`data/telemetry/20261206/`, masked): 21:23 iPhone linked, Thermal open
+  ~5 min; three app sweeps (90 s) at ~21:30, 21:47:56 and 21:55:50, each dropped the phone and the
+  phone came back by itself with SWEEP,DONE, Thermal resuming; then Thermal open again to 22:08.
+- Result: **no restart** (HEALTH up=3231 s at 22:08:33, no BOOT, assert or watchdog lines). Every
+  earlier build crashed with link + scan within 1-13 min.
+- Seen, not fixed: USB serial went silent 21:27:26-21:36 while the board ran on (screen and app
+  fine, uptime unbroken), so it is a USB logging stall, not a crash; one `PAIR retry failed
+  (status 13), link still encrypted: kept` at 21:57:51 after the third sweep, harmless.
+- Next person: repeat once with both boards before the demo; the app hides the sweep's drop
+  (no "board disconnected" notice), which is intended.
+
 ## 2026-12-06 · Aaron (with Claude) · docs/charts · Results slides for the final presentation
 
 Why: the final presentation needs evidence that the device finds things. Three 1920×1080 slides,
