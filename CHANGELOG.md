@@ -20,6 +20,8 @@ Why: Raul wanted one live page with everything the device has recorded, by date,
   letter spacing, Roboto); chart colours validated with the dataviz CVD checker on the dark cards.
   Open pages re-fetch `data.json` every minute.
 - Addresses in the phone log are shown unmasked, at Raul's request (the page is public).
+- Vercel Web Analytics is on for the project (cookieless page views, see the Vercel dashboard →
+  iris-phygital → Analytics); the page loads `/_vercel/insights/script.js`.
 - `vercel.json`: no install, `node dashboard/build.mjs`, serves `dashboard/public`; skips the build when a
   push doesn't touch the data or the dashboard.
 - Tested: built locally (123 entries, 1 board session, 2 thermal runs) and checked by screenshot at 1280 px
