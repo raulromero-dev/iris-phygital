@@ -5,6 +5,22 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-06 · Aaron (with Claude) · docs/charts · Triple-press SOS GIF; updated IA in Figma
+
+Why: the deck needs to show the emergency text in action, and the Figma information architecture
+(UI Development2) still showed the old "Brick button" / "Panic button" ideas.
+- `docs/charts/make_sos_gif.py` renders `sos_triple_press.gif` (1920×1080, 12.6 s loop, deck style)
+  and `sos_triple_press_still.png`: three presses of D1 → "ASKING PHONE" on the board → Iris's 10 s
+  "Texting <contact>" countdown (Text now / Cancel; sped up and labelled so) → Messages with the help
+  message and location → sent. Wording follows the code (Phygital.ino button notes, SosOverlay and
+  Sos in Discreet.kt); "Sam" is a placeholder contact.
+- Figma: "Results 4 · Triple-press SOS" next to the results slides holds the still; a GIF uploaded
+  through the Figma tools did not animate, so drag the GIF into that frame by hand (plays in Present).
+- Figma: a copy of the Information Architecture section, "current build (2026-12-06)", above the
+  original (left untouched): SOS branch on the phone, Button (D1) with its five actions, 911 pill,
+  Hide and the three disguises, Settings and Help as built.
+- Tested: frames checked by eye; nothing in the firmware or apps changed.
+
 ## 2026-12-06 · Aaron (with Claude) · docs/charts · First telemetry archive: Alpha crash test, 21:15-22:12
 
 Why: the final deliverable asks for a telemetry archive. `data/telemetry/20261206/alpha-2115.ndjson`
