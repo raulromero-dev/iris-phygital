@@ -98,7 +98,36 @@ bool fenceAperture() {
     if (bestPrefix >= APERTURE_B) break;
   }
   for (int i = 0; i < nd; i++) free(drop[i]);
+  // Trim (2026-12-06): the winning block can start up to ~60 kB below the aperture. On core 3.3.12
+  // keeping all of it left Wi-Fi without RX buffers ("Expected to init 8 rx buffer, actual is 0"),
+  // esp_wifi_init failed and set_chanfreq crashed. Re-take only the aperture: free the block, hold
+  // the part below the aperture with a pad, allocate the aperture block right after it, free the pad.
+  uintptr_t a0 = (uintptr_t)best;
+  if (best && bestPrefix >= APERTURE_B && APERTURE - a0 > 8192) {
+    free(best);
+    bool ok = false;
+    // the allocator puts a few hundred bytes of overhead between blocks: try wider margins until the
+    // second block starts at or before the aperture and still covers all of it
+    for (uint32_t margin : {1024u, 2048u, 4096u, 8192u}) {
+      void *pad = heap_caps_malloc(APERTURE - a0 - margin, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+      void *ap = heap_caps_malloc(APERTURE_B + margin, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+      uintptr_t s = (uintptr_t)ap;
+      Serial.printf("fence trim: margin %u, pad 0x%08lx, aperture block 0x%08lx\n", (unsigned)margin,
+                    (unsigned long)(uintptr_t)pad, (unsigned long)s);
+      if (pad) free(pad);
+      if (ap && s <= APERTURE && s + APERTURE_B + margin >= APERTURE + APERTURE_B) {
+        best = ap; bestSize = APERTURE_B + margin; ok = true; break;
+      }
+      if (ap) free(ap);
+    }
+    if (!ok) {                                // layout moved: fall back to the whole block
+      best = heap_caps_malloc(bestSize, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+      if ((uintptr_t)best != a0) bestPrefix = 0;
+    }
+  }
   maxSamples = min((uint32_t)MAX_N, bestPrefix / 4);
+  Serial.printf("fence: internal heap left %u B, largest %u B\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
   Serial.printf("fence: block of %lu B at 0x%08lx covers %lu of %lu -> %u samples %s\n", (unsigned long)bestSize,
                 (unsigned long)(uintptr_t)best, (unsigned long)bestPrefix, (unsigned long)APERTURE_B, maxSamples,
                 maxSamples >= 1024 ? "OK" : "too few, capture disabled");
