@@ -5,6 +5,25 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-07 · Aaron (with Claude) · main · 12-05 telemetry session pushed; where all our test data lives
+
+Why: Raul asked where our testing data is. Most of it is deliberately not in git, so this entry
+says where each piece lives.
+- Added `data/telemetry/20261205/` (Alpha + Beta, 21:50-22:16, six `.ndjson`, ~760 KB) from
+  `tools/telemetry.py`. Before committing we checked it has no MAC addresses and no network names,
+  [VENDOR] or PLACE lines. With it, the telemetry archive for the live dashboard covers
+  12-05, 12-06 (Aaron) and 12-07 (Raul's Iris log export).
+- **In git:** `data/telemetry/` (masked, shareable) and `data/thermal_runs/` (two 11-03 sessions,
+  masked).
+- **Only on Aaron's laptop, on purpose** (`.gitignore`, they hold other people's real device
+  addresses): `data/recordings/` (11-30 bench recordings, 2.7 MB: Blink/Tracki idle/live/motion,
+  iPhone Reels, glasses case/photo/video/worn/away; `runs.csv` = run sheet) and `data/surveys/`
+  (survey.py / spot_walk.py recordings and the unmasked telemetry logs, 5.3 MB).
+- Raul: if you need the recordings or surveys, ask Aaron. He can mask them before committing
+  (like the thermal runs) or share the raw files privately, not through git.
+- Tested: checked all six files with a MAC-address regex (0 hits) and searched them for
+  VENDOR/PLACE/ssid (none). No code changed.
+
 ## 2026-12-06 · Aaron (with Claude) · docs/charts · Triple-press SOS GIF; updated IA in Figma
 
 Why: the deck needs to show the emergency text in action, and the Figma information architecture
