@@ -5,6 +5,14 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-06 · Aaron (with Claude) · docs/charts · First telemetry archive: Alpha crash test, 21:15-22:12
+
+Why: the final deliverable asks for a telemetry archive. `data/telemetry/20261206/alpha-2115.ndjson`
+(1.9 MB, `tools/telemetry.py`) is the whole session of the crash test below: phone link, Thermal,
+three sweeps, no restart. Masked as the tool promises: checked before committing that it holds no
+MAC address and no network names, [VENDOR] or PLACE lines. The unmasked log stays in data/surveys/.
+The 12-05 session (`data/telemetry/20261205/`, ~25 min) stays local for now.
+
 ## 2026-12-06 · Aaron (with Claude) · docs/charts · Alpha passes the link + Thermal + sweep test (no firmware change)
 
 Why: the BLE controller crash (`rwble.c 513`) only ever happened with the tracker scan running
