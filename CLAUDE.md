@@ -50,6 +50,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `docs/MAP.md`: room-map proposal (Aaron; where a lead is, sketched from one room photo by Gemini Flash); mock at `phygital/web/map.html` (simulated data and a saved Gemini answer, no network calls)
 - `docs/RECORDINGS.md`: labelled bench recordings plan (blocks 0, A–E, run sheet `data/recordings/runs.csv`, local only); what they fit
 - `docs/FOLLOW_TEST.md`: the follow-check walk test (Demo and Normal presets, what to bring, what to write down)
+- `docs/charts/`: results slides for the final presentation (`make_charts.py` → `A_found.png`, `B_trackers.png`, `C_where.png`, deck style, Mona Sans in `fonts/`); counts come from the local recordings
 - `docs/TESTING.md`: scenario test plan (ten real-life situations, devices used, what is expected); update "What's expected" when a capability or weight changes
 
 - `phygital/`: laptop dashboard package (`pip install -e .`, then `phygital serve --source sim` for mock data, `phygital update-oui` to download the IEEE registry into `data/`); web UI in `phygital/web/`

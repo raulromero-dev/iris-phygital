@@ -5,6 +5,66 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-06 · Aaron (with Claude) · docs/charts · Triple-press SOS GIF; updated IA in Figma
+
+Why: the deck needs to show the emergency text in action, and the Figma information architecture
+(UI Development2) still showed the old "Brick button" / "Panic button" ideas.
+- `docs/charts/make_sos_gif.py` renders `sos_triple_press.gif` (1920×1080, 12.6 s loop, deck style)
+  and `sos_triple_press_still.png`: three presses of D1 → "ASKING PHONE" on the board → Iris's 10 s
+  "Texting <contact>" countdown (Text now / Cancel; sped up and labelled so) → Messages with the help
+  message and location → sent. Wording follows the code (Phygital.ino button notes, SosOverlay and
+  Sos in Discreet.kt); "Sam" is a placeholder contact.
+- Figma: "Results 4 · Triple-press SOS" next to the results slides holds the still; a GIF uploaded
+  through the Figma tools did not animate, so drag the GIF into that frame by hand (plays in Present).
+- Figma: a copy of the Information Architecture section, "current build (2026-12-06)", above the
+  original (left untouched): SOS branch on the phone, Button (D1) with its five actions, 911 pill,
+  Hide and the three disguises, Settings and Help as built.
+- Tested: frames checked by eye; nothing in the firmware or apps changed.
+
+## 2026-12-06 · Aaron (with Claude) · docs/charts · First telemetry archive: Alpha crash test, 21:15-22:12
+
+Why: the final deliverable asks for a telemetry archive. `data/telemetry/20261206/alpha-2115.ndjson`
+(1.9 MB, `tools/telemetry.py`) is the whole session of the crash test below: phone link, Thermal,
+three sweeps, no restart. Masked as the tool promises: checked before committing that it holds no
+MAC address and no network names, [VENDOR] or PLACE lines. The unmasked log stays in data/surveys/.
+The 12-05 session (`data/telemetry/20261205/`, ~25 min) stays local for now.
+
+## 2026-12-06 · Aaron (with Claude) · docs/charts · Alpha passes the link + Thermal + sweep test (no firmware change)
+
+Why: the BLE controller crash (`rwble.c 513`) only ever happened with the tracker scan running
+while a phone was linked (CHANGELOG 12-04/12-05). The fix on main (no tracker scan while linked;
+app sweeps hand the scan to the board, 6b82d0b) had not been tested on the device.
+- Tested on Alpha (touch screen, MLX90640), the build from main, Aaron's iPhone with Iris, logged
+  by `tools/telemetry.py` (`data/telemetry/20261206/`, masked): 21:23 iPhone linked, Thermal open
+  ~5 min; three app sweeps (90 s) at ~21:30, 21:47:56 and 21:55:50, each dropped the phone and the
+  phone came back by itself with SWEEP,DONE, Thermal resuming; then Thermal open again to 22:08.
+- Result: **no restart** (HEALTH up=3231 s at 22:08:33, no BOOT, assert or watchdog lines). Every
+  earlier build crashed with link + scan within 1-13 min.
+- Seen, not fixed: USB serial went silent 21:27:26-21:36 while the board ran on (screen and app
+  fine, uptime unbroken), so it is a USB logging stall, not a crash; one `PAIR retry failed
+  (status 13), link still encrypted: kept` at 21:57:51 after the third sweep, harmless.
+- Next person: repeat once with both boards before the demo; the app hides the sweep's drop
+  (no "board disconnected" notice), which is intended.
+
+## 2026-12-06 · Aaron (with Claude) · docs/charts · Results slides for the final presentation
+
+Why: the final presentation needs evidence that the device finds things. Three 1920×1080 slides,
+styled like the team's Figma deck ("12/2 Presentation", Section 1), now also placed in Figma below
+the slides as "Results 1–3" for Raul to place.
+- `docs/charts/make_charts.py` renders `A_found.png` (share of 5 s reports that flagged each
+  streaming camera and the Meta glasses in every state, plus 0 camera alerts with both cameras
+  unplugged), `B_trackers.png` (10 of 31 Bluetooth tags flagged in the studio baseline run) and
+  `C_where.png` (distance curve and the thermal warm spot). Counts are parsed from
+  `data/recordings/2026-11-30/*/board.log` (local only) and `data/thermal_runs/`; the distance curve
+  is copied from `docs/HARDWARE.md`. Each slide's footer names its source.
+- Left out on purpose: idle cameras (caught only on wake-up bursts, said in the footer), the TK
+  camera's 0.95 weight (comes from registering our own camera), signal/mechanism charts (Blink
+  traffic, receipts, lead weights, antenna A/B: still in this script's git history if wanted).
+- `docs/charts/fonts/`: Mona Sans (SIL OFL, `OFL.txt`), the deck's font.
+- Tested: rendered and checked each slide by eye; the Figma frames were checked by screenshot.
+- Next person: re-running needs matplotlib, numpy and the local recordings; the next-room glasses
+  run counts reports only up to 15:15:09, when runs.csv says the glasses stopped being heard.
+
 ## 2026-12-06 · Raul (with Claude) · experiments/cellular-sampling · Cellular receiver fixed on core 3.3.12; occasional-sampling experiment
 
 Why: Raul wanted to test cellular on the board and to see whether one board could keep its Wi-Fi/Bluetooth
