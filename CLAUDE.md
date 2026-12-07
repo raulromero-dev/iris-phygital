@@ -50,6 +50,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 - `docs/MAP.md`: room-map proposal (Aaron; where a lead is, sketched from one room photo by Gemini Flash); mock at `phygital/web/map.html` (simulated data and a saved Gemini answer, no network calls)
 - `docs/RECORDINGS.md`: labelled bench recordings plan (blocks 0, A–E, run sheet `data/recordings/runs.csv`, local only); what they fit
 - `docs/FOLLOW_TEST.md`: the follow-check walk test (Demo and Normal presets, what to bring, what to write down)
+- `dashboard/`: the live field-data page, https://iris-phygital.vercel.app (Vercel project `iris-phygital`, connected to this repo: every push to main that touches `data/telemetry`, `data/thermal_runs` or `dashboard/` rebuilds it). `build.mjs` (Node, no dependencies) turns the Iris phone exports (`data/telemetry/*/iris-log-*.csv`, merged across overlapping exports), the board sessions (`*.ndjson`) and the thermal runs into `public/data.json`; `public/index.html` is the page in the app's look. Add data by dropping files into `data/telemetry/<date>/`; preview with `node dashboard/build.mjs && python3 -m http.server 8799 --directory dashboard/public`
 - `docs/charts/`: results slides for the final presentation (`make_charts.py` → `A_found.png`, `B_trackers.png`, `C_where.png`, deck style, Mona Sans in `fonts/`); counts come from the local recordings
 - `docs/TESTING.md`: scenario test plan (ten real-life situations, devices used, what is expected); update "What's expected" when a capability or weight changes
 
