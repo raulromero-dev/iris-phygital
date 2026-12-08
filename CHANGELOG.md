@@ -5,19 +5,17 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
-## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard: flower header; Board shows only sessions and cards with data
+## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard: flower header, dark green, grouped board devices; no Board section
 
 Why: Raul wanted the flower at the top and the parts with no relevant data removed, keeping the rest of
 the page as it was.
 - Header: just the flower logo + "Iris", with the live pill on the same line (eyebrow and intro removed).
-- Board: no Memory (free heap) chart. Wi-Fi, Bluetooth and device-name cards appear only when they have
-  data; the summary lists only non-zero counts; the green-band note shows only when a phone was linked.
-  Sessions under a minute (12-05 alpha-2150, beta-2150) or with nothing to show (12-05 alpha-2151) are
-  hidden; the Overview totals still include them.
+- Board section removed (tab and per-session charts). The Overview's board stats and the Log's
+  "Device groups" card still use the board sessions.
 - Log: new "Device groups" card (heard by the board): DEV lines from every session grouped into
   two groups, Bluetooth (AirTag, Find My, Tile…) and Wi-Fi vendors, with distinct masked devices and
   report counts.
-  `build.mjs` writes them to `data.json` → `board.groups`. The per-session name tables on Board are gone.
+  `build.mjs` writes them to `data.json` → `board.groups`.
 - Thermal: the 2026-11-03 vendor_check run (no detector held a spot) is no longer shown; `build.mjs` keeps
   only runs where R, A or S had a hit.
 - Background: flat dark green `#0F1613` (Raul's colour), no pink; header text and flower are white. Cards

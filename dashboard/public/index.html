@@ -185,7 +185,6 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
   <nav class="seg" aria-label="Sections">
     <a href="#overview" class="on">Overview</a>
     <a href="#log">Log</a>
-    <a href="#board">Board</a>
     <a href="#thermal">Thermal</a>
   </nav>
 
@@ -249,14 +248,6 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
     </div>
   </section>
 
-  <section id="board">
-    <div class="section-head">
-      <p class="eyebrow">Board telemetry</p>
-      <h2>Board</h2>
-      <p class="sub">Sessions logged over USB by <code>tools/telemetry.py</code>. Addresses there are masked by the tool (<code>dev-xxxx</code>).</p>
-    </div>
-    <div id="sessions"></div>
-  </section>
 
   <section id="thermal">
     <div class="section-head">
@@ -365,7 +356,6 @@ function render(d) {
   renderRssi(E);
   renderRepeat(E);
   setupList(E);
-  renderSessions(d.sessions);
   renderThermal(d.thermal);
   $("#foot").innerHTML = `<p>Built from ${d.phone.files.length + d.sessions.length + d.thermal.length} files in the Phygital repo: ${[...d.phone.files, ...d.sessions.map((s) => s.file), ...d.thermal.map((t) => t.dir)].map((f) => `<code>${esc(f)}</code>`).join(", ")}.</p>
     <p>The page rebuilds itself whenever new data is pushed to <code>main</code> (drop a new Iris export or telemetry file into <code>data/telemetry/&lt;date&gt;/</code>); an open page checks for a new build every minute.</p>
@@ -550,76 +540,6 @@ function drawList(E) {
   if (list.length > shown.length) html += `<button class="pill more" id="more">Show ${Math.min(40, list.length - shown.length)} more of ${list.length - shown.length}</button>`;
   $("#list").innerHTML = html;
   const m = $("#more"); if (m) m.onclick = () => { LIST.limit += 40; drawList(E); };
-}
-
-// ---------------------------------------------------------------- board sessions
-function lineChart(host, s, { title, values, fmt, unit, label }) {
-  const W = Math.max(300, host.clientWidth || 520), H = 190, L = 40, R = 10, T = 12, B = 28, ih = H - T - B, iw = W - L - R;
-  // per-minute points sit mid-minute, which can fall outside a short session: clamp to it
-  const t0 = s.start, t1 = s.end, x = (t) => L + ((Math.min(t1, Math.max(t0, t)) - t0) / (t1 - t0)) * iw;
-  const max = niceMax(Math.max(...values.map((v) => v[1])));
-  const y = (v) => T + ih - (v / max) * ih;
-  const svg = svgBox(host, W, H);
-  svg.setAttribute("aria-label", label);
-  // phone-linked spans as faint bands (link events from telemetry.py)
-  let on = null;
-  const spans = [];
-  for (const [t, txt] of s.links) { if (/linked/.test(txt) && !/dis/.test(txt)) on = t; else if (on != null) { spans.push([on, t]); on = null; } }
-  if (on != null) spans.push([on, t1]);
-  for (const [a, b] of spans) el("rect", { x: x(a), y: T, width: Math.max(1, x(b) - x(a)), height: ih, fill: "rgba(76,195,138,.10)" }, svg);
-  for (let i = 0; i <= 4; i++) { const v = (max * i) / 4; el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: css(i ? "--grid" : "--axis") }, svg); el("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = fmt(v); }
-  const every = W < 460 ? 1200 : 600;
-  for (let t = Math.ceil(t0 / every) * every; t <= t1; t += every) el("text", { x: x(t), y: H - 8, "text-anchor": "middle" }, svg).textContent = fmtEpoch(t, { hour: "numeric", minute: "2-digit" });
-  // break the line where samples are more than 3 min apart (e.g. the USB logging stall)
-  let dp = "", prev = null;
-  for (const [t, v] of values) { dp += `${prev != null && t - prev < 180 ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`; prev = t; }
-  el("path", { d: dp, fill: "none", stroke: "#f2f1e9", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
-  const cross = el("line", { y1: T, y2: T + ih, stroke: "rgba(255,255,255,.45)", opacity: 0 }, svg);
-  const dot = el("circle", { r: 4.5, fill: "#f2f1e9", stroke: "#121614", "stroke-width": 2, opacity: 0 }, svg);
-  const hit = el("rect", { x: L, y: T, width: iw, height: ih, fill: "transparent" }, svg);
-  hit.addEventListener("pointermove", (ev) => {
-    const r = svg.getBoundingClientRect(); const px = ((ev.clientX - r.left) / r.width) * W; const t = t0 + ((px - L) / iw) * (t1 - t0);
-    const near = values.reduce((a, b) => (Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a));
-    cross.setAttribute("x1", x(near[0])); cross.setAttribute("x2", x(near[0])); cross.setAttribute("opacity", 1);
-    dot.setAttribute("cx", x(near[0])); dot.setAttribute("cy", y(near[1])); dot.setAttribute("opacity", 1);
-    const linked = spans.some(([a, b]) => near[0] >= a && near[0] <= b);
-    showTip(ev, `<b>${fmtEpoch(near[0], { hour: "numeric", minute: "2-digit", second: "2-digit" })}</b><br>${title}: <b>${fmt(near[1])}${unit}</b><br><span class="k">${linked ? "phone linked" : "no phone linked"}</span>`);
-  });
-  hit.addEventListener("pointerleave", () => { cross.setAttribute("opacity", 0); dot.setAttribute("opacity", 0); hideTip(); });
-}
-
-function renderSessions(S) {
-  const host = $("#sessions");
-  S = S.filter((s) => s.end - s.start >= 60); // sessions under a minute ("0 min") aren't shown; Overview still counts them
-  if (!S.length) { host.innerHTML = '<div class="card"><p class="empty">No board sessions yet.</p></div>'; return; }
-  host.innerHTML = "";
-  S.slice().reverse().forEach((s, i) => {
-    const mins = Math.round((s.end - s.start) / 60);
-    const info = s.info ? s.info.split(",") : [];
-    const links = s.links.filter(([, t]) => /linked/.test(t) && !/dis/.test(t)).length;
-    const lastH = s.health.at(-1) || [];
-    const names = Object.entries(s.names).sort((a, b) => b[1] - a[1]);
-    const id = `s${i}`;
-    // draw a chart only when there are two or more readings and something above zero
-    const ok = (vals) => vals.length > 1 && vals.some((v) => v > 0) && s.end > s.start;
-    const hasH = s.health.length > 0, hasW = ok(s.minutes.map((m) => m[1])), hasB = ok(s.minutes.map((m) => m[2]));
-    if (!hasW && !hasB && !names.length) return; // nothing relevant to show for this session (device names are grouped in Log)
-    const w = hasW && hasB ? "c6" : "c12";
-    const counts = [[links, "phone link"], [s.devices, "devices heard"], [s.frames, "thermal frames"]].filter(([n]) => n > 0)
-      .map(([n, t]) => t === "phone link" ? `${n} phone link${n === 1 ? "" : "s"}` : `${n} ${t}`);
-    const wrap = document.createElement("div");
-    wrap.innerHTML = `<div class="grid">
-      <div class="card c12"><p class="eyebrow">${esc(s.board)} · ${fmtEpoch(s.start, { weekday: "short", month: "short", day: "numeric" })} · ${fmtEpoch(s.start, { hour: "numeric", minute: "2-digit" })} – ${fmtEpoch(s.end, { hour: "numeric", minute: "2-digit" })}</p>
-        <h2>${!hasH ? `${mins} min logged` : s.restarts ? `${s.restarts} restart${s.restarts > 1 ? "s" : ""} in ${mins} min` : `No restart in ${mins} min`}</h2>
-        <p class="sub">${info.length > 1 ? `Firmware ${esc(info[2])} · ${esc(info[5])} · ` : ""}${counts.map((c) => c + " · ").join("")}${hasH ? `last uptime ${Math.round((lastH[1] || 0) / 60)} min` : "no HEALTH lines, so restarts can't be counted"}</p>
-        <p class="sub"><code>${esc(s.file)}</code></p></div>
-      ${hasW ? `<div class="card viz ${w}"><p class="eyebrow">Wi-Fi transmitters heard</p><h3>Per minute</h3>${links ? '<p class="sub">Green bands: a phone was linked.</p>' : ""}<div class="chart" id="${id}w"></div></div>` : ""}
-      ${hasB ? `<div class="card viz ${w}"><p class="eyebrow">Bluetooth devices heard</p><h3>Per minute</h3>${links ? '<p class="sub">Green bands: a phone was linked. The board pauses its tracker scan while a phone is linked, so this drops to 0 then.</p>' : ""}<div class="chart" id="${id}b"></div></div>` : ""}
-    </div>`;
-    host.appendChild(wrap);
-    if (hasW) lineChart($(`#${id}w`), s, { title: "Wi-Fi", values: s.minutes.map((m) => [m[0] + 30, m[1]]), fmt: (v) => Math.round(v), unit: "", label: "Wi-Fi transmitters heard per minute" });
-    if (hasB) lineChart($(`#${id}b`), s, { title: "Bluetooth", values: s.minutes.map((m) => [m[0] + 30, m[2]]), fmt: (v) => Math.round(v), unit: "", label: "Bluetooth devices heard per minute" });
-  });
 }
 
 // ---------------------------------------------------------------- thermal
