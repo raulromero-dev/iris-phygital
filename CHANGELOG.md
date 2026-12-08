@@ -14,6 +14,12 @@ the page as it was.
   data; the summary lists only non-zero counts; the green-band note shows only when a phone was linked.
   Sessions under a minute (12-05 alpha-2150, beta-2150) or with nothing to show (12-05 alpha-2151) are
   hidden; the Overview totals still include them.
+- Log: new "Device groups" card (heard by the board): DEV lines from every session grouped into
+  AirTag / Find My, Wi-Fi vendors, Tile, etc., with distinct masked devices and report counts.
+  `build.mjs` writes them to `data.json` → `board.groups`. The per-session name tables on Board are gone.
+- Thermal: the 2026-11-03 vendor_check run (no detector held a spot) is no longer shown; `build.mjs` keeps
+  only runs where R, A or S had a hit.
+- Background: all bottle green, no pink; header text and flower are white.
 - Fixes: the Thermal frames stat now counts every board session (it counted only the first); small chart
   axes use whole-number steps; "1 restart" not "1 restarts".
 - A trimmed-text version pushed earlier broke the page script (a `//` comment ate the rest of a line),

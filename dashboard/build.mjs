@@ -86,6 +86,9 @@ function mergePhone(files) {
 }
 
 // ---------------------------------------------------------------- board telemetry
+// Every DEV line across all sessions, by name: B (Bluetooth) or W (Wi-Fi), reports, and distinct masked
+// addresses (telemetry.py's dev-xxxx masks are stable across sessions, so they can be counted together).
+const boardNames = new Map(), boardGroups = new Map();
 function session(file) {
   const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
   const s = {
@@ -115,6 +118,12 @@ function session(file) {
       all.add(f[1]);
       const name = (f[6] || "").replace(/�/g, "").trim();
       s.names[name] = (s.names[name] || 0) + 1;
+      const k = `${f[2] === "W" ? "W" : "B"}|${name}`;
+      if (!boardNames.has(k)) boardNames.set(k, { name, kind: f[2] === "W" ? "W" : "B", reports: 0, addrs: new Set() });
+      const v = boardNames.get(k); v.reports++; v.addrs.add(f[1]);
+      const g = f[2] === "W" ? "wifi" : group("ble", name);   // Wi-Fi vendors, or the phone log's tracker groups
+      if (!boardGroups.has(g)) boardGroups.set(g, { key: g, reports: 0, addrs: new Set() });
+      const G = boardGroups.get(g); G.reports++; G.addrs.add(f[1]);
     }
   }
   s.minutes = [...perMin].sort((a, b) => a[0] - b[0]).map(([m, v]) => [m, v.W.size, v.B.size]);
@@ -175,9 +184,18 @@ const data = {
   commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || null,
   phone: { files: phoneFiles.map(rel), entries: mergePhone(phoneFiles) },
   sessions: sessFiles.map(session),
-  thermal,
+  // after sessions: session() fills boardNames
+  board: {
+    groups: [...boardGroups.values()].map((G) => ({
+      key: G.key, reports: G.reports, devices: G.addrs.size,
+      names: [...boardNames.values()].filter((v) => (v.kind === "W" ? "wifi" : group("ble", v.name)) === G.key)
+        .map((v) => ({ name: v.name, reports: v.reports, devices: v.addrs.size })).sort((a, b) => b.devices - a.devices || b.reports - a.reports),
+    })).sort((a, b) => b.devices - a.devices),
+  },
+  // bench runs where no detector held a spot (2026-11-03 vendor_check) aren't shown (Raul, 2026-12-07)
+  thermal: thermal.filter((r) => r.hits.R.length + r.hits.A.length + r.hits.S.length > 0),
 };
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(data));
 console.log(`data.json: ${data.phone.entries.length} phone entries from ${phoneFiles.length} export(s), ` +
-  `${data.sessions.length} board session(s), ${thermal.length} thermal run(s), ${(fs.statSync(OUT).size / 1024).toFixed(0)} kB`);
+  `${data.sessions.length} board session(s), ${data.thermal.length} thermal run(s), ${(fs.statSync(OUT).size / 1024).toFixed(0)} kB`);
