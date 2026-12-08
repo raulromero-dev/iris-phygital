@@ -564,6 +564,7 @@ function lineChart(host, s, { title, values, fmt, unit, label }) {
 
 function renderSessions(S) {
   const host = $("#sessions");
+  S = S.filter((s) => s.end - s.start >= 60); // sessions under a minute ("0 min") aren't shown; Overview still counts them
   if (!S.length) { host.innerHTML = '<div class="card"><p class="empty">No board sessions yet.</p></div>'; return; }
   host.innerHTML = "";
   S.slice().reverse().forEach((s, i) => {

@@ -14,6 +14,8 @@ Why: Raul wanted the flower at the top and less text.
   the full width. HEALTH lines are still read for uptime and restarts.
 - Board: sessions with no Wi-Fi readings no longer show an empty Wi-Fi card; Bluetooth takes the full
   width there.
+- Board: sessions shorter than a minute aren't shown (12-05 alpha-2150 and beta-2150, both "0 min");
+  the Overview totals still include them.
 - Tested: screenshots at 1280 px and 390 px.
 
 ## 2026-12-07 · Raul (with Claude) · dashboard/icon · Dashboard icon: the Iris flower
