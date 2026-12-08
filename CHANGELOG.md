@@ -5,18 +5,19 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
-## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard header: just the flower and "Iris"
+## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard: flower header, less text, no empty cards
 
-Why: Raul wanted the flower at the top and less text.
-- Header is now the flower logo + "Iris", with the live pill on the same line. Removed the
-  "Phygital · field data" eyebrow and the intro paragraph, and their unused styles.
-- Board: removed the Memory (free heap) chart from each session; the device-names table now spans
-  the full width. HEALTH lines are still read for uptime and restarts.
-- Board: sessions with no Wi-Fi readings no longer show an empty Wi-Fi card; Bluetooth takes the full
-  width there.
-- Board: sessions shorter than a minute aren't shown (12-05 alpha-2150 and beta-2150, both "0 min");
-  the Overview totals still include them.
-- Tested: screenshots at 1280 px and 390 px.
+Why: Raul wanted the flower at the top and the page stripped of extra text and empty areas.
+- Header: just the flower logo + "Iris", with the live pill on the same line.
+- Removed section intros, most card subtitles, repeated labels, "This room" on every log row, the
+  Thermal frames stat (it only counted the first board session) and the footer's file list (now one line).
+- Board: no Memory (free heap) chart; a Wi-Fi or Bluetooth chart appears only when it has data; device
+  names are one "Most heard" line in the session card; only non-zero counts are listed; sessions under a
+  minute (12-05 alpha-2150 and beta-2150) or with nothing to show (12-05 alpha-2151) are hidden. The
+  Overview totals still include them.
+- Thermal: shorter captions; R/A/S legend in one line.
+- Small charts use whole-number axis steps (0, 3, 6, 9, 12 instead of 0, 3, 5, 8, 10).
+- Tested: screenshots at 1280 px and 390 px; no console errors.
 
 ## 2026-12-07 · Raul (with Claude) · dashboard/icon · Dashboard icon: the Iris flower
 

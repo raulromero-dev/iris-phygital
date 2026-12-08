@@ -192,20 +192,18 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
       <div class="card viz c8">
         <p class="eyebrow">Detections per day</p>
         <h2 id="perday-title">Every day with data</h2>
-        <p class="sub">Log entries the phone saved each day, by kind of device. Days without a bar had no sweep.</p>
         <div class="chart" id="perday"></div>
         <div class="legend" id="perday-legend"></div>
       </div>
       <div class="card viz c4">
         <p class="eyebrow">What was flagged</p>
         <h2>By kind</h2>
-        <p class="sub">All entries, highest risk first.</p>
         <div id="kinds"></div>
       </div>
       <div class="card viz c12">
         <p class="eyebrow">Our bench cameras</p>
         <h2>Signal at each sweep</h2>
-        <p class="sub">The two cameras we planted, as the phone heard them. Higher (closer to 0 dBm) is closer to the device.</p>
+        <p class="sub">Higher is closer.</p>
         <div class="chart" id="rssi"></div>
         <div class="legend" id="rssi-legend"></div>
       </div>
@@ -214,15 +212,11 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
 
   <section id="log">
     <div class="section-head">
-      <p class="eyebrow">Detection history</p>
       <h2>Log</h2>
-      <p class="sub">Every entry from the Iris exports in <code>data/telemetry/</code>, merged across files so overlapping exports aren't counted twice.</p>
     </div>
     <div class="grid">
       <div class="card viz c12">
-        <p class="eyebrow">Seen with you</p>
         <h2>Devices seen more than once</h2>
-        <p class="sub" id="repeat-sub">The same address in several log entries. Trackers that keep showing up across days are the ones worth a look.</p>
         <div class="scroll-x"><table id="repeat"></table></div>
         <div id="repeat-more"></div>
       </div>
@@ -241,18 +235,15 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
 
   <section id="board">
     <div class="section-head">
-      <p class="eyebrow">Board telemetry</p>
       <h2>Board</h2>
-      <p class="sub">Sessions logged over USB by <code>tools/telemetry.py</code>. Addresses there are masked by the tool (<code>dev-xxxx</code>).</p>
     </div>
     <div id="sessions"></div>
   </section>
 
   <section id="thermal">
     <div class="section-head">
-      <p class="eyebrow">MLX90640 · 32 × 24</p>
       <h2>Thermal</h2>
-      <p class="sub">Bench runs with the TK mini spy camera in view. R is our local-contrast rule, A is ADGFNet-Lite, S is SPIRE; a hit means the spot held 4 of the last 6 frames.</p>
+      <p class="sub">R: local contrast · A: ADGFNet-Lite · S: SPIRE</p>
     </div>
     <div class="grid" id="therm"></div>
   </section>
@@ -317,7 +308,7 @@ function barPath(x, y, w, h, r = 4) {
   r = Math.min(r, w / 2, h);
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
-function niceMax(v, steps = 4) { if (v <= 0) return steps; const raw = v / steps, p = 10 ** Math.floor(Math.log10(raw)); const m = [1, 2, 2.5, 5, 10].find((m) => m * p >= raw); return m * p * steps; }
+function niceMax(v, steps = 4) { if (v <= 0) return steps; const raw = v / steps, p = 10 ** Math.floor(Math.log10(raw)); const m = (p >= 10 ? [1, 2, 2.5, 5, 10] : [1, 2, 3, 5, 10]).find((m) => m * p >= raw); // no 2.5 steps on small axes (ticks would round to 3, 5, 8) return m * p * steps; }
 
 // ---------------------------------------------------------------- render
 let DATA = null;
@@ -338,14 +329,13 @@ function render(d) {
     ["Log entries", E.length, `${high} high risk`],
     ["Different devices", addrs.size, `${E.filter((e) => e.kind === "wifi").length} Wi-Fi · ${E.filter((e) => e.kind === "ble").length} Bluetooth entries`],
     ["Days with sweeps", days.length, last ? `${fmtDayShort(parseLocal(E[0].t))} – ${fmtDayShort(last)}` : "–"],
-    ["Sweeps", sweeps, "sweep start times in the log"],
+    ["Sweeps", sweeps, ""],
   ];
   if (d.sessions.length) {
     const mins = d.sessions.reduce((a, s) => a + (s.end - s.start) / 60, 0);
-    stats.push(["Board time logged", `${Math.round(mins)}<small> min</small>`, `${d.sessions.reduce((a, s) => a + s.restarts, 0)} restarts`]);
+    stats.push(["Board time logged", `${Math.round(mins)}<small> min</small>`, (() => { const r = d.sessions.reduce((a, s) => a + s.restarts, 0); return `${r} restart${r === 1 ? "" : "s"}`; })()]);
   }
-  if (d.thermal.length) stats.push(["Thermal frames", d.thermal.reduce((a, t) => a + t.frames, 0) + (s0 ? s0.frames : 0), `${d.thermal.length} bench runs${s0 ? " + board" : ""}`]);
-  $("#stats").innerHTML = stats.map(([k, v, s]) => `<div class="card stat"><p class="eyebrow">${k}</p><div class="num">${v}</div><p class="sub">${s}</p></div>`).join("");
+  $("#stats").innerHTML = stats.map(([k, v, s]) => `<div class="card stat"><p class="eyebrow">${k}</p><div class="num">${v}</div>${s ? `<p class="sub">${s}</p>` : ""}</div>`).join("");
 
   renderHero(E);
   renderPerDay(E);
@@ -355,9 +345,7 @@ function render(d) {
   setupList(E);
   renderSessions(d.sessions);
   renderThermal(d.thermal);
-  $("#foot").innerHTML = `<p>Built from ${d.phone.files.length + d.sessions.length + d.thermal.length} files in the Phygital repo: ${[...d.phone.files, ...d.sessions.map((s) => s.file), ...d.thermal.map((t) => t.dir)].map((f) => `<code>${esc(f)}</code>`).join(", ")}.</p>
-    <p>The page rebuilds itself whenever new data is pushed to <code>main</code> (drop a new Iris export or telemetry file into <code>data/telemetry/&lt;date&gt;/</code>); an open page checks for a new build every minute.</p>
-    <p>A vendor prefix, tracker state or warm spot is a lead, not a verdict. Phygital only listens: it never joins, jams or transmits on the networks it hears.</p>`;
+  $("#foot").innerHTML = `<p>Updates when new data is pushed. A detection is a lead, not proof. Phygital only listens.</p>`;
 }
 
 function renderHero(E) {
@@ -518,7 +506,7 @@ function drawList(E) {
     const d = parseLocal(e.t);
     html += `<li class="row"><span class="ico ${e.kind === "wifi" ? "accent" : ""}">${e.kind === "wifi" ? ICON.camera : ICON.ble}</span>
       <div class="main"><div class="t">${esc(e.name)} · ${e.kind === "wifi" ? "Wi-Fi" : "BLE"}</div>
-      <div class="s">${esc(e.room || "This room")} · ${fmtTime(d)} · <span class="risk ${e.risk.toLowerCase()}">${esc(e.risk)}</span> · <span class="mono">${esc(e.addr)}</span> · ${e.rssi} dBm</div></div>${bars(e.rssi)}</li>`;
+      <div class="s">${e.room && e.room !== "This room" ? `${esc(e.room)} · ` : ""}${fmtTime(d)} · <span class="risk ${e.risk.toLowerCase()}">${esc(e.risk)}</span> · <span class="mono">${esc(e.addr)}</span> · ${e.rssi} dBm</div></div>${bars(e.rssi)}</li>`;
   }
   html += "</ul>";
   if (list.length > shown.length) html += `<button class="pill more" id="more">Show ${Math.min(40, list.length - shown.length)} more of ${list.length - shown.length}</button>`;
@@ -569,25 +557,24 @@ function renderSessions(S) {
   host.innerHTML = "";
   S.slice().reverse().forEach((s, i) => {
     const mins = Math.round((s.end - s.start) / 60);
-    const info = s.info ? s.info.split(",") : [];
     const links = s.links.filter(([, t]) => /linked/.test(t) && !/dis/.test(t)).length;
-    const lastH = s.health.at(-1) || [];
     const names = Object.entries(s.names).sort((a, b) => b[1] - a[1]);
     const id = `s${i}`;
-    // draw a chart only when there are two or more readings and something above zero
+    // draw a chart only when there are two or more readings and something above zero; skip empty cards
     const ok = (vals) => vals.length > 1 && vals.some((v) => v > 0) && s.end > s.start;
     const hasH = s.health.length > 0, hasW = ok(s.minutes.map((m) => m[1])), hasB = ok(s.minutes.map((m) => m[2]));
-    const none = (what) => `<p class="empty" style="margin-top:12px">${what}</p>`;
+    if (!hasW && !hasB && !names.length) return; // nothing to show for this session
+    const w = hasW && hasB ? "c6" : "c12";
+    const facts = [[links, "phone link"], [s.devices, "device"], [s.frames, "thermal frame"]].filter(([n]) => n > 0).map(([n, t]) => `${n} ${t}${n === 1 ? "" : "s"}`);
+    const band = links ? '<p class="sub">Green: phone linked.</p>' : "";
     const wrap = document.createElement("div");
     wrap.innerHTML = `<div class="grid">
       <div class="card c12"><p class="eyebrow">${esc(s.board)} · ${fmtEpoch(s.start, { weekday: "short", month: "short", day: "numeric" })} · ${fmtEpoch(s.start, { hour: "numeric", minute: "2-digit" })} – ${fmtEpoch(s.end, { hour: "numeric", minute: "2-digit" })}</p>
-        <h2>${!hasH ? `${mins} min logged` : s.restarts ? `${s.restarts} restart${s.restarts > 1 ? "s" : ""} in ${mins} min` : `No restart in ${mins} min`}</h2>
-        <p class="sub">${info.length > 1 ? `Firmware ${esc(info[2])} · ${esc(info[5])} · ` : ""}${links} phone link${links === 1 ? "" : "s"} · ${s.devices} devices heard · ${s.frames} thermal frames · ${hasH ? `last uptime ${Math.round((lastH[1] || 0) / 60)} min` : "no HEALTH lines, so restarts can't be counted"}</p>
-        <p class="sub"><code>${esc(s.file)}</code></p></div>
-      ${hasW ? `<div class="card viz c6"><p class="eyebrow">Wi-Fi transmitters heard</p><h3>Per minute</h3><p class="sub">Green bands: a phone was linked.</p><div class="chart" id="${id}w"></div></div>` : ""}
-      <div class="card viz ${hasW ? "c6" : "c12"}"><p class="eyebrow">Bluetooth devices heard</p><h3>Per minute</h3><p class="sub">Green bands: a phone was linked. The board pauses its tracker scan while a phone is linked, so this drops to 0 then.</p>${hasB ? `<div class="chart" id="${id}b"></div>` : none("Too few Bluetooth readings in this session to chart.")}</div>
-      <div class="card viz c12"><p class="eyebrow">Who was around</p><h3>Device names in DEV lines</h3><p class="sub">Reports per name over the session (vendor prefix or tracker state).</p>
-        <table style="margin-top:8px"><tbody>${names.slice(0, 9).map(([n, c]) => `<tr><td><b>${esc(n || "unnamed")}</b></td><td class="n">${c}</td></tr>`).join("")}</tbody></table></div>
+        <h2>${!hasH ? `${mins} min` : s.restarts ? `${s.restarts} restart${s.restarts > 1 ? "s" : ""} in ${mins} min` : `No restart in ${mins} min`}</h2>
+        ${facts.length ? `<p class="sub">${facts.join(" · ")}</p>` : ""}
+        ${names.length ? `<p class="sub">Most heard: ${names.slice(0, 4).map(([n, c]) => `${esc(n || "unnamed")} <span class="mono">${c}</span>`).join(" · ")}</p>` : ""}</div>
+      ${hasW ? `<div class="card viz ${w}"><h3>Wi-Fi transmitters per minute</h3>${band}<div class="chart" id="${id}w"></div></div>` : ""}
+      ${hasB ? `<div class="card viz ${w}"><h3>Bluetooth devices per minute</h3>${band}<div class="chart" id="${id}b"></div></div>` : ""}
     </div>`;
     host.appendChild(wrap);
     if (hasW) lineChart($(`#${id}w`), s, { title: "Wi-Fi", values: s.minutes.map((m) => [m[0] + 30, m[1]]), fmt: (v) => Math.round(v), unit: "", label: "Wi-Fi transmitters heard per minute" });
@@ -613,7 +600,7 @@ function renderThermal(T) {
     const nR = r.hits.R.length, nA = r.hits.A.length, nS = r.hits.S.length;
     card.innerHTML = `<p class="eyebrow">${esc(r.run.replace(/_/g, " · "))}</p>
       <h3>${nR ? `R held a spot in ${nR} frames` : "No spot held"}</h3>
-      <p class="sub">${r.frames} frames over ${Math.round(r.duration)} s · A ${nA} · S ${nS}. Frame at ${r.frame.t.toFixed(1)} s${r.frame.spot ? `, R's spot at (${r.frame.spot[0]}, ${r.frame.spot[1]}), ${r.frame.spot[2].toFixed(1)} °C above its surroundings` : ", the warmest of the run"}.</p>
+      <p class="sub">${r.frames} frames · ${Math.round(r.duration)} s${r.frame.spot ? ` · spot ${r.frame.spot[2].toFixed(1)} °C above its surroundings` : ""}</p>
       <div class="heat-wrap"><canvas class="heat" width="320" height="240" id="hc${i}" aria-label="Thermal frame, ${lo.toFixed(1)} to ${hi.toFixed(1)} °C"></canvas></div>
       <div class="ramp" style="background:linear-gradient(90deg,${[0, .2, .4, .6, .8, 1].map((f) => `rgb(${heatRGB(f)})`).join(",")})"></div>
       <div class="ramp-lab"><span>${lo.toFixed(1)} °C</span><span>${hi.toFixed(1)} °C</span></div>
