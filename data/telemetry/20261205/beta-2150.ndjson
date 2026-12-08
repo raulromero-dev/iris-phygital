@@ -1,0 +1,85 @@
+{"board":"beta","t":1796525452.9,"ev":"port","text":"USB port open (cu.usbmodem1101)"}
+{"board":"beta","t":1796525453.91,"line":"DEV,dev-361e,B,-46,20,25,Find My item near"}
+{"board":"beta","t":1796525453.91,"line":"DEV,dev-7c26,B,-55,20,45,Find My item near"}
+{"board":"beta","t":1796525453.91,"line":"DEV,dev-c874,B,-56,20,1,Find My item near"}
+{"board":"beta","t":1796525453.91,"line":"DEV,dev-af2c,B,-95,20,3,Find My item near"}
+{"board":"beta","t":1796525453.91,"line":"STATUS,1,1,0,0,0,29,4,auto,-,"}
+{"board":"beta","t":1796525453.91,"line":"STATUS,1,1,0,0,0,29,4,auto,-,"}
+{"board":"beta","t":1796525453.91,"line":"STATUS,1,1,0,0,0,29,4,auto,-,"}
+{"board":"beta","t":1796525454.92,"line":"STATUS,1,1,0,0,0,29,4,auto,-,"}
+{"board":"beta","t":1796525455.93,"line":"STATUS,1,1,0,0,0,29,4,auto,-,"}
+{"board":"beta","t":1796525456.43,"line":"DEV,dev-361e,B,-50,20,1,Find My item near"}
+{"board":"beta","t":1796525456.43,"line":"DEV,dev-7c26,B,-53,20,0,Find My item near"}
+{"board":"beta","t":1796525456.43,"line":"DEV,dev-c874,B,-56,20,0,Find My item near"}
+{"board":"beta","t":1796525456.43,"line":"DEV,dev-03d7,B,-88,20,1,Find My item near"}
+{"board":"beta","t":1796525456.43,"line":"DEV,dev-af2c,B,-95,20,2,Find My item near"}
+{"board":"beta","t":1796525456.93,"line":"STATUS,1,1,0,0,0,29,5,auto,-,"}
+{"board":"beta","t":1796525457.94,"line":"STATUS,1,1,0,0,0,29,5,auto,-,"}
+{"board":"beta","t":1796525458.95,"line":"STATUS,1,1,0,0,0,29,5,auto,-,"}
+{"board":"beta","t":1796525459.96,"line":"STATUS,1,1,0,0,0,29,5,auto,-,"}
+{"board":"beta","t":1796525460.96,"line":"STATUS,1,1,0,0,0,29,5,auto,-,"}
+{"board":"beta","t":1796525461.47,"line":"DEV,dev-361e,B,-48,20,2,Find My item near"}
+{"board":"beta","t":1796525461.47,"line":"DEV,dev-7c26,B,-51,20,3,Find My item near"}
+{"board":"beta","t":1796525461.47,"line":"DEV,dev-c874,B,-55,20,1,Find My item near"}
+{"board":"beta","t":1796525461.47,"line":"DEV,dev-03d7,B,-88,20,6,Find My item near"}
+{"board":"beta","t":1796525461.47,"line":"DEV,dev-af2c,B,-95,20,1,Find My item near"}
+{"board":"beta","t":1796525461.47,"line":"DEV,dev-bd48,B,-98,20,0,Find My item near"}
+{"board":"beta","t":1796525461.97,"line":"STATUS,1,1,0,0,0,29,6,auto,-,"}
+{"board":"beta","t":1796525462.98,"line":"STATUS,1,1,0,0,0,29,6,auto,-,"}
+{"board":"beta","t":1796525463.99,"line":"STATUS,1,1,0,0,0,29,6,auto,-,"}
+{"board":"beta","t":1796525465.0,"line":"STATUS,1,1,0,0,0,29,6,auto,-,"}
+{"board":"beta","t":1796525466.0,"line":"STATUS,1,1,0,0,0,30,6,auto,-,"}
+{"board":"beta","t":1796525466.5,"line":"DEV,dev-361e,B,-50,20,1,Find My item near"}
+{"board":"beta","t":1796525466.5,"line":"DEV,dev-c874,B,-59,20,0,Find My item near"}
+{"board":"beta","t":1796525466.5,"line":"DEV,dev-7c26,B,-70,20,0,Find My item near"}
+{"board":"beta","t":1796525466.5,"line":"DEV,dev-03d7,B,-88,20,11,Find My item near"}
+{"board":"beta","t":1796525466.5,"line":"DEV,dev-af2c,B,-95,20,6,Find My item near"}
+{"board":"beta","t":1796525466.5,"line":"DEV,dev-bd48,B,-97,20,3,Find My item near"}
+{"board":"beta","t":1796525467.01,"line":"STATUS,1,1,0,0,0,30,6,auto,-,"}
+{"board":"beta","t":1796525468.02,"line":"STATUS,1,1,0,0,0,30,6,auto,-,"}
+{"board":"beta","t":1796525469.03,"line":"STATUS,1,1,0,0,0,30,6,auto,-,"}
+{"board":"beta","t":1796525470.04,"line":"STATUS,1,1,0,0,0,30,6,auto,-,"}
+{"board":"beta","t":1796525471.05,"line":"STATUS,1,1,0,0,0,31,6,auto,-,"}
+{"board":"beta","t":1796525471.55,"line":"DEV,dev-361e,B,-56,20,0,Find My item near"}
+{"board":"beta","t":1796525471.55,"line":"DEV,dev-c874,B,-62,20,4,Find My item near"}
+{"board":"beta","t":1796525471.55,"line":"DEV,dev-7c26,B,-70,20,0,Find My item near"}
+{"board":"beta","t":1796525471.55,"line":"DEV,dev-03d7,B,-88,20,16,Find My item near"}
+{"board":"beta","t":1796525471.55,"line":"DEV,dev-af2c,B,-95,20,11,Find My item near"}
+{"board":"beta","t":1796525471.55,"line":"DEV,dev-bd48,B,-98,20,4,Find My item near"}
+{"board":"beta","t":1796525472.05,"line":"STATUS,1,1,0,0,0,31,6,auto,-,"}
+{"board":"beta","t":1796525473.06,"line":"STATUS,1,1,0,0,0,31,6,auto,-,"}
+{"board":"beta","t":1796525474.08,"line":"STATUS,1,1,0,0,0,31,6,auto,-,"}
+{"board":"beta","t":1796525475.08,"line":"STATUS,1,1,0,0,0,31,6,auto,-,"}
+{"board":"beta","t":1796525476.1,"line":"STATUS,1,1,0,0,0,31,6,auto,-,"}
+{"board":"beta","t":1796525476.6,"line":"DEV,dev-735e,B,-56,70,0,Find My item away"}
+{"board":"beta","t":1796525476.6,"line":"DEV,dev-7c26,B,-54,20,0,Find My item near"}
+{"board":"beta","t":1796525476.6,"line":"DEV,dev-361e,B,-56,20,5,Find My item near"}
+{"board":"beta","t":1796525476.6,"line":"DEV,dev-c874,B,-62,20,9,Find My item near"}
+{"board":"beta","t":1796525476.6,"line":"DEV,dev-03d7,B,-88,20,21,Find My item near"}
+{"board":"beta","t":1796525476.6,"line":"DEV,dev-af2c,B,-95,20,16,Find My item near"}
+{"board":"beta","t":1796525476.6,"line":"DEV,dev-bd48,B,-98,20,9,Find My item near"}
+{"board":"beta","t":1796525476.6,"line":"SEEN,dev-735e,B,away,-56,Find My item away"}
+{"board":"beta","t":1796525476.6,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525476.6,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525477.11,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525477.11,"line":"STATUS,1,1,0,0,1,31,7,auto,dev-735e,Find My item away"}
+{"board":"beta","t":1796525477.11,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525477.61,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525478.11,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525478.11,"line":"STATUS,1,1,0,0,1,31,7,auto,dev-735e,Find My item away"}
+{"board":"beta","t":1796525478.11,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525478.61,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525478.61,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525479.11,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525479.11,"line":"STATUS,1,1,0,0,1,31,7,auto,dev-735e,Find My item away"}
+{"board":"beta","t":1796525479.11,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525479.62,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525479.62,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525480.12,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525480.12,"line":"STATUS,1,1,0,0,1,31,7,auto,dev-735e,Find My item away"}
+{"board":"beta","t":1796525480.12,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525480.63,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525480.63,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525481.13,"line":"LOC,dev-735e,-,-,-,LOST"}
+{"board":"beta","t":1796525481.13,"line":"STATUS,1,1,0,0,1,31,7,auto,dev-735e,Find My item away"}
+{"board":"beta","t":1796525481.13,"line":"LOC,dev-735e,-,-,-,LOST"}

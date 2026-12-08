@@ -519,7 +519,8 @@ function drawList(E) {
 // ---------------------------------------------------------------- board sessions
 function lineChart(host, s, { title, values, fmt, unit, label }) {
   const W = Math.max(300, host.clientWidth || 520), H = 190, L = 40, R = 10, T = 12, B = 28, ih = H - T - B, iw = W - L - R;
-  const t0 = s.start, t1 = s.end, x = (t) => L + ((t - t0) / (t1 - t0)) * iw;
+  // per-minute points sit mid-minute, which can fall outside a short session: clamp to it
+  const t0 = s.start, t1 = s.end, x = (t) => L + ((Math.min(t1, Math.max(t0, t)) - t0) / (t1 - t0)) * iw;
   const max = niceMax(Math.max(...values.map((v) => v[1])));
   const y = (v) => T + ih - (v / max) * ih;
   const svg = svgBox(host, W, H);
@@ -562,22 +563,26 @@ function renderSessions(S) {
     const lastH = s.health.at(-1) || [];
     const names = Object.entries(s.names).sort((a, b) => b[1] - a[1]);
     const id = `s${i}`;
+    // draw a chart only when there are two or more readings and something above zero
+    const ok = (vals) => vals.length > 1 && vals.some((v) => v > 0) && s.end > s.start;
+    const hasH = s.health.length > 0, hasW = ok(s.minutes.map((m) => m[1])), hasB = ok(s.minutes.map((m) => m[2])), hasHc = ok(s.health.map((h) => h[2]));
+    const none = (what) => `<p class="empty" style="margin-top:12px">${what}</p>`;
     const wrap = document.createElement("div");
     wrap.innerHTML = `<div class="grid">
       <div class="card c12"><p class="eyebrow">${esc(s.board)} · ${fmtEpoch(s.start, { weekday: "short", month: "short", day: "numeric" })} · ${fmtEpoch(s.start, { hour: "numeric", minute: "2-digit" })} – ${fmtEpoch(s.end, { hour: "numeric", minute: "2-digit" })}</p>
-        <h2>${s.restarts ? `${s.restarts} restart${s.restarts > 1 ? "s" : ""} in ${mins} min` : `No restart in ${mins} min`}</h2>
-        <p class="sub">${info.length > 1 ? `Firmware ${esc(info[2])} · ${esc(info[5])} · ` : ""}${links} phone link${links === 1 ? "" : "s"} · ${s.devices} devices heard · ${s.frames} thermal frames · last uptime ${Math.round((lastH[1] || 0) / 60)} min</p>
+        <h2>${!hasH ? `${mins} min logged` : s.restarts ? `${s.restarts} restart${s.restarts > 1 ? "s" : ""} in ${mins} min` : `No restart in ${mins} min`}</h2>
+        <p class="sub">${info.length > 1 ? `Firmware ${esc(info[2])} · ${esc(info[5])} · ` : ""}${links} phone link${links === 1 ? "" : "s"} · ${s.devices} devices heard · ${s.frames} thermal frames · ${hasH ? `last uptime ${Math.round((lastH[1] || 0) / 60)} min` : "no HEALTH lines, so restarts can't be counted"}</p>
         <p class="sub"><code>${esc(s.file)}</code></p></div>
-      <div class="card viz c6"><p class="eyebrow">Wi-Fi transmitters heard</p><h3>Per minute</h3><p class="sub">Green bands: a phone was linked.</p><div class="chart" id="${id}w"></div></div>
-      <div class="card viz c6"><p class="eyebrow">Bluetooth devices heard</p><h3>Per minute</h3><p class="sub">Green bands: a phone was linked. The board pauses its tracker scan while a phone is linked, so this drops to 0 then.</p><div class="chart" id="${id}b"></div></div>
-      <div class="card viz c6"><p class="eyebrow">Memory</p><h3>Free internal heap</h3><p class="sub">From the board's HEALTH line every 5 s. A steady line means no leak.</p><div class="chart" id="${id}h"></div></div>
+      <div class="card viz c6"><p class="eyebrow">Wi-Fi transmitters heard</p><h3>Per minute</h3><p class="sub">Green bands: a phone was linked.</p>${hasW ? `<div class="chart" id="${id}w"></div>` : none("No Wi-Fi transmitters charted for this session.")}</div>
+      <div class="card viz c6"><p class="eyebrow">Bluetooth devices heard</p><h3>Per minute</h3><p class="sub">Green bands: a phone was linked. The board pauses its tracker scan while a phone is linked, so this drops to 0 then.</p>${hasB ? `<div class="chart" id="${id}b"></div>` : none("Too few Bluetooth readings in this session to chart.")}</div>
+      <div class="card viz c6"><p class="eyebrow">Memory</p><h3>Free internal heap</h3><p class="sub">From the board's HEALTH line every 5 s. A steady line means no leak.</p>${hasHc ? `<div class="chart" id="${id}h"></div>` : none(hasH ? "Too few HEALTH readings to chart." : "This session has no HEALTH lines.")}</div>
       <div class="card viz c6"><p class="eyebrow">Who was around</p><h3>Device names in DEV lines</h3><p class="sub">Reports per name over the session (vendor prefix or tracker state).</p>
         <table style="margin-top:8px"><tbody>${names.slice(0, 9).map(([n, c]) => `<tr><td><b>${esc(n || "unnamed")}</b></td><td class="n">${c}</td></tr>`).join("")}</tbody></table></div>
     </div>`;
     host.appendChild(wrap);
-    lineChart($(`#${id}w`), s, { title: "Wi-Fi", values: s.minutes.map((m) => [m[0] + 30, m[1]]), fmt: (v) => Math.round(v), unit: "", label: "Wi-Fi transmitters heard per minute" });
-    lineChart($(`#${id}b`), s, { title: "Bluetooth", values: s.minutes.map((m) => [m[0] + 30, m[2]]), fmt: (v) => Math.round(v), unit: "", label: "Bluetooth devices heard per minute" });
-    lineChart($(`#${id}h`), s, { title: "Free heap", values: s.health.map((h) => [h[0], h[2] / 1024]), fmt: (v) => Math.round(v), unit: " kB", label: "Free internal heap in kB" });
+    if (hasW) lineChart($(`#${id}w`), s, { title: "Wi-Fi", values: s.minutes.map((m) => [m[0] + 30, m[1]]), fmt: (v) => Math.round(v), unit: "", label: "Wi-Fi transmitters heard per minute" });
+    if (hasB) lineChart($(`#${id}b`), s, { title: "Bluetooth", values: s.minutes.map((m) => [m[0] + 30, m[2]]), fmt: (v) => Math.round(v), unit: "", label: "Bluetooth devices heard per minute" });
+    if (hasHc) lineChart($(`#${id}h`), s, { title: "Free heap", values: s.health.map((h) => [h[0], h[2] / 1024]), fmt: (v) => Math.round(v), unit: " kB", label: "Free internal heap in kB" });
   });
 }
 
