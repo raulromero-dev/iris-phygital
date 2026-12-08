@@ -5,6 +5,16 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-07 · Raul (with Claude) · dashboard/icon · Dashboard icon: the Iris flower
+
+Why: Raul gave the flower SVG for the site's thumbnail.
+- `dashboard/public/favicon.svg`: the flower in white on a rounded square with the app icon's
+  pink-to-bottle-green gradient (white alone would vanish on light tab bars).
+- `apple-touch-icon.png` (180 px, home-screen icon) and `og.png` (1200 × 630 link-preview card: flower,
+  "Iris", "Phygital · field data"), rendered with headless Chrome from the same SVG path.
+- `index.html` head: links the icons, plus `og:`/`twitter:` tags so shared links show the card.
+- Tested: checked the icon at 16, 32 and 128 px on light and dark backgrounds.
+
 ## 2026-12-07 · Raul (with Claude) · dashboard/live · Live field-data dashboard at iris-phygital.vercel.app
 
 Why: Raul wanted one live page with everything the device has recorded, by date, in the app's look.
