@@ -5,6 +5,12 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-07 · Raul (with Claude) · dashboard/no-footer · Dashboard: no footer
+
+Why: Raul asked to remove the text at the bottom of the page.
+- Removed the footer (source file list, rebuild note, "lead, not a verdict" line) and its styles.
+- Tested: script passes `node --check`; page renders with no console errors.
+
 ## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard: flower header, dark green, grouped board devices; no Board section
 
 Why: Raul wanted the flower at the top and the parts with no relevant data removed, keeping the rest of

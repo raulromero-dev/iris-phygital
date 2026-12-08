@@ -167,8 +167,7 @@ td b { color: #fff; font-weight: 500; }
 .heat-wrap { position: relative; margin-top: 12px; }
 .ramp { height: 10px; border-radius: 5px; margin-top: 10px; }
 .ramp-lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-lo); margin-top: 4px; }
-footer { margin: 40px 4px 0; color: var(--text-lo); font-size: 13px; }
-footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; font-size: 12px; color: var(--text-mid); letter-spacing: 0; }
+.card code { font-family: "Roboto Mono", ui-monospace, monospace; font-size: 12px; color: var(--text-mid); letter-spacing: 0; }
 .note { border-left: 3px solid var(--accent); padding: 2px 0 2px 12px; color: var(--text-mid); font-size: 14px; margin: 12px 0 0; }
 .empty { color: var(--text-lo); padding: 18px 0; text-align: center; }
 @media (forced-colors: active) { .bars b, .legend i { forced-color-adjust: none; } }
@@ -258,7 +257,6 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
     <div class="grid" id="therm"></div>
   </section>
 
-  <footer id="foot"></footer>
 </main>
 <div class="tip" id="tip" role="status" aria-live="polite"></div>
 
@@ -357,9 +355,6 @@ function render(d) {
   renderRepeat(E);
   setupList(E);
   renderThermal(d.thermal);
-  $("#foot").innerHTML = `<p>Built from ${d.phone.files.length + d.sessions.length + d.thermal.length} files in the Phygital repo: ${[...d.phone.files, ...d.sessions.map((s) => s.file), ...d.thermal.map((t) => t.dir)].map((f) => `<code>${esc(f)}</code>`).join(", ")}.</p>
-    <p>The page rebuilds itself whenever new data is pushed to <code>main</code> (drop a new Iris export or telemetry file into <code>data/telemetry/&lt;date&gt;/</code>); an open page checks for a new build every minute.</p>
-    <p>A vendor prefix, tracker state or warm spot is a lead, not a verdict. Phygital only listens: it never joins, jams or transmits on the networks it hears.</p>`;
 }
 
 function renderHero(E) {
