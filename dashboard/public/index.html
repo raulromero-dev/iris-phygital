@@ -15,7 +15,7 @@
 <!-- Icons: the Iris flower (Raul, 2026-12-07) on the app icon's backdrop. og.png is the link-preview card. -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0C2418">
+<meta name="theme-color" content="#0F1613">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://iris-phygital.vercel.app/">
 <meta property="og:title" content="Iris Field Data">
@@ -28,16 +28,18 @@
 <meta name="twitter:image" content="https://iris-phygital.vercel.app/og.png">
 <style>
 /* Iris look v2, from app/…/Theme.kt (same values as ios/Theme.swift). The app has one look
-   (dark frosted cards on a pink-to-bottle-green backdrop), so the page has one look too. */
+   (dark frosted cards; the page backdrop is all bottle green, at Raul's request), so the page has one look too. */
 :root {
   color-scheme: dark;
   --coco: #1B1E18; --bottle: #343D37; --berry: #E4557E; --wine: #7E1836;
   --text-hi: #ffffff; --text-mid: rgba(255,255,255,.72); --text-lo: rgba(255,255,255,.50);
-  --head-ink: #1B1E18; --head-ink-soft: rgba(27,30,24,.72);
+  --head-ink: #ffffff; --head-ink-soft: rgba(255,255,255,.72);   /* white: the backdrop is dark green throughout */
   --accent: #E4557E; --accent-text: #FF8DAE;
-  --card: rgba(0,0,0,.34); --card-viz: rgba(8,12,10,.58); --card-edge: rgba(255,255,255,.07);
+  --page: #0F1613;   /* page background (Raul, 2026-12-07) */
+  /* cards sit a little lighter than the dark page so they still read as cards */
+  --card: rgba(255,255,255,.045); --card-viz: rgba(255,255,255,.035); --card-edge: rgba(255,255,255,.08);
   --tile: rgba(255,255,255,.10); --rule: rgba(255,255,255,.14); --solid: #231D20;
-  --good: #4CC38A; --warn: #E9B44C; --tab-bg: #060A08; --light-pill: rgba(255,255,255,.92);
+  --good: #4CC38A; --warn: #E9B44C; --tab-bg: #0F1613; --light-pill: rgba(255,255,255,.92);
   /* categorical, fixed order, validated (dataviz validate_palette.js, dark, on #1f211f and #0a1a11):
      1 cameras = Heather Berry, 2 Find My, 3 Tile, 4 Google tag */
   --s-camera: #e4557e; --s-findmy: #3987e5; --s-tile: #199e70; --s-google: #9085e9;
@@ -49,38 +51,34 @@
 * { box-sizing: border-box; }
 html { background: var(--tab-bg); }
 body {
-  margin: 0; background: #0C2418; color: var(--text-hi);
+  margin: 0; background: var(--page); color: var(--text-hi);
   font: 400 16px/1.45 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: var(--tight);
   -webkit-font-smoothing: antialiased; min-height: 100vh; position: relative; overflow-x: hidden;
 }
-/* Backdrop(): light pink top, magenta glow left, mint right, deep bottle green bottom, grain 16 % overlay */
+/* Backdrop: flat dark green #0F1613 (Raul, 2026-12-07), grain 16 % overlay */
 .backdrop { position: absolute; inset: 0 0 auto 0; height: max(1500px, 160vh); z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(95vw 95vw at 35% 0%, rgba(255,201,224,.95), transparent 60%),
-    radial-gradient(75vw 75vw at 0% 42%, rgba(200,68,127,.8), transparent 60%),
-    radial-gradient(70vw 70vw at 100% 45%, rgba(134,198,164,.75), transparent 60%),
-    radial-gradient(100vw 60vw at 30% 100%, rgba(14,53,35,.9), transparent 70%),
-    linear-gradient(#EBA9C7 0%, #8C7880 42%, #2C5442 68%, #0C2418 100%); }
+  background: var(--page); }
 .backdrop::after { content: ""; position: absolute; inset: 0; opacity: .16; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 28px 16px 64px; }
 
-/* header: eyebrow + big title on the pink top, in Coco's Black */
+/* header: flower + title in white on the green backdrop */
 .eyebrow { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-lo); letter-spacing: var(--tight); margin: 0; }
-header .eyebrow { color: var(--head-ink-soft); }
 h1 { font-size: 40px; font-weight: 500; margin: 2px 0 6px; color: var(--head-ink); letter-spacing: var(--tight); line-height: 1.1; }
-.lede { color: var(--head-ink-soft); max-width: 60ch; margin: 0 0 18px; font-size: 15px; }
-.status-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--solid); color: var(--text-hi);
+/* header: just the flower + "Iris", with the live pill on the same line */
+header.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+header.brand h1 { display: flex; align-items: center; gap: 12px; margin: 0; }
+header.brand .flower { width: 40px; height: 40px; flex: none; }
+.status-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); color: var(--text-hi);
   border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 500; }
 .status-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px rgba(76,195,138,.25); }
-.hdr-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 
 /* segmented control, like the Log window pills (24 h · 7 days · 30 days · All) */
-.seg { display: flex; gap: 4px; padding: 5px; background: rgba(0,0,0,.18); border-radius: 999px; overflow-x: auto;
+.seg { display: flex; gap: 4px; padding: 5px; background: rgba(255,255,255,.06); border-radius: 999px; overflow-x: auto;
   position: sticky; top: 10px; z-index: 5; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); margin-bottom: 18px; scrollbar-width: none; }
 .seg a, .seg button { flex: 1 0 auto; text-align: center; padding: 10px 16px; border-radius: 999px; color: rgba(255,255,255,.85);
   text-decoration: none; font: inherit; font-size: 15px; background: none; border: 0; cursor: pointer; white-space: nowrap; }
-.seg a.on, .seg button.on { background: var(--coco); color: #fff; font-weight: 500; }
+.seg a.on, .seg button.on { background: var(--light-pill); color: var(--page); font-weight: 500; }
 .seg a:focus-visible, .seg button:focus-visible, .pill:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 /* cards */
@@ -137,6 +135,13 @@ input[type=search] { flex: 1 1 200px; }
 select option { background: var(--solid); }
 .day-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 4px; }
 .rows { list-style: none; margin: 0; padding: 0; }
+.bgroups { display: grid; gap: 14px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 14px; }
+.bgroup { background: var(--tile); border-radius: 18px; padding: 14px; }
+.bg-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.bg-head .main { flex: 1; min-width: 0; } .bg-head .t { font-weight: 500; } .bg-head .s { color: var(--text-lo); font-size: 13px; }
+.bg-n { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; } .bg-n small { font-size: 13px; font-weight: 400; color: var(--text-mid); }
+.bgroup .row { padding: 8px 2px; gap: 10px; font-size: 14px; } .bgroup .row .main { flex: 1; min-width: 0; }
+.bgroup .row .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row { display: flex; align-items: center; gap: 14px; padding: 11px 2px; border-top: 1px solid var(--rule); }
 .row:first-child { border-top: 0; }
 .row .ico { width: 46px; height: 46px; }
@@ -172,19 +177,14 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
 <body>
 <div class="backdrop" aria-hidden="true"></div>
 <main>
-  <header>
-    <p class="eyebrow">Phygital · field data</p>
-    <h1>Iris</h1>
-    <p class="lede">Everything the Phygital device and the Iris app have recorded so far: what the phone flagged and when, how the board held up, and what the thermal camera saw. Each entry is a lead, not proof.</p>
-    <div class="hdr-row">
-      <span class="status-pill" id="live"><span class="dot"></span><span>Loading…</span></span>
-    </div>
+  <header class="brand">
+    <h1><svg class="flower" viewBox="0 0 203 200" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M101.5 0C123.852 0 141.971 17.8509 141.971 39.8727C141.971 47.9951 139.497 55.5444 135.264 61.8456C137.027 63.361 138.682 64.992 140.22 66.7285C146.616 62.5575 154.284 60.1273 162.529 60.1273C184.881 60.1273 203 77.9782 203 100C203 122.022 184.881 139.873 162.529 139.873C154.283 139.873 146.617 137.438 140.22 133.265C138.682 135.002 137.027 136.633 135.264 138.148C139.499 144.45 141.971 152.003 141.971 160.127C141.971 182.149 123.852 200 101.5 200C79.1479 200 61.0292 182.149 61.0292 160.127C61.0292 152.004 63.4958 144.45 67.7294 138.148C65.9669 136.632 64.3114 135.002 62.7733 133.265C56.3776 137.436 48.715 139.873 40.4708 139.873C18.1187 139.873 0 122.022 0 100C0 77.9782 18.1187 60.1273 40.4708 60.1273C48.7137 60.1273 56.3782 62.5592 62.7733 66.7285C64.3115 64.9921 65.9669 63.3611 67.7294 61.8456C63.4976 55.545 61.0292 47.9938 61.0292 39.8727C61.0292 17.8509 79.1479 0 101.5 0ZM126.877 144.02C119.388 148.219 110.733 150.634 101.5 150.634C92.2652 150.634 83.6068 148.221 76.1172 144.02C73.0755 148.663 71.3053 154.191 71.3053 160.127C71.3053 176.556 84.8246 189.876 101.5 189.876C118.175 189.876 131.695 176.556 131.695 160.127C131.695 154.189 129.919 148.664 126.877 144.02ZM40.4708 70.2516C23.7954 70.2516 10.2761 83.5711 10.2761 100C10.2761 116.429 23.7954 129.748 40.4708 129.748C46.4959 129.748 52.1012 127.998 56.8134 125.002C52.552 117.624 50.107 109.095 50.107 100C50.107 90.9028 52.5503 82.3706 56.8134 74.9923C52.1018 71.9973 46.4947 70.2516 40.4708 70.2516ZM162.529 70.2516C156.503 70.2516 150.893 71.9955 146.18 74.9923C150.444 82.3712 152.893 90.9017 152.893 100C152.893 109.096 150.443 117.624 146.18 125.002C150.893 127.999 156.502 129.748 162.529 129.748C179.205 129.748 192.724 116.429 192.724 100C192.724 83.5711 179.205 70.2516 162.529 70.2516ZM101.5 10.1242C84.8246 10.1242 71.3053 23.4437 71.3053 39.8727C71.3053 45.8075 73.0772 51.3318 76.1172 55.9738C83.6061 51.7737 92.2663 49.3665 101.5 49.3665C110.732 49.3665 119.389 51.7754 126.877 55.9738C129.918 51.3312 131.695 45.8087 131.695 39.8727C131.695 23.4437 118.175 10.1242 101.5 10.1242Z"/></svg>Iris</h1>
+    <span class="status-pill" id="live"><span class="dot"></span><span>Loading…</span></span>
   </header>
 
   <nav class="seg" aria-label="Sections">
     <a href="#overview" class="on">Overview</a>
     <a href="#log">Log</a>
-    <a href="#board">Board</a>
     <a href="#thermal">Thermal</a>
   </nav>
 
@@ -229,6 +229,12 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
         <div class="scroll-x"><table id="repeat"></table></div>
         <div id="repeat-more"></div>
       </div>
+      <div class="card viz c12">
+        <p class="eyebrow">Heard by the board</p>
+        <h2>Device groups</h2>
+        <p class="sub">DEV lines from every board session, grouped. Counts are distinct devices (addresses masked by <code>tools/telemetry.py</code>) and, in grey, reports.</p>
+        <div class="bgroups" id="bgroups"></div>
+      </div>
       <div class="card c12">
         <p class="eyebrow" id="list-eyebrow">All entries</p>
         <div class="filters" id="filters"></div>
@@ -242,14 +248,6 @@ footer code, .card code { font-family: "Roboto Mono", ui-monospace, monospace; f
     </div>
   </section>
 
-  <section id="board">
-    <div class="section-head">
-      <p class="eyebrow">Board telemetry</p>
-      <h2>Board</h2>
-      <p class="sub">Sessions logged over USB by <code>tools/telemetry.py</code>. Addresses there are masked by the tool (<code>dev-xxxx</code>).</p>
-    </div>
-    <div id="sessions"></div>
-  </section>
 
   <section id="thermal">
     <div class="section-head">
@@ -320,7 +318,8 @@ function barPath(x, y, w, h, r = 4) {
   r = Math.min(r, w / 2, h);
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
-function niceMax(v, steps = 4) { if (v <= 0) return steps; const raw = v / steps, p = 10 ** Math.floor(Math.log10(raw)); const m = [1, 2, 2.5, 5, 10].find((m) => m * p >= raw); return m * p * steps; }
+// whole-number ticks on small axes (no 2.5 steps below 10)
+function niceMax(v, steps = 4) { if (v <= 0) return steps; const raw = v / steps, p = 10 ** Math.floor(Math.log10(raw)); const m = (p >= 10 ? [1, 2, 2.5, 5, 10] : [1, 2, 3, 5, 10]).find((m) => m * p >= raw); return m * p * steps; }
 
 // ---------------------------------------------------------------- render
 let DATA = null;
@@ -345,18 +344,18 @@ function render(d) {
   ];
   if (d.sessions.length) {
     const mins = d.sessions.reduce((a, s) => a + (s.end - s.start) / 60, 0);
-    stats.push(["Board time logged", `${Math.round(mins)}<small> min</small>`, `${d.sessions.reduce((a, s) => a + s.restarts, 0)} restarts`]);
+    stats.push(["Board time logged", `${Math.round(mins)}<small> min</small>`, (() => { const r = d.sessions.reduce((a, s) => a + s.restarts, 0); return `${r} restart${r === 1 ? "" : "s"}`; })()]);
   }
-  if (d.thermal.length) stats.push(["Thermal frames", d.thermal.reduce((a, t) => a + t.frames, 0) + (s0 ? s0.frames : 0), `${d.thermal.length} bench runs${s0 ? " + board" : ""}`]);
+  if (d.thermal.length) stats.push(["Thermal frames", d.thermal.reduce((a, t) => a + t.frames, 0) + d.sessions.reduce((a, s) => a + s.frames, 0), `${d.thermal.length} bench run${d.thermal.length === 1 ? "" : "s"}${s0 ? " + board" : ""}`]);
   $("#stats").innerHTML = stats.map(([k, v, s]) => `<div class="card stat"><p class="eyebrow">${k}</p><div class="num">${v}</div><p class="sub">${s}</p></div>`).join("");
 
   renderHero(E);
   renderPerDay(E);
   renderKinds(E);
+  renderBoardGroups(d.board);
   renderRssi(E);
   renderRepeat(E);
   setupList(E);
-  renderSessions(d.sessions);
   renderThermal(d.thermal);
   $("#foot").innerHTML = `<p>Built from ${d.phone.files.length + d.sessions.length + d.thermal.length} files in the Phygital repo: ${[...d.phone.files, ...d.sessions.map((s) => s.file), ...d.thermal.map((t) => t.dir)].map((f) => `<code>${esc(f)}</code>`).join(", ")}.</p>
     <p>The page rebuilds itself whenever new data is pushed to <code>main</code> (drop a new Iris export or telemetry file into <code>data/telemetry/&lt;date&gt;/</code>); an open page checks for a new build every minute.</p>
@@ -421,6 +420,20 @@ function renderPerDay(E) {
     hit.addEventListener("pointerleave", hideTip);
   });
   $("#perday-legend").innerHTML = used.map((g) => `<span>${sw(g.color)}${g.label}</span>`).join("");
+}
+
+// Board DEV names, grouped like the phone log (Wi-Fi vendors, then tracker families), from data.board
+function renderBoardGroups(b) {
+  const host = $("#bgroups");
+  const groups = (b && b.groups) || [];
+  if (!groups.length) { host.closest(".card").remove(); return; }
+  const LAB = { ble: ["Bluetooth", "--s-findmy", ICON.ble], wifi: ["Wi-Fi vendors", "--s-camera", ICON.camera], findmy: ["AirTag / Find My", "--s-findmy", ICON.ble], tile: ["Tile", "--s-tile", ICON.ble], google: ["Google tag", "--s-google", ICON.ble], other: ["Other Bluetooth", "--text-lo", ICON.ble] };
+  host.innerHTML = groups.map((g) => { const [label, color, icon] = LAB[g.key] || LAB.other; return `<div class="bgroup">
+      <div class="bg-head"><span class="ico" style="width:40px;height:40px;background:var(${color})">${icon}</span>
+        <div class="main"><div class="t">${label}</div><div class="s">${g.reports.toLocaleString()} reports</div></div>
+        <b class="bg-n">${g.devices}<small> device${g.devices === 1 ? "" : "s"}</small></b></div>
+      <ul class="rows">${g.names.map((n) => `<li class="row"><span class="main">${esc(n.name || "unnamed")}</span><span class="n">${n.devices} <span class="lo">· ${n.reports.toLocaleString()}</span></span></li>`).join("")}</ul>
+    </div>`; }).join("");
 }
 
 function renderKinds(E) {
@@ -527,76 +540,6 @@ function drawList(E) {
   if (list.length > shown.length) html += `<button class="pill more" id="more">Show ${Math.min(40, list.length - shown.length)} more of ${list.length - shown.length}</button>`;
   $("#list").innerHTML = html;
   const m = $("#more"); if (m) m.onclick = () => { LIST.limit += 40; drawList(E); };
-}
-
-// ---------------------------------------------------------------- board sessions
-function lineChart(host, s, { title, values, fmt, unit, label }) {
-  const W = Math.max(300, host.clientWidth || 520), H = 190, L = 40, R = 10, T = 12, B = 28, ih = H - T - B, iw = W - L - R;
-  // per-minute points sit mid-minute, which can fall outside a short session: clamp to it
-  const t0 = s.start, t1 = s.end, x = (t) => L + ((Math.min(t1, Math.max(t0, t)) - t0) / (t1 - t0)) * iw;
-  const max = niceMax(Math.max(...values.map((v) => v[1])));
-  const y = (v) => T + ih - (v / max) * ih;
-  const svg = svgBox(host, W, H);
-  svg.setAttribute("aria-label", label);
-  // phone-linked spans as faint bands (link events from telemetry.py)
-  let on = null;
-  const spans = [];
-  for (const [t, txt] of s.links) { if (/linked/.test(txt) && !/dis/.test(txt)) on = t; else if (on != null) { spans.push([on, t]); on = null; } }
-  if (on != null) spans.push([on, t1]);
-  for (const [a, b] of spans) el("rect", { x: x(a), y: T, width: Math.max(1, x(b) - x(a)), height: ih, fill: "rgba(76,195,138,.10)" }, svg);
-  for (let i = 0; i <= 4; i++) { const v = (max * i) / 4; el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: css(i ? "--grid" : "--axis") }, svg); el("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = fmt(v); }
-  const every = W < 460 ? 1200 : 600;
-  for (let t = Math.ceil(t0 / every) * every; t <= t1; t += every) el("text", { x: x(t), y: H - 8, "text-anchor": "middle" }, svg).textContent = fmtEpoch(t, { hour: "numeric", minute: "2-digit" });
-  // break the line where samples are more than 3 min apart (e.g. the USB logging stall)
-  let dp = "", prev = null;
-  for (const [t, v] of values) { dp += `${prev != null && t - prev < 180 ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`; prev = t; }
-  el("path", { d: dp, fill: "none", stroke: "#f2f1e9", "stroke-width": 2, "stroke-linejoin": "round" }, svg);
-  const cross = el("line", { y1: T, y2: T + ih, stroke: "rgba(255,255,255,.45)", opacity: 0 }, svg);
-  const dot = el("circle", { r: 4.5, fill: "#f2f1e9", stroke: "#121614", "stroke-width": 2, opacity: 0 }, svg);
-  const hit = el("rect", { x: L, y: T, width: iw, height: ih, fill: "transparent" }, svg);
-  hit.addEventListener("pointermove", (ev) => {
-    const r = svg.getBoundingClientRect(); const px = ((ev.clientX - r.left) / r.width) * W; const t = t0 + ((px - L) / iw) * (t1 - t0);
-    const near = values.reduce((a, b) => (Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a));
-    cross.setAttribute("x1", x(near[0])); cross.setAttribute("x2", x(near[0])); cross.setAttribute("opacity", 1);
-    dot.setAttribute("cx", x(near[0])); dot.setAttribute("cy", y(near[1])); dot.setAttribute("opacity", 1);
-    const linked = spans.some(([a, b]) => near[0] >= a && near[0] <= b);
-    showTip(ev, `<b>${fmtEpoch(near[0], { hour: "numeric", minute: "2-digit", second: "2-digit" })}</b><br>${title}: <b>${fmt(near[1])}${unit}</b><br><span class="k">${linked ? "phone linked" : "no phone linked"}</span>`);
-  });
-  hit.addEventListener("pointerleave", () => { cross.setAttribute("opacity", 0); dot.setAttribute("opacity", 0); hideTip(); });
-}
-
-function renderSessions(S) {
-  const host = $("#sessions");
-  if (!S.length) { host.innerHTML = '<div class="card"><p class="empty">No board sessions yet.</p></div>'; return; }
-  host.innerHTML = "";
-  S.slice().reverse().forEach((s, i) => {
-    const mins = Math.round((s.end - s.start) / 60);
-    const info = s.info ? s.info.split(",") : [];
-    const links = s.links.filter(([, t]) => /linked/.test(t) && !/dis/.test(t)).length;
-    const lastH = s.health.at(-1) || [];
-    const names = Object.entries(s.names).sort((a, b) => b[1] - a[1]);
-    const id = `s${i}`;
-    // draw a chart only when there are two or more readings and something above zero
-    const ok = (vals) => vals.length > 1 && vals.some((v) => v > 0) && s.end > s.start;
-    const hasH = s.health.length > 0, hasW = ok(s.minutes.map((m) => m[1])), hasB = ok(s.minutes.map((m) => m[2])), hasHc = ok(s.health.map((h) => h[2]));
-    const none = (what) => `<p class="empty" style="margin-top:12px">${what}</p>`;
-    const wrap = document.createElement("div");
-    wrap.innerHTML = `<div class="grid">
-      <div class="card c12"><p class="eyebrow">${esc(s.board)} · ${fmtEpoch(s.start, { weekday: "short", month: "short", day: "numeric" })} · ${fmtEpoch(s.start, { hour: "numeric", minute: "2-digit" })} – ${fmtEpoch(s.end, { hour: "numeric", minute: "2-digit" })}</p>
-        <h2>${!hasH ? `${mins} min logged` : s.restarts ? `${s.restarts} restart${s.restarts > 1 ? "s" : ""} in ${mins} min` : `No restart in ${mins} min`}</h2>
-        <p class="sub">${info.length > 1 ? `Firmware ${esc(info[2])} · ${esc(info[5])} · ` : ""}${links} phone link${links === 1 ? "" : "s"} · ${s.devices} devices heard · ${s.frames} thermal frames · ${hasH ? `last uptime ${Math.round((lastH[1] || 0) / 60)} min` : "no HEALTH lines, so restarts can't be counted"}</p>
-        <p class="sub"><code>${esc(s.file)}</code></p></div>
-      <div class="card viz c6"><p class="eyebrow">Wi-Fi transmitters heard</p><h3>Per minute</h3><p class="sub">Green bands: a phone was linked.</p>${hasW ? `<div class="chart" id="${id}w"></div>` : none("No Wi-Fi transmitters charted for this session.")}</div>
-      <div class="card viz c6"><p class="eyebrow">Bluetooth devices heard</p><h3>Per minute</h3><p class="sub">Green bands: a phone was linked. The board pauses its tracker scan while a phone is linked, so this drops to 0 then.</p>${hasB ? `<div class="chart" id="${id}b"></div>` : none("Too few Bluetooth readings in this session to chart.")}</div>
-      <div class="card viz c6"><p class="eyebrow">Memory</p><h3>Free internal heap</h3><p class="sub">From the board's HEALTH line every 5 s. A steady line means no leak.</p>${hasHc ? `<div class="chart" id="${id}h"></div>` : none(hasH ? "Too few HEALTH readings to chart." : "This session has no HEALTH lines.")}</div>
-      <div class="card viz c6"><p class="eyebrow">Who was around</p><h3>Device names in DEV lines</h3><p class="sub">Reports per name over the session (vendor prefix or tracker state).</p>
-        <table style="margin-top:8px"><tbody>${names.slice(0, 9).map(([n, c]) => `<tr><td><b>${esc(n || "unnamed")}</b></td><td class="n">${c}</td></tr>`).join("")}</tbody></table></div>
-    </div>`;
-    host.appendChild(wrap);
-    if (hasW) lineChart($(`#${id}w`), s, { title: "Wi-Fi", values: s.minutes.map((m) => [m[0] + 30, m[1]]), fmt: (v) => Math.round(v), unit: "", label: "Wi-Fi transmitters heard per minute" });
-    if (hasB) lineChart($(`#${id}b`), s, { title: "Bluetooth", values: s.minutes.map((m) => [m[0] + 30, m[2]]), fmt: (v) => Math.round(v), unit: "", label: "Bluetooth devices heard per minute" });
-    if (hasHc) lineChart($(`#${id}h`), s, { title: "Free heap", values: s.health.map((h) => [h[0], h[2] / 1024]), fmt: (v) => Math.round(v), unit: " kB", label: "Free internal heap in kB" });
-  });
 }
 
 // ---------------------------------------------------------------- thermal

@@ -5,6 +5,27 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard: flower header, dark green, grouped board devices; no Board section
+
+Why: Raul wanted the flower at the top and the parts with no relevant data removed, keeping the rest of
+the page as it was.
+- Header: just the flower logo + "Iris", with the live pill on the same line (eyebrow and intro removed).
+- Board section removed (tab and per-session charts). The Overview's board stats and the Log's
+  "Device groups" card still use the board sessions.
+- Log: new "Device groups" card (heard by the board): DEV lines from every session grouped into
+  two groups, Bluetooth (AirTag, Find My, Tile…) and Wi-Fi vendors, with distinct masked devices and
+  report counts.
+  `build.mjs` writes them to `data.json` → `board.groups`.
+- Thermal: the 2026-11-03 vendor_check run (no detector held a spot) is no longer shown; `build.mjs` keeps
+  only runs where R, A or S had a hit.
+- Background: flat dark green `#0F1613` (Raul's colour), no pink; header text and flower are white. Cards
+  are a faint white tint (not black) so they still stand out, and the selected tab is a light pill.
+- Fixes: the Thermal frames stat now counts every board session (it counted only the first); small chart
+  axes use whole-number steps; "1 restart" not "1 restarts".
+- A trimmed-text version pushed earlier broke the page script (a `//` comment ate the rest of a line),
+  so the preview showed no data; this version is syntax-checked with `node --check`.
+- Tested: screenshots at 1280 px, no console errors.
+
 ## 2026-12-07 · Raul (with Claude) · dashboard/icon · Dashboard icon: the Iris flower
 
 Why: Raul gave the flower SVG for the site's thumbnail.
