@@ -15,7 +15,7 @@
 <!-- Icons: the Iris flower (Raul, 2026-12-07) on the app icon's backdrop. og.png is the link-preview card. -->
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0C2418">
+<meta name="theme-color" content="#0F1613">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://iris-phygital.vercel.app/">
 <meta property="og:title" content="Iris Field Data">
@@ -35,9 +35,11 @@
   --text-hi: #ffffff; --text-mid: rgba(255,255,255,.72); --text-lo: rgba(255,255,255,.50);
   --head-ink: #ffffff; --head-ink-soft: rgba(255,255,255,.72);   /* white: the backdrop is dark green throughout */
   --accent: #E4557E; --accent-text: #FF8DAE;
-  --card: rgba(0,0,0,.34); --card-viz: rgba(8,12,10,.58); --card-edge: rgba(255,255,255,.07);
+  --page: #0F1613;   /* page background (Raul, 2026-12-07) */
+  /* cards sit a little lighter than the dark page so they still read as cards */
+  --card: rgba(255,255,255,.045); --card-viz: rgba(255,255,255,.035); --card-edge: rgba(255,255,255,.08);
   --tile: rgba(255,255,255,.10); --rule: rgba(255,255,255,.14); --solid: #231D20;
-  --good: #4CC38A; --warn: #E9B44C; --tab-bg: #060A08; --light-pill: rgba(255,255,255,.92);
+  --good: #4CC38A; --warn: #E9B44C; --tab-bg: #0F1613; --light-pill: rgba(255,255,255,.92);
   /* categorical, fixed order, validated (dataviz validate_palette.js, dark, on #1f211f and #0a1a11):
      1 cameras = Heather Berry, 2 Find My, 3 Tile, 4 Google tag */
   --s-camera: #e4557e; --s-findmy: #3987e5; --s-tile: #199e70; --s-google: #9085e9;
@@ -49,17 +51,13 @@
 * { box-sizing: border-box; }
 html { background: var(--tab-bg); }
 body {
-  margin: 0; background: #0C2418; color: var(--text-hi);
+  margin: 0; background: var(--page); color: var(--text-hi);
   font: 400 16px/1.45 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: var(--tight);
   -webkit-font-smoothing: antialiased; min-height: 100vh; position: relative; overflow-x: hidden;
 }
-/* Backdrop: bottle green only, no pink (Raul, 2026-12-07); soft mint glow right, grain 16 % overlay */
+/* Backdrop: flat dark green #0F1613 (Raul, 2026-12-07), grain 16 % overlay */
 .backdrop { position: absolute; inset: 0 0 auto 0; height: max(1500px, 160vh); z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(80vw 40vw at 25% 0%, rgba(76,128,100,.55), transparent 70%),
-    radial-gradient(70vw 70vw at 100% 30%, rgba(134,198,164,.22), transparent 60%),
-    radial-gradient(100vw 60vw at 30% 100%, rgba(14,53,35,.9), transparent 70%),
-    linear-gradient(#2E5A46 0px, #234836 500px, #0C2418 100%); }
+  background: var(--page); }
 .backdrop::after { content: ""; position: absolute; inset: 0; opacity: .16; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
 main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 28px 16px 64px; }
@@ -71,16 +69,16 @@ h1 { font-size: 40px; font-weight: 500; margin: 2px 0 6px; color: var(--head-ink
 header.brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 header.brand h1 { display: flex; align-items: center; gap: 12px; margin: 0; }
 header.brand .flower { width: 40px; height: 40px; flex: none; }
-.status-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--solid); color: var(--text-hi);
+.status-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); color: var(--text-hi);
   border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 500; }
 .status-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px rgba(76,195,138,.25); }
 
 /* segmented control, like the Log window pills (24 h · 7 days · 30 days · All) */
-.seg { display: flex; gap: 4px; padding: 5px; background: rgba(0,0,0,.18); border-radius: 999px; overflow-x: auto;
+.seg { display: flex; gap: 4px; padding: 5px; background: rgba(255,255,255,.06); border-radius: 999px; overflow-x: auto;
   position: sticky; top: 10px; z-index: 5; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); margin-bottom: 18px; scrollbar-width: none; }
 .seg a, .seg button { flex: 1 0 auto; text-align: center; padding: 10px 16px; border-radius: 999px; color: rgba(255,255,255,.85);
   text-decoration: none; font: inherit; font-size: 15px; background: none; border: 0; cursor: pointer; white-space: nowrap; }
-.seg a.on, .seg button.on { background: var(--coco); color: #fff; font-weight: 500; }
+.seg a.on, .seg button.on { background: var(--light-pill); color: var(--page); font-weight: 500; }
 .seg a:focus-visible, .seg button:focus-visible, .pill:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 /* cards */

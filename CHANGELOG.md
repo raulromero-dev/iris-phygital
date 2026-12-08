@@ -19,7 +19,8 @@ the page as it was.
   `build.mjs` writes them to `data.json` → `board.groups`. The per-session name tables on Board are gone.
 - Thermal: the 2026-11-03 vendor_check run (no detector held a spot) is no longer shown; `build.mjs` keeps
   only runs where R, A or S had a hit.
-- Background: all bottle green, no pink; header text and flower are white.
+- Background: flat dark green `#0F1613` (Raul's colour), no pink; header text and flower are white. Cards
+  are a faint white tint (not black) so they still stand out, and the selected tab is a light pill.
 - Fixes: the Thermal frames stat now counts every board session (it counted only the first); small chart
   axes use whole-number steps; "1 restart" not "1 restarts".
 - A trimmed-text version pushed earlier broke the page script (a `//` comment ate the rest of a line),
