@@ -15,7 +15,8 @@ the page as it was.
   Sessions under a minute (12-05 alpha-2150, beta-2150) or with nothing to show (12-05 alpha-2151) are
   hidden; the Overview totals still include them.
 - Log: new "Device groups" card (heard by the board): DEV lines from every session grouped into
-  AirTag / Find My, Wi-Fi vendors, Tile, etc., with distinct masked devices and report counts.
+  two groups, Bluetooth (AirTag, Find My, Tile…) and Wi-Fi vendors, with distinct masked devices and
+  report counts.
   `build.mjs` writes them to `data.json` → `board.groups`. The per-session name tables on Board are gone.
 - Thermal: the 2026-11-03 vendor_check run (no detector held a spot) is no longer shown; `build.mjs` keeps
   only runs where R, A or S had a hit.

@@ -437,7 +437,7 @@ function renderBoardGroups(b) {
   const host = $("#bgroups");
   const groups = (b && b.groups) || [];
   if (!groups.length) { host.closest(".card").remove(); return; }
-  const LAB = { wifi: ["Wi-Fi vendors", "--s-camera", ICON.camera], findmy: ["AirTag / Find My", "--s-findmy", ICON.ble], tile: ["Tile", "--s-tile", ICON.ble], google: ["Google tag", "--s-google", ICON.ble], other: ["Other Bluetooth", "--text-lo", ICON.ble] };
+  const LAB = { ble: ["Bluetooth", "--s-findmy", ICON.ble], wifi: ["Wi-Fi vendors", "--s-camera", ICON.camera], findmy: ["AirTag / Find My", "--s-findmy", ICON.ble], tile: ["Tile", "--s-tile", ICON.ble], google: ["Google tag", "--s-google", ICON.ble], other: ["Other Bluetooth", "--text-lo", ICON.ble] };
   host.innerHTML = groups.map((g) => { const [label, color, icon] = LAB[g.key] || LAB.other; return `<div class="bgroup">
       <div class="bg-head"><span class="ico" style="width:40px;height:40px;background:var(${color})">${icon}</span>
         <div class="main"><div class="t">${label}</div><div class="s">${g.reports.toLocaleString()} reports</div></div>

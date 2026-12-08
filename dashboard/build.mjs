@@ -121,7 +121,7 @@ function session(file) {
       const k = `${f[2] === "W" ? "W" : "B"}|${name}`;
       if (!boardNames.has(k)) boardNames.set(k, { name, kind: f[2] === "W" ? "W" : "B", reports: 0, addrs: new Set() });
       const v = boardNames.get(k); v.reports++; v.addrs.add(f[1]);
-      const g = f[2] === "W" ? "wifi" : group("ble", name);   // Wi-Fi vendors, or the phone log's tracker groups
+      const g = f[2] === "W" ? "wifi" : "ble";   // two groups: Wi-Fi vendors and all Bluetooth (Raul, 2026-12-07)
       if (!boardGroups.has(g)) boardGroups.set(g, { key: g, reports: 0, addrs: new Set() });
       const G = boardGroups.get(g); G.reports++; G.addrs.add(f[1]);
     }
@@ -188,7 +188,7 @@ const data = {
   board: {
     groups: [...boardGroups.values()].map((G) => ({
       key: G.key, reports: G.reports, devices: G.addrs.size,
-      names: [...boardNames.values()].filter((v) => (v.kind === "W" ? "wifi" : group("ble", v.name)) === G.key)
+      names: [...boardNames.values()].filter((v) => (v.kind === "W" ? "wifi" : "ble") === G.key)
         .map((v) => ({ name: v.name, reports: v.reports, devices: v.addrs.size })).sort((a, b) => b.devices - a.devices || b.reports - a.reports),
     })).sort((a, b) => b.devices - a.devices),
   },
