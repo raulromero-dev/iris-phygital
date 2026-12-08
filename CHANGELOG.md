@@ -10,6 +10,10 @@ anything the next person needs to do.
 Why: Raul wanted the flower at the top and less text.
 - Header is now the flower logo + "Iris", with the live pill on the same line. Removed the
   "Phygital · field data" eyebrow and the intro paragraph, and their unused styles.
+- Board: removed the Memory (free heap) chart from each session; the device-names table now spans
+  the full width. HEALTH lines are still read for uptime and restarts.
+- Board: sessions with no Wi-Fi readings no longer show an empty Wi-Fi card; Bluetooth takes the full
+  width there.
 - Tested: screenshots at 1280 px and 390 px.
 
 ## 2026-12-07 · Raul (with Claude) · dashboard/icon · Dashboard icon: the Iris flower
