@@ -5,19 +5,20 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
-## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard: flower header, less text, no empty cards
+## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard: flower header; Board shows only sessions and cards with data
 
-Why: Raul wanted the flower at the top and the page stripped of extra text and empty areas.
-- Header: just the flower logo + "Iris", with the live pill on the same line.
-- Removed section intros, most card subtitles, repeated labels, "This room" on every log row, the
-  Thermal frames stat (it only counted the first board session) and the footer's file list (now one line).
-- Board: no Memory (free heap) chart; a Wi-Fi or Bluetooth chart appears only when it has data; device
-  names are one "Most heard" line in the session card; only non-zero counts are listed; sessions under a
-  minute (12-05 alpha-2150 and beta-2150) or with nothing to show (12-05 alpha-2151) are hidden. The
-  Overview totals still include them.
-- Thermal: shorter captions; R/A/S legend in one line.
-- Small charts use whole-number axis steps (0, 3, 6, 9, 12 instead of 0, 3, 5, 8, 10).
-- Tested: screenshots at 1280 px and 390 px; no console errors.
+Why: Raul wanted the flower at the top and the parts with no relevant data removed, keeping the rest of
+the page as it was.
+- Header: just the flower logo + "Iris", with the live pill on the same line (eyebrow and intro removed).
+- Board: no Memory (free heap) chart. Wi-Fi, Bluetooth and device-name cards appear only when they have
+  data; the summary lists only non-zero counts; the green-band note shows only when a phone was linked.
+  Sessions under a minute (12-05 alpha-2150, beta-2150) or with nothing to show (12-05 alpha-2151) are
+  hidden; the Overview totals still include them.
+- Fixes: the Thermal frames stat now counts every board session (it counted only the first); small chart
+  axes use whole-number steps; "1 restart" not "1 restarts".
+- A trimmed-text version pushed earlier broke the page script (a `//` comment ate the rest of a line),
+  so the preview showed no data; this version is syntax-checked with `node --check`.
+- Tested: screenshots at 1280 px, no console errors.
 
 ## 2026-12-07 · Raul (with Claude) · dashboard/icon · Dashboard icon: the Iris flower
 
