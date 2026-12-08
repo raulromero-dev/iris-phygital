@@ -5,6 +5,13 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-07 · Raul (with Claude) · dashboard/header · Dashboard header: just the flower and "Iris"
+
+Why: Raul wanted the flower at the top and less text.
+- Header is now the flower logo + "Iris", with the live pill on the same line. Removed the
+  "Phygital · field data" eyebrow and the intro paragraph, and their unused styles.
+- Tested: screenshots at 1280 px and 390 px.
+
 ## 2026-12-07 · Raul (with Claude) · dashboard/icon · Dashboard icon: the Iris flower
 
 Why: Raul gave the flower SVG for the site's thumbnail.
