@@ -5,6 +5,33 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-07 · Raul (with Claude) · dashboard/live · Live field-data dashboard at iris-phygital.vercel.app
+
+Why: Raul wanted one live page with everything the device has recorded, by date, in the app's look.
+- `dashboard/build.mjs` (Node, standard library only) reads `data/telemetry/*/iris-log-*.csv` (Iris
+  phone exports; rows merged across overlapping 7-day exports, keeping identical rows inside one export),
+  `data/telemetry/*/*.ndjson` (board sessions: HEALTH, link events, devices heard per minute, restarts
+  from uptime) and `data/thermal_runs/*/` (R/A/S hits, the frame in the middle of R's longest streak),
+  and writes `dashboard/public/data.json` (not committed; built on Vercel).
+- `dashboard/public/index.html`: Overview (stats, most-seen device, detections per day, what was
+  flagged, our bench cameras' signal per sweep), Log (devices seen more than once, every entry with
+  filters and search), Board (per-minute Wi-Fi/Bluetooth, free heap, phone-linked bands) and Thermal
+  (frame heat map, hit strips). Look from `Theme.kt` (backdrop, frosted cards, Heather Berry, −3 %
+  letter spacing, Roboto); chart colours validated with the dataviz CVD checker on the dark cards.
+  Open pages re-fetch `data.json` every minute.
+- Addresses in the phone log are shown unmasked, at Raul's request (the page is public).
+- Vercel Web Analytics is on for the project (cookieless page views, see the Vercel dashboard →
+  iris-phygital → Analytics); the page loads `/_vercel/insights/script.js`.
+- `vercel.json`: no install, `node dashboard/build.mjs`, serves `dashboard/public`; skips the build when a
+  push doesn't touch the data or the dashboard.
+- Tested: built locally (123 entries, 1 board session, 2 thermal runs) and checked by screenshot at 1280 px
+  and 390 px.
+- Merged main (Aaron's 12-05 Alpha + Beta telemetry): the page now shows 7 board sessions. Sessions
+  without HEALTH lines (Beta) say "N min logged" instead of claiming no restart, and charts with fewer
+  than two readings or nothing above zero show a short note instead of an empty or stray line.
+- Next person: to add data, put the export or telemetry file in `data/telemetry/<date>/` (`git add -f`
+  if your `.git/info/exclude` doesn't whitelist `data/telemetry/`) and push to main.
+
 ## 2026-12-07 · Aaron (with Claude) · main · 12-05 telemetry session pushed; where all our test data lives
 
 Why: Raul asked where our testing data is. Most of it is deliberately not in git, so this entry
