@@ -5,6 +5,18 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Aaron (with Claude) · main · 04 Visual Sheet added
+
+Why: deliverable 04 was the last empty main-folder item.
+- Added `submission/04_VisualSheet/STU1231_F26_P3_Sec4_Iris_04_VisualSheet.pdf` (the team's
+  export, renamed from `..._IRIS_Visual_Sheet.pdf` to the protocol name; contents unchanged).
+- Checked: 8 landscape pages (limit 4–8), 4.8 MB (limit 30 MB). Pages: two pendant hero
+  renders, three in-context pages, Alpha studio shot with straps, app + board screen views,
+  process collage.
+- Gap against the protocol: no full-page views of iris-phygital.vercel.app (it asks for 2–3
+  inside 04), and only one clean studio shot of the physical Alpha.
+- Status row in `submission/README.md` updated.
+
 ## 2026-12-12 · Aaron (with Claude) · main · 07/04 logs: masked phone log only
 
 Why: `04_Code_Calibration/logs/` copied `data/telemetry/20261207/` straight from git, so the

@@ -10,7 +10,7 @@ Every uploaded file is named `STU1231_F26_P3_Sec4_Iris_<NN>_<Deliverable>.<ext>`
 | `01_ProjectBrief/` | 1–2 page PDF: abstract, hero, pathway **Endpoint**, links | **done** (1-page final PDF plus editable DOCX) |
 | `02_Presentation/` | final deck as PDF, videos replaced by stills | **final PDF added** (55 slides) |
 | `03_Video/` | 1.5–3 min film, MP4 | **done** (final landscape film committed) |
-| `04_VisualSheet/` | 4–8 page visual portfolio | to do |
+| `04_VisualSheet/` | 4–8 page visual portfolio | **added** (8 pages, 4.8 MB); no full-page dashboard views yet |
 | `05_EmpiricalSummary/` | 4-page results PDF | **done** (draft for team review) |
 | `06_WebWalkthrough/` | 60–90 s screen recording of iris-phygital.vercel.app | **added**, plus four additional UI clips; original 46.45 s source retained |
 | `07_Archive/` | technical appendix, six subfolders, built into one zip | folders + build script; content in progress |
