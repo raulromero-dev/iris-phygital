@@ -5,6 +5,13 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Codex) · main · Remove the old README technology table
+
+Why: Raul requested removal of the dated "What we use for what" section.
+- Removed its heading, table and following `CLAUDE.md` reference from the root README.
+- Validation: reviewed the diff and checked whitespace; no code or other README sections changed.
+- Next person: no follow-up required.
+
 ## 2026-12-12 · Raul (with Codex) · main · Export the existing BOM spreadsheet to CSV
 
 Why: Raul requested a CSV based on the spreadsheet already included in the BOM folder.
