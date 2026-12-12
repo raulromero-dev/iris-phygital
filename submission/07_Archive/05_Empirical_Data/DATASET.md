@@ -17,7 +17,7 @@ third-party device address is masked. The results built from this data are in
 | `board_logs/<run>.log` | The board's own serial output for each run, masked; the file name is the `run` key | 15 logs, 2.1 MB |
 | `surveys/glasses_*.csv` | On/off survey recordings used to learn the glasses' advertisement | 3 files |
 | `data/telemetry/2026120{5,6}/*.ndjson` | Board sessions logged by `tools/telemetry.py`: HEALTH, link events, devices per minute, thermal frames (masked when recorded) | 7 files, ~90 min |
-| `data/telemetry/20261207/` | Iris phone log export: every lead from 23 sweeps, 1–7 Dec (CSV + evidence PDF) | 123 leads |
+| `phone_log/iris-log-20261207-1748.csv` | Iris phone log export, masked: every lead from 23 sweeps, 1–7 Dec (time, kind, name, address, rule weight, risk, RSSI) | 123 leads |
 | `data/thermal_runs/` | MLX90640 frames (32 × 24 °C) and per-frame detections of the three heat methods | 382 + 78 frames |
 | `clips/*.mp4` | Interface and actuation clips: pairing the board with Iris, triple-press SOS on board and phone, disguised SOS | 8 clips |
 
@@ -94,4 +94,6 @@ this folder from them:
   prefix (`00:4e:35:5c:1a:9d`), and Bluetooth or random addresses become `rr:rr:rr:…`. The last 3
   bytes come from a salted hash: stable across all files (rows still link up) but not reversible.
 - In the surveys, Bluetooth payloads of devices that aren't ours are replaced by their length.
+- The phone log is masked the same way (63 of its 65 addresses were other people's trackers and one
+  Wyze camera). Its evidence PDF prints the same rows with real addresses, so it is not included.
 - No network names appear in these logs. The board's report counts networks but does not print them.

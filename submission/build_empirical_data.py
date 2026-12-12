@@ -172,5 +172,22 @@ for p in sorted(DAY.glob("glasses_*.csv")):
                 r["detail"] = f"payload {len(r['detail']) // 2} B (dropped)"
             w.writerow({k: scrub(v) for k, v in r.items()})
 
+
+# 6. Iris phone log export (7 Dec): masked copy for the archive. The committed export in
+#    data/telemetry/20261207/ is unmasked (the public dashboard shows it, Raul's call), so
+#    make_archive.sh leaves that folder out and ships this copy instead; the evidence PDF prints the
+#    same rows with addresses and can't be masked, so it stays out. Same pseudonyms as above; every
+#    Bluetooth lead gets "rr:rr:rr".
+(OUT / "phone_log").mkdir()
+for p in sorted((ROOT / "data/telemetry/20261207").glob("iris-log-*.csv")):
+    rows = list(csv.DictReader(open(p)))
+    BLE.update(r["address"].upper() for r in rows if r["kind"] == "ble")
+    with open(OUT / "phone_log" / p.name, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: scrub(v) for k, v in r.items()})
+    print(f"phone log {p.name}: {len(rows)} leads, {len({r['address'] for r in rows})} addresses")
+
 print(f"runs {len(runs)}, logs {len(list((OUT / 'board_logs').iterdir()))}, reports {len(rep_rows)}, "
       f"wifi features {len(feat_rows)}, baseline tags {len(tags)} ({sum(t['flagged'] for t in tags.values())} flagged)")

@@ -45,6 +45,9 @@ rm -rf "$CODE/docs/media"
 DATA=$STAGE/05_Empirical_Data
 mkdir -p "$DATA/clips"
 git archive HEAD data/telemetry data/thermal_runs | tar -x -C "$DATA"
+# The 12-07 phone log export is unmasked (63 strangers' tracker addresses); the masked copy is in
+# 05_Empirical_Data/phone_log/ (build_empirical_data.py), so drop the original and its PDF here.
+rm -rf "$DATA/data/telemetry/20261207"
 cp docs/media/*.mp4 "$DATA/clips/" 2>/dev/null || true
 
 # 4. Secret scan: stop if anything looks like a key, token or Wi-Fi password.

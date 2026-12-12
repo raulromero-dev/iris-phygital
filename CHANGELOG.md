@@ -16,6 +16,22 @@ Why: `make_archive.sh` dropped the README of every 07 folder, so the BOM's expen
   the BOM README's links to `../../../docs/` don't resolve (docs/ sits in `04_Code_Calibration/docs/`
   there), and its Gmail links only open for Raul.
 
+## 2026-12-12 · Aaron (with Claude) · main · 07 archive: masked phone log; unmasked export left out of the zip
+
+Why: `make_archive.sh` copied `data/telemetry/20261207/` (the Iris phone log export) into the archive
+unmasked: 63 of its 65 addresses are other people's trackers and one Wyze camera, with times, and the
+evidence PDF prints the same rows. The rest of 05_Empirical_Data is masked, and the archive is shared
+with the program.
+- `build_empirical_data.py` step 6 writes `05_Empirical_Data/phone_log/iris-log-20261207-1748.csv`,
+  masked with the same salted pseudonyms (Bluetooth leads `rr:rr:rr:…`, Wi-Fi keeps the maker prefix;
+  our test devices keep their addresses).
+- `make_archive.sh` drops `data/telemetry/20261207/` (CSV and evidence PDF) from 05 after copying.
+  The committed export in `data/telemetry/` and the dashboard's copy in `04_Code_Calibration/logs/`
+  are unchanged (Raul's call: the public dashboard shows these addresses).
+- `DATASET.md` updated.
+- Tested: the masked CSV has 123 rows and no real address except the TK camera and the Blink; dry run
+  of the data copy step shows only the 12-05/12-06 telemetry and the thermal runs. No zip built.
+
 ## 2026-12-12 · Aaron (with Claude) · main · Empirical Summary: plain section headings
 
 Why: Aaron found the sentence-style headings odd. Headings are now plain labels: Results, Explainers,
