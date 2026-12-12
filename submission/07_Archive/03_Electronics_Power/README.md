@@ -5,11 +5,11 @@
 | File | What it is |
 | --- | --- |
 | [Iris_Wiring_Schematic.pdf](Iris_Wiring_Schematic.pdf) | 2 pages: wiring diagram of every module (pins, rails, I²C bus and addresses, mux channels), then the pin map and four wiring notes. |
-| [Iris_Power_Specification.pdf](Iris_Power_Specification.pdf) | 2 pages: power architecture, current by part and by mode, runtime on the 2500 mAh LiPo, risks and a measurement plan. |
+| [Iris_Power_Specification.pdf](Iris_Power_Specification.pdf) | 3 pages: power architecture, current by part and by mode, runtime on the 2500 mAh LiPo, the path to 24 h, risks and a measurement plan. |
 | [power_budget.csv](power_budget.csv) | The power tables in machine-readable form. |
 | [source/electronics_docs/](source/electronics_docs/) | HTML sources of both PDFs. |
 
-**All currents are datasheet estimates; none were measured on Alpha.** Estimated runtime is about 9.7 h in the default Constant mode (206 mA) and 12.8 h in On demand mode. Regenerate with `python3 -I submission/build_electronics_docs.py` from the repo root, then print the two HTML files to PDF (headless Chrome, Letter).
+**All currents are datasheet estimates; none were measured on Alpha.** Estimated runtime is about 9.7 h in the default Constant mode (206 mA) and 12.8 h in On demand mode. The 24 h target needs a change that is not built yet: screen dark plus light sleep between sweeps (~32 h) or a 5000 mAh pack (~26 h). Regenerate with `python3 -I submission/build_electronics_docs.py` from the repo root, then print the two HTML files to PDF (headless Chrome, Letter).
 
 [Studio project JSON](source/haldzemo-project.json) · [Blender scene](source/haldzemo-render.blend) · [3D geometry](source/haldzemo-internals.glb)
 

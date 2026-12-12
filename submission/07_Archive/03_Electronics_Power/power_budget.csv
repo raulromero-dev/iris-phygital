@@ -14,5 +14,9 @@ mode,"On demand, between sweeps: radios paused",151,13.2,"setRadiosPaused(): Wi-
 mode,"On demand, one 30 s sweep every 5 min",156,12.8,time-weighted mix of the two rows above (usage assumption)
 mode,"Locating, target FAR: 1 motor, 70 ms per 1 s",212,9.5,hot/cold haptics at the far end
 mode,"Locating, target VERY CLOSE: 4 motors, steady",526,3.8,worst sustained case
-mode,Possible saving: On demand with the screen dark between sweeps,81,24.7,not built: the backlight is not switched in firmware today
 peak,all four motors on + buzzer + radios + screen,551,,instantaneous
+path_to_24h,"Today: On demand, screen always on (2500 mAh)",156,12.8,nothing; this is the firmware as submitted
+path_to_24h,Screen dark between sweeps (2500 mAh),94,21.4,"wire the screen's LED (backlight) pin, now left open, to a free pin such as D2; turn it off between sweeps, a tap wakes it"
+path_to_24h,Screen dark + light sleep between sweeps (2500 mAh),62,32.3,"firmware: automatic light sleep while the radios are paused (ESP32-S3 ≈ 10 mA average, rough); keep the phone link"
+path_to_24h,"5000 mAh pack, today's firmware (5000 mAh)",156,25.6,hardware: a larger 1-cell pack; check it fits the 161 × 79 × 69 mm layout
+path_to_24h,5000 mAh pack + screen dark between sweeps (5000 mAh),94,42.8,both of the above

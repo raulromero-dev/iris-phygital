@@ -5,6 +5,7 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+<<<<<<< Updated upstream
 ## 2026-12-12 · Raul (with Codex) · main · Merge concurrent electronics documentation
 
 Why: Aaron's `a993ecf` reached main while the requested README removal was being pushed.
@@ -18,6 +19,20 @@ Why: Raul requested removal of the dated "What we use for what" section.
 - Removed its heading, table and following `CLAUDE.md` reference from the root README.
 - Validation: reviewed the diff and checked whitespace; no code or other README sections changed.
 - Next person: no follow-up required.
+=======
+## 2026-12-12 · Aaron (with Claude) · main · Power spec: path to 24 h
+
+Why: the 24 h duty-cycled target in `docs/HARDWARE.md` predates the touch screen; the spec
+said only "not met". It now shows what would meet it.
+- New "Path to 24 h" table in `Iris_Power_Specification.pdf` (now 3 pages) and `power_budget.csv`
+  (`path_to_24h` rows). Same usage in every row (On demand, a 30 s sweep every 5 min):
+  today ≈ 13 h; screen dark between sweeps ≈ 21 h; plus light sleep ≈ 32 h; 5000 mAh pack with
+  today's firmware ≈ 26 h; both ≈ 43 h. **Estimates; none of these changes is built.**
+- Fixed: the old "~25 h with the screen dark" figure left out the 30 s sweeps; with them it is ≈ 21 h.
+- Tested: PDF rendered and checked page by page.
+- Next person: the screen-dark option needs the screen's LED (backlight) pin wired to a free pin
+  (D2 is unused) and a firmware switch; measure before quoting any of these numbers.
+>>>>>>> Stashed changes
 
 ## 2026-12-12 · Aaron (with Claude) · main · 07/03 wiring schematic and power specification
 

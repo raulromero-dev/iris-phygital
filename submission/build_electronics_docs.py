@@ -46,6 +46,22 @@ very_close = base_on + 4 * mA["motor"] * duty_close
 far = base_on + 1 * mA["motor"] * (70 / 1000)
 peak = base_on + 4 * mA["motor"] + mA["buzzer"]
 no_screen_paused = base_paused - mA["tft"]
+# Path to 24 h (2026-12-12): every row keeps the same usage (one 30 s sweep every 5 min, screen and
+# radios on during the sweep), so only the time between sweeps changes. None of this is built.
+ESP_LIGHT_SLEEP = 10   # ESTIMATE: ESP32-S3 average in automatic light sleep, waking for the phone link
+dark_mix = no_screen_paused + (base_on - no_screen_paused) * sweep_share
+sleep_paused = no_screen_paused - mA["esp_paused"] + ESP_LIGHT_SLEEP
+sleep_mix = sleep_paused + (base_on - sleep_paused) * sweep_share
+hours_at = lambda ma, cap: cap * USABLE / ma
+path = [  # change, battery mAh, average mA, what it takes
+    ("Today: On demand, screen always on", 2500, on_demand, "nothing; this is the firmware as submitted"),
+    ("Screen dark between sweeps", 2500, dark_mix,
+     "wire the screen's LED (backlight) pin, now left open, to a free pin such as D2; turn it off between sweeps, a tap wakes it"),
+    ("Screen dark + light sleep between sweeps", 2500, sleep_mix,
+     f"firmware: automatic light sleep while the radios are paused (ESP32-S3 ≈ {ESP_LIGHT_SLEEP} mA average, rough); keep the phone link"),
+    ("5000 mAh pack, today's firmware", 5000, on_demand, "hardware: a larger 1-cell pack; check it fits the 161 × 79 × 69 mm layout"),
+    ("5000 mAh pack + screen dark between sweeps", 5000, dark_mix, "both of the above"),
+]
 modes = [  # name, mA, what it is
     ("Constant sweep (default): radios always on, screen on", base_on,
      "Settings → Constant sweep. What the device does when simply switched on."),
@@ -54,8 +70,6 @@ modes = [  # name, mA, what it is
     ("On demand, one 30 s sweep every 5 min", on_demand, "time-weighted mix of the two rows above (usage assumption)"),
     ("Locating, target FAR: 1 motor, 70 ms per 1 s", far, "hot/cold haptics at the far end"),
     ("Locating, target VERY CLOSE: 4 motors, steady", very_close, "worst sustained case"),
-    ("Possible saving: On demand with the screen dark between sweeps", no_screen_paused,
-     "not built: the backlight is not switched in firmware today"),
 ]
 hours = lambda ma: BATTERY_MAH * USABLE / ma
 
@@ -67,6 +81,8 @@ with open(OUT / "power_budget.csv", "w", newline="") as f:
     for name, v, what in modes:
         w.writerow(["mode", name, round(v), round(hours(v), 1), what])
     w.writerow(["peak", "all four motors on + buzzer + radios + screen", round(peak), "", "instantaneous"])
+    for c, cap, ma, what in path:
+        w.writerow(["path_to_24h", f"{c} ({cap} mAh)", round(ma), round(hours_at(ma, cap), 1), what])
 print(f"base_on {base_on} paused {base_paused} on_demand {on_demand:.0f} very_close {very_close:.0f} far {far:.0f} peak {peak} dark {no_screen_paused}")
 
 STYLE = f"""
@@ -245,9 +261,15 @@ power_html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Iris po
 <h2>Against the Targets</h2>
 <table><tr><th>Target (docs/HARDWARE.md)</th><th>Estimate</th><th>Status</th></tr>
 <tr><td>≥ 10 h always on</td><td>~{hours(base_on):.1f} h (Constant)</td><td>just short; within the error of these estimates</td></tr>
-<tr><td>≥ 24 h duty-cycled</td><td>~{hours(on_demand):.0f} h (On demand, screen on)</td><td>not met; ~{hours(no_screen_paused):.0f} h if the screen goes dark between sweeps (not built)</td></tr>
+<tr><td>≥ 24 h duty-cycled</td><td>~{hours(on_demand):.0f} h (On demand, screen on)</td><td>not met with today's firmware; see Path to 24 h below</td></tr>
 <tr><td>Locating a device for a few minutes</td><td>{very_close:.0f} mA at worst</td><td>fine: 10 min of VERY CLOSE haptics costs ~{very_close/6:.0f} mAh, ~{very_close/6/2500*100:.0f} % of the pack</td></tr></table>
-<h2>Risks and Checks</h2>
+<h2>Path to 24 h</h2>
+<p>Same usage in every row: On demand, one 30 s sweep every 5 min, screen and radios on during each sweep. Only the time between sweeps or the battery changes. <b>None of these changes is built</b>, and the currents are estimates.</p>
+<table><tr><th>Change</th><th style="text-align:right">mAh</th><th style="text-align:right">Average</th><th style="text-align:right">Runtime</th><th>What it takes</th></tr>{"".join(f'<tr><td>{c}</td><td class="n">{cap}</td><td class="n">{ma:.0f} mA</td><td class="n"><b>{hours_at(ma, cap):.0f} h</b></td><td>{w}</td></tr>' for c, cap, ma, w in path)}</table>
+<p>Turning the screen off alone gets close (~{hours_at(dark_mix, 2500):.0f} h). Adding light sleep, or the 5000 mAh pack, clears 24 h. The firmware route is cheaper: no new part, and the pack stays 2500 mAh. Fewer sweeps only pay off once the time between them is cheap: one sweep every 10 min instead of 5 adds ~{hours_at(sleep_paused + (base_on - sleep_paused) * 30 / 600, 2500) - hours_at(sleep_mix, 2500):.0f} h with light sleep, but under 1 h today.</p>
+</section>
+<section class="page">
+<h2 style="margin-top:0">Risks and Checks</h2>
 <ul>
 <li><b>Screen on battery.</b> Its VCC comes from 5V/VBUS, which on the XIAO is USB power. Verify it lights with the USB cable unplugged.</li>
 <li><b>Haptic peak on 3.3 V.</b> About 320 mA of motors plus ~{base_on} mA of everything else, all through the XIAO's regulator. Check the regulator's rating and the voltage dip at VERY CLOSE (a dip shows as thermal-camera read failures, <code>frames_failed</code> in HEALTH).</li>
@@ -265,4 +287,4 @@ power_html = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Iris po
 <p class="meta">Files: <code>power_budget.csv</code> (the tables above, machine-readable); <code>source/electronics_docs/</code> (HTML sources); <code>submission/build_electronics_docs.py</code> in the repo regenerates both PDFs.</p>
 </section></body></html>"""
 (SRC / "power_spec.html").write_text(power_html)
-print("wrote", SRC / "schematic.html", SRC / "power_spec.html", OUT / "power_budget.csv")
+print(f"path: dark {dark_mix:.0f} sleep {sleep_mix:.0f}"); print("wrote", SRC / "schematic.html", SRC / "power_spec.html", OUT / "power_budget.csv")
