@@ -5,6 +5,27 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Aaron (with Claude) · submission/package · Final submission folders; 05 Empirical Summary PDF; 07 zip builder
+
+Why: the Canvas protocol (STU 1231 P3) wants files 01–06 plus one 07 zip with fixed subfolders, and the
+team needs one place to work through it. The code does not move: Arduino needs the sketch in a folder
+named `Phygital`, and Gradle, iOS and Vercel use repo-relative paths, so moving it would break every
+build and every open branch.
+- `submission/`: one folder per deliverable (01–06) and `07_Archive/` with the six required subfolders.
+  Each README says what goes in it and where the material already is. `submission/README.md` is the
+  status table; file names follow `STU1231_F26_P3_Sec4_Iris_<NN>_<Deliverable>`.
+- `submission/05_EmpiricalSummary/`: the 4-page results PDF, its HTML source and `make_figs.py`
+  (Figs. 1–4: detection per 5 s report, trackers, distance curve + thermal frame, crash tests + the
+  57 min clean session). Every number is parsed from `data/` or copied from this CHANGELOG.
+- `submission/make_archive.sh`: builds `submission/out/STU1231_F26_P3_Sec4_Iris_07_Archive.zip` from
+  `07_Archive/`, a `git archive` snapshot of the code (sketch in `04_Code_Calibration/Phygital/`) and
+  the masked data, after a secret scan. `submission/.gitignore` keeps MP4/MOV/ZIP and `out/` out of git.
+- Tested: the PDF printed with headless Chrome to 4 Letter pages, each page checked as an image.
+  `make_archive.sh` ran clean: 64 MB zip (limit 500 MB), no .env, no SPIRE or other weights except
+  the MIT `adgf.onnx`, no credential strings found.
+- Next person: if your `.git/info/exclude` is a whitelist, add `!/submission/`. Still to do: 01, 02,
+  03, 04, 06, and the 07 contents (README, photos, CAD, schematic, BOM, masked 11-30 recordings).
+
 ## 2026-12-07 · Raul (with Claude) · dashboard/no-footer · Dashboard: no footer
 
 Why: Raul asked to remove the text at the bottom of the page.

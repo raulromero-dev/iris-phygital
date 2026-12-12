@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Iris · Empirical Summary · STU 1231 P3 Sec4</title>
+<style>
+@font-face { font-family: "Mona Sans"; src: url("../../docs/charts/fonts/MonaSans-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Mona Sans"; src: url("../../docs/charts/fonts/MonaSans-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Mona Sans"; src: url("../../docs/charts/fonts/MonaSans-Light.ttf"); font-weight: 300; }
+@page { size: Letter; margin: 0.55in 0.6in 0.6in 0.6in; }
+:root { --ink: #14201a; --muted: #5b665f; --rule: #d9ddd7; --wifi: #2f6fb3; --bt: #7257c9; --heat: #c8582b; --pink: #c23a62; --tint: #f3f5f1; }
+* { box-sizing: border-box; }
+body { font-family: "Mona Sans", sans-serif; color: var(--ink); font-size: 9pt; line-height: 1.36; margin: 0; }
+.page { page-break-after: always; position: relative; height: 9.72in; overflow: hidden; }
+.page:last-child { page-break-after: auto; }
+.runner { display: flex; justify-content: space-between; font-size: 7.5pt; color: var(--muted); border-bottom: 0.6pt solid var(--rule); padding-bottom: 4pt; margin-bottom: 12pt; }
+h1 { font-size: 18pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; margin: 0 0 6pt; }
+h1 em { font-style: normal; background: var(--pink); color: white; padding: 0 4pt; border-radius: 3pt; }
+h2 { font-size: 12pt; font-weight: 600; letter-spacing: -0.01em; margin: 11pt 0 4pt; }
+h3 { font-size: 9.8pt; font-weight: 600; margin: 9pt 0 3pt; }
+p { margin: 0 0 6pt; }
+.lede { font-size: 10pt; line-height: 1.4; margin-bottom: 7pt; }
+.meta { font-size: 8.2pt; color: var(--muted); margin-bottom: 10pt; }
+table { border-collapse: collapse; width: 100%; font-size: 8.5pt; margin: 4pt 0 8pt; }
+th { text-align: left; font-weight: 600; border-bottom: 0.9pt solid var(--ink); padding: 3pt 6pt 3pt 0; vertical-align: bottom; }
+td { border-bottom: 0.5pt solid var(--rule); padding: 2.6pt 6pt 2.6pt 0; vertical-align: top; }
+td.num { white-space: nowrap; }
+b { font-weight: 600; }
+ul { margin: 2pt 0 6pt; padding-left: 13pt; }
+li { margin-bottom: 3pt; }
+figure { margin: 6pt 0 8pt; }
+figure img { width: 100%; display: block; }
+figcaption { font-size: 7.8pt; color: var(--muted); margin-top: 3pt; line-height: 1.35; }
+figcaption b { color: var(--ink); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16pt; }
+.box { background: var(--tint); border-radius: 5pt; padding: 8pt 10pt; margin: 6pt 0 8pt; }
+.box h3 { margin-top: 0; }
+.wifi { color: var(--wifi); font-weight: 600; } .bt { color: var(--bt); font-weight: 600; } .heat { color: var(--heat); font-weight: 600; }
+.small { font-size: 7.8pt; color: var(--muted); }
+.foot { position: absolute; bottom: 0; left: 0; right: 0; font-size: 7pt; color: var(--muted); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 ======================================================================= -->
+<section class="page">
+  <div class="runner"><span>STU 1231 · Fall 2026 · Project 3 · Sec4 · 05 Empirical Summary</span><span>Iris (Phygital) · Raul, Aaron, Lily</span></div>
+  <h1>Iris <em>found</em> every streaming camera, smart glasses and away-from-owner tracker we tested, without joining a network</h1>
+  <p class="lede">Iris is a handheld counter-surveillance sensor (pathway: <b>Endpoint</b>). It listens to Wi-Fi and Bluetooth and looks with a 32 × 24 pixel thermal camera. It tells a non-expert, on its own screen and by vibration, whether a hidden camera or tracker is nearby and which way to walk. Below: what we measured from 2 November to 7 December 2026, how we calibrated the sensors, and what the sensing made visible.</p>
+  <p class="meta">Test setup unless noted: one campus studio; target 1 m from the device; Taoglas FXP70 flex antenna on the inside wall of the shell; cameras joined to a phone hotspot (Wi-Fi 6, 2.4 GHz); 2-minute runs. The board writes a report every 5 s, so a run has about 25 reports. Every run is labelled in a run sheet (<code>data/recordings/runs.csv</code>, 18 runs on 30 Nov).</p>
+
+  <h2>Results at a glance</h2>
+  <table>
+    <tr><th style="width:23%">Question</th><th style="width:47%">Result</th><th>Evidence</th></tr>
+    <tr><td>Does it find a streaming hidden camera?</td><td><b>100 of 101 reports</b> flagged the camera across 4 runs (spy camera ×2, Blink ×2). <b>0 camera alerts</b> in 26 reports with both cameras unplugged.</td><td>Fig. 1; 30 Nov recordings</td></tr>
+    <tr><td>Does it notice recording smart glasses?</td><td>Meta Ray-Ban flagged in <b>144 of 150 reports</b> across 6 states, including <b>20 of 25 through a wall</b>. It cannot tell whether they are recording.</td><td>Fig. 1; Block F</td></tr>
+    <tr><td>Does it pick out trackers in a crowd?</td><td><b>10 of 31</b> Bluetooth tags flagged in a busy studio. The other 21 reported being with their owner and stayed quiet.</td><td>Fig. 2</td></tr>
+    <tr><td>Does it lead you to the device?</td><td>Signal fell from <b>−52 to −61 dBm</b> between 1 m and 5.5 m. Spots in one room differed by <b>10 dB</b>; a body in the way cost <b>8 dB</b>.</td><td>Fig. 3a; spot walk 16 Nov</td></tr>
+    <tr><td>Does heat confirm a camera?</td><td>At 20–30 cm the camera showed as a spot <b>4.7 °C</b> above its surroundings, held by our rule. Two pretrained detectors missed it (scores 0.00 and 0.04).</td><td>Fig. 3b</td></tr>
+    <tr><td>Is it stable with the phone app?</td><td><b>57 min</b> with the phone linked, thermal streaming and 3 sweeps: <b>0 restarts</b>. Earlier builds crashed within 1–13 min.</td><td>Fig. 4</td></tr>
+    <tr><td>Does it work outside the lab?</td><td>The phone log holds <b>123 leads from 23 sweeps</b> (1–7 Dec): 102 Bluetooth, 21 Wi-Fi.</td><td>Iris log export, 7 Dec</td></tr>
+  </table>
+
+  <h2>What the sensing made legible</h2>
+  <ul>
+    <li><b>A camera is visible by who it is and that it is sending, not by its video.</b> On a Wi-Fi 6 network the board could decode <b>0</b> of the spy camera's video frames (the ESP32-S3 radio only reads Wi-Fi 4 and older). The acknowledgements the router sends back to the camera are still readable, though. They rose from <b>0.76/s idle to 192/s</b> in live view, about 250×. The maker prefix in the camera's address names it (TK spy camera, weight 0.95; Blink, 0.70).</li>
+    <li><b>A tracker is visible by what it says about its owner.</b> AirTags and SmartTags broadcast an "away from owner" bit. That one bit separated 10 leads from 21 harmless tags in the same room.</li>
+    <li><b>Glasses are visible as present, not as recording.</b> Taking photos or video changed nothing over the air (same advert rate, signal and Wi-Fi as idle). Iris can say "smart glasses near you" but not "you are being filmed".</li>
+    <li><b>Heat is a close-range check.</b> A powered camera is 2–5 °C warmer than its surroundings, which is visible at arm's length. It also covers cameras with no radio at all (SD-card recorders), where the radios see nothing.</li>
+    <li><b>Idle devices are nearly invisible.</b> An idle Blink sends one 94-byte frame every ~20.5 s (20 B/s on average). Idle cameras were caught only on wake-up bursts. A sweep is therefore most useful while something is streaming.</li>
+  </ul>
+  <div class="foot"><span>STU1231_F26_P3_Sec4_Iris_05_EmpiricalSummary</span><span>1 / 4</span></div>
+</section>
+
+<!-- PAGE 2 ======================================================================= -->
+<section class="page">
+  <div class="runner"><span>Detection</span><span>Iris · Sec4</span></div>
+  <h2 style="margin-top:0">Detection: cameras and glasses were flagged in 97% of reports, with no false camera alerts</h2>
+  <figure>
+    <img src="figs/fig1_detection.png" alt="Share of 5-second reports that flagged each device">
+    <figcaption><b>Fig. 1 · Share of 5 s reports that listed each device as a lead.</b> One 2-minute run per row, 1 m unless noted. <span class="wifi">Wi-Fi</span> rows match the camera's maker prefix; <span class="bt">Bluetooth</span> rows match Meta's company ID in the advertisement. "Next room" counts only reports up to the moment the glasses stopped advertising. Baseline: the same studio with both cameras unplugged. Source: board logs, <code>data/recordings/2026-11-30</code>.</figcaption>
+  </figure>
+  <div class="two">
+    <div>
+      <h3>What the camera runs show</h3>
+      <ul>
+        <li><b>Live cameras are caught every time.</b> The spy camera was flagged in 50 of 50 reports and the Blink in 50 of 51. The Blink also triggered "streaming nearby" in 15 of 24 and 17 of 25 reports (73.6–78 kB/s).</li>
+        <li><b>Idle cameras are not.</b> An idle camera sent one burst, was listed for 60 s, then dropped. We left idle runs out of Fig. 1 because a 60 s memory is not detection.</li>
+        <li><b>Busy buildings filled the device table.</b> In one building over 96 transmitters filled the table and the spy camera was never added. We raised the table to 160 entries and stopped it evicting maker-matched devices. The camera then came back in the first report, among 135–148 devices.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What the glasses runs show</h3>
+      <ul>
+        <li><b>Flagged in every state:</b> in the closed case, worn, taking photos, recording video, lying out ~5 m away, and in the next room.</li>
+        <li><b>The case is loud:</b> ~14 adverts/s in the case against ~1.2/s when out.</li>
+        <li><b>A head blocks about as much signal as several metres:</b> −58 to −72 dBm worn at 1 m, against −70 to −77 dBm lying out at ~5 m.</li>
+        <li><b>The address rotates.</b> It changed within 15 min, so we recognise the glasses by the advert's contents, not the address.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="two" style="margin-top:4pt">
+    <figure>
+      <img src="figs/fig2_trackers.png" alt="Bluetooth tags heard in the studio and which were flagged">
+      <figcaption><b>Fig. 2 · Every Bluetooth tag heard in 2 min in the studio.</b> Flagged = the tag reports it is away from its owner, or (Tile, Google) does not say. These were other people's tags, so a flag is a lead to check, not proof. Source: baseline run, AirGuard rules.</figcaption>
+    </figure>
+    <div>
+      <h3>Trackers</h3>
+      <ul>
+        <li><b>10 leads out of 31 tags.</b> 21 Find My devices near their owners (phones, AirPods) were scored 0.20 and not shown.</li>
+        <li>Our own AirTag, separated from its owner, was found at <b>−92 dBm</b> on 7 Nov.</li>
+        <li>With a phone linked, the board still heard <b>17 of 19</b> trackers (7 Nov).</li>
+        <li><b>Limit:</b> the board cannot tell whose tag it is. A tag can also return under a new address after rotation, which the phone's follow check is built to handle.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>STU1231_F26_P3_Sec4_Iris_05_EmpiricalSummary</span><span>2 / 4</span></div>
+</section>
+
+<!-- PAGE 3 ======================================================================= -->
+<section class="page">
+  <div class="runner"><span>Locating and calibration</span><span>Iris · Sec4</span></div>
+  <h2 style="margin-top:0">Locating: signal leads you across the room, heat confirms at arm's length</h2>
+  <div class="two">
+    <figure>
+      <img src="figs/fig3a_distance.png" alt="Signal strength against distance to the spy camera">
+      <figcaption><b>Fig. 3a · Received signal against distance</b>, spy camera in live view, final antenna mount, one room (20 Nov). Dashed line: log-distance fit, −51 dBm at 1 m with path-loss exponent n = 1.2. Indoors n is low because reflections fill the room, so the hot/cold bar uses the trend as you walk, not an absolute distance.</figcaption>
+    </figure>
+    <figure>
+      <img src="figs/fig3b_thermal.png" alt="Thermal frame with the camera circled">
+      <figcaption><b>Fig. 3b · Thermal frame at 145 s</b> (MLX90640, 32 × 24 px, 55° view), camera 20–30 cm away. Circle: the spot our local-contrast rule (R) held, <b>+4.7 °C</b> above its surroundings. The warm area at the bottom left is a hand; the rule ignores large or moving warm areas. Source: <code>data/thermal_runs/2026-11-03_camera_closeup</code>.</figcaption>
+    </figure>
+  </div>
+
+  <h2>Calibration summary</h2>
+  <p>Every threshold started as an estimate. These are the measurements that set or changed one. Anything not listed is still marked <b>UNCALIBRATED</b> in <code>config.h</code>.</p>
+  <table>
+    <tr><th style="width:20%">What</th><th style="width:43%">Measurement</th><th>What we changed</th></tr>
+    <tr><td>Antenna mount</td><td>Spy camera at ~3 m, 30 s each: antenna on the shell wall <b>−57 dBm</b> (SD 1.0 dB) vs taped to the board <b>−68 dBm</b> (SD 0.9 dB).</td><td>Antenna on the inside of the shell wall, ≥ 5–10 mm from copper and the hand: <b>~11 dB more signal</b>.</td></tr>
+    <tr><td>Distance model</td><td>Four distances, 1–5.5 m (Fig. 3a).</td><td>Fit −51 dBm at 1 m, n ≈ 1.2. The earlier −45 dBm came from an 8 dBi bench antenna, so the bar was rescaled.</td></tr>
+    <tr><td>Signal smoothing</td><td>A Tile heard every ~6 s: a plain time-based average showed a <b>10.5 dB</b> spread with one 29 dB jump.</td><td>Capped each update at half a step (α ≤ 0.5): spread <b>1.0 dB</b>, largest jump 2 dB.</td></tr>
+    <tr><td>Shared radio time</td><td>Wi-Fi frames heard on channel 6: <b>137.5/s</b> with the tracker scan off, <b>67/s</b> with it on.</td><td>The tracker scan costs half of Wi-Fi's listening time. Sweeps alternate the two instead of running both at full rate.</td></tr>
+    <tr><td>Channel favouring</td><td>Spy camera as target: <b>~6× more fresh readings</b> (29–30 vs 5 per 20 s) when the radio returns to its channel.</td><td>The locator gives its target's channel half the airtime. Test pass rule: count fresh readings, not just "heard".</td></tr>
+    <tr><td>Phone link cost</td><td>Beacons heard: 49.5/s unlinked vs 51.0/s linked (SD ~8.5).</td><td>An idle phone link costs Wi-Fi less than ~5% of listening time. No change needed.</td></tr>
+    <tr><td>Thermal smoothing</td><td>Averaging 1 s of frames: the rule held the camera in <b>45 frames instead of 19</b>, and the verdict fired in 16% of frames. The recording with no camera still gave <b>0</b>.</td><td>1 s mean, then a spot must persist in 2/3 of the last 1.5 s. A checkerboard filter rejects anything that moved.</td></tr>
+    <tr><td>Room spots</td><td>5 spots, spy camera streaming: <b>10 dB</b> spot-to-spot spread, <b>8 dB</b> body shadow, <b>3 dB</b> noise holding still.</td><td>The room map compares spots, and the user turns once at each spot.</td></tr>
+  </table>
+  <div class="foot"><span>STU1231_F26_P3_Sec4_Iris_05_EmpiricalSummary</span><span>3 / 4</span></div>
+</section>
+
+<!-- PAGE 4 ======================================================================= -->
+<section class="page">
+  <div class="runner"><span>Reliability, limits and data</span><span>Iris · Sec4</span></div>
+  <h2 style="margin-top:0">Reliability: one rule change ended the Bluetooth crash</h2>
+  <figure>
+    <img style="width:84%" src="figs/fig4_reliability.png" alt="Crash tests and free memory over the 57-minute session">
+    <figcaption><b>Fig. 4 · Left: how long each build ran</b> with the tracker scan and the phone link together (Alpha board, 4–6 Dec). Every run that hopped Wi-Fi channels while scanning and linked ended in a Bluetooth controller assert. <b>Right: free memory on the fixed build, 6 Dec</b>; shaded = phone linked, breaks = app sweeps. The flat stretch at 12–21 min is a USB logging stall (the board kept running). Minimum 52 kB. Source: <code>data/telemetry/20261206/alpha-2115.ndjson</code>.</figcaption>
+  </figure>
+  <p>The fix was a rule, not a tuning value. <b>The tracker scan never runs while a phone is linked.</b> When the app asks for a sweep, the board drops the link, scans for 90 s and reconnects. The phone shows this as one sweep, not a disconnect.</p>
+
+  <div class="box">
+    <h3>Why acknowledgements, not bytes, show a Wi-Fi 6 camera streaming</h3>
+    <table style="margin:2pt 0 0">
+      <tr><th>Spy camera, per second (14 Nov)</th><th>Empty frames sent</th><th>Data frames decoded</th><th>Acknowledgements to it</th></tr>
+      <tr><td>Live view</td><td class="num">20.8</td><td class="num">0</td><td class="num"><b>192</b> (35–384)</td></tr>
+      <tr><td>Idle</td><td class="num">0.47</td><td class="num">0</td><td class="num"><b>0.76</b></td></tr>
+    </table>
+    <p class="small" style="margin:4pt 0 0">The Blink camera sends Wi-Fi 4 video, so its bytes are visible (231 frames/s, ~256 kB/s live). An iPhone on the same hotspot looked similar (~25 empty frames/s), so the maker prefix and a fixed address are what separate a camera from a phone.</p>
+  </div>
+
+  <h2>What we have not shown yet</h2>
+  <ul>
+    <li><b>Detection rates are not yet population rates.</b> Fig. 1 is one or two runs per state, one room, two cameras and one pair of glasses. The fusion weights (0.15–0.95) are proposals, not fitted to measured precision.</li>
+    <li><b>Cellular GPS trackers are still an experiment.</b> A phone uploading next to the antenna raised the busy share of three 5G band n41 channels from 23–35% to 50–70%, while streaming video (download) showed nothing. Uncalibrated; a separate board, not part of Iris.</li>
+    <li><b>Not yet run:</b> look-alikes (a phone on 2.4 GHz next to a camera, the main false-alarm risk), the follow-check walk test across ≥ 3 places, "Confirm this camera" (torch rhythm) against a real camera, battery runtime, and the 6–8 person usability test.</li>
+  </ul>
+
+  <h2>Data behind this summary</h2>
+  <table>
+    <tr><th style="width:38%">Dataset</th><th>Contents</th></tr>
+    <tr><td><code>data/recordings/2026-11-30/</code> + <code>runs.csv</code></td><td>18 labelled 2-minute runs (cameras, glasses, baseline). Kept off GitHub because it holds other people's device addresses; a masked copy is in the archive.</td></tr>
+    <tr><td><code>data/thermal_runs/</code></td><td>Two thermal sessions (382 and 78 frames) with detections; masked. <code>make_figs.py</code> rebuilds Figs. 1–4.</td></tr>
+    <tr><td><code>data/telemetry/2026120{5,6,7}/</code></td><td>Board sessions (7 files, ~90 min, masked) and the Iris phone log export (123 leads, CSV + evidence PDF).</td></tr>
+    <tr><td><code>CHANGELOG.md</code>, <code>docs/TECH_REPORT.md</code></td><td>Every test above with date, method and result. Live dashboard: iris-phygital.vercel.app</td></tr>
+  </table>
+    <div class="foot"><span>STU1231_F26_P3_Sec4_Iris_05_EmpiricalSummary</span><span>4 / 4</span></div>
+</section>
+</body>
+</html>
