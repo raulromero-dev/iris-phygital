@@ -20,6 +20,10 @@ Each folder's README says what goes in it and where the material already is in t
 The [BOM and reimbursement index](07_Archive/06_BOM/README.md) links the submitted expense
 documents, purchase receipts and component inventory. The updated request totals $473.02.
 
+The [electronics assembly folder](07_Archive/03_Electronics_Power/) contains the
+Blender scene, GLB, render code, wiring CSV, six still views and two short animations;
+[its README](07_Archive/03_Electronics_Power/README.md) records dimensions and wiring differences.
+
 ## Build the 07 zip
 
     submission/make_archive.sh

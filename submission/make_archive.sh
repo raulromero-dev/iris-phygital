@@ -21,9 +21,9 @@ submission/sync_code_copies.sh --check
 
 # 1. Hand-curated content of 07_Archive (README, media, CAD, schematic, BOM, code copies ...). Each of
 #    the six folders' README is a to-do note for the team and is dropped, except the ones written for
-#    the archive itself, listed in KEEP_README (2026-12-12: 06_BOM's README is the expense list with
-#    links to the receipts). READMEs inside the code copies always stay.
-KEEP_README="06_BOM"
+#    the archive itself, listed in KEEP_README (2026-12-12: electronics assembly documentation and
+#    the BOM expense list). READMEs inside the code copies always stay.
+KEEP_README="03_Electronics_Power 06_BOM"
 cp -R submission/07_Archive/. "$STAGE/"
 for f in "$STAGE"/*/README.md; do
   case " $KEEP_README " in

@@ -5,6 +5,28 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+
+## 2026-12-12 · Raul (with Codex) · main · Haldzemo internal assembly exports
+
+Why: Raul requested the current Studio internals, editable render source and supporting pictures
+and videos in `submission/07_Archive/03_Electronics_Power/`, as files rather than a gallery page.
+- Added the exact restored Studio project JSON and active-layout GLB, an editable Blender scene,
+  a reproducible render script, six 1080p PNG views, two silent eight-second 1080p animations,
+  wiring CSV/resolved port metadata, source hashes and original CAD attribution.
+- Documented the 161 × 78 × 69 mm component envelope (79 mm wide including concept ledges),
+  the saved December 1 layout, approximate hub/thermal geometry and omitted cable clearance.
+- Preserved the Studio snapshot's hub channels 0–3 and documented their difference from the
+  current firmware's front/left/right/back channels 0/2/4/7. Firmware is unchanged.
+- Kept the electronics README in the 07 archive and linked the folder from the submission index.
+- Validation: checked source hashes, 15 part instances and 37 conductor mappings; Blender asserts
+  the imported millimetre scale/envelope. Reviewed all six views and decoded the image exports.
+  Both animations decode completely at 1920 × 1080, 24 fps, 192 frames each with no audio.
+  The archive build and integrity check pass; all 21 electronics files are included (97 MB ZIP).
+- Next person: reconcile the older Studio hub map with the wired prototype before using it as a
+  connection guide. The cloud sign-in service was unavailable; this export is the saved December 1
+  local layout, not a claim that unverified later cloud changes are included. Circuit schematic and
+  final power validation remain separate deliverables.
+
 ## 2026-12-12 · Raul (with Claude) · submission/bom-readme · 07 zip keeps the 06_BOM README
 
 Why: `make_archive.sh` dropped the README of every 07 folder, so the BOM's expense list (written into

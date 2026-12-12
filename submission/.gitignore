@@ -1,7 +1,11 @@
-# Big media stays out of git except the two submission videos explicitly approved for the repository.
+# Big media stays out of git except the explicitly approved submission films and assembly animations.
 *.mp4
 *.mov
 *.zip
 !03_Video/STU1231_F26_P3_Sec4_Iris_03_Video.mp4
 !06_WebWalkthrough/STU1231_F26_P3_Sec4_Iris_06_WebWalkthrough.mp4
+!07_Archive/03_Electronics_Power/videos/01_assembly_orbit.mp4
+!07_Archive/03_Electronics_Power/videos/02_exploded_layers.mp4
+07_Archive/03_Electronics_Power/source/*.blend1
+07_Archive/03_Electronics_Power/renders/preview.png
 out/

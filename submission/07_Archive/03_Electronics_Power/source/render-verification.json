@@ -1,0 +1,20 @@
+{
+  "studio_part_count": 15,
+  "physical_components": 11,
+  "concept_supports": 4,
+  "rendered_envelope_width_length_height_mm": [
+    79.0,
+    161.0,
+    69.0
+  ],
+  "components_without_supports_width_length_height_mm": [
+    78,
+    161,
+    69
+  ],
+  "blender_version": "5.2.2 LTS",
+  "source_glb_units": "millimetres",
+  "blender_units": "metres",
+  "cables": "not included in Studio GLB export; see connections.csv",
+  "exploded_offsets": "illustrative only"
+}

@@ -1,0 +1,20 @@
+{
+  "export_date": "2026-12-12",
+  "saved_layout_date": "2026-12-01",
+  "active_layout": "Raised haptics \u00b7 side hub \u00b7 70 mm",
+  "cloud_project": "https://phygitalstudio.app/projects/cloud-e2fd1c38-c037-4706-98c6-1fa552cf23c9?view=compact",
+  "local_project": "http://127.0.0.1:5179/projects/local-1509771b-b1ad-40eb-a5ea-884cc17833fe",
+  "export_method": "Phygital Studio UI: Export > Project file; Export > 3D assembly",
+  "source_units": "GLB numerical coordinates in millimetres; JSON coordinates X width, Y up, Z depth in millimetres",
+  "files": {
+    "haldzemo-project.json": "086dae526232f2e78cef9e7709fc44fb8d915425c98b97243a15d75af9374c3d",
+    "haldzemo-internals.glb": "c653b8eae31da7f35ac8993867ad90c577f50f8099781a7b1d6cf6730fa6c5b2"
+  },
+  "limitations": [
+    "Cloud sign-in unavailable; based on the saved December 1 layout.",
+    "Manufacturer-derived meshes and modeled planning geometry are mixed. See components-provenance.json.",
+    "Support ledges are concepts. Cables, fasteners, walls and assembly allowances are omitted from render geometry.",
+    "Hub proxy contains two rows of sockets; physical module has one.",
+    "Saved hub channel mapping differs from current firmware; see README."
+  ]
+}

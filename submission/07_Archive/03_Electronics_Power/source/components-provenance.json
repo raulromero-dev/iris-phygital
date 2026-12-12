@@ -1,0 +1,632 @@
+{
+  "items": [
+    {
+      "id": "expansion",
+      "position": [
+        0,
+        18,
+        -49
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        42,
+        10,
+        58
+      ],
+      "part": {
+        "id": "expansion",
+        "modelNote": "Carrier placements and footprint pads reused from Seeed’s Eagle v1.0 200824 board file. Component bodies and heights are modeled estimates; this is not a complete manufacturer 3D assembly.",
+        "name": "XIAO Expansion Board",
+        "short": "Expansion board",
+        "category": "Core",
+        "kind": "board",
+        "color": "#277e6b",
+        "owned": false,
+        "integrated": true,
+        "dimensions": [
+          42,
+          10,
+          58
+        ],
+        "confidence": "estimate",
+        "dimensionNote": "58 × 42 mm footprint and component height are provisional; project notes say ≈14 mm with XIAO. Measure the actual stack.",
+        "interface": "XIAO headers · Grove I²C · battery socket",
+        "quantity": 1,
+        "summary": "XIAO carrier with an OLED, button, buzzer, RTC, microSD and Grove sockets.",
+        "placement": "Keep the OLED visible, D1 button reachable and USB-C accessible. Ports and underside parts need clearance.",
+        "electrical": "Seeed specifies 5 V / 3.7 V LiPo operation and up to 460 mA charging. Verify your board revision and battery polarity.",
+        "sources": [
+          "expansion"
+        ],
+        "photo": "Reference model library · verify product revision",
+        "tags": [
+          "Carrier",
+          "Display",
+          "Power"
+        ]
+      }
+    },
+    {
+      "id": "xiao",
+      "position": [
+        0,
+        26.5,
+        -66
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        17.8,
+        7,
+        21
+      ],
+      "part": {
+        "id": "xiao",
+        "modelNote": "Seeed Studio manufacturer STEP, v2. CAD proportions are preserved and fitted inside the editable planning envelope; header height and bench revision still need checking.",
+        "name": "Seeed XIAO ESP32-S3",
+        "short": "XIAO ESP32-S3",
+        "category": "Core",
+        "kind": "chip",
+        "color": "#2b665e",
+        "owned": false,
+        "integrated": true,
+        "dimensions": [
+          17.8,
+          7,
+          21
+        ],
+        "confidence": "partial",
+        "dimensionNote": "21 × 17.8 mm footprint verified by Seeed; 7 mm mounted height is an estimate.",
+        "interface": "3.3 V logic · D4 SDA / D5 SCL · U.FL",
+        "quantity": 1,
+        "summary": "Compact ESP32-S3 controller with Wi-Fi, Bluetooth LE and an external antenna connector. Programmable with Arduino or ESP-IDF.",
+        "placement": "Mounted in the carrier headers. The assembly keeps this board attached when the carrier moves.",
+        "electrical": "ESP32-S3 is 2.4 GHz only. A dual-band antenna does not add 5 GHz reception. GPIOs are not a battery input.",
+        "sources": [
+          "xiao"
+        ],
+        "photo": "Reference model library · verify product revision",
+        "tags": [
+          "Controller",
+          "2.4 GHz",
+          "BLE"
+        ]
+      }
+    },
+    {
+      "id": "battery",
+      "position": [
+        0,
+        3,
+        44
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        55,
+        5,
+        73
+      ],
+      "part": {
+        "id": "battery",
+        "name": "505573 LiPo · 2500 mAh",
+        "short": "2500 mAh LiPo",
+        "category": "Core",
+        "kind": "battery",
+        "color": "#dbc583",
+        "owned": false,
+        "integrated": false,
+        "dimensions": [
+          55,
+          5,
+          73
+        ],
+        "confidence": "estimate",
+        "dimensionNote": "55 × 73 × 5 mm inferred from 505573 code, NOT measured. Protection board, pouch seams, swelling allowance and wires add space.",
+        "interface": "1S · 3.7 V nominal / 4.2 V full · JST-PH 2.0",
+        "quantity": 1,
+        "summary": "Protected 1-cell 3.7 V LiPo reference envelope. Confirm capacity, dimensions, connector and polarity for the exact purchased pack.",
+        "placement": "Leave room for the pouch, strain relief and insulation. Do not compress or puncture the cell with screws or PCB pins.",
+        "electrical": "Confirm polarity with a meter and select one documented charging path. Do not feed the raw cell into a 3.3 V GPIO or rail.",
+        "sources": [
+          "expansion",
+          "xiao"
+        ],
+        "photo": "Reference model library · verify product revision",
+        "price": 11.99,
+        "tags": [
+          "Power",
+          "Polarity check"
+        ]
+      }
+    },
+    {
+      "id": "thermal",
+      "position": [
+        15,
+        57.5,
+        -70
+      ],
+      "rotation": [
+        -90,
+        0,
+        0
+      ],
+      "dimensions": [
+        22,
+        18,
+        24
+      ],
+      "part": {
+        "id": "thermal",
+        "modelNote": "Reuses Melexis’s 55° MLX90640 sensor STEP. The seller-specific PCB and connector are custom estimates; the sensor CAD does not verify the breakout.",
+        "name": "MLX90640-D55 thermal camera",
+        "short": "Thermal camera",
+        "category": "Core",
+        "kind": "camera",
+        "color": "#393d46",
+        "owned": false,
+        "integrated": true,
+        "dimensions": [
+          22,
+          18,
+          24
+        ],
+        "confidence": "estimate",
+        "dimensionNote": "22 × 24 × 18 mm is a visual placeholder for the seller breakout. Measure PCB, lens, connector and mounting holes.",
+        "interface": "I²C · address 0x33 · D4 / D5",
+        "quantity": 1,
+        "summary": "MLX90640 32 × 24 thermal array breakout. Sensor CAD is reused; seller-specific PCB dimensions remain provisional.",
+        "placement": "Aim through an open aperture. Ordinary glass and most plastics block long-wave IR. Separate from warm electronics.",
+        "electrical": "Bare MLX90640 uses 3.3 V. Verify the breakout regulator and I²C pull-up rail before connecting a Grove supply.",
+        "sources": [
+          "thermal"
+        ],
+        "photo": "Reference model library · verify product revision",
+        "price": 66.3,
+        "tags": [
+          "Thermal",
+          "I²C",
+          "55° listing"
+        ]
+      }
+    },
+    {
+      "id": "haptic-hub",
+      "position": [
+        -33,
+        22,
+        27
+      ],
+      "rotation": [
+        -90,
+        0,
+        -90
+      ],
+      "dimensions": [
+        82,
+        10,
+        22
+      ],
+      "part": {
+        "category": "Candidate",
+        "kind": "board",
+        "color": "#333333",
+        "owned": false,
+        "integrated": false,
+        "quantity": 1,
+        "sources": [],
+        "tags": [
+          "To source"
+        ],
+        "confidence": "estimate",
+        "photo": "Reference model library · verify product revision",
+        "placement": "Place behind an enclosure opening. Check mounting holes, cable bend and lid clearance.",
+        "electrical": "Use 3.3 V with this carrier. TCA9548A switches SDA/SCL, not motor power. Enable one motor channel at a time. Four modules can demand 3 W combined; the carrier rail has not been approved for this load.",
+        "id": "haptic-hub",
+        "modelId": "grove-mux",
+        "name": "Grove 8 Channel I²C Hub · TCA9548A · 103020293",
+        "short": "Haptic I²C hub",
+        "dimensions": [
+          82,
+          10,
+          22
+        ],
+        "interface": "Grove upstream + 8 isolated I²C branches · 0x70",
+        "dimensionNote": "82 × 22 × 10 mm provisional envelope. Manufacturer mechanical drawing unavailable; measure before enclosure approval. Starts outside the case for a fit study.",
+        "modelNote": "Custom Blender proxy; socket count and channel labels follow Seeed documentation, all mechanical dimensions are provisional.",
+        "summary": "One upstream Grove cable from the carrier, then four Grove cables on CH0–CH3 to independently address the four 0x5A haptic modules.",
+        "links": [
+          [
+            "Seeed · TCA9548A hub 103020293",
+            "https://www.seeedstudio.com/Grove-8-Channel-I2C-Hub-TCA9548A-p-4398.html"
+          ],
+          [
+            "Manufacturer wiring guide",
+            "https://wiki.seeedstudio.com/Grove-8-Channel-I2C-Multiplexer-I2C-Hub-TCA9548A/"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grove-haptic-1",
+      "position": [
+        -13,
+        57.5,
+        -50
+      ],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "dimensions": [
+        42,
+        10,
+        24
+      ],
+      "part": {
+        "category": "Candidate",
+        "kind": "board",
+        "color": "#333333",
+        "owned": false,
+        "integrated": false,
+        "quantity": 1,
+        "sources": [],
+        "tags": [
+          "To source"
+        ],
+        "confidence": "partial",
+        "photo": "Reference model library · verify product revision",
+        "placement": "Place behind an enclosure opening. Check mounting holes, cable bend and lid clearance.",
+        "electrical": "3.3–5 V, 100 kHz I²C, fixed 0x5A, maximum 750 mW per manufacturer. Four modules require separate multiplexer channels and a reviewed supply budget.",
+        "id": "grove-haptic-1",
+        "modelId": "grove-haptic",
+        "name": "Grove Haptic Motor 1 · 105020011",
+        "short": "Plug-in motor 1",
+        "dimensions": [
+          42,
+          10,
+          24
+        ],
+        "address": "0x5A",
+        "interface": "DRV2605L + attached motor · Grove I²C",
+        "dimensionNote": "Seeed Eagle PCB is nominally 40 × 20 mm with edge tabs. Planner reserves 42 × 24 × 10 mm; height and full assembled envelope need measurement.",
+        "modelNote": "Reuses Seeed’s Eagle component origins for connector, DRV2605L, motor and passives. Package bodies/heights are Blender proxies, not manufacturer 3D CAD.",
+        "summary": "Complete motor-and-driver module with an installed Grove socket. Plug a standard four-wire Grove cable into the multiplexer; no loose motor leads or soldering.",
+        "links": [
+          [
+            "Seeed · Grove Haptic Motor 105020011",
+            "https://www.seeedstudio.com/Grove-Haptic-Motor-p-2546.html"
+          ],
+          [
+            "Wiring, power & Eagle CAD",
+            "https://wiki.seeedstudio.com/Grove-Haptic_Motor/"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grove-haptic-2",
+      "position": [
+        18,
+        42.5,
+        25
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "dimensions": [
+        42,
+        10,
+        24
+      ],
+      "part": {
+        "category": "Candidate",
+        "kind": "board",
+        "color": "#333333",
+        "owned": false,
+        "integrated": false,
+        "quantity": 1,
+        "sources": [],
+        "tags": [
+          "To source"
+        ],
+        "confidence": "partial",
+        "photo": "Reference model library · verify product revision",
+        "placement": "Place behind an enclosure opening. Check mounting holes, cable bend and lid clearance.",
+        "electrical": "3.3–5 V, 100 kHz I²C, fixed 0x5A, maximum 750 mW per manufacturer. Four modules require separate multiplexer channels and a reviewed supply budget.",
+        "id": "grove-haptic-2",
+        "modelId": "grove-haptic",
+        "name": "Grove Haptic Motor 2 · 105020011",
+        "short": "Plug-in motor 2",
+        "dimensions": [
+          42,
+          10,
+          24
+        ],
+        "address": "0x5A",
+        "interface": "DRV2605L + attached motor · Grove I²C",
+        "dimensionNote": "Seeed Eagle PCB is nominally 40 × 20 mm with edge tabs. Planner reserves 42 × 24 × 10 mm; height and full assembled envelope need measurement.",
+        "modelNote": "Reuses Seeed’s Eagle component origins for connector, DRV2605L, motor and passives. Package bodies/heights are Blender proxies, not manufacturer 3D CAD.",
+        "summary": "Complete motor-and-driver module with an installed Grove socket. Plug a standard four-wire Grove cable into the multiplexer; no loose motor leads or soldering.",
+        "links": [
+          [
+            "Seeed · Grove Haptic Motor 105020011",
+            "https://www.seeedstudio.com/Grove-Haptic-Motor-p-2546.html"
+          ],
+          [
+            "Wiring, power & Eagle CAD",
+            "https://wiki.seeedstudio.com/Grove-Haptic_Motor/"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grove-haptic-3",
+      "position": [
+        0,
+        42.5,
+        58
+      ],
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "dimensions": [
+        42,
+        10,
+        24
+      ],
+      "part": {
+        "category": "Candidate",
+        "kind": "board",
+        "color": "#333333",
+        "owned": false,
+        "integrated": false,
+        "quantity": 1,
+        "sources": [],
+        "tags": [
+          "To source"
+        ],
+        "confidence": "partial",
+        "photo": "Reference model library · verify product revision",
+        "placement": "Place behind an enclosure opening. Check mounting holes, cable bend and lid clearance.",
+        "electrical": "3.3–5 V, 100 kHz I²C, fixed 0x5A, maximum 750 mW per manufacturer. Four modules require separate multiplexer channels and a reviewed supply budget.",
+        "id": "grove-haptic-3",
+        "modelId": "grove-haptic",
+        "name": "Grove Haptic Motor 3 · 105020011",
+        "short": "Plug-in motor 3",
+        "dimensions": [
+          42,
+          10,
+          24
+        ],
+        "address": "0x5A",
+        "interface": "DRV2605L + attached motor · Grove I²C",
+        "dimensionNote": "Seeed Eagle PCB is nominally 40 × 20 mm with edge tabs. Planner reserves 42 × 24 × 10 mm; height and full assembled envelope need measurement.",
+        "modelNote": "Reuses Seeed’s Eagle component origins for connector, DRV2605L, motor and passives. Package bodies/heights are Blender proxies, not manufacturer 3D CAD.",
+        "summary": "Complete motor-and-driver module with an installed Grove socket. Plug a standard four-wire Grove cable into the multiplexer; no loose motor leads or soldering.",
+        "links": [
+          [
+            "Seeed · Grove Haptic Motor 105020011",
+            "https://www.seeedstudio.com/Grove-Haptic-Motor-p-2546.html"
+          ],
+          [
+            "Wiring, power & Eagle CAD",
+            "https://wiki.seeedstudio.com/Grove-Haptic_Motor/"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "grove-haptic-4",
+      "position": [
+        -18,
+        42.5,
+        0
+      ],
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "dimensions": [
+        42,
+        10,
+        24
+      ],
+      "part": {
+        "category": "Candidate",
+        "kind": "board",
+        "color": "#333333",
+        "owned": false,
+        "integrated": false,
+        "quantity": 1,
+        "sources": [],
+        "tags": [
+          "To source"
+        ],
+        "confidence": "partial",
+        "photo": "Reference model library · verify product revision",
+        "placement": "Place behind an enclosure opening. Check mounting holes, cable bend and lid clearance.",
+        "electrical": "3.3–5 V, 100 kHz I²C, fixed 0x5A, maximum 750 mW per manufacturer. Four modules require separate multiplexer channels and a reviewed supply budget.",
+        "id": "grove-haptic-4",
+        "modelId": "grove-haptic",
+        "name": "Grove Haptic Motor 4 · 105020011",
+        "short": "Plug-in motor 4",
+        "dimensions": [
+          42,
+          10,
+          24
+        ],
+        "address": "0x5A",
+        "interface": "DRV2605L + attached motor · Grove I²C",
+        "dimensionNote": "Seeed Eagle PCB is nominally 40 × 20 mm with edge tabs. Planner reserves 42 × 24 × 10 mm; height and full assembled envelope need measurement.",
+        "modelNote": "Reuses Seeed’s Eagle component origins for connector, DRV2605L, motor and passives. Package bodies/heights are Blender proxies, not manufacturer 3D CAD.",
+        "summary": "Complete motor-and-driver module with an installed Grove socket. Plug a standard four-wire Grove cable into the multiplexer; no loose motor leads or soldering.",
+        "links": [
+          [
+            "Seeed · Grove Haptic Motor 105020011",
+            "https://www.seeedstudio.com/Grove-Haptic-Motor-p-2546.html"
+          ],
+          [
+            "Wiring, power & Eagle CAD",
+            "https://wiki.seeedstudio.com/Grove-Haptic_Motor/"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28",
+      "position": [
+        0,
+        7.64,
+        -37.5
+      ],
+      "rotation": [
+        0,
+        0,
+        180
+      ],
+      "dimensions": [
+        50,
+        14.28,
+        86
+      ],
+      "part": {
+        "id": "lcd-haldzemo-28",
+        "name": "Haldzemo 2.8″ IPS capacitive LCD · B0G8Z6NS9B",
+        "short": "Haldzemo 2.8″ LCD",
+        "category": "Candidate",
+        "kind": "screen",
+        "color": "#202724",
+        "owned": false,
+        "integrated": false,
+        "quantity": 1,
+        "sources": [],
+        "dimensions": [
+          50,
+          14.28,
+          86
+        ],
+        "confidence": "listing",
+        "interface": "240 × 320 · ILI9341V SPI + FT6336G I²C touch",
+        "summary": "Standalone screen with an installed 14-pin male header. Individual female-to-male jumpers connect it to the XIAO carrier. No ESP32 is included.",
+        "dimensionNote": "Seller envelope: 50 × 86 × 14.28 mm including rear pins. Glass 50 × 69.20 mm, active area 43.60 × 58.05 mm. Female housings and bends need extra space; measure the delivered revision.",
+        "modelNote": "Blender reconstruction from exact-SKU front/rear seller photos. Envelope and 2.54 mm pitch follow the listing; component positions, heights, hole centres and connector bodies are approximations. No matching manufacturer CAD was located.",
+        "placement": "Rear male pins project down from the short PCB edge. Reserve about 10 mm below the header base for the female housing and more space for the wire bend. Keep the carrier outer female sockets accessible.",
+        "electrical": "User-reported working wiring, November 19: VCC → 5V/VBUS, LCD_RS/DC → D9, CTP_INT disconnected; FT6336G is polled. VBUS needs USB or a verified regulated 5 V source; the LiPo connection alone does not establish a 5 V supply. Never connect the cell directly to VCC. Check touch SDA/SCL pull-up levels at 5 V supply before treating the 3.3 V ESP32 bus as electrically verified. Remove both microSD cards and keep UART unused; verify total current.",
+        "photo": "Reference model library · verify product revision",
+        "tags": [
+          "SPI display",
+          "Capacitive touch",
+          "Installed male header"
+        ],
+        "links": [
+          [
+            "Amazon · exact Haldzemo screen",
+            "https://www.amazon.com/dp/B0G8Z6NS9B"
+          ],
+          [
+            "Amazon · 10 cm jumper assortment (choose female-to-male)",
+            "https://www.amazon.com/dp/B0BTT31CBC"
+          ]
+        ],
+        "purchaseLinks": [
+          [
+            "Amazon · Haldzemo 2.8″ LCD",
+            "https://www.amazon.com/dp/B0G8Z6NS9B"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "custom-60d523e9-a07a-42ab-b2bd-7e2b560d889b",
+      "position": [
+        -38,
+        20,
+        -44
+      ],
+      "rotation": [
+        0,
+        0,
+        90
+      ],
+      "dimensions": [
+        27,
+        0.2,
+        25
+      ],
+      "part": {
+        "model": null,
+        "id": "custom-60d523e9-a07a-42ab-b2bd-7e2b560d889b",
+        "name": "Taoglas FXP70.07.0053A · small flex antenna",
+        "short": "Taoglas FXP70.07.0053A · small flex antenna",
+        "dimensions": [
+          27,
+          0.2,
+          25
+        ],
+        "owned": true,
+        "category": "Custom",
+        "kind": "antenna",
+        "color": "#124567",
+        "confidence": "estimate",
+        "dimensionNote": "User-entered envelope. Verify measurements, protrusions and tolerances.",
+        "interface": "2.4 GHz · integral 53 mm coax · IPEX MHF I / U.FL; exact patch outline is a planning proxy",
+        "summary": "Custom component. Electrical compatibility has not been assessed.",
+        "placement": "Check mounting, connector access and clearance.",
+        "electrical": "Review voltage, pin allocation and firmware before wiring.",
+        "sources": [],
+        "photo": "User-added component",
+        "modelNote": "Parametric planning envelope; not manufacturer CAD.",
+        "links": [],
+        "purchaseLinks": [
+          [
+            "View product",
+            "https://www.taoglas.com/datasheets/FXP70.07.0053A.pdf"
+          ]
+        ],
+        "procurementLabel": "Buy",
+        "procurementLinks": [],
+        "quantity": 1,
+        "ports": [
+          {
+            "id": "pda21a129-2d02-4bf3-8249-e35aa8ec5cd6",
+            "label": "RF feed · integral 53 mm coax",
+            "signal": "rf",
+            "group": "Integral 1.13 mm coax to IPEX MHF I / U.FL",
+            "anchor": [
+              0,
+              0,
+              -1
+            ],
+            "rail": "unknown"
+          }
+        ],
+        "tags": [
+          "Custom"
+        ]
+      }
+    }
+  ],
+  "enclosure": [
+    79,
+    70,
+    161
+  ]
+}

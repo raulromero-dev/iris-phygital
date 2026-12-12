@@ -1,0 +1,1466 @@
+{
+  "description": "Resolved port metadata from Phygital Studio. Routing anchors are approximate, not manufacturing dimensions.",
+  "connections": [
+    {
+      "id": "lcd-haldzemo-28-vcc",
+      "from": "lcd-haldzemo-28:vcc",
+      "to": "expansion:h-5v",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#c23c32",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "vcc",
+        "label": "1 · VCC · 5 V supply",
+        "signal": "power",
+        "rail": "5",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          -0.6604000000000001,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:vcc"
+      },
+      "toPort": {
+        "id": "h-5v",
+        "label": "5V / VBUS",
+        "signal": "power",
+        "group": "Exposed J11 right · contact 1",
+        "anchor": [
+          0.49647058823529416,
+          0.45,
+          -0.8992758620689656
+        ],
+        "rail": "5",
+        "net": "5v",
+        "part": "expansion",
+        "ref": "expansion:h-5v"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-gnd",
+      "from": "lcd-haldzemo-28:gnd",
+      "to": "expansion:h-gnd",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#303030",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "gnd",
+        "label": "2 · GND",
+        "signal": "ground",
+        "rail": "0",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          -0.5588000000000001,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:gnd"
+      },
+      "toPort": {
+        "id": "h-gnd",
+        "label": "GND",
+        "signal": "ground",
+        "group": "Exposed J11 right · contact 2",
+        "anchor": [
+          0.49647058823529416,
+          0.45,
+          -0.8116896551724139
+        ],
+        "rail": "0",
+        "net": "gnd",
+        "part": "expansion",
+        "ref": "expansion:h-gnd"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-cs",
+      "from": "lcd-haldzemo-28:cs",
+      "to": "expansion:h-d0",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#367996",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "cs",
+        "label": "3 · LCD_CS",
+        "signal": "gpio",
+        "rail": "3.3",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          -0.4572,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:cs"
+      },
+      "toPort": {
+        "id": "h-d0",
+        "label": "D0 / GPIO1",
+        "signal": "gpio",
+        "group": "Exposed J10 left · contact 1",
+        "anchor": [
+          -0.4917647058823529,
+          0.45,
+          -0.8992758620689656
+        ],
+        "rail": "3.3",
+        "net": "d0",
+        "part": "expansion",
+        "ref": "expansion:h-d0"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-rst",
+      "from": "lcd-haldzemo-28:rst",
+      "to": "expansion:h-d6",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#7a6a9a",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "rst",
+        "label": "4 · LCD_RST",
+        "signal": "gpio",
+        "rail": "3.3",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          -0.3556,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:rst"
+      },
+      "toPort": {
+        "id": "h-d6",
+        "label": "D6 / GPIO43",
+        "signal": "tx",
+        "group": "Exposed J10 left · contact 7",
+        "anchor": [
+          -0.4917647058823529,
+          0.45,
+          -0.37375862068965515
+        ],
+        "rail": "3.3",
+        "net": "d6",
+        "part": "expansion",
+        "ref": "expansion:h-d6"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-dc",
+      "from": "lcd-haldzemo-28:dc",
+      "to": "expansion:h-d9",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#b49b42",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "dc",
+        "label": "5 · LCD_RS / DC",
+        "signal": "gpio",
+        "rail": "3.3",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          -0.254,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:dc"
+      },
+      "toPort": {
+        "id": "h-d9",
+        "label": "D9 / GPIO8",
+        "signal": "gpio",
+        "group": "Exposed J11 right · contact 5",
+        "anchor": [
+          0.49647058823529416,
+          0.45,
+          -0.5489310344827586
+        ],
+        "rail": "3.3",
+        "net": "d9",
+        "part": "expansion",
+        "ref": "expansion:h-d9"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-mosi",
+      "from": "lcd-haldzemo-28:mosi",
+      "to": "expansion:h-d10",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#e3e0cf",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "mosi",
+        "label": "6 · SDI / MOSI",
+        "signal": "gpio",
+        "rail": "3.3",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          -0.1524,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:mosi"
+      },
+      "toPort": {
+        "id": "h-d10",
+        "label": "D10 / GPIO9",
+        "signal": "gpio",
+        "group": "Exposed J11 right · contact 4",
+        "anchor": [
+          0.49647058823529416,
+          0.45,
+          -0.6365172413793103
+        ],
+        "rail": "3.3",
+        "net": "d10",
+        "part": "expansion",
+        "ref": "expansion:h-d10"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-sclk",
+      "from": "lcd-haldzemo-28:sclk",
+      "to": "expansion:h-d8",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#367996",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "sclk",
+        "label": "7 · SCK",
+        "signal": "gpio",
+        "rail": "3.3",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          -0.0508,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:sclk"
+      },
+      "toPort": {
+        "id": "h-d8",
+        "label": "D8 / GPIO7",
+        "signal": "gpio",
+        "group": "Exposed J11 right · contact 6",
+        "anchor": [
+          0.49647058823529416,
+          0.45,
+          -0.4613448275862069
+        ],
+        "rail": "3.3",
+        "net": "d8",
+        "part": "expansion",
+        "ref": "expansion:h-d8"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-tp-scl",
+      "from": "lcd-haldzemo-28:tp-scl",
+      "to": "expansion:h-d5",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#7a6a9a",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "tp-scl",
+        "label": "10 · CTP_SCL",
+        "signal": "scl",
+        "rail": "3.3",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          0.254,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:tp-scl"
+      },
+      "toPort": {
+        "id": "h-d5",
+        "label": "D5 / GPIO6 · SCL",
+        "signal": "scl",
+        "group": "Exposed J10 left · contact 6",
+        "anchor": [
+          -0.4917647058823529,
+          0.45,
+          -0.4613448275862069
+        ],
+        "rail": "3.3",
+        "net": "d5",
+        "part": "expansion",
+        "ref": "expansion:h-d5"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-tp-rst",
+      "from": "lcd-haldzemo-28:tp-rst",
+      "to": "expansion:h-d7",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#b49b42",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "tp-rst",
+        "label": "11 · CTP_RST",
+        "signal": "gpio",
+        "rail": "3.3",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          0.3556,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:tp-rst"
+      },
+      "toPort": {
+        "id": "h-d7",
+        "label": "D7 / GPIO44",
+        "signal": "rx",
+        "group": "Exposed J11 right · contact 7",
+        "anchor": [
+          0.49647058823529416,
+          0.45,
+          -0.37375862068965515
+        ],
+        "rail": "3.3",
+        "net": "d7",
+        "part": "expansion",
+        "ref": "expansion:h-d7"
+      }
+    },
+    {
+      "id": "lcd-haldzemo-28-tp-sda",
+      "from": "lcd-haldzemo-28:tp-sda",
+      "to": "expansion:h-d4",
+      "type": "2.54 mm female → male jumper",
+      "bundle": "Haldzemo · female-to-male jumpers",
+      "length": 100,
+      "color": "#e3e0cf",
+      "status": "Planned",
+      "note": "User-reported physical harness, 2026-11-19: 5V/VBUS supply; DC on D9; touch polled, no interrupt. Verify 5 V source and touch-bus pull-up levels. Individual 2.54 mm female end → screen rear male pin; male end → carrier outer female socket. 100 mm nominal wire length, housings additional; measure the routed path. Colors are illustrative, not pin identification.  Disable/remove both microSD cards and keep UART unused. LED, MISO, CTP_INT and SD_CS stay open; touch needs separate FT6336G firmware. Verify delivered labels and continuity.",
+      "fromPort": {
+        "id": "tp-sda",
+        "label": "12 · CTP_SDA",
+        "signal": "sda",
+        "rail": "3.3",
+        "group": "Rear P3 · 2.54 mm male header",
+        "anchor": [
+          0.4572,
+          -0.21008403361344538,
+          0.944186046511628
+        ],
+        "part": "lcd-haldzemo-28",
+        "ref": "lcd-haldzemo-28:tp-sda"
+      },
+      "toPort": {
+        "id": "h-d4",
+        "label": "D4 / GPIO5 · SDA",
+        "signal": "sda",
+        "group": "Exposed J10 left · contact 5",
+        "anchor": [
+          -0.4917647058823529,
+          0.45,
+          -0.5489310344827586
+        ],
+        "rail": "3.3",
+        "net": "d4",
+        "part": "expansion",
+        "ref": "expansion:h-d4"
+      }
+    },
+    {
+      "id": "haldzemo-thermal-scl",
+      "from": "expansion:i2c1-scl",
+      "to": "thermal:scl",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · thermal harness",
+      "length": 150,
+      "color": "#c2a81f",
+      "status": "Planned",
+      "note": "Carrier Grove I²C → four-wire thermal breakout cable. Match SDA/SCL, 3.3 V and GND; confirm seller-side housing and pin order. Keep the lens open and verify pull-ups.",
+      "fromPort": {
+        "id": "i2c1-scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Grove I²C 1 · J1",
+        "anchor": [
+          0.5905882352941175,
+          0.45,
+          0.29655172413793107
+        ],
+        "rail": null,
+        "net": "d5",
+        "part": "expansion",
+        "ref": "expansion:i2c1-scl"
+      },
+      "toPort": {
+        "id": "scl",
+        "label": "SCL",
+        "signal": "scl",
+        "group": "Breakout · physical pin order unverified",
+        "anchor": [
+          0.21,
+          -0.4,
+          0.7
+        ],
+        "rail": null,
+        "part": "thermal",
+        "ref": "thermal:scl"
+      }
+    },
+    {
+      "id": "haldzemo-thermal-sda",
+      "from": "expansion:i2c1-sda",
+      "to": "thermal:sda",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · thermal harness",
+      "length": 150,
+      "color": "#dddddd",
+      "status": "Planned",
+      "note": "Carrier Grove I²C → four-wire thermal breakout cable. Match SDA/SCL, 3.3 V and GND; confirm seller-side housing and pin order. Keep the lens open and verify pull-ups.",
+      "fromPort": {
+        "id": "i2c1-sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Grove I²C 1 · J1",
+        "anchor": [
+          0.5905882352941175,
+          0.45,
+          0.3655172413793104
+        ],
+        "rail": null,
+        "net": "d4",
+        "part": "expansion",
+        "ref": "expansion:i2c1-sda"
+      },
+      "toPort": {
+        "id": "sda",
+        "label": "SDA",
+        "signal": "sda",
+        "group": "Breakout · physical pin order unverified",
+        "anchor": [
+          0.02999999999999997,
+          -0.4,
+          0.7
+        ],
+        "rail": null,
+        "part": "thermal",
+        "ref": "thermal:sda"
+      }
+    },
+    {
+      "id": "haldzemo-thermal-vcc",
+      "from": "expansion:i2c1-vcc",
+      "to": "thermal:vcc",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · thermal harness",
+      "length": 150,
+      "color": "#bd3030",
+      "status": "Planned",
+      "note": "Carrier Grove I²C → four-wire thermal breakout cable. Match SDA/SCL, 3.3 V and GND; confirm seller-side housing and pin order. Keep the lens open and verify pull-ups.",
+      "fromPort": {
+        "id": "i2c1-vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Grove I²C 1 · J1",
+        "anchor": [
+          0.5905882352941175,
+          0.45,
+          0.4344827586206897
+        ],
+        "rail": "3.3",
+        "net": "3v3",
+        "part": "expansion",
+        "ref": "expansion:i2c1-vcc"
+      },
+      "toPort": {
+        "id": "vcc",
+        "label": "VCC · verify rail",
+        "signal": "power",
+        "group": "Breakout · physical pin order unverified",
+        "anchor": [
+          0.39,
+          -0.4,
+          0.7
+        ],
+        "rail": "unknown",
+        "part": "thermal",
+        "ref": "thermal:vcc"
+      }
+    },
+    {
+      "id": "haldzemo-thermal-gnd",
+      "from": "expansion:i2c1-gnd",
+      "to": "thermal:gnd",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · thermal harness",
+      "length": 150,
+      "color": "#333333",
+      "status": "Planned",
+      "note": "Carrier Grove I²C → four-wire thermal breakout cable. Match SDA/SCL, 3.3 V and GND; confirm seller-side housing and pin order. Keep the lens open and verify pull-ups.",
+      "fromPort": {
+        "id": "i2c1-gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Grove I²C 1 · J1",
+        "anchor": [
+          0.5905882352941175,
+          0.45,
+          0.503448275862069
+        ],
+        "rail": "0",
+        "net": "gnd",
+        "part": "expansion",
+        "ref": "expansion:i2c1-gnd"
+      },
+      "toPort": {
+        "id": "gnd",
+        "label": "GND",
+        "signal": "ground",
+        "group": "Breakout · physical pin order unverified",
+        "anchor": [
+          0.5700000000000001,
+          -0.4,
+          0.7
+        ],
+        "rail": "0",
+        "part": "thermal",
+        "ref": "thermal:gnd"
+      }
+    },
+    {
+      "id": "haldzemo-hub-scl",
+      "from": "expansion:i2c2-scl",
+      "to": "haptic-hub:up-scl",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · hub uplink",
+      "length": 150,
+      "color": "#c2a81f",
+      "status": "Planned",
+      "note": "Keyed 4-pin Grove cable. TCA9548A 0x70 upstream on shared I²C. 3.3 V power is a proposed path; combined current is not approved.",
+      "fromPort": {
+        "id": "i2c2-scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Grove I²C 2 · J4",
+        "anchor": [
+          0.5905882352941175,
+          0.45,
+          -0.10344827586206896
+        ],
+        "rail": null,
+        "net": "d5",
+        "part": "expansion",
+        "ref": "expansion:i2c2-scl"
+      },
+      "toPort": {
+        "id": "up-scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Upstream · 0x70",
+        "anchor": [
+          -0.8875,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:up-scl"
+      }
+    },
+    {
+      "id": "haldzemo-hub-sda",
+      "from": "expansion:i2c2-sda",
+      "to": "haptic-hub:up-sda",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · hub uplink",
+      "length": 150,
+      "color": "#dddddd",
+      "status": "Planned",
+      "note": "Keyed 4-pin Grove cable. TCA9548A 0x70 upstream on shared I²C. 3.3 V power is a proposed path; combined current is not approved.",
+      "fromPort": {
+        "id": "i2c2-sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Grove I²C 2 · J4",
+        "anchor": [
+          0.5905882352941175,
+          0.45,
+          -0.034482758620689655
+        ],
+        "rail": null,
+        "net": "d4",
+        "part": "expansion",
+        "ref": "expansion:i2c2-sda"
+      },
+      "toPort": {
+        "id": "up-sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Upstream · 0x70",
+        "anchor": [
+          -0.8424999999999999,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:up-sda"
+      }
+    },
+    {
+      "id": "haldzemo-hub-vcc",
+      "from": "expansion:i2c2-vcc",
+      "to": "haptic-hub:up-vcc",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · hub uplink",
+      "length": 150,
+      "color": "#bd3030",
+      "status": "Planned",
+      "note": "Keyed 4-pin Grove cable. TCA9548A 0x70 upstream on shared I²C. 3.3 V power is a proposed path; combined current is not approved.",
+      "fromPort": {
+        "id": "i2c2-vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Grove I²C 2 · J4",
+        "anchor": [
+          0.5905882352941175,
+          0.45,
+          0.034482758620689655
+        ],
+        "rail": "3.3",
+        "net": "3v3",
+        "part": "expansion",
+        "ref": "expansion:i2c2-vcc"
+      },
+      "toPort": {
+        "id": "up-vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Upstream · 0x70",
+        "anchor": [
+          -0.7975,
+          0.2,
+          0
+        ],
+        "rail": "3.3",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:up-vcc"
+      }
+    },
+    {
+      "id": "haldzemo-hub-gnd",
+      "from": "expansion:i2c2-gnd",
+      "to": "haptic-hub:up-gnd",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · hub uplink",
+      "length": 150,
+      "color": "#333333",
+      "status": "Planned",
+      "note": "Keyed 4-pin Grove cable. TCA9548A 0x70 upstream on shared I²C. 3.3 V power is a proposed path; combined current is not approved.",
+      "fromPort": {
+        "id": "i2c2-gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Grove I²C 2 · J4",
+        "anchor": [
+          0.5905882352941175,
+          0.45,
+          0.10344827586206896
+        ],
+        "rail": "0",
+        "net": "gnd",
+        "part": "expansion",
+        "ref": "expansion:i2c2-gnd"
+      },
+      "toPort": {
+        "id": "up-gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Upstream · 0x70",
+        "anchor": [
+          -0.7525,
+          0.2,
+          0
+        ],
+        "rail": "0",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:up-gnd"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-0-scl",
+      "from": "haptic-hub:ch0-scl",
+      "to": "grove-haptic-1:scl",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 1 / CH0",
+      "length": 200,
+      "color": "#c2a81f",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch0-scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Channel 0 · isolated I²C",
+        "anchor": [
+          -0.5675,
+          0.2,
+          -0.65
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch0-scl"
+      },
+      "toPort": {
+        "id": "scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.6675,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "grove-haptic-1",
+        "ref": "grove-haptic-1:scl"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-0-sda",
+      "from": "haptic-hub:ch0-sda",
+      "to": "grove-haptic-1:sda",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 1 / CH0",
+      "length": 200,
+      "color": "#dddddd",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch0-sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Channel 0 · isolated I²C",
+        "anchor": [
+          -0.5225,
+          0.2,
+          -0.65
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch0-sda"
+      },
+      "toPort": {
+        "id": "sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.6224999999999999,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "grove-haptic-1",
+        "ref": "grove-haptic-1:sda"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-0-vcc",
+      "from": "haptic-hub:ch0-vcc",
+      "to": "grove-haptic-1:vcc",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 1 / CH0",
+      "length": 200,
+      "color": "#bd3030",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch0-vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Channel 0 · isolated I²C",
+        "anchor": [
+          -0.4775,
+          0.2,
+          -0.65
+        ],
+        "rail": "3.3",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch0-vcc"
+      },
+      "toPort": {
+        "id": "vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.5775,
+          0.2,
+          0
+        ],
+        "rail": "3.3",
+        "part": "grove-haptic-1",
+        "ref": "grove-haptic-1:vcc"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-0-gnd",
+      "from": "haptic-hub:ch0-gnd",
+      "to": "grove-haptic-1:gnd",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 1 / CH0",
+      "length": 200,
+      "color": "#333333",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch0-gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Channel 0 · isolated I²C",
+        "anchor": [
+          -0.4325,
+          0.2,
+          -0.65
+        ],
+        "rail": "0",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch0-gnd"
+      },
+      "toPort": {
+        "id": "gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.5325,
+          0.2,
+          0
+        ],
+        "rail": "0",
+        "part": "grove-haptic-1",
+        "ref": "grove-haptic-1:gnd"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-1-scl",
+      "from": "haptic-hub:ch1-scl",
+      "to": "grove-haptic-2:scl",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 2 / CH1",
+      "length": 200,
+      "color": "#c2a81f",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch1-scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Channel 1 · isolated I²C",
+        "anchor": [
+          -0.1375,
+          0.2,
+          -0.65
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch1-scl"
+      },
+      "toPort": {
+        "id": "scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.6675,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "grove-haptic-2",
+        "ref": "grove-haptic-2:scl"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-1-sda",
+      "from": "haptic-hub:ch1-sda",
+      "to": "grove-haptic-2:sda",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 2 / CH1",
+      "length": 200,
+      "color": "#dddddd",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch1-sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Channel 1 · isolated I²C",
+        "anchor": [
+          -0.0925,
+          0.2,
+          -0.65
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch1-sda"
+      },
+      "toPort": {
+        "id": "sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.6224999999999999,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "grove-haptic-2",
+        "ref": "grove-haptic-2:sda"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-1-vcc",
+      "from": "haptic-hub:ch1-vcc",
+      "to": "grove-haptic-2:vcc",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 2 / CH1",
+      "length": 200,
+      "color": "#bd3030",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch1-vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Channel 1 · isolated I²C",
+        "anchor": [
+          -0.04750000000000001,
+          0.2,
+          -0.65
+        ],
+        "rail": "3.3",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch1-vcc"
+      },
+      "toPort": {
+        "id": "vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.5775,
+          0.2,
+          0
+        ],
+        "rail": "3.3",
+        "part": "grove-haptic-2",
+        "ref": "grove-haptic-2:vcc"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-1-gnd",
+      "from": "haptic-hub:ch1-gnd",
+      "to": "grove-haptic-2:gnd",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 2 / CH1",
+      "length": 200,
+      "color": "#333333",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch1-gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Channel 1 · isolated I²C",
+        "anchor": [
+          -0.0025000000000000022,
+          0.2,
+          -0.65
+        ],
+        "rail": "0",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch1-gnd"
+      },
+      "toPort": {
+        "id": "gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.5325,
+          0.2,
+          0
+        ],
+        "rail": "0",
+        "part": "grove-haptic-2",
+        "ref": "grove-haptic-2:gnd"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-2-scl",
+      "from": "haptic-hub:ch2-scl",
+      "to": "grove-haptic-3:scl",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 3 / CH2",
+      "length": 200,
+      "color": "#c2a81f",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch2-scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Channel 2 · isolated I²C",
+        "anchor": [
+          0.2925,
+          0.2,
+          -0.65
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch2-scl"
+      },
+      "toPort": {
+        "id": "scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.6675,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "grove-haptic-3",
+        "ref": "grove-haptic-3:scl"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-2-sda",
+      "from": "haptic-hub:ch2-sda",
+      "to": "grove-haptic-3:sda",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 3 / CH2",
+      "length": 200,
+      "color": "#dddddd",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch2-sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Channel 2 · isolated I²C",
+        "anchor": [
+          0.33749999999999997,
+          0.2,
+          -0.65
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch2-sda"
+      },
+      "toPort": {
+        "id": "sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.6224999999999999,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "grove-haptic-3",
+        "ref": "grove-haptic-3:sda"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-2-vcc",
+      "from": "haptic-hub:ch2-vcc",
+      "to": "grove-haptic-3:vcc",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 3 / CH2",
+      "length": 200,
+      "color": "#bd3030",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch2-vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Channel 2 · isolated I²C",
+        "anchor": [
+          0.3825,
+          0.2,
+          -0.65
+        ],
+        "rail": "3.3",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch2-vcc"
+      },
+      "toPort": {
+        "id": "vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.5775,
+          0.2,
+          0
+        ],
+        "rail": "3.3",
+        "part": "grove-haptic-3",
+        "ref": "grove-haptic-3:vcc"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-2-gnd",
+      "from": "haptic-hub:ch2-gnd",
+      "to": "grove-haptic-3:gnd",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 3 / CH2",
+      "length": 200,
+      "color": "#333333",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch2-gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Channel 2 · isolated I²C",
+        "anchor": [
+          0.4275,
+          0.2,
+          -0.65
+        ],
+        "rail": "0",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch2-gnd"
+      },
+      "toPort": {
+        "id": "gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.5325,
+          0.2,
+          0
+        ],
+        "rail": "0",
+        "part": "grove-haptic-3",
+        "ref": "grove-haptic-3:gnd"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-3-scl",
+      "from": "haptic-hub:ch3-scl",
+      "to": "grove-haptic-4:scl",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 4 / CH3",
+      "length": 200,
+      "color": "#c2a81f",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch3-scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Channel 3 · isolated I²C",
+        "anchor": [
+          0.7225,
+          0.2,
+          -0.65
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch3-scl"
+      },
+      "toPort": {
+        "id": "scl",
+        "label": "SCL · contact 1",
+        "signal": "scl",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.6675,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "grove-haptic-4",
+        "ref": "grove-haptic-4:scl"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-3-sda",
+      "from": "haptic-hub:ch3-sda",
+      "to": "grove-haptic-4:sda",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 4 / CH3",
+      "length": 200,
+      "color": "#dddddd",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch3-sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Channel 3 · isolated I²C",
+        "anchor": [
+          0.7675000000000001,
+          0.2,
+          -0.65
+        ],
+        "rail": null,
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch3-sda"
+      },
+      "toPort": {
+        "id": "sda",
+        "label": "SDA · contact 2",
+        "signal": "sda",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.6224999999999999,
+          0.2,
+          0
+        ],
+        "rail": null,
+        "part": "grove-haptic-4",
+        "ref": "grove-haptic-4:sda"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-3-vcc",
+      "from": "haptic-hub:ch3-vcc",
+      "to": "grove-haptic-4:vcc",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 4 / CH3",
+      "length": 200,
+      "color": "#bd3030",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch3-vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Channel 3 · isolated I²C",
+        "anchor": [
+          0.8125,
+          0.2,
+          -0.65
+        ],
+        "rail": "3.3",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch3-vcc"
+      },
+      "toPort": {
+        "id": "vcc",
+        "label": "3V3 · contact 3",
+        "signal": "power",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.5775,
+          0.2,
+          0
+        ],
+        "rail": "3.3",
+        "part": "grove-haptic-4",
+        "ref": "grove-haptic-4:vcc"
+      }
+    },
+    {
+      "id": "haldzemo-haptic-3-gnd",
+      "from": "haptic-hub:ch3-gnd",
+      "to": "grove-haptic-4:gnd",
+      "type": "Grove / 4-wire harness",
+      "bundle": "Haldzemo · haptic 4 / CH3",
+      "length": 200,
+      "color": "#333333",
+      "status": "Planned",
+      "note": "Standard keyed Grove cable → complete DRV2605L + motor module. Enable only this 0x5A channel while addressing it, at 100 kHz. Four modules can require up to 3 W combined; check the supply before energizing.",
+      "fromPort": {
+        "id": "ch3-gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Channel 3 · isolated I²C",
+        "anchor": [
+          0.8575,
+          0.2,
+          -0.65
+        ],
+        "rail": "0",
+        "part": "haptic-hub",
+        "ref": "haptic-hub:ch3-gnd"
+      },
+      "toPort": {
+        "id": "gnd",
+        "label": "GND · contact 4",
+        "signal": "ground",
+        "group": "Grove · 0x5A",
+        "anchor": [
+          -0.5325,
+          0.2,
+          0
+        ],
+        "rail": "0",
+        "part": "grove-haptic-4",
+        "ref": "grove-haptic-4:gnd"
+      }
+    },
+    {
+      "id": "haldzemo-battery-positive",
+      "from": "battery:positive",
+      "to": "expansion:bat+",
+      "type": "JST-PH pigtail",
+      "bundle": "Haldzemo · battery cable",
+      "length": 80,
+      "color": "#bd3030",
+      "status": "Planned",
+      "note": "1S 3.7 V nominal LiPo → carrier battery input only. Meter connector polarity and verify one charging path. Do not connect the cell directly to LCD VCC.",
+      "fromPort": {
+        "id": "positive",
+        "label": "Pack + · meter polarity",
+        "signal": "power",
+        "group": "JST-PH 2.0",
+        "anchor": [
+          0.4,
+          0,
+          -1
+        ],
+        "rail": "cell",
+        "part": "battery",
+        "ref": "battery:positive"
+      },
+      "toPort": {
+        "id": "bat+",
+        "label": "Battery + · verify",
+        "signal": "power",
+        "group": "Battery socket",
+        "anchor": [
+          -0.6,
+          -0.3,
+          1
+        ],
+        "rail": "cell",
+        "part": "expansion",
+        "ref": "expansion:bat+"
+      }
+    },
+    {
+      "id": "haldzemo-battery-negative",
+      "from": "battery:negative",
+      "to": "expansion:bat-",
+      "type": "JST-PH pigtail",
+      "bundle": "Haldzemo · battery cable",
+      "length": 80,
+      "color": "#333333",
+      "status": "Planned",
+      "note": "1S 3.7 V nominal LiPo → carrier battery input only. Meter connector polarity and verify one charging path. Do not connect the cell directly to LCD VCC.",
+      "fromPort": {
+        "id": "negative",
+        "label": "Pack − · meter polarity",
+        "signal": "ground",
+        "group": "JST-PH 2.0",
+        "anchor": [
+          -0.4,
+          0,
+          -1
+        ],
+        "rail": "0",
+        "part": "battery",
+        "ref": "battery:negative"
+      },
+      "toPort": {
+        "id": "bat-",
+        "label": "Battery − · verify",
+        "signal": "ground",
+        "group": "Battery socket",
+        "anchor": [
+          -0.6,
+          -0.3,
+          1
+        ],
+        "rail": "0",
+        "part": "expansion",
+        "ref": "expansion:bat-"
+      }
+    },
+    {
+      "id": "324b79e8-86fd-442b-b778-d7608db344a1",
+      "from": "xiao:rf",
+      "to": "custom-60d523e9-a07a-42ab-b2bd-7e2b560d889b:pda21a129-2d02-4bf3-8249-e35aa8ec5cd6",
+      "type": "U.FL coax / adapter",
+      "bundle": "Taoglas · integral 53 mm coax",
+      "length": 53,
+      "color": "#47a6a0",
+      "status": "Planned",
+      "note": "Factory 1.13 mm coax ends in IPEX MHF I / U.FL; direct to the XIAO RF socket, no RP-SMA adapter. Route around the front-left haptic board, avoid sharp bends and connector tension. Feed anchor is approximate; verify the actual 53 mm lead reaches with slack before fixing the patch.",
+      "fromPort": {
+        "id": "rf",
+        "label": "U.FL · 2.4 GHz",
+        "signal": "rf",
+        "group": "Antenna",
+        "anchor": [
+          -0.76,
+          0.15,
+          0.65
+        ],
+        "rail": null,
+        "part": "xiao",
+        "ref": "xiao:rf"
+      },
+      "toPort": {
+        "id": "pda21a129-2d02-4bf3-8249-e35aa8ec5cd6",
+        "label": "RF feed · integral 53 mm coax",
+        "signal": "rf",
+        "group": "Integral 1.13 mm coax to IPEX MHF I / U.FL",
+        "anchor": [
+          0,
+          0,
+          -1
+        ],
+        "rail": "unknown",
+        "part": "custom-60d523e9-a07a-42ab-b2bd-7e2b560d889b",
+        "ref": "custom-60d523e9-a07a-42ab-b2bd-7e2b560d889b:pda21a129-2d02-4bf3-8249-e35aa8ec5cd6"
+      }
+    }
+  ]
+}
