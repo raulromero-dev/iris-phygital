@@ -5,6 +5,27 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Claude) · submission/code-sections · 04 Code: firmware, apps and logs sections
+
+Why: Raul asked for separate sections in `07_Archive/04_Code_Calibration/`, one each for the firmware,
+the apps and the logs (the dashboard behind iris-phygital.vercel.app), as copies, with the rest of
+the code left where it is.
+- `04_Code_Calibration/firmware/`: `Phygital/` (the sketch and its headers, folder named for Arduino)
+  and `sensor_node/` (PlatformIO). `apps/android/` (from `app/`) and `apps/ios/` (from `ios/`).
+  `logs/`: `dashboard/`, `vercel.json` and the masked `data/telemetry` + `data/thermal_runs` it reads,
+  so `node dashboard/build.mjs` runs inside `logs/`. 135 files, about 8 MB; tracked files only, so no
+  SPIRE or weights (only the MIT `adgf.onnx`).
+- `submission/sync_code_copies.sh` makes the copies from HEAD (`git archive`); `--check` fails when
+  they differ from the committed code. `make_archive.sh` runs the check first, no longer adds the
+  sketch, apps or dashboard a second time, and only drops the six placeholder READMEs (it used to
+  delete every README under 07, including the ones inside the code).
+- Tested: `logs/dashboard/build.mjs` gives the same data.json as `dashboard/build.mjs` (only the
+  build time differs); `--check` passes after the commit; `make_archive.sh` built a 60 MB zip (no
+  clips on this laptop) with the code once, in the new sections, and no model but `adgf.onnx`.
+- Next person: never edit the copies. Change the code in its usual place, commit, run
+  `submission/sync_code_copies.sh`, commit the copies (`git add -f`, the folders hold nested
+  `.gitignore` rules).
+
 ## 2026-12-12 · Raul (with Codex) · main · Submission videos and reimbursement documents
 
 Why: Raul selected the landscape film with the enhanced phone, no music and no cinematic filter,
