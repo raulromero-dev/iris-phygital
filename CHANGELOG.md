@@ -5,6 +5,17 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Claude) · submission/bom-readme · 07 zip keeps the 06_BOM README
+
+Why: `make_archive.sh` dropped the README of every 07 folder, so the BOM's expense list (written into
+`06_BOM/README.md`, with links to the receipts in `reimbursement/`) never reached the zip.
+- `make_archive.sh`: folder READMEs listed in `KEEP_README` (now `06_BOM`) go into the zip; the other
+  folder READMEs are to-do notes and are still dropped. READMEs inside the code copies always stay.
+- Tested: built the zip (60 MB); `06_BOM/README.md` and `reimbursement/` are in it.
+- Next person: add a folder to `KEEP_README` once its README is written for the archive. In the zip,
+  the BOM README's links to `../../../docs/` don't resolve (docs/ sits in `04_Code_Calibration/docs/`
+  there), and its Gmail links only open for Raul.
+
 ## 2026-12-12 · Aaron (with Claude) · main · Empirical Summary: plain section headings
 
 Why: Aaron found the sentence-style headings odd. Headings are now plain labels: Results, Explainers,
