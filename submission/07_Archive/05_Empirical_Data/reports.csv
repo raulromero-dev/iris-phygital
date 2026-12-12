@@ -1,0 +1,353 @@
+run,block,device,state,distance_m,t_s,target,wifi_devices,vendor_matches,streaming_devices,listed,weight,rssi_dbm,kB_per_5s,streaming_flag,bt_trackers,bt_away_or_unknown
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),1,3C:A0:70:2D:C3:EE,16,1,0,0,,,,0,23,6
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),1,3C:A0:70:2D:C3:EE,18,2,0,1,0.70,-24,1.4,0,22,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),6,3C:A0:70:2D:C3:EE,18,2,0,1,0.70,-24,,0,22,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),11,3C:A0:70:2D:C3:EE,18,2,0,1,0.70,-24,,0,21,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),16,3C:A0:70:2D:C3:EE,18,2,0,1,0.70,-24,,0,21,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),21,3C:A0:70:2D:C3:EE,18,2,0,1,0.70,-24,,0,21,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),26,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-24,0.1,0,20,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),31,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-24,,0,20,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),36,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-24,,0,20,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),41,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-24,,0,21,6
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),46,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-24,,0,22,6
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),51,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-24,,0,20,6
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),56,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-24,,0,20,6
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),61,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-24,,0,19,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),67,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-24,,0,19,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),71,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-24,,0,19,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),76,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-24,,0,20,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),82,3C:A0:70:2D:C3:EE,18,1,0,1,0.70,-24,,0,21,6
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),87,3C:A0:70:2D:C3:EE,17,0,0,0,,,,0,21,6
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),92,3C:A0:70:2D:C3:EE,17,0,0,0,,,,0,21,6
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),97,3C:A0:70:2D:C3:EE,17,0,0,0,,,,0,20,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),101,3C:A0:70:2D:C3:EE,17,0,0,0,,,,0,19,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),107,3C:A0:70:2D:C3:EE,17,0,0,0,,,,0,20,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),112,3C:A0:70:2D:C3:EE,16,0,0,0,,,,0,19,5
+A_blink_idle_1m_r1,A,Blink,idle (armed facing wall app closed),1 (RSSI -24: maybe closer),117,3C:A0:70:2D:C3:EE,16,0,0,0,,,,0,19,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,0,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-51,28.9,1,26,6
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,5,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-48,14.5,0,23,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,10,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-48,63.4,1,22,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,15,3C:A0:70:2D:C3:EE,18,1,0,1,0.70,-49,19.2,0,22,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,20,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-46,101.9,1,23,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,25,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-49,76.9,1,23,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,30,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-50,61.8,1,23,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,35,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-50,78.8,1,23,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,40,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-51,32.8,1,24,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,45,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-49,37.4,1,24,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,50,3C:A0:70:2D:C3:EE,19,1,1,1,0.70,-50,22.5,1,24,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,55,3C:A0:70:2D:C3:EE,19,1,0,1,0.70,-49,15.5,0,23,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,60,3C:A0:70:2D:C3:EE,19,1,0,1,0.70,-50,8.9,0,23,4
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,65,3C:A0:70:2D:C3:EE,19,1,1,1,0.70,-51,25.1,1,25,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,70,3C:A0:70:2D:C3:EE,17,1,1,1,0.70,-53,56.2,1,26,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,75,3C:A0:70:2D:C3:EE,17,1,1,1,0.70,-51,43.9,1,26,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,80,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-49,16.3,0,25,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,85,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-51,11.3,0,24,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,90,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-50,3.2,0,23,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,95,3C:A0:70:2D:C3:EE,17,1,1,1,0.70,-51,28.6,1,22,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,100,3C:A0:70:2D:C3:EE,17,1,1,1,0.70,-51,41.7,1,21,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,105,3C:A0:70:2D:C3:EE,17,1,1,1,0.70,-51,44.8,1,22,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,110,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-51,8.0,0,22,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,115,3C:A0:70:2D:C3:EE,16,1,1,1,0.70,-51,22.7,1,21,5
+A_blink_live_1m_r1,A,Blink,live view (Blink app on Aaron phone via cellular),1,120,3C:A0:70:2D:C3:EE,16,1,1,1,0.70,-52,24.2,1,21,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,0,3C:A0:70:2D:C3:EE,18,0,0,0,,,,0,18,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,1,3C:A0:70:2D:C3:EE,19,0,0,0,,,,0,17,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,1,3C:A0:70:2D:C3:EE,20,2,1,1,0.70,-43,69.8,1,18,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,6,3C:A0:70:2D:C3:EE,20,2,1,1,0.70,-43,53.4,1,19,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,11,3C:A0:70:2D:C3:EE,21,2,1,1,0.70,-45,46.3,1,19,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,16,3C:A0:70:2D:C3:EE,21,2,1,1,0.70,-44,42.6,1,19,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,21,3C:A0:70:2D:C3:EE,21,2,1,1,0.70,-43,36.2,1,20,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,26,3C:A0:70:2D:C3:EE,20,1,1,1,0.70,-45,45.1,1,18,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,31,3C:A0:70:2D:C3:EE,20,1,1,1,0.70,-43,43.9,1,17,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,36,3C:A0:70:2D:C3:EE,20,1,1,1,0.70,-46,28.7,1,18,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,41,3C:A0:70:2D:C3:EE,20,1,1,1,0.70,-50,107.7,1,20,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,46,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-51,59.1,1,20,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,51,3C:A0:70:2D:C3:EE,18,1,1,1,0.70,-52,34.1,1,20,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,56,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-52,0.3,0,20,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,61,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-52,5.8,0,22,5
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,66,3C:A0:70:2D:C3:EE,17,1,1,1,0.70,-53,47.2,1,23,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,71,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-52,7.5,0,23,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,76,3C:A0:70:2D:C3:EE,16,1,1,1,0.70,-51,22.3,1,25,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,81,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-51,17.1,0,25,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,86,3C:A0:70:2D:C3:EE,16,1,0,1,0.70,-52,14.9,0,25,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,91,3C:A0:70:2D:C3:EE,16,1,1,1,0.70,-53,61.6,1,25,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,96,3C:A0:70:2D:C3:EE,16,1,1,1,0.70,-50,28.5,1,26,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,101,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-52,11.7,0,26,7
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,106,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-50,8.0,0,26,7
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,111,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-51,9.9,0,25,6
+A_blink_motion_1m_r1,A,Blink,motion clips (waving),1,116,3C:A0:70:2D:C3:EE,17,1,0,1,0.70,-51,8.8,0,27,6
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,0,00:00:00:13:4A:AE,17,1,0,1,0.95,-53,,0,27,9
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,2,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,25,9
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,7,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,25,9
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,12,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,24,9
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,17,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,24,9
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,22,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,24,9
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,27,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,24,9
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,32,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,24,9
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,37,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,24,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,42,00:00:00:13:4A:AE,17,1,0,1,0.95,-53,,0,24,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,47,00:00:00:13:4A:AE,16,0,0,0,,,,0,24,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,52,00:00:00:13:4A:AE,16,0,0,0,,,,0,24,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,57,00:00:00:13:4A:AE,16,0,0,0,,,,0,24,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,62,00:00:00:13:4A:AE,16,0,0,0,,,,0,24,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,67,00:00:00:13:4A:AE,16,0,0,0,,,,0,25,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,72,00:00:00:13:4A:AE,17,0,0,0,,,,0,26,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,77,00:00:00:13:4A:AE,17,0,0,0,,,,0,26,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,82,00:00:00:13:4A:AE,17,0,0,0,,,,0,26,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,87,00:00:00:13:4A:AE,17,0,0,0,,,,0,26,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,92,00:00:00:13:4A:AE,17,0,0,0,,,,0,26,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,97,00:00:00:13:4A:AE,17,0,0,0,,,,0,27,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,102,00:00:00:13:4A:AE,16,0,0,0,,,,0,27,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,107,00:00:00:13:4A:AE,16,0,0,0,,,,0,27,8
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,112,00:00:00:13:4A:AE,16,0,0,0,,,,0,26,7
+A_tk_idle_1m_r1,A,TK,"idle (connected, app closed)",1,117,00:00:00:13:4A:AE,16,0,0,0,,,,0,25,7
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,0,00:00:00:13:4A:AE,16,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,3,00:00:00:13:4A:AE,17,1,0,1,0.95,-53,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,8,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,13,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,18,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,23,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,28,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,33,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,38,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,21,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,43,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,48,00:00:00:13:4A:AE,16,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,53,00:00:00:13:4A:AE,16,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,58,00:00:00:13:4A:AE,16,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,63,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,68,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,73,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,78,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,83,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,88,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,93,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,98,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,103,00:00:00:13:4A:AE,17,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,108,00:00:00:13:4A:AE,16,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,113,00:00:00:13:4A:AE,16,0,0,0,,,,0,22,4
+A_tk_idle_1m_r2,A,TK,"idle (connected, app closed)",1,118,00:00:00:13:4A:AE,16,0,0,0,,,,0,22,4
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,0,00:00:00:13:4A:AE,18,1,0,1,0.95,-52,0.0,0,25,7
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,1,00:00:00:13:4A:AE,17,1,0,1,0.95,-52,0.3,0,23,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,6,00:00:00:13:4A:AE,17,1,0,1,0.95,-43,0.8,0,23,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,11,00:00:00:13:4A:AE,17,1,0,1,0.95,-52,0.4,0,23,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,16,00:00:00:13:4A:AE,17,1,0,1,0.95,-64,0.3,0,23,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,21,00:00:00:13:4A:AE,17,1,0,1,0.95,-57,0.6,0,23,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,26,00:00:00:13:4A:AE,17,1,0,1,0.95,-60,0.8,0,23,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,31,00:00:00:13:4A:AE,17,1,0,1,0.95,-56,0.6,0,22,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,36,00:00:00:13:4A:AE,16,1,0,1,0.95,-62,0.5,0,22,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,41,00:00:00:13:4A:AE,16,1,0,1,0.95,-64,0.3,0,22,6
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,46,00:00:00:13:4A:AE,16,1,0,1,0.95,-56,0.9,0,26,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,51,00:00:00:13:4A:AE,16,1,0,1,0.95,-56,0.2,0,31,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,56,00:00:00:13:4A:AE,16,1,0,1,0.95,-64,1.0,0,31,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,61,00:00:00:13:4A:AE,16,1,0,1,0.95,-63,0.8,0,30,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,66,00:00:00:13:4A:AE,16,1,0,1,0.95,-62,0.6,0,31,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,71,00:00:00:13:4A:AE,16,1,0,1,0.95,-60,1.6,0,32,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,76,00:00:00:13:4A:AE,16,1,0,1,0.95,-60,0.7,0,32,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,81,00:00:00:13:4A:AE,16,1,0,1,0.95,-50,0.6,0,31,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,86,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,0.7,0,32,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,91,00:00:00:13:4A:AE,16,1,0,1,0.95,-56,0.3,0,32,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,96,00:00:00:13:4A:AE,16,1,0,1,0.95,-56,,0,32,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,101,00:00:00:13:4A:AE,16,1,0,1,0.95,-61,1.0,0,31,8
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,106,00:00:00:13:4A:AE,16,1,0,1,0.95,-61,0.8,0,24,7
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,111,00:00:00:13:4A:AE,16,1,0,1,0.95,-62,0.7,0,23,7
+A_tk_live_1m_r1,A,TK,live view (iWFCam on the hotspot phone),1,116,00:00:00:13:4A:AE,16,1,0,1,0.95,-60,0.6,0,24,7
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,0,00:00:00:13:4A:AE,16,1,0,1,0.95,-61,,0,24,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,5,00:00:00:13:4A:AE,16,1,0,1,0.95,-53,0.4,0,25,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,10,00:00:00:13:4A:AE,17,1,0,1,0.95,-51,0.6,0,24,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,15,00:00:00:13:4A:AE,17,1,0,1,0.95,-57,0.3,0,24,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,20,00:00:00:13:4A:AE,17,1,0,1,0.95,-57,0.3,0,24,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,25,00:00:00:13:4A:AE,17,1,0,1,0.95,-59,0.7,0,25,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,30,00:00:00:13:4A:AE,17,1,0,1,0.95,-57,0.6,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,35,00:00:00:13:4A:AE,17,1,0,1,0.95,-54,0.4,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,40,00:00:00:13:4A:AE,17,1,0,1,0.95,-56,1.0,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,45,00:00:00:13:4A:AE,17,1,0,1,0.95,-55,0.7,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,50,00:00:00:13:4A:AE,17,1,0,1,0.95,-53,0.8,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,55,00:00:00:13:4A:AE,17,1,0,1,0.95,-54,0.3,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,60,00:00:00:13:4A:AE,17,1,0,1,0.95,-55,0.3,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,65,00:00:00:13:4A:AE,18,1,0,1,0.95,-55,0.6,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,70,00:00:00:13:4A:AE,17,1,0,1,0.95,-53,0.4,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,75,00:00:00:13:4A:AE,17,1,0,1,0.95,-54,0.6,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,80,00:00:00:13:4A:AE,17,1,0,1,0.95,-53,0.4,0,24,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,85,00:00:00:13:4A:AE,17,1,0,1,0.95,-54,0.5,0,23,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,90,00:00:00:13:4A:AE,18,1,0,1,0.95,-54,0.5,0,23,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,95,00:00:00:13:4A:AE,18,1,0,1,0.95,-53,0.4,0,23,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,100,00:00:00:13:4A:AE,18,1,0,1,0.95,-52,0.6,0,23,4
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,105,00:00:00:13:4A:AE,18,1,0,1,0.95,-50,1.0,0,23,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,110,00:00:00:13:4A:AE,18,1,0,1,0.95,-50,0.9,0,23,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,115,00:00:00:13:4A:AE,18,1,0,1,0.95,-53,0.4,0,23,5
+A_tk_live_1m_r2,A,TK,live view (iWFCam on the hotspot phone),1,120,00:00:00:13:4A:AE,18,1,0,1,0.95,-54,0.7,0,,
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,0,E2:FC:C8:70:28:C9,16,1,1,0,,,,0,21,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,0,E2:FC:C8:70:28:C9,16,1,1,0,,,,0,21,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,2,E2:FC:C8:70:28:C9,15,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,7,E2:FC:C8:70:28:C9,15,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,12,E2:FC:C8:70:28:C9,15,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,17,E2:FC:C8:70:28:C9,15,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,22,E2:FC:C8:70:28:C9,15,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,27,E2:FC:C8:70:28:C9,16,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,32,E2:FC:C8:70:28:C9,16,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,37,E2:FC:C8:70:28:C9,16,0,0,0,,,,0,28,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,42,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,29,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,47,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,30,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,52,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,30,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,57,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,31,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,62,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,31,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,67,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,32,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,72,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,32,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,77,E2:FC:C8:70:28:C9,18,0,0,0,,,,0,31,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,82,E2:FC:C8:70:28:C9,18,0,0,0,,,,0,32,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,87,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,31,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,92,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,23,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,97,E2:FC:C8:70:28:C9,17,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,102,E2:FC:C8:70:28:C9,16,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,107,E2:FC:C8:70:28:C9,16,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,112,E2:FC:C8:70:28:C9,16,0,0,0,,,,0,22,4
+C_iphone_reels_1m_r1,C,iPhone (Aaron),scrolling IG Reels on the hotspot,1,117,E2:FC:C8:70:28:C9,16,0,0,0,,,,0,22,4
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),0,56:83:7B:20:02:BD,22,4,1,1,0.55,-44,,0,28,5
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),2,56:83:7B:20:02:BD,17,3,0,1,0.55,-72,,0,29,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),7,56:83:7B:20:02:BD,17,3,0,1,0.55,-78,,0,29,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),12,56:83:7B:20:02:BD,17,3,1,1,0.55,-82,,0,29,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),17,56:83:7B:20:02:BD,18,3,0,1,0.55,-77,,0,29,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),22,56:83:7B:20:02:BD,17,2,0,1,0.55,-78,,0,29,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),27,56:83:7B:20:02:BD,17,2,1,1,0.55,-74,,0,28,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),32,56:83:7B:20:02:BD,17,2,1,1,0.55,-76,,0,30,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),37,56:83:7B:20:02:BD,17,2,1,1,0.55,-77,,0,30,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),42,56:83:7B:20:02:BD,18,3,1,1,0.55,-74,,0,30,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),47,56:83:7B:20:02:BD,18,3,1,1,0.55,-80,,0,30,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),52,56:83:7B:20:02:BD,18,3,1,1,0.55,-74,,0,30,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),57,56:83:7B:20:02:BD,19,3,0,1,0.55,-81,,0,30,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),62,56:83:7B:20:02:BD,19,3,1,1,0.55,-77,,0,29,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),67,56:83:7B:20:02:BD,19,3,1,1,0.55,-78,,0,29,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),72,56:83:7B:20:02:BD,19,3,1,1,0.55,-74,,0,30,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),77,56:83:7B:20:02:BD,18,3,0,1,0.55,-80,,0,30,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),82,56:83:7B:20:02:BD,18,3,1,1,0.55,-81,,0,29,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),87,56:83:7B:20:02:BD,18,3,1,1,0.55,-77,,0,32,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),92,56:83:7B:20:02:BD,20,4,1,1,0.55,-74,,0,32,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),97,56:83:7B:20:02:BD,20,4,1,1,0.55,-78,,0,32,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),102,56:83:7B:20:02:BD,21,4,1,1,0.55,-78,,0,32,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),107,56:83:7B:20:02:BD,21,4,1,1,0.55,-76,,0,31,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),112,56:83:7B:20:02:BD,21,4,0,1,0.55,-80,,0,31,6
+F_glasses_away_r1,F,Meta Ray-Ban,in case in another room,10+ (other room),117,56:83:7B:20:02:BD,20,4,1,1,0.55,-82,,0,32,6
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,0,56:83:7B:20:02:BD,19,3,0,1,0.55,-62,,0,24,4
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,2,56:83:7B:20:02:BD,18,3,0,1,0.55,-46,,0,25,4
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,7,56:83:7B:20:02:BD,17,3,1,1,0.55,-59,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,12,56:83:7B:20:02:BD,17,3,0,1,0.55,-51,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,17,56:83:7B:20:02:BD,17,3,1,1,0.55,-59,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,22,56:83:7B:20:02:BD,17,3,0,1,0.55,-51,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,27,56:83:7B:20:02:BD,17,3,0,1,0.55,-46,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,32,56:83:7B:20:02:BD,18,3,0,1,0.55,-44,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,37,56:83:7B:20:02:BD,18,3,0,1,0.55,-44,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,42,56:83:7B:20:02:BD,18,3,0,1,0.55,-45,,0,25,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,47,56:83:7B:20:02:BD,18,3,0,1,0.55,-46,,0,25,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,52,56:83:7B:20:02:BD,17,3,0,1,0.55,-48,,0,25,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,57,56:83:7B:20:02:BD,17,3,1,1,0.55,-46,,0,25,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,62,56:83:7B:20:02:BD,17,3,1,1,0.55,-47,,0,25,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,67,56:83:7B:20:02:BD,17,3,1,1,0.55,-45,,0,26,6
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,72,56:83:7B:20:02:BD,17,3,0,1,0.55,-48,,0,25,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,77,56:83:7B:20:02:BD,18,3,1,1,0.55,-49,,0,25,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,82,56:83:7B:20:02:BD,18,3,1,1,0.55,-52,,0,25,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,87,56:83:7B:20:02:BD,18,3,1,1,0.55,-51,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,92,56:83:7B:20:02:BD,18,3,1,1,0.55,-50,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,97,56:83:7B:20:02:BD,20,3,1,1,0.55,-54,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,102,56:83:7B:20:02:BD,21,3,0,1,0.55,-46,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,107,56:83:7B:20:02:BD,21,3,1,1,0.55,-47,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,112,56:83:7B:20:02:BD,21,3,1,1,0.55,-46,,0,26,5
+F_glasses_case_1m_r1,F,Meta Ray-Ban,in closed case,1,117,56:83:7B:20:02:BD,22,4,1,1,0.55,-52,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,0,56:83:7B:20:02:BD,18,3,1,1,0.55,-66,,0,28,4
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,0,56:83:7B:20:02:BD,18,3,1,1,0.55,-67,,0,28,4
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,5,56:83:7B:20:02:BD,19,3,1,1,0.55,-69,,0,27,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,10,56:83:7B:20:02:BD,19,3,0,1,0.55,-79,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,15,56:83:7B:20:02:BD,19,3,1,1,0.55,-73,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,20,56:83:7B:20:02:BD,19,3,1,1,0.55,-67,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,25,56:83:7B:20:02:BD,20,3,0,1,0.55,-67,,0,27,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,30,56:83:7B:20:02:BD,21,3,1,1,0.55,-68,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,35,56:83:7B:20:02:BD,21,3,0,1,0.55,-68,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,40,56:83:7B:20:02:BD,20,3,1,1,0.55,-70,,0,29,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,45,56:83:7B:20:02:BD,20,3,0,1,0.55,-69,,0,29,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,50,56:83:7B:20:02:BD,20,3,1,1,0.55,-70,,0,30,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,55,56:83:7B:20:02:BD,20,3,0,1,0.55,-70,,0,30,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,60,56:83:7B:20:02:BD,20,3,1,1,0.55,-66,,0,30,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,65,56:83:7B:20:02:BD,20,3,1,1,0.55,-65,,0,30,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,70,56:83:7B:20:02:BD,20,3,0,1,0.55,-64,,0,30,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,75,56:83:7B:20:02:BD,20,3,1,1,0.55,-65,,0,30,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,80,56:83:7B:20:02:BD,19,3,1,1,0.55,-66,,0,30,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,85,56:83:7B:20:02:BD,18,3,1,1,0.55,-65,,0,30,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,90,56:83:7B:20:02:BD,17,3,1,1,0.55,-67,,0,29,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,95,56:83:7B:20:02:BD,17,3,0,1,0.55,-74,,0,27,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,100,56:83:7B:20:02:BD,17,3,0,1,0.55,-64,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,105,56:83:7B:20:02:BD,18,4,0,1,0.55,-64,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,110,56:83:7B:20:02:BD,18,4,1,1,0.55,-66,,0,28,5
+F_glasses_photo_1m_r1,F,Meta Ray-Ban,worn taking 3-4 photos,1,115,56:83:7B:20:02:BD,18,4,1,1,0.55,-70,,0,30,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,0,56:83:7B:20:02:BD,18,4,0,1,0.55,-67,,0,30,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,3,56:83:7B:20:02:BD,19,3,1,1,0.55,-67,,0,28,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,8,56:83:7B:20:02:BD,19,3,1,1,0.55,-66,,0,27,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,13,56:83:7B:20:02:BD,19,3,1,1,0.55,-68,,0,26,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,19,56:83:7B:20:02:BD,19,3,0,1,0.55,-66,,0,27,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,23,56:83:7B:20:02:BD,20,3,0,1,0.55,-66,,0,27,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,29,56:83:7B:20:02:BD,20,3,0,1,0.55,-76,,0,26,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,33,56:83:7B:20:02:BD,19,3,0,1,0.55,-70,,0,25,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,39,56:83:7B:20:02:BD,19,3,0,1,0.55,-66,,0,26,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,44,56:83:7B:20:02:BD,20,3,1,1,0.55,-63,,0,27,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,48,56:83:7B:20:02:BD,20,3,0,1,0.55,-64,,0,28,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,54,56:83:7B:20:02:BD,19,3,1,1,0.55,-66,,0,29,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,59,56:83:7B:20:02:BD,19,3,0,1,0.55,-66,,0,30,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,64,56:83:7B:20:02:BD,19,3,0,1,0.55,-67,,0,30,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,69,56:83:7B:20:02:BD,19,3,0,1,0.55,-67,,0,30,6
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,74,56:83:7B:20:02:BD,19,3,1,1,0.55,-67,,0,29,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,79,56:83:7B:20:02:BD,20,4,0,1,0.55,-70,,0,29,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,84,56:83:7B:20:02:BD,20,4,1,1,0.55,-66,,0,29,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,89,56:83:7B:20:02:BD,19,4,0,1,0.55,-66,,0,29,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,94,56:83:7B:20:02:BD,19,4,0,1,0.55,-68,,0,28,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,99,56:83:7B:20:02:BD,19,4,0,1,0.55,-67,,0,28,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,104,56:83:7B:20:02:BD,18,4,0,1,0.55,-69,,0,28,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,109,56:83:7B:20:02:BD,18,4,0,1,0.55,-68,,0,28,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,114,56:83:7B:20:02:BD,18,4,0,1,0.55,-67,,0,28,5
+F_glasses_video_1m_r1,F,Meta Ray-Ban,worn recording video,1,119,56:83:7B:20:02:BD,18,4,0,1,0.55,-66,,0,28,5
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,0,56:83:7B:20:02:BD,20,3,0,1,0.55,-84,,0,28,6
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,0,56:83:7B:20:02:BD,19,3,0,1,0.55,-64,,0,29,5
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,5,56:83:7B:20:02:BD,19,3,1,1,0.55,-66,,0,29,5
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,10,56:83:7B:20:02:BD,19,3,1,1,0.55,-68,,0,29,5
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,15,56:83:7B:20:02:BD,19,3,0,1,0.55,-66,,0,29,5
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,20,56:83:7B:20:02:BD,18,3,0,1,0.55,-69,,0,28,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,25,56:83:7B:20:02:BD,18,3,0,1,0.55,-67,,0,29,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,30,56:83:7B:20:02:BD,19,3,1,1,0.55,-69,,0,29,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,35,56:83:7B:20:02:BD,18,3,1,1,0.55,-65,,0,28,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,40,56:83:7B:20:02:BD,18,3,1,1,0.55,-66,,0,28,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,45,56:83:7B:20:02:BD,18,3,1,1,0.55,-62,,0,28,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,50,56:83:7B:20:02:BD,18,3,1,1,0.55,-65,,0,28,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,55,56:83:7B:20:02:BD,18,3,1,1,0.55,-65,,0,28,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,60,56:83:7B:20:02:BD,18,3,0,1,0.55,-64,,0,27,3
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,65,56:83:7B:20:02:BD,18,3,1,1,0.55,-72,,0,28,3
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,70,56:83:7B:20:02:BD,18,3,0,1,0.55,-62,,0,27,3
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,75,56:83:7B:20:02:BD,19,3,0,1,0.55,-62,,0,28,3
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,80,56:83:7B:20:02:BD,19,3,1,1,0.55,-63,,0,28,3
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,85,56:83:7B:20:02:BD,19,3,1,1,0.55,-61,,0,28,3
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,91,56:83:7B:20:02:BD,18,3,0,1,0.55,-67,,0,27,3
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,95,56:83:7B:20:02:BD,18,3,0,1,0.55,-60,,0,27,3
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,100,56:83:7B:20:02:BD,18,3,1,1,0.55,-57,,0,27,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,106,56:83:7B:20:02:BD,18,3,1,1,0.55,-56,,0,27,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,110,56:83:7B:20:02:BD,18,3,0,1,0.55,-58,,0,27,4
+F_glasses_worn_idle_1m_r1,F,Meta Ray-Ban,worn idle,1,116,56:83:7B:20:02:BD,18,3,0,1,0.55,-64,,0,27,4
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),0,56:83:7B:20:02:BD,17,3,1,1,0.55,-60,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),4,56:83:7B:20:02:BD,23,4,0,1,0.55,-72,,0,28,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),10,56:83:7B:20:02:BD,22,4,1,1,0.55,-72,,0,27,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),14,56:83:7B:20:02:BD,23,4,0,1,0.55,-72,,0,27,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),20,56:83:7B:20:02:BD,22,4,1,1,0.55,-72,,0,27,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),25,56:83:7B:20:02:BD,22,3,0,1,0.55,-76,,0,27,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),30,56:83:7B:20:02:BD,22,3,0,1,0.55,-71,,0,27,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),35,56:83:7B:20:02:BD,23,3,0,1,0.55,-70,,0,27,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),40,56:83:7B:20:02:BD,24,3,1,1,0.55,-71,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),45,56:83:7B:20:02:BD,24,3,0,1,0.55,-71,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),50,56:83:7B:20:02:BD,23,3,0,1,0.55,-71,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),55,56:83:7B:20:02:BD,23,3,0,1,0.55,-71,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),60,56:83:7B:20:02:BD,23,3,0,1,0.55,-72,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),65,56:83:7B:20:02:BD,23,3,0,1,0.55,-72,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),70,56:83:7B:20:02:BD,24,3,1,1,0.55,-72,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),75,56:83:7B:20:02:BD,23,3,1,1,0.55,-73,,0,26,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),80,56:83:7B:20:02:BD,23,3,0,1,0.55,-72,,0,27,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),85,56:83:7B:20:02:BD,22,3,0,1,0.55,-73,,0,28,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),90,56:83:7B:20:02:BD,22,3,0,1,0.55,-77,,0,29,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),95,56:83:7B:20:02:BD,21,3,1,1,0.55,-75,,0,28,6
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),100,56:83:7B:20:02:BD,22,3,0,1,0.55,-76,,0,29,7
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),105,56:83:7B:20:02:BD,22,3,0,1,0.55,-75,,0,32,7
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),110,56:83:7B:20:02:BD,22,3,0,1,0.55,-72,,0,32,7
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),115,56:83:7B:20:02:BD,22,3,0,1,0.55,-73,,0,31,7
+F_glasses_worn_idle_far_r1,F,Meta Ray-Ban,not worn (lying out of the case) idle,~5 (7 steps),120,56:83:7B:20:02:BD,22,3,1,1,0.55,-71,,0,31,7

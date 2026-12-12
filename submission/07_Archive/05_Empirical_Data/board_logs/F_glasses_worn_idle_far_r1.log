@@ -1,0 +1,2329 @@
+15:35:39  ip -> camera       Espressif Inc.                    -63 dBm ch 6  7724 fr
+15:35:39  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11   123 fr
+15:35:39  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch 6   553 fr
+15:35:39  e8:3d:c1:54:b4:ab    18.6 kB/5s   12 fr  -63 dBm ch 6
+15:35:39  rr:rr:rr:6b:19:ba     0.0 kB/5s    0 fr  -47 dBm ch 6  (random MAC: likely phone/laptop)
+15:35:39  --- Bluetooth --- trackers: 26 (away/unknown: 5)
+15:35:39  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -54 dBm  seen 2m51s  2489 adv  <-- TRACKER
+15:35:39  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -60 dBm  seen 25m09s  7942 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -63 dBm  seen 32m56s  267 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 9m24s  77 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:5e:a1:6e  AirTag       away  -75 dBm  seen 8m21s  79 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:68:ef:35  Find My item near  -66 dBm  seen 0m52s  17 adv
+15:35:39  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -67 dBm  seen 1m24s  12 adv
+15:35:39  [TAG] rr:rr:rr:1a:13:fa  Find My item near  -68 dBm  seen 11m13s  103 adv
+15:35:39  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -69 dBm  seen 0m11s  5 adv
+15:35:39  [TAG] rr:rr:rr:32:97:03  Find My item near  -70 dBm  seen 7m09s  63 adv
+15:35:39  [TAG] rr:rr:rr:5e:c2:1b  Find My item near  -71 dBm  seen 1m23s  24 adv
+15:35:39  [TAG] rr:rr:rr:24:26:38  Find My item near  -71 dBm  seen 1m26s  12 adv
+15:35:39  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -72 dBm  seen 7m20s  62 adv
+15:35:39  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -72 dBm  seen 0m19s  6 adv
+15:35:39  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 1m27s  10 adv
+15:35:39  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -74 dBm  seen 1m26s  10 adv
+15:35:39  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -84 dBm  seen 0m43s  9 adv
+15:35:39  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -89 dBm  seen 0m37s  5 adv
+15:35:39  [TAG] rr:rr:rr:57:f3:6a  Find My item near  -89 dBm  seen 0m37s  4 adv
+15:35:39  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 0m51s  7 adv
+15:35:39  [TAG] rr:rr:rr:97:ea:0c  Find My item near  -90 dBm  seen 4m24s  21 adv
+15:35:39  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -91 dBm  seen 1m23s  14 adv
+15:35:39  [TAG] rr:rr:rr:fb:03:db  Find My item near  -92 dBm  seen 4m26s  23 adv
+15:35:39  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -92 dBm  seen 0m51s  5 adv
+15:35:39  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 0m34s  4 adv
+15:35:39  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -95 dBm  seen 1m27s  6 adv
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  STATUS,1,1,0,0,1,17,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  DEV,rr:rr:rr:4a:59:6c,B,-66,85,13,AirTag away
+15:35:39  DEV,rr:rr:rr:5e:a1:6e,B,-75,85,6,AirTag away
+15:35:39  DEV,rr:rr:rr:5e:c2:1b,B,-72,70,0,Find My item away
+15:35:39  DEV,rr:rr:rr:3c:30:34,B,-55,60,0,Google tag ?
+15:35:39  DEV,rr:rr:rr:1c:ff:53,B,-63,60,1,Tile ?
+15:35:39  DEV,56:83:7B:20:02:BD,B,-60,55,0,Meta glasses ?
+15:35:39  DEV,rr:rr:rr:68:ef:35,B,-66,20,5,Find My item near
+15:35:39  DEV,rr:rr:rr:90:a4:8b,B,-67,20,5,Find My item near
+15:35:39  DEV,rr:rr:rr:1a:13:fa,B,-68,20,9,Find My item near
+15:35:39  DEV,rr:rr:rr:63:27:d1,B,-69,20,2,AirTag near
+15:35:39  DEV,rr:rr:rr:32:97:03,B,-70,20,15,Find My item near
+15:35:39  DEV,rr:rr:rr:24:26:38,B,-71,20,1,Find My item near
+15:35:39  DEV,rr:rr:rr:3b:13:d0,B,-72,20,12,Find My item near
+15:35:39  DEV,rr:rr:rr:1b:f7:c6,B,-72,20,0,AirTag near
+15:35:39  DEV,rr:rr:rr:43:55:d7,B,-72,20,14,Find My item near
+15:35:39  DEV,rr:rr:rr:fa:65:e9,B,-74,20,25,Find My item near
+15:35:39  DEV,rr:rr:rr:6b:a5:62,B,-83,20,0,AirTag near
+15:35:39  DEV,rr:rr:rr:33:53:c4,B,-89,20,10,AirTag near
+15:35:39  DEV,rr:rr:rr:57:f3:6a,B,-89,20,2,Find My item near
+15:35:39  DEV,rr:rr:rr:97:ea:0c,B,-90,20,2,Find My item near
+15:35:39  DEV,rr:rr:rr:bb:33:0d,B,-90,20,18,Find My item near
+15:35:39  DEV,3c:84:27:76:d3:48,W,-63,15,12,Espressif Inc.
+15:35:39  DEV,e8:3d:c1:54:b4:ab,W,-63,15,1,Espressif Inc.
+15:35:39  DEV,44:b1:76:06:4d:49,W,-64,15,39,Espressif Inc.
+15:35:39  SEEN,rr:rr:rr:3c:30:34,B,tag,-55,Google tag ?
+15:35:39  SEEN,56:83:7B:20:02:BD,B,tag,-60,Meta glasses ?
+15:35:39  SEEN,rr:rr:rr:1c:ff:53,B,tag,-63,Tile ?
+15:35:39  SEEN,rr:rr:rr:5e:c2:1b,B,away,-72,Find My item away
+15:35:39  PLACE,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:a2:e5:d7,rr:rr:rr:2a:2b:23,00:4e:35:a0:95:10,00:4e:35:cd:8e:be
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  STATUS,1,1,0,0,1,17,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  STATUS,1,1,0,0,1,17,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  STATUS,1,1,0,0,1,17,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  STATUS,1,1,0,0,1,17,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:39  FEAT,e8:3d:c1:54:b4:ab,6,-62,29,40453,0,26,4,5010,0,24
+15:35:39  FEAT,44:b1:76:06:4d:49,6,-62,1,28,1,0,4,5010,1,0
+15:35:39  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 1  devices: 17  vendor matches: 3 (suspects: 0)
+15:35:39  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch 6  7753 fr
+15:35:39  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch 6   554 fr
+15:35:39  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11   123 fr
+15:35:39  e8:3d:c1:54:b4:ab    40.4 kB/5s   28 fr  -62 dBm ch 6  <-- STREAMING NEARBY
+15:35:39  44:b1:76:06:4d:49     0.0 kB/5s    0 fr  -62 dBm ch 6
+15:35:39  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:35:39  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -56 dBm  seen 2m56s  2564 adv  <-- TRACKER
+15:35:39  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -60 dBm  seen 25m14s  7949 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -63 dBm  seen 33m01s  267 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 9m29s  77 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -72 dBm  seen 1m28s  27 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:5e:a1:6e  AirTag       away  -75 dBm  seen 8m26s  79 adv  <-- TRACKER
+15:35:39  [TAG] rr:rr:rr:68:ef:35  Find My item near  -66 dBm  seen 0m57s  17 adv
+15:35:39  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -67 dBm  seen 1m29s  12 adv
+15:35:39  [TAG] rr:rr:rr:1a:13:fa  Find My item near  -68 dBm  seen 11m18s  103 adv
+15:35:39  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -69 dBm  seen 0m16s  6 adv
+15:35:39  [TAG] rr:rr:rr:32:97:03  Find My item near  -70 dBm  seen 7m14s  63 adv
+15:35:39  [TAG] rr:rr:rr:24:26:38  Find My item near  -71 dBm  seen 1m31s  13 adv
+15:35:39  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -71 dBm  seen 0m24s  9 adv
+15:35:39  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 1m32s  10 adv
+15:35:39  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -72 dBm  seen 7m25s  62 adv
+15:35:39  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -74 dBm  seen 1m31s  10 adv
+15:35:39  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -84 dBm  seen 0m48s  11 adv
+15:35:39  [TAG] rr:rr:rr:57:f3:6a  Find My item near  -88 dBm  seen 0m42s  5 adv
+15:35:39  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -89 dBm  seen 0m42s  5 adv
+15:35:39  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 0m56s  7 adv
+15:35:39  [TAG] rr:rr:rr:97:ea:0c  Find My item near  -91 dBm  seen 4m29s  23 adv
+15:35:39  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -91 dBm  seen 1m28s  14 adv
+15:35:39  [TAG] rr:rr:rr:fb:03:db  Find My item near  -93 dBm  seen 4m31s  24 adv
+15:35:39  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 0m56s  6 adv
+15:35:39  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 0m39s  4 adv
+15:35:39  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 1m32s  7 adv
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:39  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:39  DEV,rr:rr:rr:4a:59:6c,B,-65,85,26,AirTag away
+15:35:39  DEV,rr:rr:rr:5e:c2:1b,B,-74,70,29,Find My item away
+15:35:39  DEV,rr:rr:rr:d3:04:0b,B,-92,70,1,Find My item away
+15:35:39  DEV,rr:rr:rr:b8:f7:08,B,-94,70,57,Find My item away
+15:35:39  DEV,rr:rr:rr:3c:30:34,B,-57,60,0,Google tag ?
+15:35:39  DEV,rr:rr:rr:1c:ff:53,B,-68,60,1,Tile ?
+15:35:40  DEV,56:83:7B:20:02:BD,B,-72,55,0,Meta glasses ?
+15:35:40  DEV,rr:rr:rr:1a:13:fa,B,-65,20,52,Find My item near
+15:35:40  DEV,rr:rr:rr:6e:2f:90,B,-68,20,1,Find My item near
+15:35:40  DEV,rr:rr:rr:63:27:d1,B,-68,20,3,AirTag near
+15:35:40  DEV,rr:rr:rr:3b:13:d0,B,-71,20,9,Find My item near
+15:35:40  DEV,rr:rr:rr:24:26:38,B,-71,20,26,Find My item near
+15:35:40  DEV,rr:rr:rr:68:ef:35,B,-72,20,6,Find My item near
+15:35:40  DEV,rr:rr:rr:1b:f7:c6,B,-72,20,9,AirTag near
+15:35:40  DEV,rr:rr:rr:32:97:03,B,-72,20,0,Find My item near
+15:35:40  DEV,rr:rr:rr:43:55:d7,B,-72,20,4,Find My item near
+15:35:40  DEV,rr:rr:rr:90:a4:8b,B,-74,20,34,Find My item near
+15:35:40  DEV,rr:rr:rr:64:31:5c,B,-75,20,1,AirTag near
+15:35:40  DEV,rr:rr:rr:fa:65:e9,B,-79,20,2,Find My item near
+15:35:40  DEV,rr:rr:rr:33:53:c4,B,-89,20,1,AirTag near
+15:35:40  DEV,44:b1:76:06:4d:49,W,-61,15,12,Espressif Inc.
+15:35:40  DEV,3c:84:27:76:d3:48,W,-64,15,55,Espressif Inc.
+15:35:40  DEV,e8:3d:c1:54:b4:ab,W,-69,15,2,Espressif Inc.
+15:35:40  DEV,34:94:54:c9:cc:e0,W,-94,15,39,Espressif Inc.
+15:35:40  SEEN,rr:rr:rr:3c:30:34,B,tag,-57,Google tag ?
+15:35:40  SEEN,rr:rr:rr:1c:ff:53,B,tag,-68,Tile ?
+15:35:40  SEEN,56:83:7B:20:02:BD,B,tag,-72,Meta glasses ?
+15:35:40  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,rr:rr:rr:2a:2b:23,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:2d:0c:c6,00:4e:35:a0:95:10,00:4e:35:cd:8e:be
+15:35:40  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:40  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:40  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:40  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:40  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:41  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:41  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:41  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:41  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:41  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:42  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:42  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:42  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:42  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:42  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:43  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:43  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:43  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:43  FEAT,e8:3d:c1:54:b4:ab,6,-63,12,15490,0,10,4,5031,0,9
+15:35:43  --- WiFi --- networks: 15  cam-like names: 0  streaming near: 0  devices: 23  vendor matches: 4 (suspects: 0)
+15:35:43  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   592 fr
+15:35:43  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch 6  8558 fr
+15:35:43  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch11     1 fr
+15:35:43  [VENDOR] 34:94:54:c9:cc:e0  0.15  generic IoT chip -> camera       Espressif Inc.                    -94 dBm ch 6     1 fr
+15:35:43  e8:3d:c1:54:b4:ab    15.4 kB/5s   11 fr  -63 dBm ch 6
+15:35:43  --- Bluetooth --- trackers: 28 (away/unknown: 6)
+15:35:43  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -59 dBm  seen 7m07s  6167 adv  <-- TRACKER
+15:35:43  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 13m40s  121 adv  <-- TRACKER
+15:35:43  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 37m12s  300 adv  <-- TRACKER
+15:35:43  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 29m25s  8251 adv  <-- TRACKER
+15:35:43  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -74 dBm  seen 5m39s  60 adv  <-- TRACKER
+15:35:43  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 1m09s  6 adv  <-- TRACKER
+15:35:43  [TAG] rr:rr:rr:1a:13:fa  Find My item near  -65 dBm  seen 15m29s  133 adv
+15:35:43  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 4m27s  57 adv
+15:35:43  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -68 dBm  seen 0m31s  12 adv
+15:35:43  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -71 dBm  seen 11m36s  109 adv
+15:35:43  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 5m43s  49 adv
+15:35:43  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -72 dBm  seen 4m35s  53 adv
+15:35:43  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 11m25s  106 adv
+15:35:43  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m08s  48 adv
+15:35:43  [TAG] rr:rr:rr:24:26:38  Find My item near  -72 dBm  seen 5m42s  49 adv
+15:35:43  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -74 dBm  seen 3m22s  37 adv
+15:35:43  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -76 dBm  seen 5m42s  51 adv
+15:35:43  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -77 dBm  seen 5m40s  51 adv
+15:35:43  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 5m39s  54 adv
+15:35:43  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -89 dBm  seen 4m53s  45 adv
+15:35:43  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m07s  31 adv
+15:35:43  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -92 dBm  seen 4m59s  54 adv
+15:35:43  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -92 dBm  seen 5m43s  25 adv
+15:35:43  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -92 dBm  seen 1m23s  11 adv
+15:35:43  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -94 dBm  seen 2m38s  15 adv
+15:35:43  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -94 dBm  seen 1m41s  9 adv
+15:35:43  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -95 dBm  seen 0m59s  8 adv
+15:35:43  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -95 dBm  seen 0m34s  2 adv
+15:35:43  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:43  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:44  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:44  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:44  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:45  DEV,rr:rr:rr:4a:59:6c,B,-65,85,31,AirTag away
+15:35:45  DEV,rr:rr:rr:5e:c2:1b,B,-75,70,0,Find My item away
+15:35:45  DEV,rr:rr:rr:d3:04:0b,B,-92,70,6,Find My item away
+15:35:45  DEV,rr:rr:rr:3c:30:34,B,-55,60,0,Google tag ?
+15:35:45  DEV,rr:rr:rr:1c:ff:53,B,-67,60,1,Tile ?
+15:35:45  DEV,56:83:7B:20:02:BD,B,-72,55,0,Meta glasses ?
+15:35:45  DEV,rr:rr:rr:1a:13:fa,B,-65,20,57,Find My item near
+15:35:45  DEV,rr:rr:rr:63:27:d1,B,-67,20,0,AirTag near
+15:35:45  DEV,rr:rr:rr:6e:2f:90,B,-68,20,6,Find My item near
+15:35:45  DEV,rr:rr:rr:3b:13:d0,B,-71,20,14,Find My item near
+15:35:45  DEV,rr:rr:rr:43:55:d7,B,-71,20,1,Find My item near
+15:35:45  DEV,rr:rr:rr:24:26:38,B,-72,20,1,Find My item near
+15:35:45  DEV,rr:rr:rr:68:ef:35,B,-72,20,11,Find My item near
+15:35:45  DEV,rr:rr:rr:32:97:03,B,-72,20,5,Find My item near
+15:35:45  DEV,rr:rr:rr:1b:f7:c6,B,-72,20,14,AirTag near
+15:35:45  DEV,rr:rr:rr:64:31:5c,B,-73,20,0,AirTag near
+15:35:45  DEV,rr:rr:rr:fa:65:e9,B,-76,20,1,Find My item near
+15:35:45  DEV,rr:rr:rr:90:a4:8b,B,-77,20,1,Find My item near
+15:35:45  DEV,rr:rr:rr:38:17:ba,B,-89,20,4,AirTag near
+15:35:45  DEV,rr:rr:rr:33:53:c4,B,-89,20,6,AirTag near
+15:35:45  DEV,44:b1:76:06:4d:49,W,-61,15,17,Espressif Inc.
+15:35:45  DEV,e8:3d:c1:54:b4:ab,W,-63,15,1,Espressif Inc.
+15:35:45  DEV,3c:84:27:76:d3:48,W,-64,15,60,Espressif Inc.
+15:35:45  DEV,34:94:54:c9:cc:e0,W,-94,15,44,Espressif Inc.
+15:35:45  SEEN,rr:rr:rr:3c:30:34,B,tag,-55,Google tag ?
+15:35:45  SEEN,rr:rr:rr:1c:ff:53,B,tag,-67,Tile ?
+15:35:45  SEEN,56:83:7B:20:02:BD,B,tag,-72,Meta glasses ?
+15:35:45  SEEN,rr:rr:rr:5e:c2:1b,B,away,-75,Find My item away
+15:35:45  PLACE,rr:rr:rr:a2:e5:d7,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:2a:2b:23,00:4e:35:21:05:ff,00:4e:35:7f:7f:85,00:4e:35:72:2b:4f
+15:35:45  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:45  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:45  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:45  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:46  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:46  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:46  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:46  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:46  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:47  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:47  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:47  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:47  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:47  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:48  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:48  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:48  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:48  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:48  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:49  FEAT,e8:3d:c1:54:b4:ab,6,-64,24,36716,0,24,4,5009,0,13
+15:35:49  FEAT,3c:84:27:76:d3:48,11,-65,1,195,0,0,4,5009,0,1
+15:35:49  --- WiFi --- networks: 15  cam-like names: 0  streaming near: 1  devices: 22  vendor matches: 4 (suspects: 0)
+15:35:49  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   592 fr
+15:35:49  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch 6  8582 fr
+15:35:49  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -65 dBm ch11     2 fr
+15:35:49  [VENDOR] 34:94:54:c9:cc:e0  0.15  generic IoT chip -> camera       Espressif Inc.                    -94 dBm ch 6     1 fr
+15:35:49  e8:3d:c1:54:b4:ab    36.6 kB/5s   23 fr  -64 dBm ch 6  <-- STREAMING NEARBY
+15:35:49  3c:84:27:76:d3:48     0.2 kB/5s    0 fr  -65 dBm ch11
+15:35:49  --- Bluetooth --- trackers: 27 (away/unknown: 6)
+15:35:49  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -60 dBm  seen 7m12s  6226 adv  <-- TRACKER
+15:35:49  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 13m45s  121 adv  <-- TRACKER
+15:35:49  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 37m17s  300 adv  <-- TRACKER
+15:35:49  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 29m30s  8257 adv  <-- TRACKER
+15:35:49  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 5m44s  63 adv  <-- TRACKER
+15:35:49  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m14s  7 adv  <-- TRACKER
+15:35:49  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 0m36s  14 adv
+15:35:49  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -67 dBm  seen 4m32s  59 adv
+15:35:49  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -71 dBm  seen 11m41s  109 adv
+15:35:49  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 5m48s  49 adv
+15:35:49  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -72 dBm  seen 4m40s  53 adv
+15:35:49  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 11m30s  106 adv
+15:35:49  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -72 dBm  seen 3m27s  39 adv
+15:35:49  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m13s  48 adv
+15:35:49  [TAG] rr:rr:rr:24:26:38  Find My item near  -72 dBm  seen 5m47s  50 adv
+15:35:49  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 5m47s  53 adv
+15:35:49  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -73 dBm  seen 5m45s  52 adv
+15:35:49  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m12s  31 adv
+15:35:49  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -90 dBm  seen 4m58s  46 adv
+15:35:49  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -90 dBm  seen 5m44s  56 adv
+15:35:49  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -92 dBm  seen 5m04s  55 adv
+15:35:49  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -92 dBm  seen 5m48s  25 adv
+15:35:49  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -92 dBm  seen 1m28s  11 adv
+15:35:49  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 2m43s  16 adv
+15:35:49  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -94 dBm  seen 1m46s  9 adv
+15:35:49  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -95 dBm  seen 1m04s  8 adv
+15:35:49  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -95 dBm  seen 0m39s  2 adv
+15:35:49  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:49  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:49  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:49  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:49  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:50  DEV,rr:rr:rr:4a:59:6c,B,-65,85,36,AirTag away
+15:35:50  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,1,Find My item away
+15:35:50  DEV,rr:rr:rr:d3:04:0b,B,-91,70,1,Find My item away
+15:35:50  DEV,rr:rr:rr:3c:30:34,B,-66,60,0,Google tag ?
+15:35:50  DEV,rr:rr:rr:1c:ff:53,B,-67,60,6,Tile ?
+15:35:50  DEV,56:83:7B:20:02:BD,B,-72,55,0,Meta glasses ?
+15:35:50  DEV,rr:rr:rr:6e:2f:90,B,-67,20,1,Find My item near
+15:35:50  DEV,rr:rr:rr:63:27:d1,B,-67,20,3,AirTag near
+15:35:50  DEV,rr:rr:rr:3b:13:d0,B,-71,20,19,Find My item near
+15:35:50  DEV,rr:rr:rr:43:55:d7,B,-71,20,6,Find My item near
+15:35:50  DEV,rr:rr:rr:24:26:38,B,-72,20,2,Find My item near
+15:35:50  DEV,rr:rr:rr:68:ef:35,B,-72,20,16,Find My item near
+15:35:50  DEV,rr:rr:rr:fa:65:e9,B,-72,20,0,Find My item near
+15:35:50  DEV,rr:rr:rr:64:31:5c,B,-72,20,3,AirTag near
+15:35:50  DEV,rr:rr:rr:32:97:03,B,-72,20,10,Find My item near
+15:35:50  DEV,rr:rr:rr:1b:f7:c6,B,-72,20,19,AirTag near
+15:35:50  DEV,rr:rr:rr:90:a4:8b,B,-73,20,2,Find My item near
+15:35:50  DEV,rr:rr:rr:bb:33:0d,B,-90,20,7,Find My item near
+15:35:50  DEV,rr:rr:rr:33:53:c4,B,-90,20,3,AirTag near
+15:35:50  DEV,rr:rr:rr:38:17:ba,B,-90,20,1,AirTag near
+15:35:50  DEV,44:b1:76:06:4d:49,W,-61,15,22,Espressif Inc.
+15:35:50  DEV,e8:3d:c1:54:b4:ab,W,-64,15,2,Espressif Inc.
+15:35:50  DEV,3c:84:27:76:d3:48,W,-65,15,4,Espressif Inc.
+15:35:50  DEV,34:94:54:c9:cc:e0,W,-94,15,49,Espressif Inc.
+15:35:50  SEEN,rr:rr:rr:3c:30:34,B,tag,-66,Google tag ?
+15:35:50  SEEN,56:83:7B:20:02:BD,B,tag,-72,Meta glasses ?
+15:35:50  SEEN,rr:rr:rr:5e:c2:1b,B,away,-77,Find My item away
+15:35:50  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:2a:2b:23,00:4e:35:cd:8e:be,00:4e:35:21:05:ff
+15:35:50  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:50  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:50  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:50  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:50  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:51  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:51  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:51  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:51  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:51  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:52  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:52  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:52  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:52  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:52  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:53  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:53  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:53  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:53  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:53  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:53  FEAT,e8:3d:c1:54:b4:ab,6,-66,18,25092,0,16,3,5012,0,17
+15:35:53  FEAT,rr:rr:rr:6b:19:ba,6,-45,1,28,1,0,3,5012,1,3
+15:35:53  FEAT,98:af:65:f9:62:1c,1,-89,2,60,2,0,4,5012,0,0
+15:35:53  --- WiFi --- networks: 15  cam-like names: 0  streaming near: 0  devices: 23  vendor matches: 4 (suspects: 0)
+15:35:53  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   592 fr
+15:35:53  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -65 dBm ch11     2 fr
+15:35:53  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -66 dBm ch 6  8600 fr
+15:35:53  [VENDOR] 34:94:54:c9:cc:e0  0.15  generic IoT chip -> camera       Espressif Inc.                    -94 dBm ch 6     1 fr
+15:35:53  e8:3d:c1:54:b4:ab    25.0 kB/5s   17 fr  -66 dBm ch 6
+15:35:53  98:af:65:f9:62:1c     0.1 kB/5s    1 fr  -89 dBm ch 1
+15:35:53  rr:rr:rr:6b:19:ba     0.0 kB/5s    0 fr  -45 dBm ch 6  (random MAC: likely phone/laptop)
+15:35:53  --- Bluetooth --- trackers: 27 (away/unknown: 6)
+15:35:53  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -64 dBm  seen 7m17s  6288 adv  <-- TRACKER
+15:35:53  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 13m50s  121 adv  <-- TRACKER
+15:35:53  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 37m22s  300 adv  <-- TRACKER
+15:35:53  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 29m35s  8261 adv  <-- TRACKER
+15:35:53  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -76 dBm  seen 5m49s  65 adv  <-- TRACKER
+15:35:53  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m19s  7 adv  <-- TRACKER
+15:35:53  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 4m37s  60 adv
+15:35:53  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 0m41s  15 adv
+15:35:53  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -69 dBm  seen 5m50s  54 adv
+15:35:53  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -70 dBm  seen 11m46s  110 adv
+15:35:53  [TAG] rr:rr:rr:24:26:38  Find My item near  -71 dBm  seen 5m52s  51 adv
+15:35:53  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 5m53s  49 adv
+15:35:53  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m18s  48 adv
+15:35:53  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -72 dBm  seen 4m45s  53 adv
+15:35:53  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -72 dBm  seen 3m32s  39 adv
+15:35:53  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 11m35s  106 adv
+15:35:53  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -74 dBm  seen 5m52s  56 adv
+15:35:53  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -90 dBm  seen 5m49s  57 adv
+15:35:53  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m17s  31 adv
+15:35:53  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -90 dBm  seen 5m03s  46 adv
+15:35:53  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -92 dBm  seen 5m09s  55 adv
+15:35:53  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -92 dBm  seen 5m53s  25 adv
+15:35:53  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -92 dBm  seen 1m33s  11 adv
+15:35:53  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 2m48s  16 adv
+15:35:53  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -94 dBm  seen 1m51s  10 adv
+15:35:53  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -95 dBm  seen 0m44s  2 adv
+15:35:53  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m09s  10 adv
+15:35:54  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:54  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:54  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:54  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:54  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:54  DEV,rr:rr:rr:4a:59:6c,B,-65,85,41,AirTag away
+15:35:54  DEV,rr:rr:rr:5e:c2:1b,B,-76,70,2,Find My item away
+15:35:54  DEV,rr:rr:rr:d3:04:0b,B,-91,70,6,Find My item away
+15:35:54  DEV,rr:rr:rr:3c:30:34,B,-62,60,0,Google tag ?
+15:35:54  DEV,rr:rr:rr:1c:ff:53,B,-67,60,11,Tile ?
+15:35:54  DEV,56:83:7B:20:02:BD,B,-71,55,0,Meta glasses ?
+15:35:54  DEV,rr:rr:rr:6e:2f:90,B,-67,20,3,Find My item near
+15:35:54  DEV,rr:rr:rr:63:27:d1,B,-67,20,0,AirTag near
+15:35:54  DEV,rr:rr:rr:90:a4:8b,B,-69,20,1,Find My item near
+15:35:54  DEV,rr:rr:rr:3b:13:d0,B,-70,20,0,Find My item near
+15:35:54  DEV,rr:rr:rr:24:26:38,B,-71,20,1,Find My item near
+15:35:54  DEV,rr:rr:rr:43:55:d7,B,-71,20,11,Find My item near
+15:35:54  DEV,rr:rr:rr:32:97:03,B,-72,20,15,Find My item near
+15:35:54  DEV,rr:rr:rr:64:31:5c,B,-72,20,8,AirTag near
+15:35:54  DEV,rr:rr:rr:1b:f7:c6,B,-72,20,24,AirTag near
+15:35:54  DEV,rr:rr:rr:68:ef:35,B,-72,20,21,Find My item near
+15:35:54  DEV,rr:rr:rr:fa:65:e9,B,-74,20,1,Find My item near
+15:35:54  DEV,rr:rr:rr:38:17:ba,B,-90,20,0,AirTag near
+15:35:54  DEV,rr:rr:rr:bb:33:0d,B,-90,20,12,Find My item near
+15:35:54  DEV,rr:rr:rr:33:53:c4,B,-90,20,8,AirTag near
+15:35:54  DEV,44:b1:76:06:4d:49,W,-61,15,27,Espressif Inc.
+15:35:54  DEV,3c:84:27:76:d3:48,W,-65,15,9,Espressif Inc.
+15:35:54  DEV,e8:3d:c1:54:b4:ab,W,-66,15,1,Espressif Inc.
+15:35:54  DEV,34:94:54:c9:cc:e0,W,-94,15,54,Espressif Inc.
+15:35:54  SEEN,rr:rr:rr:3c:30:34,B,tag,-62,Google tag ?
+15:35:54  SEEN,56:83:7B:20:02:BD,B,tag,-71,Meta glasses ?
+15:35:54  SEEN,rr:rr:rr:5e:c2:1b,B,away,-76,Find My item away
+15:35:54  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:2a:2b:23,00:4e:35:2d:0c:c6,00:4e:35:a0:95:10,00:4e:35:cd:8e:be
+15:35:55  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:55  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:55  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:55  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:56  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:56  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:56  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:56  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:56  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:57  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:57  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:57  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:57  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:57  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:58  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:58  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:58  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:58  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:58  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:59  FEAT,e8:3d:c1:54:b4:ab,6,-64,19,22498,0,14,4,5030,0,10
+15:35:59  FEAT,rr:rr:rr:5e:2c:e8,11,-96,20,560,20,0,4,5030,0,0
+15:35:59  FEAT,rr:rr:rr:6b:19:ba,6,-44,2,56,2,0,4,5030,2,2
+15:35:59  FEAT,3c:84:27:76:d3:48,11,-61,1,28,1,0,4,5030,1,0
+15:35:59  FEAT,98:af:65:f9:62:1c,1,-90,1,30,1,0,4,5030,0,0
+15:35:59  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 1  devices: 22  vendor matches: 4 (suspects: 0)
+15:35:59  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   592 fr
+15:35:59  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch11     3 fr
+15:35:59  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch 6  8619 fr
+15:35:59  [VENDOR] 34:94:54:c9:cc:e0  0.15  generic IoT chip -> camera       Espressif Inc.                    -94 dBm ch 6     1 fr
+15:35:59  e8:3d:c1:54:b4:ab    22.4 kB/5s   18 fr  -64 dBm ch 6  <-- STREAMING NEARBY
+15:35:59  rr:rr:rr:5e:2c:e8     0.6 kB/5s   19 fr  -96 dBm ch11  (random MAC: likely phone/laptop)
+15:35:59  rr:rr:rr:6b:19:ba     0.1 kB/5s    1 fr  -44 dBm ch 6  (random MAC: likely phone/laptop)
+15:35:59  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -90 dBm ch 1
+15:35:59  3c:84:27:76:d3:48     0.0 kB/5s    0 fr  -61 dBm ch11
+15:35:59  --- Bluetooth --- trackers: 27 (away/unknown: 6)
+15:35:59  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -57 dBm  seen 7m22s  6355 adv  <-- TRACKER
+15:35:59  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 13m55s  121 adv  <-- TRACKER
+15:35:59  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 37m27s  300 adv  <-- TRACKER
+15:35:59  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 29m40s  8265 adv  <-- TRACKER
+15:35:59  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -76 dBm  seen 5m55s  66 adv  <-- TRACKER
+15:35:59  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m24s  7 adv  <-- TRACKER
+15:35:59  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 0m46s  15 adv
+15:35:59  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -67 dBm  seen 5m56s  55 adv
+15:35:59  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -68 dBm  seen 4m42s  62 adv
+15:35:59  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -70 dBm  seen 11m51s  113 adv
+15:35:59  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 5m58s  49 adv
+15:35:59  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -72 dBm  seen 4m50s  53 adv
+15:35:59  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 11m41s  106 adv
+15:35:59  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -72 dBm  seen 3m37s  39 adv
+15:35:59  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m23s  48 adv
+15:35:59  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 5m58s  57 adv
+15:35:59  [TAG] rr:rr:rr:24:26:38  Find My item near  -74 dBm  seen 5m58s  52 adv
+15:35:59  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m22s  31 adv
+15:35:59  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -90 dBm  seen 5m08s  46 adv
+15:35:59  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -91 dBm  seen 5m55s  59 adv
+15:35:59  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -92 dBm  seen 5m14s  55 adv
+15:35:59  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -92 dBm  seen 1m38s  11 adv
+15:35:59  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -92 dBm  seen 5m58s  26 adv
+15:35:59  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 2m53s  16 adv
+15:35:59  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 1m56s  11 adv
+15:35:59  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -95 dBm  seen 0m49s  2 adv
+15:35:59  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -97 dBm  seen 1m14s  11 adv
+15:35:59  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:59  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:35:59  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:59  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:35:59  LOC,rr:rr:rr:4a:59:6c,-,-63,-63,NEAR
+15:36:00  DEV,rr:rr:rr:4a:59:6c,B,-64,85,0,AirTag away
+15:36:00  DEV,rr:rr:rr:5e:c2:1b,B,-76,70,1,Find My item away
+15:36:00  DEV,rr:rr:rr:d3:04:0b,B,-91,70,11,Find My item away
+15:36:00  DEV,rr:rr:rr:3c:30:34,B,-61,60,0,Google tag ?
+15:36:00  DEV,rr:rr:rr:1c:ff:53,B,-67,60,16,Tile ?
+15:36:00  DEV,56:83:7B:20:02:BD,B,-72,55,0,Meta glasses ?
+15:36:00  DEV,rr:rr:rr:6e:2f:90,B,-67,20,8,Find My item near
+15:36:00  DEV,rr:rr:rr:63:27:d1,B,-68,20,1,AirTag near
+15:36:00  DEV,rr:rr:rr:3b:13:d0,B,-70,20,1,Find My item near
+15:36:00  DEV,rr:rr:rr:90:a4:8b,B,-71,20,0,Find My item near
+15:36:00  DEV,rr:rr:rr:43:55:d7,B,-71,20,17,Find My item near
+15:36:00  DEV,rr:rr:rr:fa:65:e9,B,-72,20,0,Find My item near
+15:36:00  DEV,rr:rr:rr:68:ef:35,B,-72,20,26,Find My item near
+15:36:00  DEV,rr:rr:rr:64:31:5c,B,-72,20,13,AirTag near
+15:36:00  DEV,rr:rr:rr:32:97:03,B,-72,20,20,Find My item near
+15:36:00  DEV,rr:rr:rr:1b:f7:c6,B,-72,20,29,AirTag near
+15:36:00  DEV,rr:rr:rr:24:26:38,B,-74,20,4,Find My item near
+15:36:00  DEV,rr:rr:rr:bb:33:0d,B,-90,20,17,Find My item near
+15:36:00  DEV,rr:rr:rr:33:53:c4,B,-90,20,13,AirTag near
+15:36:00  DEV,rr:rr:rr:38:17:ba,B,-91,20,3,AirTag near
+15:36:00  DEV,3c:84:27:76:d3:48,W,-61,15,5,Espressif Inc.
+15:36:00  DEV,44:b1:76:06:4d:49,W,-61,15,32,Espressif Inc.
+15:36:00  DEV,e8:3d:c1:54:b4:ab,W,-64,15,1,Espressif Inc.
+15:36:00  DEV,34:94:54:c9:cc:e0,W,-94,15,59,Espressif Inc.
+15:36:00  SEEN,rr:rr:rr:3c:30:34,B,tag,-61,Google tag ?
+15:36:00  SEEN,rr:rr:rr:4a:59:6c,B,away,-64,AirTag away
+15:36:00  SEEN,56:83:7B:20:02:BD,B,tag,-72,Meta glasses ?
+15:36:00  SEEN,rr:rr:rr:5e:c2:1b,B,away,-76,Find My item away
+15:36:00  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,rr:rr:rr:2a:2b:23,00:4e:35:cd:8e:be,00:4e:35:a0:95:10,00:4e:35:21:05:ff,00:4e:35:ab:db:88,00:4e:35:93:70:af
+15:36:00  LOC,rr:rr:rr:4a:59:6c,-,-63,-63,NEAR
+15:36:00  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:00  LOC,rr:rr:rr:4a:59:6c,-,-63,-63,NEAR
+15:36:00  LOC,rr:rr:rr:4a:59:6c,-,-63,-63,NEAR
+15:36:00  LOC,rr:rr:rr:4a:59:6c,-,-63,-63,NEAR
+15:36:01  LOC,rr:rr:rr:4a:59:6c,-,-63,-63,NEAR
+15:36:01  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:01  LOC,rr:rr:rr:4a:59:6c,-,-63,-63,NEAR
+15:36:01  LOC,rr:rr:rr:4a:59:6c,-,-63,-63,NEAR
+15:36:01  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:02  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:02  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:02  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:02  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:02  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:03  STATUS,1,1,0,1,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:03  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:03  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:03  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:04  FEAT,e8:3d:c1:54:b4:ab,6,-66,12,18360,0,12,4,5034,0,9
+15:36:04  FEAT,rr:rr:rr:e1:88:89,11,-92,2,56,2,0,3,5034,0,0
+15:36:04  FEAT,3c:84:27:76:d3:48,11,-58,1,177,0,0,3,5034,0,1
+15:36:04  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 22  vendor matches: 3 (suspects: 0)
+15:36:04  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -58 dBm ch11     4 fr
+15:36:04  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   592 fr
+15:36:04  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -66 dBm ch 6  8631 fr
+15:36:04  e8:3d:c1:54:b4:ab    18.2 kB/5s   11 fr  -66 dBm ch 6
+15:36:04  3c:84:27:76:d3:48     0.2 kB/5s    0 fr  -58 dBm ch11
+15:36:04  rr:rr:rr:e1:88:89     0.1 kB/5s    1 fr  -92 dBm ch11  (random MAC: likely phone/laptop)
+15:36:04  --- Bluetooth --- trackers: 27 (away/unknown: 6)
+15:36:04  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -63 dBm  seen 7m27s  6426 adv  <-- TRACKER
+15:36:04  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -67 dBm  seen 14m00s  123 adv  <-- TRACKER
+15:36:04  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 37m32s  300 adv  <-- TRACKER
+15:36:04  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -76 dBm  seen 29m45s  8273 adv  <-- TRACKER
+15:36:04  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -76 dBm  seen 6m00s  66 adv  <-- TRACKER
+15:36:04  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m29s  8 adv  <-- TRACKER
+15:36:04  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 0m51s  15 adv
+15:36:04  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -68 dBm  seen 4m47s  62 adv
+15:36:04  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -69 dBm  seen 11m56s  115 adv
+15:36:04  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -69 dBm  seen 6m01s  57 adv
+15:36:04  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 6m03s  49 adv
+15:36:04  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -72 dBm  seen 4m55s  53 adv
+15:36:04  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 11m46s  106 adv
+15:36:04  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -72 dBm  seen 3m42s  39 adv
+15:36:04  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m28s  48 adv
+15:36:04  [TAG] rr:rr:rr:24:26:38  Find My item near  -74 dBm  seen 6m03s  52 adv
+15:36:04  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -75 dBm  seen 6m03s  59 adv
+15:36:04  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m27s  31 adv
+15:36:04  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -90 dBm  seen 5m13s  46 adv
+15:36:04  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -90 dBm  seen 6m00s  60 adv
+15:36:04  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -92 dBm  seen 5m19s  55 adv
+15:36:04  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -92 dBm  seen 6m03s  29 adv
+15:36:04  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -92 dBm  seen 1m43s  11 adv
+15:36:04  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 2m58s  16 adv
+15:36:04  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 2m01s  11 adv
+15:36:04  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -95 dBm  seen 0m54s  2 adv
+15:36:04  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m19s  12 adv
+15:36:04  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:04  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:04  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:04  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:04  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:05  DEV,rr:rr:rr:4a:59:6c,B,-67,85,3,AirTag away
+15:36:05  DEV,rr:rr:rr:5e:c2:1b,B,-76,70,6,Find My item away
+15:36:05  DEV,rr:rr:rr:d3:04:0b,B,-91,70,4,Find My item away
+15:36:05  DEV,rr:rr:rr:3c:30:34,B,-57,60,0,Google tag ?
+15:36:05  DEV,rr:rr:rr:1c:ff:53,B,-67,60,21,Tile ?
+15:36:05  DEV,56:83:7B:20:02:BD,B,-77,55,0,Meta glasses ?
+15:36:05  DEV,rr:rr:rr:6e:2f:90,B,-67,20,13,Find My item near
+15:36:05  DEV,rr:rr:rr:63:27:d1,B,-68,20,6,AirTag near
+15:36:05  DEV,rr:rr:rr:90:a4:8b,B,-69,20,1,Find My item near
+15:36:05  DEV,rr:rr:rr:3b:13:d0,B,-70,20,0,Find My item near
+15:36:05  DEV,rr:rr:rr:43:55:d7,B,-71,20,22,Find My item near
+15:36:05  DEV,rr:rr:rr:68:ef:35,B,-72,20,31,Find My item near
+15:36:05  DEV,rr:rr:rr:64:31:5c,B,-72,20,18,AirTag near
+15:36:05  DEV,rr:rr:rr:32:97:03,B,-72,20,25,Find My item near
+15:36:05  DEV,rr:rr:rr:1b:f7:c6,B,-72,20,34,AirTag near
+15:36:05  DEV,rr:rr:rr:24:26:38,B,-74,20,9,Find My item near
+15:36:05  DEV,rr:rr:rr:fa:65:e9,B,-75,20,1,Find My item near
+15:36:05  DEV,rr:rr:rr:bb:33:0d,B,-90,20,22,Find My item near
+15:36:05  DEV,rr:rr:rr:33:53:c4,B,-90,20,18,AirTag near
+15:36:05  DEV,rr:rr:rr:38:17:ba,B,-90,20,4,AirTag near
+15:36:05  DEV,rr:rr:rr:6b:a5:62,B,-92,20,20,AirTag near
+15:36:05  DEV,3c:84:27:76:d3:48,W,-58,15,2,Espressif Inc.
+15:36:05  DEV,44:b1:76:06:4d:49,W,-61,15,37,Espressif Inc.
+15:36:05  DEV,e8:3d:c1:54:b4:ab,W,-66,15,1,Espressif Inc.
+15:36:05  SEEN,rr:rr:rr:3c:30:34,B,tag,-57,Google tag ?
+15:36:05  SEEN,rr:rr:rr:4a:59:6c,B,away,-67,AirTag away
+15:36:05  SEEN,56:83:7B:20:02:BD,B,tag,-77,Meta glasses ?
+15:36:05  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:2a:2b:23,00:4e:35:a0:95:10,00:4e:35:cd:8e:be
+15:36:05  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:05  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:05  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:05  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:05  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:06  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:06  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:06  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:06  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:36:07  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:07  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:07  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:07  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:07  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:08  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:08  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:08  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:08  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:08  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:09  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:09  FEAT,e8:3d:c1:54:b4:ab,6,-68,7,7058,0,4,4,5008,0,9
+15:36:09  FEAT,rr:rr:rr:2f:10:13,11,-87,10,280,10,0,4,5008,0,0
+15:36:09  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 22  vendor matches: 3 (suspects: 0)
+15:36:09  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -58 dBm ch11     4 fr
+15:36:09  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   592 fr
+15:36:09  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -68 dBm ch 6  8638 fr
+15:36:09  e8:3d:c1:54:b4:ab     7.0 kB/5s    6 fr  -68 dBm ch 6
+15:36:09  rr:rr:rr:2f:10:13     0.3 kB/5s    9 fr  -87 dBm ch11  (random MAC: likely phone/laptop)
+15:36:09  --- Bluetooth --- trackers: 27 (away/unknown: 6)
+15:36:09  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -60 dBm  seen 7m32s  6506 adv  <-- TRACKER
+15:36:09  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m05s  124 adv  <-- TRACKER
+15:36:09  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 37m37s  300 adv  <-- TRACKER
+15:36:09  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -71 dBm  seen 29m50s  8282 adv  <-- TRACKER
+15:36:09  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -76 dBm  seen 6m05s  66 adv  <-- TRACKER
+15:36:09  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m34s  8 adv  <-- TRACKER
+15:36:09  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 0m56s  15 adv
+15:36:09  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -68 dBm  seen 4m52s  62 adv
+15:36:09  [TAG] rr:rr:rr:43:55:d7  Find My item near  -70 dBm  seen 6m08s  50 adv
+15:36:09  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 11m51s  106 adv
+15:36:09  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -72 dBm  seen 6m06s  58 adv
+15:36:09  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -72 dBm  seen 3m47s  39 adv
+15:36:09  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m33s  48 adv
+15:36:09  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -72 dBm  seen 5m00s  54 adv
+15:36:09  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -73 dBm  seen 12m01s  117 adv
+15:36:09  [TAG] rr:rr:rr:24:26:38  Find My item near  -74 dBm  seen 6m08s  52 adv
+15:36:09  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -75 dBm  seen 6m08s  59 adv
+15:36:09  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -90 dBm  seen 5m18s  46 adv
+15:36:09  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m32s  31 adv
+15:36:09  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -90 dBm  seen 6m05s  60 adv
+15:36:09  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -90 dBm  seen 1m48s  13 adv
+15:36:09  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -92 dBm  seen 5m24s  55 adv
+15:36:09  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -92 dBm  seen 6m08s  29 adv
+15:36:09  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 3m03s  16 adv
+15:36:09  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 2m06s  11 adv
+15:36:09  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -95 dBm  seen 1m24s  13 adv
+15:36:09  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -95 dBm  seen 0m59s  2 adv
+15:36:09  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:09  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:09  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:09  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:10  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:10  DEV,rr:rr:rr:4a:59:6c,B,-66,85,0,AirTag away
+15:36:10  DEV,rr:rr:rr:5e:c2:1b,B,-76,70,11,Find My item away
+15:36:10  DEV,rr:rr:rr:d3:04:0b,B,-91,70,9,Find My item away
+15:36:10  DEV,rr:rr:rr:3c:30:34,B,-66,60,0,Google tag ?
+15:36:10  DEV,rr:rr:rr:1c:ff:53,B,-67,60,26,Tile ?
+15:36:10  DEV,56:83:7B:20:02:BD,B,-71,55,0,Meta glasses ?
+15:36:10  DEV,rr:rr:rr:6e:2f:90,B,-67,20,18,Find My item near
+15:36:10  DEV,rr:rr:rr:63:27:d1,B,-68,20,11,AirTag near
+15:36:10  DEV,rr:rr:rr:90:a4:8b,B,-70,20,0,Find My item near
+15:36:10  DEV,rr:rr:rr:43:55:d7,B,-71,20,0,Find My item near
+15:36:10  DEV,rr:rr:rr:1b:f7:c6,B,-72,20,3,AirTag near
+15:36:10  DEV,rr:rr:rr:68:ef:35,B,-72,20,36,Find My item near
+15:36:10  DEV,rr:rr:rr:64:31:5c,B,-72,20,23,AirTag near
+15:36:10  DEV,rr:rr:rr:32:97:03,B,-72,20,30,Find My item near
+15:36:10  DEV,rr:rr:rr:3b:13:d0,B,-73,20,3,Find My item near
+15:36:10  DEV,rr:rr:rr:24:26:38,B,-74,20,14,Find My item near
+15:36:10  DEV,rr:rr:rr:fa:65:e9,B,-75,20,6,Find My item near
+15:36:10  DEV,rr:rr:rr:bb:33:0d,B,-90,20,27,Find My item near
+15:36:10  DEV,rr:rr:rr:38:17:ba,B,-90,20,9,AirTag near
+15:36:10  DEV,rr:rr:rr:98:d3:c8,B,-90,20,0,Find My item near
+15:36:10  DEV,rr:rr:rr:33:53:c4,B,-90,20,23,AirTag near
+15:36:10  DEV,3c:84:27:76:d3:48,W,-58,15,7,Espressif Inc.
+15:36:10  DEV,44:b1:76:06:4d:49,W,-61,15,42,Espressif Inc.
+15:36:10  DEV,e8:3d:c1:54:b4:ab,W,-68,15,2,Espressif Inc.
+15:36:10  SEEN,rr:rr:rr:4a:59:6c,B,away,-66,AirTag away
+15:36:10  SEEN,rr:rr:rr:3c:30:34,B,tag,-66,Google tag ?
+15:36:10  SEEN,56:83:7B:20:02:BD,B,tag,-71,Meta glasses ?
+15:36:10  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:2d:0c:c6,rr:rr:rr:2a:2b:23,00:4e:35:30:98:eb,00:4e:35:ab:db:88
+15:36:10  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:10  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:10  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:10  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:11  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:11  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:11  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:11  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:11  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:12  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:12  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:12  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:12  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:12  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:13  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:13  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:13  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:13  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:13  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:14  FEAT,e8:3d:c1:54:b4:ab,6,-67,9,8428,0,5,4,5049,0,9
+15:36:14  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 23  vendor matches: 3 (suspects: 0)
+15:36:14  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -58 dBm ch11     4 fr
+15:36:14  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   592 fr
+15:36:14  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -67 dBm ch 6  8647 fr
+15:36:14  e8:3d:c1:54:b4:ab     8.3 kB/5s    8 fr  -67 dBm ch 6
+15:36:14  --- Bluetooth --- trackers: 27 (away/unknown: 6)
+15:36:14  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -64 dBm  seen 7m37s  6583 adv  <-- TRACKER
+15:36:14  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m11s  127 adv  <-- TRACKER
+15:36:14  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 37m42s  300 adv  <-- TRACKER
+15:36:14  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -70 dBm  seen 29m55s  8289 adv  <-- TRACKER
+15:36:14  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -76 dBm  seen 6m10s  66 adv  <-- TRACKER
+15:36:14  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m39s  8 adv  <-- TRACKER
+15:36:14  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -68 dBm  seen 4m57s  62 adv
+15:36:14  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -70 dBm  seen 1m01s  16 adv
+15:36:14  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -70 dBm  seen 6m11s  59 adv
+15:36:14  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 6m13s  51 adv
+15:36:14  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m39s  48 adv
+15:36:14  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 11m56s  106 adv
+15:36:14  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -72 dBm  seen 3m52s  39 adv
+15:36:14  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -73 dBm  seen 12m06s  117 adv
+15:36:14  [TAG] rr:rr:rr:24:26:38  Find My item near  -74 dBm  seen 6m13s  52 adv
+15:36:14  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -75 dBm  seen 6m13s  59 adv
+15:36:14  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -76 dBm  seen 5m05s  56 adv
+15:36:14  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -88 dBm  seen 5m23s  47 adv
+15:36:14  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -90 dBm  seen 1m53s  15 adv
+15:36:14  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m37s  31 adv
+15:36:14  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -90 dBm  seen 6m10s  60 adv
+15:36:14  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -92 dBm  seen 5m29s  55 adv
+15:36:14  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 3m08s  16 adv
+15:36:14  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 2m11s  11 adv
+15:36:14  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 6m13s  30 adv
+15:36:14  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -95 dBm  seen 1m04s  2 adv
+15:36:14  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m29s  14 adv
+15:36:14  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:14  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:14  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:14  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:14  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:15  DEV,rr:rr:rr:4a:59:6c,B,-66,85,1,AirTag away
+15:36:15  DEV,rr:rr:rr:5e:c2:1b,B,-76,70,16,Find My item away
+15:36:15  DEV,rr:rr:rr:d3:04:0b,B,-91,70,14,Find My item away
+15:36:15  DEV,rr:rr:rr:3c:30:34,B,-58,60,0,Google tag ?
+15:36:15  DEV,rr:rr:rr:1c:ff:53,B,-67,60,31,Tile ?
+15:36:15  DEV,56:83:7B:20:02:BD,B,-70,55,0,Meta glasses ?
+15:36:15  DEV,rr:rr:rr:63:27:d1,B,-68,20,16,AirTag near
+15:36:15  DEV,rr:rr:rr:6e:2f:90,B,-70,20,2,Find My item near
+15:36:15  DEV,rr:rr:rr:90:a4:8b,B,-70,20,5,Find My item near
+15:36:15  DEV,rr:rr:rr:43:55:d7,B,-71,20,6,Find My item near
+15:36:15  DEV,rr:rr:rr:64:31:5c,B,-72,20,28,AirTag near
+15:36:15  DEV,rr:rr:rr:68:ef:35,B,-72,20,41,Find My item near
+15:36:15  DEV,rr:rr:rr:32:97:03,B,-72,20,35,Find My item near
+15:36:15  DEV,rr:rr:rr:3b:13:d0,B,-73,20,8,Find My item near
+15:36:15  DEV,rr:rr:rr:24:26:38,B,-74,20,19,Find My item near
+15:36:15  DEV,rr:rr:rr:fa:65:e9,B,-75,20,11,Find My item near
+15:36:15  DEV,rr:rr:rr:1b:f7:c6,B,-76,20,2,AirTag near
+15:36:15  DEV,rr:rr:rr:33:53:c4,B,-88,20,4,AirTag near
+15:36:15  DEV,rr:rr:rr:98:d3:c8,B,-90,20,3,Find My item near
+15:36:15  DEV,rr:rr:rr:bb:33:0d,B,-90,20,32,Find My item near
+15:36:15  DEV,rr:rr:rr:38:17:ba,B,-90,20,14,AirTag near
+15:36:15  DEV,3c:84:27:76:d3:48,W,-58,15,12,Espressif Inc.
+15:36:15  DEV,44:b1:76:06:4d:49,W,-61,15,47,Espressif Inc.
+15:36:15  DEV,e8:3d:c1:54:b4:ab,W,-67,15,2,Espressif Inc.
+15:36:15  SEEN,rr:rr:rr:3c:30:34,B,tag,-58,Google tag ?
+15:36:15  SEEN,rr:rr:rr:4a:59:6c,B,away,-66,AirTag away
+15:36:15  SEEN,56:83:7B:20:02:BD,B,tag,-70,Meta glasses ?
+15:36:15  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:2a:2b:23,00:4e:35:a0:95:10,00:4e:35:cd:8e:be
+15:36:15  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:15  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:15  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:15  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:15  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:16  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:16  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:16  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:16  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:16  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:17  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:17  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:17  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:17  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:18  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:18  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:18  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:18  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:18  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:19  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:19  FEAT,e8:3d:c1:54:b4:ab,7,-64,37,43570,0,27,4,5009,0,26
+15:36:19  FEAT,44:b1:76:06:4d:49,6,-63,4,260,2,0,3,5009,2,6
+15:36:19  FEAT,rr:rr:rr:6b:19:ba,6,-46,1,28,1,0,3,5009,1,1
+15:36:19  FEAT,98:af:65:f9:62:1c,1,-90,1,30,1,0,4,5009,0,0
+15:36:19  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 1  devices: 24  vendor matches: 3 (suspects: 0)
+15:36:19  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -58 dBm ch11     4 fr
+15:36:19  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch 6   596 fr
+15:36:19  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch 7  8684 fr
+15:36:19  e8:3d:c1:54:b4:ab    43.5 kB/5s   36 fr  -64 dBm ch 7  <-- STREAMING NEARBY
+15:36:19  44:b1:76:06:4d:49     0.3 kB/5s    3 fr  -63 dBm ch 6
+15:36:19  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -90 dBm ch 1
+15:36:19  rr:rr:rr:6b:19:ba     0.0 kB/5s    0 fr  -46 dBm ch 6  (random MAC: likely phone/laptop)
+15:36:19  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:36:19  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -63 dBm  seen 7m42s  6656 adv  <-- TRACKER
+15:36:19  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 14m16s  129 adv  <-- TRACKER
+15:36:19  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 37m47s  300 adv  <-- TRACKER
+15:36:19  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -71 dBm  seen 30m00s  8297 adv  <-- TRACKER
+15:36:19  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -76 dBm  seen 6m15s  66 adv  <-- TRACKER
+15:36:19  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m44s  8 adv  <-- TRACKER
+15:36:19  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -68 dBm  seen 5m02s  62 adv
+15:36:19  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -69 dBm  seen 1m06s  17 adv
+15:36:19  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -70 dBm  seen 6m16s  59 adv
+15:36:19  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 6m18s  51 adv
+15:36:19  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 12m01s  106 adv
+15:36:19  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m44s  48 adv
+15:36:19  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -72 dBm  seen 3m57s  39 adv
+15:36:19  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -73 dBm  seen 12m11s  117 adv
+15:36:19  [TAG] rr:rr:rr:24:26:38  Find My item near  -74 dBm  seen 6m18s  52 adv
+15:36:19  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -75 dBm  seen 6m18s  59 adv
+15:36:19  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -76 dBm  seen 5m10s  58 adv
+15:36:19  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -85 dBm  seen 5m28s  48 adv
+15:36:19  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m42s  31 adv
+15:36:19  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -90 dBm  seen 6m15s  60 adv
+15:36:19  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -92 dBm  seen 5m34s  55 adv
+15:36:19  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -92 dBm  seen 1m58s  16 adv
+15:36:19  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 3m13s  17 adv
+15:36:19  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 2m16s  11 adv
+15:36:19  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 6m18s  30 adv
+15:36:19  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m34s  14 adv
+15:36:19  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:19  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:19  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:19  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:20  DEV,rr:rr:rr:4a:59:6c,B,-65,85,0,AirTag away
+15:36:20  DEV,rr:rr:rr:5e:c2:1b,B,-76,70,21,Find My item away
+15:36:20  DEV,rr:rr:rr:d3:04:0b,B,-91,70,19,Find My item away
+15:36:20  DEV,rr:rr:rr:1c:ff:53,B,-67,60,36,Tile ?
+15:36:20  DEV,rr:rr:rr:3c:30:34,B,-71,60,0,Google tag ?
+15:36:20  DEV,56:83:7B:20:02:BD,B,-70,55,0,Meta glasses ?
+15:36:20  DEV,rr:rr:rr:63:27:d1,B,-68,20,21,AirTag near
+15:36:20  DEV,rr:rr:rr:6e:2f:90,B,-70,20,0,Find My item near
+15:36:20  DEV,rr:rr:rr:90:a4:8b,B,-70,20,10,Find My item near
+15:36:20  DEV,rr:rr:rr:43:55:d7,B,-71,20,11,Find My item near
+15:36:20  DEV,rr:rr:rr:64:31:5c,B,-72,20,33,AirTag near
+15:36:20  DEV,rr:rr:rr:68:ef:35,B,-72,20,46,Find My item near
+15:36:20  DEV,rr:rr:rr:32:97:03,B,-72,20,40,Find My item near
+15:36:20  DEV,rr:rr:rr:3b:13:d0,B,-73,20,13,Find My item near
+15:36:20  DEV,rr:rr:rr:24:26:38,B,-74,20,24,Find My item near
+15:36:20  DEV,rr:rr:rr:fa:65:e9,B,-75,20,16,Find My item near
+15:36:20  DEV,rr:rr:rr:1b:f7:c6,B,-76,20,1,AirTag near
+15:36:20  DEV,rr:rr:rr:33:53:c4,B,-85,20,1,AirTag near
+15:36:20  DEV,rr:rr:rr:bb:33:0d,B,-90,20,37,Find My item near
+15:36:20  DEV,rr:rr:rr:38:17:ba,B,-90,20,19,AirTag near
+15:36:20  DEV,rr:rr:rr:6b:a5:62,B,-92,20,35,AirTag near
+15:36:20  DEV,3c:84:27:76:d3:48,W,-58,15,17,Espressif Inc.
+15:36:20  DEV,44:b1:76:06:4d:49,W,-63,15,1,Espressif Inc.
+15:36:20  DEV,e8:3d:c1:54:b4:ab,W,-64,15,1,Espressif Inc.
+15:36:20  SEEN,rr:rr:rr:4a:59:6c,B,away,-65,AirTag away
+15:36:20  SEEN,56:83:7B:20:02:BD,B,tag,-70,Meta glasses ?
+15:36:20  SEEN,rr:rr:rr:3c:30:34,B,tag,-71,Google tag ?
+15:36:20  PLACE,rr:rr:rr:a2:e5:d7,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:2a:2b:23,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff
+15:36:20  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:20  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:20  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:20  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:20  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:21  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:21  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:21  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:21  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:22  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:22  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:22  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:22  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:22  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:23  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:23  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:23  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:23  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:23  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:24  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:24  FEAT,e8:3d:c1:54:b4:ab,6,-68,13,17249,0,11,4,5004,0,9
+15:36:24  FEAT,rr:rr:rr:6b:19:ba,6,-47,8,224,8,0,4,5004,2,2
+15:36:24  FEAT,3c:84:27:76:d3:48,11,-62,1,28,1,0,4,5004,1,0
+15:36:24  FEAT,44:b1:76:06:4d:49,6,-62,1,102,0,0,4,5004,0,0
+15:36:24  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 24  vendor matches: 3 (suspects: 0)
+15:36:24  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch 6   597 fr
+15:36:24  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch11     5 fr
+15:36:24  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -68 dBm ch 6  8697 fr
+15:36:24  e8:3d:c1:54:b4:ab    17.2 kB/5s   12 fr  -68 dBm ch 6
+15:36:24  rr:rr:rr:6b:19:ba     0.2 kB/5s    7 fr  -47 dBm ch 6  (random MAC: likely phone/laptop)
+15:36:24  44:b1:76:06:4d:49     0.1 kB/5s    0 fr  -62 dBm ch 6
+15:36:24  3c:84:27:76:d3:48     0.0 kB/5s    0 fr  -62 dBm ch11
+15:36:24  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:36:24  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -59 dBm  seen 7m47s  6722 adv  <-- TRACKER
+15:36:24  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -64 dBm  seen 37m52s  301 adv  <-- TRACKER
+15:36:24  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m21s  131 adv  <-- TRACKER
+15:36:24  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -71 dBm  seen 30m05s  8302 adv  <-- TRACKER
+15:36:24  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -78 dBm  seen 6m20s  67 adv  <-- TRACKER
+15:36:24  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m49s  8 adv  <-- TRACKER
+15:36:24  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -68 dBm  seen 5m07s  62 adv
+15:36:24  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -70 dBm  seen 1m11s  19 adv
+15:36:24  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -70 dBm  seen 6m21s  59 adv
+15:36:24  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 6m23s  52 adv
+15:36:24  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m49s  48 adv
+15:36:24  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 12m06s  106 adv
+15:36:24  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -72 dBm  seen 4m02s  39 adv
+15:36:24  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -73 dBm  seen 12m16s  117 adv
+15:36:24  [TAG] rr:rr:rr:24:26:38  Find My item near  -74 dBm  seen 6m23s  52 adv
+15:36:24  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -75 dBm  seen 6m23s  59 adv
+15:36:24  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -80 dBm  seen 5m15s  60 adv
+15:36:24  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -84 dBm  seen 5m33s  49 adv
+15:36:24  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 6m20s  61 adv
+15:36:24  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m47s  31 adv
+15:36:24  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -91 dBm  seen 5m39s  56 adv
+15:36:24  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 3m18s  19 adv
+15:36:24  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 2m21s  11 adv
+15:36:24  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 6m23s  30 adv
+15:36:24  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -94 dBm  seen 2m03s  19 adv
+15:36:24  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m39s  14 adv
+15:36:24  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:24  STATUS,1,1,0,0,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:24  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:24  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:25  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:25  DEV,rr:rr:rr:4a:59:6c,B,-66,85,3,AirTag away
+15:36:25  DEV,rr:rr:rr:5e:c2:1b,B,-79,70,0,Find My item away
+15:36:25  DEV,rr:rr:rr:d3:04:0b,B,-91,70,24,Find My item away
+15:36:25  DEV,rr:rr:rr:3c:30:34,B,-57,60,0,Google tag ?
+15:36:25  DEV,rr:rr:rr:1c:ff:53,B,-64,60,4,Tile ?
+15:36:25  DEV,56:83:7B:20:02:BD,B,-70,55,0,Meta glasses ?
+15:36:25  DEV,rr:rr:rr:63:27:d1,B,-68,20,26,AirTag near
+15:36:25  DEV,rr:rr:rr:6e:2f:90,B,-70,20,5,Find My item near
+15:36:25  DEV,rr:rr:rr:90:a4:8b,B,-70,20,15,Find My item near
+15:36:25  DEV,rr:rr:rr:64:31:5c,B,-71,20,0,AirTag near
+15:36:25  DEV,rr:rr:rr:32:97:03,B,-72,20,45,Find My item near
+15:36:25  DEV,rr:rr:rr:43:55:d7,B,-72,20,1,Find My item near
+15:36:25  DEV,rr:rr:rr:68:ef:35,B,-72,20,51,Find My item near
+15:36:25  DEV,rr:rr:rr:3b:13:d0,B,-73,20,18,Find My item near
+15:36:25  DEV,rr:rr:rr:24:26:38,B,-74,20,29,Find My item near
+15:36:25  DEV,rr:rr:rr:fa:65:e9,B,-75,20,21,Find My item near
+15:36:25  DEV,rr:rr:rr:1b:f7:c6,B,-81,20,0,AirTag near
+15:36:25  DEV,rr:rr:rr:33:53:c4,B,-83,20,0,AirTag near
+15:36:25  DEV,rr:rr:rr:38:17:ba,B,-88,20,0,AirTag near
+15:36:25  DEV,rr:rr:rr:bb:33:0d,B,-90,20,42,Find My item near
+15:36:25  DEV,rr:rr:rr:6b:a5:62,B,-91,20,0,AirTag near
+15:36:25  DEV,3c:84:27:76:d3:48,W,-62,15,1,Espressif Inc.
+15:36:25  DEV,44:b1:76:06:4d:49,W,-62,15,3,Espressif Inc.
+15:36:25  DEV,e8:3d:c1:54:b4:ab,W,-68,15,1,Espressif Inc.
+15:36:25  SEEN,rr:rr:rr:3c:30:34,B,tag,-57,Google tag ?
+15:36:25  SEEN,rr:rr:rr:1c:ff:53,B,tag,-64,Tile ?
+15:36:25  SEEN,rr:rr:rr:4a:59:6c,B,away,-66,AirTag away
+15:36:25  SEEN,56:83:7B:20:02:BD,B,tag,-70,Meta glasses ?
+15:36:25  SEEN,rr:rr:rr:5e:c2:1b,B,away,-79,Find My item away
+15:36:25  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:6b:fe:35,rr:rr:rr:2a:2b:23,00:4e:35:cd:8e:be,00:4e:35:21:05:ff,00:4e:35:a0:95:10
+15:36:25  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:25  STATUS,1,1,0,0,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:25  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:25  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:26  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:26  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:26  STATUS,1,1,0,0,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:26  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:36:26  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:27  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:27  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:27  STATUS,1,1,0,0,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:27  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:27  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:28  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:28  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:28  STATUS,1,1,0,0,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:28  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:28  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:29  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:29  FEAT,e8:3d:c1:54:b4:ab,6,-67,11,9134,0,5,4,5000,0,9
+15:36:29  FEAT,44:b1:76:06:4d:49,6,-61,4,811,0,0,4,5000,0,3
+15:36:29  FEAT,rr:rr:rr:6b:19:ba,6,-47,1,28,1,0,4,5000,1,0
+15:36:29  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 23  vendor matches: 3 (suspects: 0)
+15:36:29  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   601 fr
+15:36:29  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch11     5 fr
+15:36:29  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -67 dBm ch 6  8708 fr
+15:36:29  e8:3d:c1:54:b4:ab     9.1 kB/5s   11 fr  -67 dBm ch 6
+15:36:29  44:b1:76:06:4d:49     0.8 kB/5s    4 fr  -61 dBm ch 6
+15:36:29  rr:rr:rr:6b:19:ba     0.0 kB/5s    1 fr  -47 dBm ch 6  (random MAC: likely phone/laptop)
+15:36:29  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:36:29  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -58 dBm  seen 7m52s  6798 adv  <-- TRACKER
+15:36:29  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -63 dBm  seen 37m57s  302 adv  <-- TRACKER
+15:36:29  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m26s  131 adv  <-- TRACKER
+15:36:29  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -71 dBm  seen 30m10s  8309 adv  <-- TRACKER
+15:36:29  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -78 dBm  seen 6m25s  69 adv  <-- TRACKER
+15:36:29  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m54s  8 adv  <-- TRACKER
+15:36:29  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 1m16s  21 adv
+15:36:29  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -68 dBm  seen 5m12s  62 adv
+15:36:29  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -70 dBm  seen 6m26s  59 adv
+15:36:29  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 6m28s  53 adv
+15:36:29  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 4m07s  42 adv
+15:36:29  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 12m11s  107 adv
+15:36:29  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 5m54s  48 adv
+15:36:29  [TAG] rr:rr:rr:24:26:38  Find My item near  -73 dBm  seen 6m28s  53 adv
+15:36:29  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -73 dBm  seen 12m21s  117 adv
+15:36:29  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -75 dBm  seen 6m28s  59 adv
+15:36:29  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -81 dBm  seen 5m20s  61 adv
+15:36:29  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -84 dBm  seen 5m38s  51 adv
+15:36:29  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -87 dBm  seen 6m25s  63 adv
+15:36:29  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -88 dBm  seen 5m44s  59 adv
+15:36:29  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m52s  31 adv
+15:36:29  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 3m23s  21 adv
+15:36:29  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 2m26s  11 adv
+15:36:29  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m08s  20 adv
+15:36:29  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 6m28s  30 adv
+15:36:29  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m44s  14 adv
+15:36:29  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:29  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:29  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:30  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:30  DEV,rr:rr:rr:4a:59:6c,B,-66,85,8,AirTag away
+15:36:30  DEV,rr:rr:rr:5e:c2:1b,B,-78,70,1,Find My item away
+15:36:30  DEV,rr:rr:rr:d3:04:0b,B,-91,70,29,Find My item away
+15:36:30  DEV,rr:rr:rr:1c:ff:53,B,-63,60,1,Tile ?
+15:36:30  DEV,rr:rr:rr:3c:30:34,B,-64,60,0,Google tag ?
+15:36:30  DEV,56:83:7B:20:02:BD,B,-71,55,0,Meta glasses ?
+15:36:30  DEV,rr:rr:rr:6e:2f:90,B,-67,20,1,Find My item near
+15:36:30  DEV,rr:rr:rr:63:27:d1,B,-68,20,31,AirTag near
+15:36:30  DEV,rr:rr:rr:90:a4:8b,B,-70,20,20,Find My item near
+15:36:30  DEV,rr:rr:rr:64:31:5c,B,-71,20,1,AirTag near
+15:36:30  DEV,rr:rr:rr:68:ef:35,B,-72,20,56,Find My item near
+15:36:30  DEV,rr:rr:rr:43:55:d7,B,-72,20,0,Find My item near
+15:36:30  DEV,rr:rr:rr:32:97:03,B,-72,20,2,Find My item near
+15:36:30  DEV,rr:rr:rr:3b:13:d0,B,-73,20,23,Find My item near
+15:36:30  DEV,rr:rr:rr:24:26:38,B,-73,20,4,Find My item near
+15:36:30  DEV,rr:rr:rr:fa:65:e9,B,-76,20,0,Find My item near
+15:36:30  DEV,rr:rr:rr:1b:f7:c6,B,-81,20,5,AirTag near
+15:36:30  DEV,rr:rr:rr:33:53:c4,B,-84,20,3,AirTag near
+15:36:30  DEV,rr:rr:rr:38:17:ba,B,-87,20,3,AirTag near
+15:36:30  DEV,rr:rr:rr:6b:a5:62,B,-88,20,1,AirTag near
+15:36:30  DEV,rr:rr:rr:bb:33:0d,B,-90,20,47,Find My item near
+15:36:30  DEV,44:b1:76:06:4d:49,W,-61,15,4,Espressif Inc.
+15:36:30  DEV,3c:84:27:76:d3:48,W,-62,15,6,Espressif Inc.
+15:36:30  DEV,e8:3d:c1:54:b4:ab,W,-67,15,1,Espressif Inc.
+15:36:30  SEEN,rr:rr:rr:1c:ff:53,B,tag,-63,Tile ?
+15:36:30  SEEN,rr:rr:rr:3c:30:34,B,tag,-64,Google tag ?
+15:36:30  SEEN,56:83:7B:20:02:BD,B,tag,-71,Meta glasses ?
+15:36:30  SEEN,rr:rr:rr:5e:c2:1b,B,away,-78,Find My item away
+15:36:30  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:21:05:ff,00:4e:35:a0:95:10,00:4e:35:cd:8e:be
+15:36:30  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:30  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:30  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:30  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:31  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:31  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:31  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:31  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:31  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:32  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:32  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:32  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:32  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:32  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:33  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:33  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:33  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:33  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:33  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:34  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:34  FEAT,e8:3d:c1:54:b4:ab,6,-68,7,9274,0,6,4,5060,0,11
+15:36:34  FEAT,rr:rr:rr:6b:19:ba,6,-46,2,56,2,0,4,5060,2,1
+15:36:34  FEAT,3c:84:27:76:d3:48,11,-64,1,212,0,0,4,5060,0,1
+15:36:34  FEAT,98:af:65:f9:62:1c,1,-88,2,60,2,0,4,5060,0,0
+15:36:34  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 23  vendor matches: 3 (suspects: 0)
+15:36:34  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   601 fr
+15:36:34  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch11     6 fr
+15:36:34  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -68 dBm ch 6  8715 fr
+15:36:34  e8:3d:c1:54:b4:ab     9.2 kB/5s    6 fr  -68 dBm ch 6
+15:36:34  3c:84:27:76:d3:48     0.2 kB/5s    0 fr  -64 dBm ch11
+15:36:34  98:af:65:f9:62:1c     0.1 kB/5s    1 fr  -88 dBm ch 1
+15:36:34  rr:rr:rr:6b:19:ba     0.1 kB/5s    1 fr  -46 dBm ch 6  (random MAC: likely phone/laptop)
+15:36:34  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:36:34  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -61 dBm  seen 38m02s  303 adv  <-- TRACKER
+15:36:34  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m31s  131 adv  <-- TRACKER
+15:36:34  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -67 dBm  seen 7m57s  6865 adv  <-- TRACKER
+15:36:34  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -71 dBm  seen 30m15s  8316 adv  <-- TRACKER
+15:36:34  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 6m30s  70 adv  <-- TRACKER
+15:36:34  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 1m59s  8 adv  <-- TRACKER
+15:36:34  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -65 dBm  seen 1m21s  23 adv
+15:36:34  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -67 dBm  seen 6m31s  60 adv
+15:36:34  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -68 dBm  seen 5m17s  62 adv
+15:36:34  [TAG] rr:rr:rr:68:ef:35  Find My item near  -70 dBm  seen 5m59s  50 adv
+15:36:34  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -70 dBm  seen 4m12s  44 adv
+15:36:34  [TAG] rr:rr:rr:24:26:38  Find My item near  -71 dBm  seen 6m33s  54 adv
+15:36:34  [TAG] rr:rr:rr:32:97:03  Find My item near  -71 dBm  seen 12m16s  109 adv
+15:36:34  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 6m33s  56 adv
+15:36:34  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -73 dBm  seen 12m26s  117 adv
+15:36:34  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -76 dBm  seen 6m33s  62 adv
+15:36:34  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -81 dBm  seen 5m25s  61 adv
+15:36:34  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -84 dBm  seen 5m44s  51 adv
+15:36:34  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -87 dBm  seen 6m30s  63 adv
+15:36:34  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -90 dBm  seen 5m50s  60 adv
+15:36:34  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -90 dBm  seen 5m57s  31 adv
+15:36:34  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 3m28s  21 adv
+15:36:34  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -93 dBm  seen 2m31s  11 adv
+15:36:34  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m13s  22 adv
+15:36:34  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 6m33s  30 adv
+15:36:34  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m49s  14 adv
+15:36:34  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:34  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:34  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:34  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:35  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:35  DEV,rr:rr:rr:4a:59:6c,B,-66,85,13,AirTag away
+15:36:35  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,4,Find My item away
+15:36:35  DEV,rr:rr:rr:d3:04:0b,B,-91,70,0,Find My item away
+15:36:35  DEV,rr:rr:rr:1c:ff:53,B,-61,60,1,Tile ?
+15:36:35  DEV,rr:rr:rr:3c:30:34,B,-61,60,0,Google tag ?
+15:36:35  DEV,56:83:7B:20:02:BD,B,-71,55,1,Meta glasses ?
+15:36:35  DEV,rr:rr:rr:6e:2f:90,B,-64,20,0,Find My item near
+15:36:35  DEV,rr:rr:rr:63:27:d1,B,-66,20,0,AirTag near
+15:36:35  DEV,rr:rr:rr:90:a4:8b,B,-67,20,3,Find My item near
+15:36:35  DEV,rr:rr:rr:68:ef:35,B,-70,20,1,Find My item near
+15:36:35  DEV,rr:rr:rr:64:31:5c,B,-70,20,2,AirTag near
+15:36:35  DEV,rr:rr:rr:32:97:03,B,-71,20,1,Find My item near
+15:36:35  DEV,rr:rr:rr:24:26:38,B,-71,20,1,Find My item near
+15:36:35  DEV,rr:rr:rr:43:55:d7,B,-72,20,1,Find My item near
+15:36:35  DEV,rr:rr:rr:3b:13:d0,B,-73,20,28,Find My item near
+15:36:35  DEV,rr:rr:rr:fa:65:e9,B,-76,20,1,Find My item near
+15:36:35  DEV,rr:rr:rr:1b:f7:c6,B,-81,20,10,AirTag near
+15:36:35  DEV,rr:rr:rr:33:53:c4,B,-84,20,8,AirTag near
+15:36:35  DEV,rr:rr:rr:38:17:ba,B,-87,20,8,AirTag near
+15:36:35  DEV,rr:rr:rr:6b:a5:62,B,-89,20,0,AirTag near
+15:36:35  DEV,rr:rr:rr:bb:33:0d,B,-91,20,0,Find My item near
+15:36:35  DEV,44:b1:76:06:4d:49,W,-61,15,9,Espressif Inc.
+15:36:35  DEV,3c:84:27:76:d3:48,W,-64,15,3,Espressif Inc.
+15:36:35  DEV,e8:3d:c1:54:b4:ab,W,-68,15,2,Espressif Inc.
+15:36:35  SEEN,rr:rr:rr:1c:ff:53,B,tag,-61,Tile ?
+15:36:35  SEEN,rr:rr:rr:3c:30:34,B,tag,-61,Google tag ?
+15:36:35  SEEN,56:83:7B:20:02:BD,B,tag,-71,Meta glasses ?
+15:36:35  SEEN,rr:rr:rr:5e:c2:1b,B,away,-77,Find My item away
+15:36:35  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:cd:8e:be,00:4e:35:21:05:ff,rr:rr:rr:2a:2b:23
+15:36:35  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:35  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:35  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:35  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:36  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:36  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:36  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:36  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:36  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:37  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:37  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:37  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:37  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:37  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:38  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:38  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:38  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:38  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:38  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:39  FEAT,e8:3d:c1:54:b4:ab,6,-65,13,14814,0,9,4,5009,0,10
+15:36:39  FEAT,rr:rr:rr:2e:c6:8c,6,-86,3,84,3,0,4,5009,0,0
+15:36:39  FEAT,98:af:65:f9:62:1c,1,-89,1,30,1,0,4,5009,0,0
+15:36:39  FEAT,rr:rr:rr:e1:88:89,11,-89,1,28,1,0,4,5009,0,0
+15:36:39  --- WiFi --- networks: 15  cam-like names: 0  streaming near: 0  devices: 23  vendor matches: 3 (suspects: 0)
+15:36:39  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   601 fr
+15:36:39  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch11     6 fr
+15:36:39  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -65 dBm ch 6  8728 fr
+15:36:39  e8:3d:c1:54:b4:ab    14.8 kB/5s   12 fr  -65 dBm ch 6
+15:36:39  rr:rr:rr:2e:c6:8c     0.1 kB/5s    2 fr  -86 dBm ch 6  (random MAC: likely phone/laptop)
+15:36:39  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -89 dBm ch 1
+15:36:39  rr:rr:rr:e1:88:89     0.0 kB/5s    0 fr  -89 dBm ch11  (random MAC: likely phone/laptop)
+15:36:39  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:36:39  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -55 dBm  seen 8m02s  6943 adv  <-- TRACKER
+15:36:39  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m36s  131 adv  <-- TRACKER
+15:36:39  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 38m07s  304 adv  <-- TRACKER
+15:36:39  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 30m20s  8324 adv  <-- TRACKER
+15:36:39  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 6m35s  70 adv  <-- TRACKER
+15:36:39  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -91 dBm  seen 2m04s  9 adv  <-- TRACKER
+15:36:39  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -64 dBm  seen 1m26s  25 adv
+15:36:39  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -66 dBm  seen 6m36s  61 adv
+15:36:39  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -67 dBm  seen 5m22s  64 adv
+15:36:39  [TAG] rr:rr:rr:32:97:03  Find My item near  -69 dBm  seen 12m21s  111 adv
+15:36:39  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 6m38s  55 adv
+15:36:39  [TAG] rr:rr:rr:68:ef:35  Find My item near  -70 dBm  seen 6m04s  50 adv
+15:36:39  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -70 dBm  seen 4m17s  45 adv
+15:36:39  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 6m38s  57 adv
+15:36:39  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -73 dBm  seen 12m31s  117 adv
+15:36:39  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -75 dBm  seen 6m38s  63 adv
+15:36:39  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -78 dBm  seen 5m30s  63 adv
+15:36:39  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -84 dBm  seen 5m49s  51 adv
+15:36:39  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -89 dBm  seen 5m55s  61 adv
+15:36:39  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 6m35s  65 adv
+15:36:39  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -91 dBm  seen 6m02s  33 adv
+15:36:39  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 3m33s  21 adv
+15:36:39  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m18s  22 adv
+15:36:39  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 6m38s  30 adv
+15:36:39  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -95 dBm  seen 2m36s  12 adv
+15:36:39  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m54s  14 adv
+15:36:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:39  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:40  DEV,rr:rr:rr:4a:59:6c,B,-66,85,18,AirTag away
+15:36:40  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,9,Find My item away
+15:36:40  DEV,rr:rr:rr:d3:04:0b,B,-91,70,5,Find My item away
+15:36:40  DEV,rr:rr:rr:3c:30:34,B,-62,60,0,Google tag ?
+15:36:40  DEV,rr:rr:rr:1c:ff:53,B,-67,60,4,Tile ?
+15:36:40  DEV,56:83:7B:20:02:BD,B,-72,55,0,Meta glasses ?
+15:36:40  DEV,rr:rr:rr:6e:2f:90,B,-64,20,1,Find My item near
+15:36:40  DEV,rr:rr:rr:90:a4:8b,B,-66,20,2,Find My item near
+15:36:40  DEV,rr:rr:rr:63:27:d1,B,-67,20,3,AirTag near
+15:36:40  DEV,rr:rr:rr:32:97:03,B,-68,20,0,Find My item near
+15:36:40  DEV,rr:rr:rr:24:26:38,B,-69,20,0,Find My item near
+15:36:40  DEV,rr:rr:rr:64:31:5c,B,-70,20,3,AirTag near
+15:36:40  DEV,rr:rr:rr:68:ef:35,B,-70,20,6,Find My item near
+15:36:40  DEV,rr:rr:rr:43:55:d7,B,-72,20,3,Find My item near
+15:36:40  DEV,rr:rr:rr:3b:13:d0,B,-73,20,33,Find My item near
+15:36:40  DEV,rr:rr:rr:fa:65:e9,B,-75,20,4,Find My item near
+15:36:40  DEV,rr:rr:rr:1b:f7:c6,B,-78,20,1,AirTag near
+15:36:40  DEV,rr:rr:rr:33:53:c4,B,-84,20,13,AirTag near
+15:36:40  DEV,rr:rr:rr:6b:a5:62,B,-89,20,5,AirTag near
+15:36:40  DEV,rr:rr:rr:38:17:ba,B,-89,20,1,AirTag near
+15:36:40  DEV,rr:rr:rr:bb:33:0d,B,-91,20,1,Find My item near
+15:36:40  DEV,44:b1:76:06:4d:49,W,-61,15,14,Espressif Inc.
+15:36:40  DEV,3c:84:27:76:d3:48,W,-64,15,8,Espressif Inc.
+15:36:40  DEV,e8:3d:c1:54:b4:ab,W,-65,15,2,Espressif Inc.
+15:36:40  SEEN,rr:rr:rr:3c:30:34,B,tag,-62,Google tag ?
+15:36:40  SEEN,rr:rr:rr:1c:ff:53,B,tag,-67,Tile ?
+15:36:40  SEEN,56:83:7B:20:02:BD,B,tag,-72,Meta glasses ?
+15:36:40  PLACE,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:a2:e5:d7,00:4e:35:cd:8e:be,00:4e:35:21:05:ff,rr:rr:rr:2a:2b:23,00:4e:35:a0:95:10
+15:36:40  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:40  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:40  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:40  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:41  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:41  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:41  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:41  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:41  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:42  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:42  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:42  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:42  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:42  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:43  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:43  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:43  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:43  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:43  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:44  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:44  FEAT,e8:3d:c1:54:b4:ab,6,-62,9,11275,0,7,3,5014,0,5
+15:36:44  FEAT,rr:rr:rr:6b:19:ba,6,-51,1,28,1,0,3,5014,1,0
+15:36:44  FEAT,98:af:65:f9:62:1c,1,-91,1,30,1,0,4,5014,0,0
+15:36:44  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 23  vendor matches: 3 (suspects: 0)
+15:36:44  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   601 fr
+15:36:44  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch 6  8737 fr
+15:36:44  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch11     6 fr
+15:36:44  e8:3d:c1:54:b4:ab    11.2 kB/5s    8 fr  -62 dBm ch 6
+15:36:44  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -91 dBm ch 1
+15:36:44  rr:rr:rr:6b:19:ba     0.0 kB/5s    0 fr  -51 dBm ch 6  (random MAC: likely phone/laptop)
+15:36:44  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:36:44  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -60 dBm  seen 8m07s  7014 adv  <-- TRACKER
+15:36:44  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m41s  131 adv  <-- TRACKER
+15:36:44  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 38m12s  304 adv  <-- TRACKER
+15:36:44  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 30m25s  8329 adv  <-- TRACKER
+15:36:44  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 6m40s  70 adv  <-- TRACKER
+15:36:44  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -90 dBm  seen 2m09s  10 adv  <-- TRACKER
+15:36:44  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -66 dBm  seen 1m31s  26 adv
+15:36:44  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 5m27s  66 adv
+15:36:44  [TAG] rr:rr:rr:24:26:38  Find My item near  -68 dBm  seen 6m43s  57 adv
+15:36:44  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -68 dBm  seen 6m41s  63 adv
+15:36:44  [TAG] rr:rr:rr:32:97:03  Find My item near  -69 dBm  seen 12m26s  113 adv
+15:36:44  [TAG] rr:rr:rr:68:ef:35  Find My item near  -70 dBm  seen 6m09s  50 adv
+15:36:44  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -70 dBm  seen 4m22s  46 adv
+15:36:44  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 6m44s  58 adv
+15:36:44  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -74 dBm  seen 12m36s  118 adv
+15:36:44  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -74 dBm  seen 6m43s  64 adv
+15:36:44  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -78 dBm  seen 5m35s  63 adv
+15:36:44  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -84 dBm  seen 5m54s  51 adv
+15:36:44  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -88 dBm  seen 6m00s  62 adv
+15:36:44  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 6m40s  65 adv
+15:36:44  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -91 dBm  seen 6m07s  33 adv
+15:36:44  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 3m38s  22 adv
+15:36:44  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m23s  22 adv
+15:36:44  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 6m44s  30 adv
+15:36:44  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -95 dBm  seen 2m41s  12 adv
+15:36:44  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 1m59s  14 adv
+15:36:44  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:44  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:44  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:44  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:45  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:45  DEV,rr:rr:rr:4a:59:6c,B,-66,85,23,AirTag away
+15:36:45  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,14,Find My item away
+15:36:45  DEV,rr:rr:rr:d3:04:0b,B,-90,70,4,Find My item away
+15:36:45  DEV,rr:rr:rr:3c:30:34,B,-55,60,0,Google tag ?
+15:36:45  DEV,rr:rr:rr:1c:ff:53,B,-67,60,9,Tile ?
+15:36:45  DEV,56:83:7B:20:02:BD,B,-73,55,0,Meta glasses ?
+15:36:45  DEV,rr:rr:rr:6e:2f:90,B,-66,20,4,Find My item near
+15:36:45  DEV,rr:rr:rr:63:27:d1,B,-66,20,2,AirTag near
+15:36:45  DEV,rr:rr:rr:24:26:38,B,-68,20,3,Find My item near
+15:36:45  DEV,rr:rr:rr:90:a4:8b,B,-68,20,1,Find My item near
+15:36:45  DEV,rr:rr:rr:32:97:03,B,-69,20,3,Find My item near
+15:36:45  DEV,rr:rr:rr:68:ef:35,B,-70,20,11,Find My item near
+15:36:45  DEV,rr:rr:rr:64:31:5c,B,-71,20,0,AirTag near
+15:36:45  DEV,rr:rr:rr:43:55:d7,B,-72,20,4,Find My item near
+15:36:45  DEV,rr:rr:rr:3b:13:d0,B,-74,20,1,Find My item near
+15:36:45  DEV,rr:rr:rr:fa:65:e9,B,-74,20,1,Find My item near
+15:36:45  DEV,rr:rr:rr:1b:f7:c6,B,-78,20,6,AirTag near
+15:36:45  DEV,rr:rr:rr:33:53:c4,B,-84,20,18,AirTag near
+15:36:45  DEV,rr:rr:rr:6b:a5:62,B,-88,20,4,AirTag near
+15:36:45  DEV,rr:rr:rr:38:17:ba,B,-89,20,6,AirTag near
+15:36:45  DEV,rr:rr:rr:bb:33:0d,B,-91,20,6,Find My item near
+15:36:45  DEV,44:b1:76:06:4d:49,W,-61,15,19,Espressif Inc.
+15:36:45  DEV,e8:3d:c1:54:b4:ab,W,-62,15,2,Espressif Inc.
+15:36:45  DEV,3c:84:27:76:d3:48,W,-64,15,13,Espressif Inc.
+15:36:45  SEEN,rr:rr:rr:3c:30:34,B,tag,-55,Google tag ?
+15:36:45  SEEN,56:83:7B:20:02:BD,B,tag,-73,Meta glasses ?
+15:36:45  PLACE,rr:rr:rr:a2:e5:d7,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff,rr:rr:rr:2a:2b:23
+15:36:45  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:45  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:45  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:46  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:46  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:46  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:46  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:46  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:47  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:47  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:47  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:47  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:47  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:48  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:48  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:48  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:48  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:48  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:49  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:49  FEAT,e8:3d:c1:54:b4:ab,6,-61,20,25565,0,16,4,5016,0,14
+15:36:49  FEAT,rr:rr:rr:2f:10:13,1,-86,12,336,12,0,4,5016,3,0
+15:36:49  FEAT,3c:84:27:76:d3:48,11,-63,2,286,0,0,4,5016,0,2
+15:36:49  FEAT,rr:rr:rr:6b:19:ba,6,-52,1,28,1,0,4,5016,1,0
+15:36:49  FEAT,98:fe:54:d1:f5:97,6,-48,1,30,1,0,4,5016,1,0
+15:36:49  FEAT,98:af:65:f9:62:1c,1,-89,1,30,1,0,4,5016,0,0
+15:36:49  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 1  devices: 24  vendor matches: 3 (suspects: 0)
+15:36:49  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6  8757 fr
+15:36:49  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   601 fr
+15:36:49  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11     8 fr
+15:36:49  e8:3d:c1:54:b4:ab    25.5 kB/5s   19 fr  -61 dBm ch 6  <-- STREAMING NEARBY
+15:36:49  rr:rr:rr:2f:10:13     0.3 kB/5s   11 fr  -86 dBm ch 1  (random MAC: likely phone/laptop)
+15:36:49  3c:84:27:76:d3:48     0.3 kB/5s    1 fr  -63 dBm ch11
+15:36:49  98:fe:54:d1:f5:97     0.0 kB/5s    0 fr  -48 dBm ch 6
+15:36:49  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -89 dBm ch 1
+15:36:49  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:36:49  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -57 dBm  seen 8m12s  7091 adv  <-- TRACKER
+15:36:49  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m46s  131 adv  <-- TRACKER
+15:36:49  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 38m17s  304 adv  <-- TRACKER
+15:36:49  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 30m30s  8333 adv  <-- TRACKER
+15:36:49  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 6m45s  70 adv  <-- TRACKER
+15:36:49  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -90 dBm  seen 2m14s  10 adv  <-- TRACKER
+15:36:49  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -65 dBm  seen 6m46s  65 adv
+15:36:49  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -66 dBm  seen 1m36s  26 adv
+15:36:49  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -67 dBm  seen 5m32s  68 adv
+15:36:49  [TAG] rr:rr:rr:24:26:38  Find My item near  -69 dBm  seen 6m48s  58 adv
+15:36:49  [TAG] rr:rr:rr:68:ef:35  Find My item near  -69 dBm  seen 6m14s  51 adv
+15:36:49  [TAG] rr:rr:rr:32:97:03  Find My item near  -70 dBm  seen 12m31s  114 adv
+15:36:49  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 4m27s  47 adv
+15:36:49  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 6m49s  58 adv
+15:36:49  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -73 dBm  seen 12m41s  120 adv
+15:36:49  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -75 dBm  seen 6m48s  65 adv
+15:36:49  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -78 dBm  seen 5m41s  63 adv
+15:36:49  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -84 dBm  seen 5m59s  51 adv
+15:36:49  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -88 dBm  seen 6m05s  62 adv
+15:36:49  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 6m45s  65 adv
+15:36:49  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -91 dBm  seen 6m12s  33 adv
+15:36:49  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 3m43s  22 adv
+15:36:49  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m28s  22 adv
+15:36:49  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 6m49s  30 adv
+15:36:49  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -95 dBm  seen 2m46s  12 adv
+15:36:49  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 2m04s  14 adv
+15:36:49  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:49  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:49  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:49  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:36:50  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:50  DEV,rr:rr:rr:4a:59:6c,B,-65,85,0,AirTag away
+15:36:50  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,19,Find My item away
+15:36:50  DEV,rr:rr:rr:d3:04:0b,B,-90,70,9,Find My item away
+15:36:50  DEV,rr:rr:rr:3c:30:34,B,-63,60,0,Google tag ?
+15:36:50  DEV,rr:rr:rr:1c:ff:53,B,-67,60,14,Tile ?
+15:36:50  DEV,56:83:7B:20:02:BD,B,-73,55,0,Meta glasses ?
+15:36:50  DEV,rr:rr:rr:90:a4:8b,B,-64,20,0,Find My item near
+15:36:50  DEV,rr:rr:rr:63:27:d1,B,-67,20,1,AirTag near
+15:36:50  DEV,rr:rr:rr:6e:2f:90,B,-68,20,0,Find My item near
+15:36:50  DEV,rr:rr:rr:24:26:38,B,-69,20,4,Find My item near
+15:36:50  DEV,rr:rr:rr:68:ef:35,B,-69,20,4,Find My item near
+15:36:50  DEV,rr:rr:rr:32:97:03,B,-70,20,4,Find My item near
+15:36:50  DEV,rr:rr:rr:64:31:5c,B,-71,20,5,AirTag near
+15:36:50  DEV,rr:rr:rr:3b:13:d0,B,-72,20,0,Find My item near
+15:36:50  DEV,rr:rr:rr:43:55:d7,B,-72,20,9,Find My item near
+15:36:50  DEV,rr:rr:rr:fa:65:e9,B,-75,20,0,Find My item near
+15:36:50  DEV,rr:rr:rr:1b:f7:c6,B,-78,20,11,AirTag near
+15:36:50  DEV,rr:rr:rr:33:53:c4,B,-84,20,23,AirTag near
+15:36:50  DEV,rr:rr:rr:6b:a5:62,B,-88,20,9,AirTag near
+15:36:50  DEV,rr:rr:rr:38:17:ba,B,-89,20,11,AirTag near
+15:36:50  DEV,rr:rr:rr:bb:33:0d,B,-91,20,11,Find My item near
+15:36:50  DEV,44:b1:76:06:4d:49,W,-61,15,24,Espressif Inc.
+15:36:50  DEV,e8:3d:c1:54:b4:ab,W,-61,15,1,Espressif Inc.
+15:36:50  DEV,3c:84:27:76:d3:48,W,-63,15,1,Espressif Inc.
+15:36:50  SEEN,rr:rr:rr:3c:30:34,B,tag,-63,Google tag ?
+15:36:50  SEEN,rr:rr:rr:4a:59:6c,B,away,-65,AirTag away
+15:36:50  SEEN,56:83:7B:20:02:BD,B,tag,-73,Meta glasses ?
+15:36:50  PLACE,rr:rr:rr:a2:e5:d7,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:2d:0c:c6,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff,rr:rr:rr:2a:2b:23
+15:36:50  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:50  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:50  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:50  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:51  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:51  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:51  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:51  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:51  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:52  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:52  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:52  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:52  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:53  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:53  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:53  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:53  STATUS,1,1,0,1,1,24,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:53  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:54  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:54  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:54  FEAT,e8:3d:c1:54:b4:ab,6,-61,23,25035,0,15,4,5035,0,16
+15:36:54  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 1  devices: 23  vendor matches: 3 (suspects: 0)
+15:36:54  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6  8780 fr
+15:36:54  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   601 fr
+15:36:54  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11     8 fr
+15:36:54  e8:3d:c1:54:b4:ab    24.9 kB/5s   22 fr  -61 dBm ch 6  <-- STREAMING NEARBY
+15:36:54  --- Bluetooth --- trackers: 26 (away/unknown: 6)
+15:36:54  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -64 dBm  seen 8m17s  7160 adv  <-- TRACKER
+15:36:54  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 14m51s  133 adv  <-- TRACKER
+15:36:54  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 38m22s  304 adv  <-- TRACKER
+15:36:54  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -73 dBm  seen 30m35s  8341 adv  <-- TRACKER
+15:36:54  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 6m50s  70 adv  <-- TRACKER
+15:36:54  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -90 dBm  seen 2m19s  10 adv  <-- TRACKER
+15:36:54  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -64 dBm  seen 6m51s  67 adv
+15:36:54  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 5m38s  70 adv
+15:36:54  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -68 dBm  seen 1m41s  28 adv
+15:36:54  [TAG] rr:rr:rr:68:ef:35  Find My item near  -69 dBm  seen 6m19s  51 adv
+15:36:54  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 6m53s  59 adv
+15:36:54  [TAG] rr:rr:rr:32:97:03  Find My item near  -70 dBm  seen 12m36s  115 adv
+15:36:54  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 4m32s  48 adv
+15:36:54  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 6m54s  58 adv
+15:36:54  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -72 dBm  seen 12m46s  122 adv
+15:36:54  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 6m53s  68 adv
+15:36:54  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -78 dBm  seen 5m46s  63 adv
+15:36:54  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -84 dBm  seen 6m04s  51 adv
+15:36:54  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -88 dBm  seen 6m10s  62 adv
+15:36:54  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 6m50s  65 adv
+15:36:54  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -91 dBm  seen 6m17s  34 adv
+15:36:54  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 3m48s  22 adv
+15:36:54  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m33s  22 adv
+15:36:54  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -95 dBm  seen 6m54s  31 adv
+15:36:54  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -95 dBm  seen 2m51s  12 adv
+15:36:54  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 2m09s  14 adv
+15:36:54  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:54  STATUS,1,1,0,1,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:54  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:55  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:55  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:55  DEV,rr:rr:rr:4a:59:6c,B,-65,85,1,AirTag away
+15:36:55  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,24,Find My item away
+15:36:55  DEV,rr:rr:rr:d3:04:0b,B,-90,70,14,Find My item away
+15:36:55  DEV,rr:rr:rr:3c:30:34,B,-63,60,0,Google tag ?
+15:36:55  DEV,rr:rr:rr:1c:ff:53,B,-67,60,19,Tile ?
+15:36:55  DEV,56:83:7B:20:02:BD,B,-73,55,0,Meta glasses ?
+15:36:55  DEV,rr:rr:rr:90:a4:8b,B,-64,20,3,Find My item near
+15:36:55  DEV,rr:rr:rr:63:27:d1,B,-66,20,2,AirTag near
+15:36:55  DEV,rr:rr:rr:6e:2f:90,B,-68,20,3,Find My item near
+15:36:55  DEV,rr:rr:rr:68:ef:35,B,-69,20,9,Find My item near
+15:36:55  DEV,rr:rr:rr:24:26:38,B,-70,20,3,Find My item near
+15:36:55  DEV,rr:rr:rr:32:97:03,B,-70,20,3,Find My item near
+15:36:55  DEV,rr:rr:rr:64:31:5c,B,-71,20,2,AirTag near
+15:36:55  DEV,rr:rr:rr:3b:13:d0,B,-72,20,3,Find My item near
+15:36:55  DEV,rr:rr:rr:43:55:d7,B,-72,20,14,Find My item near
+15:36:55  DEV,rr:rr:rr:fa:65:e9,B,-73,20,1,Find My item near
+15:36:55  DEV,rr:rr:rr:1b:f7:c6,B,-78,20,16,AirTag near
+15:36:55  DEV,rr:rr:rr:33:53:c4,B,-84,20,28,AirTag near
+15:36:55  DEV,rr:rr:rr:6b:a5:62,B,-88,20,14,AirTag near
+15:36:55  DEV,rr:rr:rr:38:17:ba,B,-89,20,16,AirTag near
+15:36:55  DEV,rr:rr:rr:bb:33:0d,B,-91,20,4,Find My item near
+15:36:55  DEV,44:b1:76:06:4d:49,W,-61,15,29,Espressif Inc.
+15:36:55  DEV,e8:3d:c1:54:b4:ab,W,-61,15,1,Espressif Inc.
+15:36:55  DEV,3c:84:27:76:d3:48,W,-63,15,6,Espressif Inc.
+15:36:55  SEEN,rr:rr:rr:3c:30:34,B,tag,-63,Google tag ?
+15:36:55  SEEN,rr:rr:rr:4a:59:6c,B,away,-65,AirTag away
+15:36:55  SEEN,56:83:7B:20:02:BD,B,tag,-73,Meta glasses ?
+15:36:55  PLACE,2c:cf:67:d7:b7:5a,rr:rr:rr:a2:e5:d7,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:2d:0c:c6,00:4e:35:cd:8e:be,00:4e:35:21:05:ff,00:4e:35:a0:95:10
+15:36:55  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:55  STATUS,1,1,0,1,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:55  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:36:56  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:56  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:56  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:56  STATUS,1,1,0,1,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:56  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:57  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:57  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:57  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:57  STATUS,1,1,0,1,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:57  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:58  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:58  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:58  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:58  STATUS,1,1,0,1,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:58  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:59  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:59  FEAT,e8:3d:c1:54:b4:ab,6,-61,8,10891,0,7,4,5003,0,4
+15:36:59  FEAT,98:af:65:f9:62:1c,1,-90,1,30,1,0,4,5003,0,0
+15:36:59  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 23  vendor matches: 3 (suspects: 0)
+15:36:59  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6  8788 fr
+15:36:59  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   601 fr
+15:36:59  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11     8 fr
+15:36:59  e8:3d:c1:54:b4:ab    10.9 kB/5s    7 fr  -61 dBm ch 6
+15:36:59  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -90 dBm ch 1
+15:36:59  --- Bluetooth --- trackers: 27 (away/unknown: 6)
+15:36:59  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -58 dBm  seen 8m22s  7239 adv  <-- TRACKER
+15:36:59  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 14m56s  135 adv  <-- TRACKER
+15:36:59  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 38m27s  304 adv  <-- TRACKER
+15:36:59  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 30m40s  8345 adv  <-- TRACKER
+15:36:59  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 6m55s  70 adv  <-- TRACKER
+15:36:59  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 2m24s  11 adv  <-- TRACKER
+15:36:59  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -63 dBm  seen 6m56s  69 adv
+15:36:59  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -65 dBm  seen 5m43s  71 adv
+15:36:59  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -68 dBm  seen 1m46s  28 adv
+15:36:59  [TAG] rr:rr:rr:68:ef:35  Find My item near  -70 dBm  seen 6m24s  52 adv
+15:36:59  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 6m58s  59 adv
+15:36:59  [TAG] rr:rr:rr:32:97:03  Find My item near  -70 dBm  seen 12m41s  115 adv
+15:36:59  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 4m37s  49 adv
+15:36:59  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -71 dBm  seen 12m51s  123 adv
+15:36:59  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 6m59s  58 adv
+15:36:59  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -74 dBm  seen 6m58s  69 adv
+15:36:59  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -78 dBm  seen 5m51s  63 adv
+15:36:59  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -86 dBm  seen 6m09s  52 adv
+15:36:59  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -88 dBm  seen 6m15s  63 adv
+15:36:59  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 6m55s  65 adv
+15:36:59  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -91 dBm  seen 6m22s  34 adv
+15:36:59  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 3m53s  22 adv
+15:36:59  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m38s  22 adv
+15:36:59  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -95 dBm  seen 6m59s  31 adv
+15:36:59  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -95 dBm  seen 2m56s  12 adv
+15:36:59  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 2m14s  14 adv
+15:36:59  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m03s  1 adv
+15:36:59  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:59  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:36:59  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:36:59  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:00  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:00  DEV,rr:rr:rr:4a:59:6c,B,-66,85,2,AirTag away
+15:37:00  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,29,Find My item away
+15:37:00  DEV,rr:rr:rr:d3:04:0b,B,-92,70,3,Find My item away
+15:37:00  DEV,rr:rr:rr:3c:30:34,B,-61,60,0,Google tag ?
+15:37:00  DEV,rr:rr:rr:1c:ff:53,B,-67,60,24,Tile ?
+15:37:00  DEV,56:83:7B:20:02:BD,B,-72,55,0,Meta glasses ?
+15:37:00  DEV,rr:rr:rr:90:a4:8b,B,-63,20,2,Find My item near
+15:37:00  DEV,rr:rr:rr:63:27:d1,B,-65,20,3,AirTag near
+15:37:00  DEV,rr:rr:rr:6e:2f:90,B,-68,20,8,Find My item near
+15:37:00  DEV,rr:rr:rr:24:26:38,B,-70,20,8,Find My item near
+15:37:00  DEV,rr:rr:rr:32:97:03,B,-70,20,8,Find My item near
+15:37:00  DEV,rr:rr:rr:68:ef:35,B,-70,20,2,Find My item near
+15:37:00  DEV,rr:rr:rr:64:31:5c,B,-71,20,1,AirTag near
+15:37:00  DEV,rr:rr:rr:3b:13:d0,B,-71,20,2,Find My item near
+15:37:00  DEV,rr:rr:rr:43:55:d7,B,-72,20,19,Find My item near
+15:37:00  DEV,rr:rr:rr:fa:65:e9,B,-74,20,4,Find My item near
+15:37:00  DEV,rr:rr:rr:1b:f7:c6,B,-78,20,21,AirTag near
+15:37:00  DEV,rr:rr:rr:33:53:c4,B,-86,20,1,AirTag near
+15:37:00  DEV,rr:rr:rr:6b:a5:62,B,-88,20,1,AirTag near
+15:37:00  DEV,rr:rr:rr:38:17:ba,B,-89,20,21,AirTag near
+15:37:00  DEV,rr:rr:rr:bb:33:0d,B,-91,20,9,Find My item near
+15:37:00  DEV,44:b1:76:06:4d:49,W,-61,15,34,Espressif Inc.
+15:37:00  DEV,e8:3d:c1:54:b4:ab,W,-61,15,1,Espressif Inc.
+15:37:00  DEV,3c:84:27:76:d3:48,W,-63,15,11,Espressif Inc.
+15:37:00  SEEN,rr:rr:rr:3c:30:34,B,tag,-61,Google tag ?
+15:37:00  SEEN,rr:rr:rr:4a:59:6c,B,away,-66,AirTag away
+15:37:00  SEEN,56:83:7B:20:02:BD,B,tag,-72,Meta glasses ?
+15:37:00  PLACE,2c:cf:67:d7:b7:5a,rr:rr:rr:a2:e5:d7,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:21:05:ff,rr:rr:rr:2a:2b:23,00:4e:35:a0:95:10
+15:37:00  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:00  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:00  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:00  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:01  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:01  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:01  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:01  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:01  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:02  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:02  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:02  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:02  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:02  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:03  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:03  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:03  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:03  STATUS,1,1,0,0,1,23,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:04  LOC,rr:rr:rr:4a:59:6c,-,-64,-64,NEAR
+15:37:04  FEAT,e8:3d:c1:54:b4:ab,6,-63,14,15311,0,9,4,5013,0,6
+15:37:04  FEAT,rr:rr:rr:6b:19:ba,6,-51,4,112,4,0,4,5013,1,0
+15:37:04  FEAT,3c:84:27:76:d3:48,11,-63,1,209,0,0,4,5013,0,1
+15:37:04  FEAT,98:af:65:f9:62:1c,1,-90,1,30,1,0,4,5013,0,0
+15:37:04  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 22  vendor matches: 3 (suspects: 0)
+15:37:04  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -61 dBm ch 6   601 fr
+15:37:04  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch 6  8802 fr
+15:37:04  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11     9 fr
+15:37:04  e8:3d:c1:54:b4:ab    15.3 kB/5s   13 fr  -63 dBm ch 6
+15:37:04  3c:84:27:76:d3:48     0.2 kB/5s    0 fr  -63 dBm ch11
+15:37:04  rr:rr:rr:6b:19:ba     0.1 kB/5s    3 fr  -51 dBm ch 6  (random MAC: likely phone/laptop)
+15:37:04  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -90 dBm ch 1
+15:37:04  --- Bluetooth --- trackers: 28 (away/unknown: 6)
+15:37:04  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -57 dBm  seen 8m27s  7309 adv  <-- TRACKER
+15:37:04  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 15m01s  137 adv  <-- TRACKER
+15:37:04  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 38m32s  304 adv  <-- TRACKER
+15:37:04  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -73 dBm  seen 30m45s  8351 adv  <-- TRACKER
+15:37:04  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 7m00s  70 adv  <-- TRACKER
+15:37:04  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 2m29s  11 adv  <-- TRACKER
+15:37:04  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -64 dBm  seen 7m01s  71 adv
+15:37:04  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 5m48s  72 adv
+15:37:04  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -68 dBm  seen 1m51s  28 adv
+15:37:04  [TAG] rr:rr:rr:32:97:03  Find My item near  -70 dBm  seen 12m46s  115 adv
+15:37:04  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 7m03s  59 adv
+15:37:04  [TAG] rr:rr:rr:68:ef:35  Find My item near  -70 dBm  seen 6m29s  52 adv
+15:37:04  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -71 dBm  seen 12m56s  124 adv
+15:37:04  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 4m42s  49 adv
+15:37:04  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 7m04s  58 adv
+15:37:04  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 7m03s  70 adv
+15:37:04  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -79 dBm  seen 5m56s  64 adv
+15:37:04  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -86 dBm  seen 6m20s  65 adv
+15:37:04  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -86 dBm  seen 6m14s  52 adv
+15:37:04  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 7m00s  65 adv
+15:37:04  [TAG] rr:rr:rr:07:5a:d4  Find My item near  -92 dBm  seen 0m04s  1 adv
+15:37:04  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 3m58s  22 adv
+15:37:04  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m43s  22 adv
+15:37:04  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -93 dBm  seen 6m27s  35 adv
+15:37:04  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -94 dBm  seen 3m01s  13 adv
+15:37:04  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -95 dBm  seen 7m04s  34 adv
+15:37:04  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 2m19s  14 adv
+15:37:04  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m08s  1 adv
+15:37:04  LOC,rr:rr:rr:4a:59:6c,-,-64,-64,NEAR
+15:37:04  LOC,rr:rr:rr:4a:59:6c,-,-64,-64,NEAR
+15:37:04  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:04  LOC,rr:rr:rr:4a:59:6c,-,-64,-64,NEAR
+15:37:05  LOC,rr:rr:rr:4a:59:6c,-,-64,-64,NEAR
+15:37:05  DEV,rr:rr:rr:4a:59:6c,B,-65,85,1,AirTag away
+15:37:05  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,34,Find My item away
+15:37:05  DEV,rr:rr:rr:d3:04:0b,B,-92,70,8,Find My item away
+15:37:05  DEV,rr:rr:rr:3c:30:34,B,-64,60,0,Google tag ?
+15:37:05  DEV,rr:rr:rr:1c:ff:53,B,-67,60,29,Tile ?
+15:37:05  DEV,56:83:7B:20:02:BD,B,-73,55,1,Meta glasses ?
+15:37:05  DEV,rr:rr:rr:90:a4:8b,B,-64,20,1,Find My item near
+15:37:05  DEV,rr:rr:rr:63:27:d1,B,-66,20,4,AirTag near
+15:37:05  DEV,rr:rr:rr:6e:2f:90,B,-68,20,13,Find My item near
+15:37:05  DEV,rr:rr:rr:32:97:03,B,-70,20,13,Find My item near
+15:37:05  DEV,rr:rr:rr:24:26:38,B,-70,20,13,Find My item near
+15:37:05  DEV,rr:rr:rr:68:ef:35,B,-70,20,7,Find My item near
+15:37:05  DEV,rr:rr:rr:64:31:5c,B,-71,20,6,AirTag near
+15:37:05  DEV,rr:rr:rr:3b:13:d0,B,-71,20,1,Find My item near
+15:37:05  DEV,rr:rr:rr:43:55:d7,B,-72,20,24,Find My item near
+15:37:05  DEV,rr:rr:rr:fa:65:e9,B,-73,20,3,Find My item near
+15:37:05  DEV,rr:rr:rr:1b:f7:c6,B,-78,20,0,AirTag near
+15:37:05  DEV,rr:rr:rr:6b:a5:62,B,-86,20,2,AirTag near
+15:37:05  DEV,rr:rr:rr:33:53:c4,B,-86,20,6,AirTag near
+15:37:05  DEV,rr:rr:rr:38:17:ba,B,-89,20,26,AirTag near
+15:37:05  DEV,rr:rr:rr:07:5a:d4,B,-92,20,5,Find My item near
+15:37:05  DEV,44:b1:76:06:4d:49,W,-61,15,39,Espressif Inc.
+15:37:05  DEV,3c:84:27:76:d3:48,W,-63,15,4,Espressif Inc.
+15:37:05  DEV,e8:3d:c1:54:b4:ab,W,-63,15,1,Espressif Inc.
+15:37:05  SEEN,rr:rr:rr:3c:30:34,B,tag,-64,Google tag ?
+15:37:05  SEEN,rr:rr:rr:4a:59:6c,B,away,-65,AirTag away
+15:37:05  SEEN,56:83:7B:20:02:BD,B,tag,-73,Meta glasses ?
+15:37:05  PLACE,rr:rr:rr:a2:e5:d7,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff
+15:37:05  LOC,rr:rr:rr:4a:59:6c,-,-64,-64,NEAR
+15:37:05  LOC,rr:rr:rr:4a:59:6c,-,-64,-64,NEAR
+15:37:05  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:05  LOC,rr:rr:rr:4a:59:6c,-,-64,-64,NEAR
+15:37:06  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:06  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:06  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:06  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:06  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:07  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:07  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:07  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:07  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:07  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:08  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:08  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:08  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:08  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:08  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:09  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:09  FEAT,e8:3d:c1:54:b4:ab,6,-64,15,16265,0,9,3,5025,0,11
+15:37:09  FEAT,44:b1:76:06:4d:49,6,-62,1,28,1,0,3,5025,1,0
+15:37:09  FEAT,rr:rr:rr:6b:19:ba,6,-50,1,28,1,0,3,5025,1,0
+15:37:09  FEAT,3c:84:27:76:d3:48,11,-63,1,28,1,0,4,5025,1,0
+15:37:09  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 22  vendor matches: 3 (suspects: 0)
+15:37:09  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch 6   602 fr
+15:37:09  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11    10 fr
+15:37:09  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch 6  8817 fr
+15:37:09  e8:3d:c1:54:b4:ab    16.2 kB/5s   14 fr  -64 dBm ch 6
+15:37:09  44:b1:76:06:4d:49     0.0 kB/5s    0 fr  -62 dBm ch 6
+15:37:09  rr:rr:rr:6b:19:ba     0.0 kB/5s    0 fr  -50 dBm ch 6  (random MAC: likely phone/laptop)
+15:37:09  3c:84:27:76:d3:48     0.0 kB/5s    0 fr  -63 dBm ch11
+15:37:09  --- Bluetooth --- trackers: 29 (away/unknown: 6)
+15:37:09  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -64 dBm  seen 8m32s  7372 adv  <-- TRACKER
+15:37:09  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 15m06s  139 adv  <-- TRACKER
+15:37:09  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -67 dBm  seen 38m37s  304 adv  <-- TRACKER
+15:37:09  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -77 dBm  seen 30m50s  8357 adv  <-- TRACKER
+15:37:09  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -77 dBm  seen 7m05s  70 adv  <-- TRACKER
+15:37:09  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 2m34s  11 adv  <-- TRACKER
+15:37:09  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -64 dBm  seen 7m06s  72 adv
+15:37:09  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 5m53s  72 adv
+15:37:09  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -68 dBm  seen 1m56s  28 adv
+15:37:09  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 7m08s  59 adv
+15:37:09  [TAG] rr:rr:rr:32:97:03  Find My item near  -70 dBm  seen 12m51s  115 adv
+15:37:09  [TAG] rr:rr:rr:68:ef:35  Find My item near  -70 dBm  seen 6m34s  52 adv
+15:37:09  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -71 dBm  seen 13m01s  124 adv
+15:37:09  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 4m47s  49 adv
+15:37:09  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 7m09s  58 adv
+15:37:09  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 7m08s  70 adv
+15:37:09  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -78 dBm  seen 6m01s  65 adv
+15:37:09  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -86 dBm  seen 6m25s  66 adv
+15:37:09  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -89 dBm  seen 6m19s  53 adv
+15:37:09  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 7m05s  65 adv
+15:37:09  [TAG] rr:rr:rr:07:5a:d4  Find My item near  -92 dBm  seen 0m09s  1 adv
+15:37:09  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 4m03s  22 adv
+15:37:09  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -92 dBm  seen 3m06s  15 adv
+15:37:09  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -93 dBm  seen 6m32s  35 adv
+15:37:09  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m48s  22 adv
+15:37:09  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -94 dBm  seen 0m03s  1 adv
+15:37:09  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -95 dBm  seen 7m09s  34 adv
+15:37:09  [TAG] rr:rr:rr:e1:ce:ba  Find My item near  -96 dBm  seen 2m24s  14 adv
+15:37:09  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m13s  1 adv
+15:37:09  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:09  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:09  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:09  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:10  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:10  DEV,rr:rr:rr:4a:59:6c,B,-65,85,0,AirTag away
+15:37:10  DEV,rr:rr:rr:5e:c2:1b,B,-77,70,39,Find My item away
+15:37:10  DEV,rr:rr:rr:d3:04:0b,B,-92,70,13,Find My item away
+15:37:10  DEV,rr:rr:rr:3c:30:34,B,-59,60,0,Google tag ?
+15:37:10  DEV,rr:rr:rr:1c:ff:53,B,-67,60,34,Tile ?
+15:37:10  DEV,56:83:7B:20:02:BD,B,-77,55,0,Meta glasses ?
+15:37:10  DEV,rr:rr:rr:90:a4:8b,B,-64,20,4,Find My item near
+15:37:10  DEV,rr:rr:rr:63:27:d1,B,-66,20,9,AirTag near
+15:37:10  DEV,rr:rr:rr:6e:2f:90,B,-68,20,18,Find My item near
+15:37:10  DEV,rr:rr:rr:24:26:38,B,-70,20,18,Find My item near
+15:37:10  DEV,rr:rr:rr:32:97:03,B,-70,20,18,Find My item near
+15:37:10  DEV,rr:rr:rr:68:ef:35,B,-70,20,12,Find My item near
+15:37:10  DEV,rr:rr:rr:64:31:5c,B,-71,20,11,AirTag near
+15:37:10  DEV,rr:rr:rr:3b:13:d0,B,-71,20,6,Find My item near
+15:37:10  DEV,rr:rr:rr:43:55:d7,B,-72,20,29,Find My item near
+15:37:10  DEV,rr:rr:rr:fa:65:e9,B,-73,20,8,Find My item near
+15:37:10  DEV,rr:rr:rr:1b:f7:c6,B,-78,20,5,AirTag near
+15:37:10  DEV,rr:rr:rr:6b:a5:62,B,-86,20,3,AirTag near
+15:37:10  DEV,rr:rr:rr:07:5a:d4,B,-88,20,0,Find My item near
+15:37:10  DEV,rr:rr:rr:33:53:c4,B,-89,20,1,AirTag near
+15:37:10  DEV,rr:rr:rr:38:17:ba,B,-89,20,31,AirTag near
+15:37:10  DEV,44:b1:76:06:4d:49,W,-62,15,2,Espressif Inc.
+15:37:10  DEV,3c:84:27:76:d3:48,W,-63,15,1,Espressif Inc.
+15:37:10  DEV,e8:3d:c1:54:b4:ab,W,-64,15,2,Espressif Inc.
+15:37:10  SEEN,rr:rr:rr:3c:30:34,B,tag,-59,Google tag ?
+15:37:10  SEEN,rr:rr:rr:4a:59:6c,B,away,-65,AirTag away
+15:37:10  SEEN,56:83:7B:20:02:BD,B,tag,-77,Meta glasses ?
+15:37:10  PLACE,2c:cf:67:d7:b7:5a,rr:rr:rr:a2:e5:d7,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff
+15:37:10  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:10  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:10  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:11  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:11  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:11  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:11  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:11  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:12  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:12  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:12  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:12  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:12  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:13  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:13  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:13  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:13  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:13  LOC,rr:rr:rr:4a:59:6c,-,-66,-66,NEAR
+15:37:14  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:14  FEAT,e8:3d:c1:54:b4:ab,6,-62,25,34536,0,22,4,5035,0,18
+15:37:14  FEAT,44:b1:76:06:4d:49,6,-66,3,224,1,0,4,5035,1,2
+15:37:14  FEAT,98:af:65:f9:62:1c,1,-90,1,30,1,0,4,5035,0,0
+15:37:14  --- WiFi --- networks: 15  cam-like names: 0  streaming near: 1  devices: 21  vendor matches: 3 (suspects: 0)
+15:37:14  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch 6  8842 fr
+15:37:14  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11    10 fr
+15:37:14  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -66 dBm ch 6   605 fr
+15:37:14  e8:3d:c1:54:b4:ab    34.3 kB/5s   24 fr  -62 dBm ch 6  <-- STREAMING NEARBY
+15:37:14  44:b1:76:06:4d:49     0.2 kB/5s    2 fr  -66 dBm ch 6
+15:37:14  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -90 dBm ch 1
+15:37:14  --- Bluetooth --- trackers: 28 (away/unknown: 6)
+15:37:14  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -66 dBm  seen 8m38s  7435 adv  <-- TRACKER
+15:37:14  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -67 dBm  seen 15m11s  142 adv  <-- TRACKER
+15:37:14  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -71 dBm  seen 38m42s  305 adv  <-- TRACKER
+15:37:14  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -75 dBm  seen 30m55s  8365 adv  <-- TRACKER
+15:37:14  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -76 dBm  seen 7m10s  71 adv  <-- TRACKER
+15:37:14  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 2m39s  11 adv  <-- TRACKER
+15:37:14  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -64 dBm  seen 7m11s  72 adv
+15:37:14  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 5m58s  72 adv
+15:37:14  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -68 dBm  seen 2m01s  28 adv
+15:37:14  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 7m13s  59 adv
+15:37:14  [TAG] rr:rr:rr:32:97:03  Find My item near  -70 dBm  seen 12m56s  115 adv
+15:37:14  [TAG] rr:rr:rr:68:ef:35  Find My item near  -70 dBm  seen 6m39s  52 adv
+15:37:14  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 4m52s  49 adv
+15:37:14  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 7m14s  58 adv
+15:37:14  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -72 dBm  seen 13m06s  125 adv
+15:37:14  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 7m13s  70 adv
+15:37:14  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -79 dBm  seen 6m06s  66 adv
+15:37:14  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -87 dBm  seen 6m30s  68 adv
+15:37:14  [TAG] rr:rr:rr:07:5a:d4  Find My item near  -88 dBm  seen 0m14s  2 adv
+15:37:14  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -89 dBm  seen 6m24s  53 adv
+15:37:14  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -89 dBm  seen 7m10s  65 adv
+15:37:14  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -91 dBm  seen 3m11s  19 adv
+15:37:14  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -92 dBm  seen 4m08s  22 adv
+15:37:14  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -93 dBm  seen 6m37s  37 adv
+15:37:14  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m53s  22 adv
+15:37:14  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 7m14s  35 adv
+15:37:14  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -94 dBm  seen 0m08s  1 adv
+15:37:14  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m18s  1 adv
+15:37:14  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:14  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:14  STATUS,1,1,0,1,1,21,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:15  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:15  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:15  DEV,rr:rr:rr:4a:59:6c,B,-67,85,1,AirTag away
+15:37:15  DEV,rr:rr:rr:5e:c2:1b,B,-74,70,0,Find My item away
+15:37:15  DEV,rr:rr:rr:d3:04:0b,B,-92,70,18,Find My item away
+15:37:15  DEV,rr:rr:rr:3c:30:34,B,-63,60,0,Google tag ?
+15:37:15  DEV,rr:rr:rr:1c:ff:53,B,-71,60,4,Tile ?
+15:37:15  DEV,56:83:7B:20:02:BD,B,-76,55,0,Meta glasses ?
+15:37:15  DEV,rr:rr:rr:90:a4:8b,B,-64,20,9,Find My item near
+15:37:15  DEV,rr:rr:rr:63:27:d1,B,-66,20,14,AirTag near
+15:37:15  DEV,rr:rr:rr:6e:2f:90,B,-68,20,23,Find My item near
+15:37:15  DEV,rr:rr:rr:32:97:03,B,-70,20,23,Find My item near
+15:37:15  DEV,rr:rr:rr:24:26:38,B,-70,20,23,Find My item near
+15:37:15  DEV,rr:rr:rr:68:ef:35,B,-70,20,17,Find My item near
+15:37:15  DEV,rr:rr:rr:64:31:5c,B,-71,20,16,AirTag near
+15:37:15  DEV,rr:rr:rr:43:55:d7,B,-72,20,34,Find My item near
+15:37:15  DEV,rr:rr:rr:fa:65:e9,B,-73,20,13,Find My item near
+15:37:15  DEV,rr:rr:rr:3b:13:d0,B,-76,20,0,Find My item near
+15:37:15  DEV,rr:rr:rr:1b:f7:c6,B,-79,20,4,AirTag near
+15:37:15  DEV,rr:rr:rr:6b:a5:62,B,-86,20,0,AirTag near
+15:37:15  DEV,rr:rr:rr:07:5a:d4,B,-88,20,5,Find My item near
+15:37:15  DEV,rr:rr:rr:33:53:c4,B,-89,20,0,AirTag near
+15:37:15  DEV,rr:rr:rr:38:17:ba,B,-89,20,36,AirTag near
+15:37:15  DEV,e8:3d:c1:54:b4:ab,W,-62,15,1,Espressif Inc.
+15:37:15  DEV,3c:84:27:76:d3:48,W,-63,15,6,Espressif Inc.
+15:37:15  DEV,44:b1:76:06:4d:49,W,-66,15,3,Espressif Inc.
+15:37:15  SEEN,rr:rr:rr:3c:30:34,B,tag,-63,Google tag ?
+15:37:15  SEEN,rr:rr:rr:4a:59:6c,B,away,-67,AirTag away
+15:37:15  SEEN,rr:rr:rr:1c:ff:53,B,tag,-71,Tile ?
+15:37:15  SEEN,rr:rr:rr:5e:c2:1b,B,away,-74,Find My item away
+15:37:15  SEEN,56:83:7B:20:02:BD,B,tag,-76,Meta glasses ?
+15:37:15  PLACE,2c:cf:67:d7:b7:5a,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:a2:e5:d7,00:4e:35:2d:0c:c6,rr:rr:rr:2a:2b:23,00:4e:35:30:98:eb,00:4e:35:ab:db:88
+15:37:15  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:15  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:15  STATUS,1,1,0,1,1,21,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:16  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:16  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:16  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:16  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:16  STATUS,1,1,0,1,1,21,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:17  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:17  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:17  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:17  LOC,rr:rr:rr:4a:59:6c,-,-68,-68,NEAR
+15:37:17  STATUS,1,1,0,1,1,21,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:18  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:37:18  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:37:18  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:37:18  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:37:18  STATUS,1,1,0,1,1,21,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:19  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:37:19  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:37:19  FEAT,e8:3d:c1:54:b4:ab,6,-68,16,20632,0,13,4,5002,0,11
+15:37:19  FEAT,rr:rr:rr:6b:19:ba,6,-45,3,84,3,0,4,5002,3,3
+15:37:19  FEAT,44:b1:76:06:4d:49,6,-64,2,415,0,0,4,5002,0,6
+15:37:19  --- WiFi --- networks: 15  cam-like names: 0  streaming near: 0  devices: 22  vendor matches: 3 (suspects: 0)
+15:37:19  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11    10 fr
+15:37:19  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch 6   607 fr
+15:37:19  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -68 dBm ch 6  8858 fr
+15:37:19  e8:3d:c1:54:b4:ab    20.6 kB/5s   15 fr  -68 dBm ch 6
+15:37:19  44:b1:76:06:4d:49     0.4 kB/5s    1 fr  -64 dBm ch 6
+15:37:19  rr:rr:rr:6b:19:ba     0.1 kB/5s    2 fr  -45 dBm ch 6  (random MAC: likely phone/laptop)
+15:37:19  --- Bluetooth --- trackers: 29 (away/unknown: 7)
+15:37:19  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -61 dBm  seen 8m43s  7506 adv  <-- TRACKER
+15:37:19  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -66 dBm  seen 15m16s  143 adv  <-- TRACKER
+15:37:19  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -66 dBm  seen 38m47s  307 adv  <-- TRACKER
+15:37:19  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -75 dBm  seen 7m15s  74 adv  <-- TRACKER
+15:37:19  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -76 dBm  seen 31m00s  8367 adv  <-- TRACKER
+15:37:19  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 2m44s  11 adv  <-- TRACKER
+15:37:19  [TAG] rr:rr:rr:2c:ce:58  Find My item away  -98 dBm  seen 0m02s  1 adv  <-- TRACKER
+15:37:19  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -64 dBm  seen 7m16s  72 adv
+15:37:19  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 6m03s  72 adv
+15:37:19  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -68 dBm  seen 2m06s  28 adv
+15:37:19  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 7m18s  59 adv
+15:37:19  [TAG] rr:rr:rr:68:ef:35  Find My item near  -71 dBm  seen 6m44s  53 adv
+15:37:19  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 4m57s  49 adv
+15:37:19  [TAG] rr:rr:rr:43:55:d7  Find My item near  -72 dBm  seen 7m19s  58 adv
+15:37:19  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 7m18s  70 adv
+15:37:19  [TAG] rr:rr:rr:32:97:03  Find My item near  -73 dBm  seen 13m01s  116 adv
+15:37:19  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -76 dBm  seen 13m11s  126 adv
+15:37:19  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -78 dBm  seen 6m11s  67 adv
+15:37:19  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -86 dBm  seen 6m35s  69 adv
+15:37:19  [TAG] rr:rr:rr:07:5a:d4  Find My item near  -88 dBm  seen 0m19s  2 adv
+15:37:19  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -90 dBm  seen 6m29s  56 adv
+15:37:19  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -90 dBm  seen 7m15s  66 adv
+15:37:19  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -91 dBm  seen 3m16s  19 adv
+15:37:19  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -93 dBm  seen 6m42s  37 adv
+15:37:19  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 2m58s  22 adv
+15:37:19  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -94 dBm  seen 4m13s  24 adv
+15:37:19  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 7m19s  35 adv
+15:37:19  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -94 dBm  seen 0m13s  1 adv
+15:37:19  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m23s  1 adv
+15:37:19  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:37:19  LOC,rr:rr:rr:4a:59:6c,-,-67,-67,NEAR
+15:37:19  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:20  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:20  DEV,rr:rr:rr:4a:59:6c,B,-65,85,0,AirTag away
+15:37:20  DEV,rr:rr:rr:5e:c2:1b,B,-75,70,1,Find My item away
+15:37:20  DEV,rr:rr:rr:d3:04:0b,B,-92,70,23,Find My item away
+15:37:20  DEV,rr:rr:rr:2c:ce:58,B,-98,70,3,Find My item away
+15:37:20  DEV,rr:rr:rr:1c:ff:53,B,-66,60,1,Tile ?
+15:37:20  DEV,rr:rr:rr:3c:30:34,B,-66,60,0,Google tag ?
+15:37:20  DEV,56:83:7B:20:02:BD,B,-77,55,0,Meta glasses ?
+15:37:20  DEV,rr:rr:rr:90:a4:8b,B,-64,20,14,Find My item near
+15:37:20  DEV,rr:rr:rr:63:27:d1,B,-66,20,19,AirTag near
+15:37:20  DEV,rr:rr:rr:6e:2f:90,B,-68,20,28,Find My item near
+15:37:20  DEV,rr:rr:rr:24:26:38,B,-70,20,28,Find My item near
+15:37:20  DEV,rr:rr:rr:64:31:5c,B,-71,20,21,AirTag near
+15:37:20  DEV,rr:rr:rr:68:ef:35,B,-71,20,2,Find My item near
+15:37:20  DEV,rr:rr:rr:43:55:d7,B,-72,20,39,Find My item near
+15:37:20  DEV,rr:rr:rr:fa:65:e9,B,-73,20,18,Find My item near
+15:37:20  DEV,rr:rr:rr:32:97:03,B,-73,20,4,Find My item near
+15:37:20  DEV,rr:rr:rr:3b:13:d0,B,-76,20,5,Find My item near
+15:37:20  DEV,rr:rr:rr:1b:f7:c6,B,-78,20,1,AirTag near
+15:37:20  DEV,rr:rr:rr:6b:a5:62,B,-86,20,5,AirTag near
+15:37:20  DEV,rr:rr:rr:07:5a:d4,B,-88,20,10,Find My item near
+15:37:20  DEV,rr:rr:rr:33:53:c4,B,-90,20,1,AirTag near
+15:37:20  DEV,3c:84:27:76:d3:48,W,-63,15,11,Espressif Inc.
+15:37:20  DEV,44:b1:76:06:4d:49,W,-64,15,4,Espressif Inc.
+15:37:20  DEV,e8:3d:c1:54:b4:ab,W,-68,15,1,Espressif Inc.
+15:37:20  SEEN,rr:rr:rr:4a:59:6c,B,away,-65,AirTag away
+15:37:20  SEEN,rr:rr:rr:1c:ff:53,B,tag,-66,Tile ?
+15:37:20  SEEN,rr:rr:rr:3c:30:34,B,tag,-66,Google tag ?
+15:37:20  SEEN,rr:rr:rr:5e:c2:1b,B,away,-75,Find My item away
+15:37:20  SEEN,56:83:7B:20:02:BD,B,tag,-77,Meta glasses ?
+15:37:20  PLACE,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:a2:e5:d7,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff
+15:37:20  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:20  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:20  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:20  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:21  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:21  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:21  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:21  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:21  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:22  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:22  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:22  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:22  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:22  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:23  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:23  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:23  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:23  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:23  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:24  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:24  FEAT,e8:3d:c1:54:b4:ab,6,-64,16,13892,0,8,4,5025,0,16
+15:37:24  FEAT,44:b1:76:06:4d:49,6,-66,2,196,0,0,4,5025,0,4
+15:37:24  FEAT,rr:rr:rr:6b:19:ba,6,-48,1,28,1,0,4,5025,1,0
+15:37:24  --- WiFi --- networks: 15  cam-like names: 0  streaming near: 0  devices: 22  vendor matches: 3 (suspects: 0)
+15:37:24  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11    10 fr
+15:37:24  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -64 dBm ch 6  8874 fr
+15:37:24  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -66 dBm ch 6   609 fr
+15:37:24  e8:3d:c1:54:b4:ab    13.8 kB/5s   15 fr  -64 dBm ch 6
+15:37:24  44:b1:76:06:4d:49     0.2 kB/5s    1 fr  -66 dBm ch 6
+15:37:24  rr:rr:rr:6b:19:ba     0.0 kB/5s    0 fr  -48 dBm ch 6  (random MAC: likely phone/laptop)
+15:37:24  --- Bluetooth --- trackers: 32 (away/unknown: 7)
+15:37:24  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -60 dBm  seen 8m48s  7577 adv  <-- TRACKER
+15:37:24  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 15m21s  144 adv  <-- TRACKER
+15:37:24  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -66 dBm  seen 38m52s  307 adv  <-- TRACKER
+15:37:24  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -74 dBm  seen 7m20s  75 adv  <-- TRACKER
+15:37:24  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -75 dBm  seen 31m05s  8370 adv  <-- TRACKER
+15:37:24  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 2m49s  11 adv  <-- TRACKER
+15:37:24  [TAG] rr:rr:rr:2c:ce:58  Find My item away  -98 dBm  seen 0m07s  1 adv  <-- TRACKER
+15:37:24  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -64 dBm  seen 7m21s  72 adv
+15:37:24  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 6m08s  72 adv
+15:37:24  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 2m11s  29 adv
+15:37:24  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 7m23s  59 adv
+15:37:24  [TAG] rr:rr:rr:68:ef:35  Find My item near  -70 dBm  seen 6m49s  54 adv
+15:37:24  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 7m24s  60 adv
+15:37:24  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 5m02s  49 adv
+15:37:24  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 13m06s  118 adv
+15:37:24  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -72 dBm  seen 13m16s  128 adv
+15:37:24  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 7m23s  70 adv
+15:37:24  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -78 dBm  seen 6m16s  68 adv
+15:37:24  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -86 dBm  seen 6m40s  69 adv
+15:37:24  [TAG] rr:rr:rr:07:5a:d4  Find My item near  -88 dBm  seen 0m24s  2 adv
+15:37:24  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -90 dBm  seen 6m34s  57 adv
+15:37:24  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -91 dBm  seen 3m21s  19 adv
+15:37:24  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -91 dBm  seen 7m20s  67 adv
+15:37:24  [TAG] rr:rr:rr:d6:06:76  Find My item near  -92 dBm  seen 0m04s  2 adv
+15:37:24  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 3m03s  22 adv
+15:37:24  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -93 dBm  seen 6m47s  37 adv
+15:37:24  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -94 dBm  seen 4m18s  24 adv
+15:37:24  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 7m24s  35 adv
+15:37:24  [TAG] rr:rr:rr:93:f6:01  Find My item near  -94 dBm  seen 0m04s  1 adv
+15:37:24  [TAG] rr:rr:rr:16:6f:03  Find My item near  -95 dBm  seen 0m04s  1 adv
+15:37:24  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m28s  1 adv
+15:37:24  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -96 dBm  seen 0m18s  2 adv
+15:37:24  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:24  LOC,rr:rr:rr:4a:59:6c,-,-65,-65,NEAR
+15:37:24  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:24  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:25  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:25  DEV,rr:rr:rr:4a:59:6c,B,-65,85,5,AirTag away
+15:37:25  DEV,rr:rr:rr:5e:c2:1b,B,-74,70,4,Find My item away
+15:37:25  DEV,rr:rr:rr:d3:04:0b,B,-92,70,28,Find My item away
+15:37:25  DEV,rr:rr:rr:2c:ce:58,B,-98,70,8,Find My item away
+15:37:25  DEV,rr:rr:rr:1c:ff:53,B,-66,60,6,Tile ?
+15:37:25  DEV,rr:rr:rr:3c:30:34,B,-67,60,0,Google tag ?
+15:37:25  DEV,56:83:7B:20:02:BD,B,-74,55,0,Meta glasses ?
+15:37:25  DEV,rr:rr:rr:90:a4:8b,B,-64,20,19,Find My item near
+15:37:25  DEV,rr:rr:rr:63:27:d1,B,-66,20,24,AirTag near
+15:37:25  DEV,rr:rr:rr:6e:2f:90,B,-67,20,1,Find My item near
+15:37:25  DEV,rr:rr:rr:24:26:38,B,-70,20,33,Find My item near
+15:37:25  DEV,rr:rr:rr:68:ef:35,B,-70,20,1,Find My item near
+15:37:25  DEV,rr:rr:rr:64:31:5c,B,-71,20,26,AirTag near
+15:37:25  DEV,rr:rr:rr:43:55:d7,B,-71,20,0,Find My item near
+15:37:25  DEV,rr:rr:rr:32:97:03,B,-72,20,1,Find My item near
+15:37:25  DEV,rr:rr:rr:3b:13:d0,B,-72,20,0,Find My item near
+15:37:25  DEV,rr:rr:rr:fa:65:e9,B,-73,20,23,Find My item near
+15:37:25  DEV,rr:rr:rr:1b:f7:c6,B,-77,20,0,AirTag near
+15:37:25  DEV,rr:rr:rr:6b:a5:62,B,-86,20,10,AirTag near
+15:37:25  DEV,rr:rr:rr:07:5a:d4,B,-88,20,15,Find My item near
+15:37:25  DEV,rr:rr:rr:33:53:c4,B,-90,20,4,AirTag near
+15:37:25  DEV,3c:84:27:76:d3:48,W,-63,15,16,Espressif Inc.
+15:37:25  DEV,e8:3d:c1:54:b4:ab,W,-64,15,1,Espressif Inc.
+15:37:25  DEV,44:b1:76:06:4d:49,W,-66,15,5,Espressif Inc.
+15:37:25  SEEN,rr:rr:rr:3c:30:34,B,tag,-67,Google tag ?
+15:37:25  SEEN,56:83:7B:20:02:BD,B,tag,-74,Meta glasses ?
+15:37:25  SEEN,rr:rr:rr:5e:c2:1b,B,away,-74,Find My item away
+15:37:25  PLACE,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:6b:fe:35,00:4e:35:39:ec:e4,rr:rr:rr:a2:e5:d7,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff
+15:37:25  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:25  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:26  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:26  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:26  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:26  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:26  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:27  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:27  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:27  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:27  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:27  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:28  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:28  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:28  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:28  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:29  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:29  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:29  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:29  FEAT,e8:3d:c1:54:b4:ab,6,-69,13,11987,0,7,4,5030,0,11
+15:37:29  FEAT,rr:rr:rr:e1:88:89,1,-92,6,168,6,0,4,5030,0,0
+15:37:29  FEAT,rr:rr:rr:6b:19:ba,6,-46,1,28,1,0,4,5030,1,0
+15:37:29  FEAT,3c:84:27:76:d3:48,11,-63,1,28,1,0,4,5030,1,0
+15:37:29  FEAT,98:af:65:f9:62:1c,1,-89,1,30,1,0,4,5030,0,0
+15:37:29  --- WiFi --- networks: 15  cam-like names: 0  streaming near: 0  devices: 22  vendor matches: 3 (suspects: 0)
+15:37:29  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11    11 fr
+15:37:29  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -66 dBm ch 6   609 fr
+15:37:29  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -69 dBm ch 6  8887 fr
+15:37:29  e8:3d:c1:54:b4:ab    11.9 kB/5s   12 fr  -69 dBm ch 6
+15:37:29  rr:rr:rr:e1:88:89     0.2 kB/5s    5 fr  -92 dBm ch 1  (random MAC: likely phone/laptop)
+15:37:29  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -89 dBm ch 1
+15:37:29  rr:rr:rr:6b:19:ba     0.0 kB/5s    0 fr  -46 dBm ch 6  (random MAC: likely phone/laptop)
+15:37:29  3c:84:27:76:d3:48     0.0 kB/5s    0 fr  -63 dBm ch11
+15:37:29  --- Bluetooth --- trackers: 32 (away/unknown: 7)
+15:37:29  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -63 dBm  seen 8m53s  7646 adv  <-- TRACKER
+15:37:29  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 15m26s  144 adv  <-- TRACKER
+15:37:29  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -65 dBm  seen 38m57s  308 adv  <-- TRACKER
+15:37:29  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -72 dBm  seen 31m10s  8373 adv  <-- TRACKER
+15:37:29  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -74 dBm  seen 7m25s  77 adv  <-- TRACKER
+15:37:29  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 2m54s  11 adv  <-- TRACKER
+15:37:29  [TAG] rr:rr:rr:2c:ce:58  Find My item away  -98 dBm  seen 0m12s  1 adv  <-- TRACKER
+15:37:29  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -64 dBm  seen 7m26s  72 adv
+15:37:29  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 6m13s  72 adv
+15:37:29  [TAG] rr:rr:rr:24:26:38  Find My item near  -70 dBm  seen 7m28s  59 adv
+15:37:29  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -70 dBm  seen 13m21s  130 adv
+15:37:29  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 7m29s  62 adv
+15:37:29  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -71 dBm  seen 2m16s  30 adv
+15:37:29  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 5m07s  49 adv
+15:37:29  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 13m11s  118 adv
+15:37:29  [TAG] rr:rr:rr:68:ef:35  Find My item near  -72 dBm  seen 6m54s  56 adv
+15:37:29  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 7m28s  71 adv
+15:37:29  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -79 dBm  seen 6m21s  70 adv
+15:37:29  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -86 dBm  seen 6m45s  69 adv
+15:37:29  [TAG] rr:rr:rr:07:5a:d4  Find My item near  -88 dBm  seen 0m29s  2 adv
+15:37:29  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -90 dBm  seen 6m39s  57 adv
+15:37:29  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -91 dBm  seen 3m26s  19 adv
+15:37:29  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -91 dBm  seen 4m23s  39 adv
+15:37:29  [TAG] rr:rr:rr:d6:06:76  Find My item near  -91 dBm  seen 0m09s  4 adv
+15:37:29  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -92 dBm  seen 6m52s  38 adv
+15:37:29  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -92 dBm  seen 7m25s  69 adv
+15:37:29  [TAG] rr:rr:rr:98:d3:c8  Find My item near  -93 dBm  seen 3m08s  22 adv
+15:37:29  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 7m29s  35 adv
+15:37:29  [TAG] rr:rr:rr:93:f6:01  Find My item near  -94 dBm  seen 0m09s  1 adv
+15:37:29  [TAG] rr:rr:rr:16:6f:03  Find My item near  -95 dBm  seen 0m09s  1 adv
+15:37:29  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m33s  1 adv
+15:37:29  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -96 dBm  seen 0m23s  2 adv
+15:37:29  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:29  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:30  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:30  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:30  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:30  DEV,rr:rr:rr:4a:59:6c,B,-65,85,10,AirTag away
+15:37:30  DEV,rr:rr:rr:5e:c2:1b,B,-74,70,1,Find My item away
+15:37:30  DEV,rr:rr:rr:d3:04:0b,B,-92,70,33,Find My item away
+15:37:30  DEV,rr:rr:rr:2c:ce:58,B,-98,70,13,Find My item away
+15:37:30  DEV,rr:rr:rr:3c:30:34,B,-61,60,0,Google tag ?
+15:37:30  DEV,rr:rr:rr:1c:ff:53,B,-65,60,1,Tile ?
+15:37:30  DEV,56:83:7B:20:02:BD,B,-72,55,1,Meta glasses ?
+15:37:30  DEV,rr:rr:rr:90:a4:8b,B,-64,20,24,Find My item near
+15:37:30  DEV,rr:rr:rr:63:27:d1,B,-66,20,29,AirTag near
+15:37:30  DEV,rr:rr:rr:6e:2f:90,B,-69,20,0,Find My item near
+15:37:30  DEV,rr:rr:rr:64:31:5c,B,-71,20,31,AirTag near
+15:37:30  DEV,rr:rr:rr:3b:13:d0,B,-71,20,0,Find My item near
+15:37:30  DEV,rr:rr:rr:43:55:d7,B,-71,20,1,Find My item near
+15:37:30  DEV,rr:rr:rr:24:26:38,B,-71,20,0,Find My item near
+15:37:30  DEV,rr:rr:rr:32:97:03,B,-72,20,0,Find My item near
+15:37:30  DEV,rr:rr:rr:68:ef:35,B,-72,20,0,Find My item near
+15:37:30  DEV,rr:rr:rr:fa:65:e9,B,-73,20,0,Find My item near
+15:37:30  DEV,rr:rr:rr:1b:f7:c6,B,-79,20,1,AirTag near
+15:37:30  DEV,rr:rr:rr:6b:a5:62,B,-86,20,16,AirTag near
+15:37:30  DEV,rr:rr:rr:07:5a:d4,B,-88,20,20,Find My item near
+15:37:30  DEV,rr:rr:rr:33:53:c4,B,-90,20,9,AirTag near
+15:37:30  DEV,3c:84:27:76:d3:48,W,-63,15,1,Espressif Inc.
+15:37:30  DEV,44:b1:76:06:4d:49,W,-66,15,10,Espressif Inc.
+15:37:30  DEV,e8:3d:c1:54:b4:ab,W,-69,15,2,Espressif Inc.
+15:37:30  SEEN,rr:rr:rr:3c:30:34,B,tag,-61,Google tag ?
+15:37:30  SEEN,rr:rr:rr:1c:ff:53,B,tag,-65,Tile ?
+15:37:30  SEEN,56:83:7B:20:02:BD,B,tag,-72,Meta glasses ?
+15:37:30  SEEN,rr:rr:rr:5e:c2:1b,B,away,-74,Find My item away
+15:37:30  PLACE,2c:cf:67:d7:b7:5a,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,rr:rr:rr:a2:e5:d7,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff
+15:37:30  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:30  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:31  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:31  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:31  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:31  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:31  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:32  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:32  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:32  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:32  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:32  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:33  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:33  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:33  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:33  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:33  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:34  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:34  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:34  FEAT,e8:3d:c1:54:b4:ab,6,-62,12,14635,0,9,3,5034,0,7
+15:37:34  FEAT,rr:rr:rr:2e:c6:8c,1,-90,2,56,2,0,4,5034,0,0
+15:37:34  FEAT,3c:84:27:76:d3:48,11,-63,1,28,1,0,4,5034,1,0
+15:37:34  FEAT,rr:rr:rr:2f:10:13,1,-97,1,28,1,0,4,5034,0,0
+15:37:34  FEAT,98:af:65:f9:62:1c,1,-89,1,30,1,0,4,5034,0,0
+15:37:34  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 0  devices: 22  vendor matches: 3 (suspects: 0)
+15:37:34  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -62 dBm ch 6  8899 fr
+15:37:34  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11    12 fr
+15:37:34  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -66 dBm ch 6   609 fr
+15:37:34  e8:3d:c1:54:b4:ab    14.5 kB/5s   11 fr  -62 dBm ch 6
+15:37:34  rr:rr:rr:2e:c6:8c     0.1 kB/5s    1 fr  -90 dBm ch 1  (random MAC: likely phone/laptop)
+15:37:34  98:af:65:f9:62:1c     0.0 kB/5s    0 fr  -89 dBm ch 1
+15:37:34  rr:rr:rr:2f:10:13     0.0 kB/5s    0 fr  -97 dBm ch 1  (random MAC: likely phone/laptop)
+15:37:34  3c:84:27:76:d3:48     0.0 kB/5s    0 fr  -63 dBm ch11
+15:37:34  --- Bluetooth --- trackers: 31 (away/unknown: 7)
+15:37:34  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -64 dBm  seen 39m02s  309 adv  <-- TRACKER
+15:37:34  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 15m31s  144 adv  <-- TRACKER
+15:37:34  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -66 dBm  seen 8m58s  7722 adv  <-- TRACKER
+15:37:34  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -73 dBm  seen 31m15s  8375 adv  <-- TRACKER
+15:37:34  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -74 dBm  seen 7m30s  78 adv  <-- TRACKER
+15:37:34  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 2m59s  11 adv  <-- TRACKER
+15:37:34  [TAG] rr:rr:rr:2c:ce:58  Find My item away  -98 dBm  seen 0m17s  1 adv  <-- TRACKER
+15:37:34  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -64 dBm  seen 7m31s  72 adv
+15:37:34  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -66 dBm  seen 6m18s  72 adv
+15:37:34  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 2m21s  32 adv
+15:37:34  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -70 dBm  seen 13m26s  133 adv
+15:37:34  [TAG] rr:rr:rr:24:26:38  Find My item near  -71 dBm  seen 7m33s  61 adv
+15:37:34  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 7m34s  64 adv
+15:37:34  [TAG] rr:rr:rr:68:ef:35  Find My item near  -71 dBm  seen 6m59s  59 adv
+15:37:34  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -71 dBm  seen 5m12s  49 adv
+15:37:34  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 7m33s  72 adv
+15:37:34  [TAG] rr:rr:rr:32:97:03  Find My item near  -73 dBm  seen 13m16s  120 adv
+15:37:34  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -80 dBm  seen 6m26s  71 adv
+15:37:34  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -86 dBm  seen 6m50s  69 adv
+15:37:34  [TAG] rr:rr:rr:07:5a:d4  Find My item near  -88 dBm  seen 0m34s  2 adv
+15:37:34  [TAG] rr:rr:rr:d6:06:76  Find My item near  -90 dBm  seen 0m14s  7 adv
+15:37:34  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -91 dBm  seen 6m44s  58 adv
+15:37:34  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -91 dBm  seen 3m31s  19 adv
+15:37:34  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -92 dBm  seen 6m57s  39 adv
+15:37:34  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -93 dBm  seen 7m30s  70 adv
+15:37:34  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -94 dBm  seen 4m28s  66 adv
+15:37:34  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 7m34s  35 adv
+15:37:34  [TAG] rr:rr:rr:93:f6:01  Find My item near  -94 dBm  seen 0m14s  1 adv
+15:37:34  [TAG] rr:rr:rr:16:6f:03  Find My item near  -95 dBm  seen 0m14s  1 adv
+15:37:34  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m39s  1 adv
+15:37:34  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -96 dBm  seen 0m28s  2 adv
+15:37:34  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:34  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:34  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:35  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:35  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:35  DEV,rr:rr:rr:4a:59:6c,B,-65,85,15,AirTag away
+15:37:35  DEV,rr:rr:rr:5e:c2:1b,B,-74,70,0,Find My item away
+15:37:35  DEV,rr:rr:rr:d3:04:0b,B,-92,70,38,Find My item away
+15:37:35  DEV,rr:rr:rr:2c:ce:58,B,-98,70,18,Find My item away
+15:37:35  DEV,rr:rr:rr:3c:30:34,B,-61,60,0,Google tag ?
+15:37:35  DEV,rr:rr:rr:1c:ff:53,B,-64,60,1,Tile ?
+15:37:35  DEV,56:83:7B:20:02:BD,B,-73,55,0,Meta glasses ?
+15:37:35  DEV,rr:rr:rr:90:a4:8b,B,-64,20,29,Find My item near
+15:37:35  DEV,rr:rr:rr:63:27:d1,B,-66,20,34,AirTag near
+15:37:35  DEV,rr:rr:rr:6e:2f:90,B,-67,20,3,Find My item near
+15:37:35  DEV,rr:rr:rr:3b:13:d0,B,-70,20,1,Find My item near
+15:37:35  DEV,rr:rr:rr:64:31:5c,B,-71,20,36,AirTag near
+15:37:35  DEV,rr:rr:rr:68:ef:35,B,-71,20,1,Find My item near
+15:37:35  DEV,rr:rr:rr:43:55:d7,B,-71,20,2,Find My item near
+15:37:35  DEV,rr:rr:rr:24:26:38,B,-71,20,1,Find My item near
+15:37:35  DEV,rr:rr:rr:fa:65:e9,B,-73,20,5,Find My item near
+15:37:35  DEV,rr:rr:rr:32:97:03,B,-73,20,1,Find My item near
+15:37:35  DEV,rr:rr:rr:1b:f7:c6,B,-77,20,0,AirTag near
+15:37:35  DEV,rr:rr:rr:6b:a5:62,B,-86,20,21,AirTag near
+15:37:35  DEV,rr:rr:rr:07:5a:d4,B,-88,20,25,Find My item near
+15:37:35  DEV,rr:rr:rr:d6:06:76,B,-90,20,1,Find My item near
+15:37:35  DEV,e8:3d:c1:54:b4:ab,W,-62,15,2,Espressif Inc.
+15:37:35  DEV,3c:84:27:76:d3:48,W,-63,15,1,Espressif Inc.
+15:37:35  DEV,44:b1:76:06:4d:49,W,-66,15,15,Espressif Inc.
+15:37:35  SEEN,rr:rr:rr:3c:30:34,B,tag,-61,Google tag ?
+15:37:35  SEEN,rr:rr:rr:1c:ff:53,B,tag,-64,Tile ?
+15:37:35  SEEN,56:83:7B:20:02:BD,B,tag,-73,Meta glasses ?
+15:37:35  SEEN,rr:rr:rr:5e:c2:1b,B,away,-74,Find My item away
+15:37:35  PLACE,2c:cf:67:d7:b7:5a,rr:rr:rr:a2:e5:d7,00:4e:35:2d:0c:c6,00:4e:35:39:ec:e4,00:4e:35:6b:fe:35,00:4e:35:a0:95:10,00:4e:35:cd:8e:be,00:4e:35:21:05:ff
+15:37:35  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:35  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:36  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:36  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:36  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:36  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:36  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:37  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:37  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:37  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:37  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:37  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:38  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:38  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:38  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:38  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:38  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:39  STATUS,1,1,0,0,1,22,24,auto,rr:rr:rr:4a:59:6c,AirTag away
+15:37:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:39  FEAT,e8:3d:c1:54:b4:ab,6,-63,21,23702,0,14,4,5002,0,15
+15:37:39  FEAT,98:af:65:f9:62:1c,1,-89,2,60,2,0,4,5002,0,0
+15:37:39  --- WiFi --- networks: 16  cam-like names: 0  streaming near: 1  devices: 22  vendor matches: 3 (suspects: 0)
+15:37:39  [VENDOR] e8:3d:c1:54:b4:ab  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch 6  8920 fr
+15:37:39  [VENDOR] 3c:84:27:76:d3:48  0.15  generic IoT chip -> camera       Espressif Inc.                    -63 dBm ch11    12 fr
+15:37:39  [VENDOR] 44:b1:76:06:4d:49  0.15  generic IoT chip -> camera       Espressif Inc.                    -66 dBm ch 6   609 fr
+15:37:39  e8:3d:c1:54:b4:ab    23.7 kB/5s   20 fr  -63 dBm ch 6  <-- STREAMING NEARBY
+15:37:39  98:af:65:f9:62:1c     0.1 kB/5s    1 fr  -89 dBm ch 1
+15:37:39  --- Bluetooth --- trackers: 31 (away/unknown: 7)
+15:37:39  [TAG] rr:rr:rr:3c:30:34  Google tag   ?     -60 dBm  seen 9m03s  7793 adv  <-- TRACKER
+15:37:39  [TAG] rr:rr:rr:1c:ff:53  Tile         ?     -64 dBm  seen 39m07s  309 adv  <-- TRACKER
+15:37:39  [TAG] rr:rr:rr:4a:59:6c  AirTag       away  -65 dBm  seen 15m36s  144 adv  <-- TRACKER
+15:37:39  [TAG] 56:83:7B:20:02:BD  Meta glasses ?     -71 dBm  seen 31m20s  8383 adv  <-- TRACKER
+15:37:39  [TAG] rr:rr:rr:5e:c2:1b  Find My item away  -74 dBm  seen 7m35s  79 adv  <-- TRACKER
+15:37:39  [TAG] rr:rr:rr:d3:04:0b  Find My item away  -92 dBm  seen 3m04s  11 adv  <-- TRACKER
+15:37:39  [TAG] rr:rr:rr:2c:ce:58  Find My item away  -98 dBm  seen 0m22s  1 adv  <-- TRACKER
+15:37:39  [TAG] rr:rr:rr:90:a4:8b  Find My item near  -63 dBm  seen 7m36s  73 adv
+15:37:39  [TAG] rr:rr:rr:63:27:d1  AirTag       near  -67 dBm  seen 6m23s  73 adv
+15:37:39  [TAG] rr:rr:rr:6e:2f:90  Find My item near  -67 dBm  seen 2m26s  32 adv
+15:37:39  [TAG] rr:rr:rr:3b:13:d0  Find My item near  -69 dBm  seen 13m31s  134 adv
+15:37:39  [TAG] rr:rr:rr:24:26:38  Find My item near  -71 dBm  seen 7m38s  61 adv
+15:37:39  [TAG] rr:rr:rr:43:55:d7  Find My item near  -71 dBm  seen 7m39s  65 adv
+15:37:39  [TAG] rr:rr:rr:68:ef:35  Find My item near  -71 dBm  seen 7m04s  61 adv
+15:37:39  [TAG] rr:rr:rr:32:97:03  Find My item near  -72 dBm  seen 13m21s  121 adv
+15:37:39  [TAG] rr:rr:rr:fa:65:e9  Find My item near  -73 dBm  seen 7m38s  72 adv
+15:37:39  [TAG] rr:rr:rr:64:31:5c  AirTag       near  -73 dBm  seen 5m17s  51 adv
+15:37:39  [TAG] rr:rr:rr:1b:f7:c6  AirTag       near  -76 dBm  seen 6m31s  73 adv
+15:37:39  [TAG] rr:rr:rr:6b:a5:62  AirTag       near  -87 dBm  seen 6m55s  70 adv
+15:37:39  [TAG] rr:rr:rr:07:5a:d4  Find My item near  -88 dBm  seen 0m39s  2 adv
+15:37:39  [TAG] rr:rr:rr:33:53:c4  AirTag       near  -91 dBm  seen 6m49s  59 adv
+15:37:39  [TAG] rr:rr:rr:ca:80:3d  Find My item near  -91 dBm  seen 3m36s  27 adv
+15:37:39  [TAG] rr:rr:rr:d6:06:76  Find My item near  -91 dBm  seen 0m19s  8 adv
+15:37:39  [TAG] rr:rr:rr:bb:33:0d  Find My item near  -92 dBm  seen 7m02s  40 adv
+15:37:39  [TAG] rr:rr:rr:ad:ca:9a  Find My item near  -93 dBm  seen 4m33s  101 adv
+15:37:39  [TAG] rr:rr:rr:38:17:ba  AirTag       near  -93 dBm  seen 7m35s  70 adv
+15:37:39  [TAG] rr:rr:rr:2b:51:9f  Find My item near  -94 dBm  seen 7m39s  35 adv
+15:37:39  [TAG] rr:rr:rr:93:f6:01  Find My item near  -94 dBm  seen 0m19s  1 adv
+15:37:39  [TAG] rr:rr:rr:16:6f:03  Find My item near  -95 dBm  seen 0m19s  1 adv
+15:37:39  [TAG] rr:rr:rr:f3:94:6a  Find My item near  -96 dBm  seen 0m44s  1 adv
+15:37:39  [TAG] rr:rr:rr:15:bf:2e  Find My item near  -96 dBm  seen 0m33s  2 adv
+15:37:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST
+15:37:39  LOC,rr:rr:rr:4a:59:6c,-,-,-,LOST

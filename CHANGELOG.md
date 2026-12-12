@@ -5,6 +5,28 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Aaron (with Claude) · submission/empirical-data · 07 archive: masked, labelled Empirical Data; summary counts per report
+
+Why: Aaron takes `07_Archive/05_Empirical_Data` (Raul: README, 03, 04, 06, video, web walkthrough).
+The protocol wants a cleaned, labelled dataset rather than a dump, and the 11-30 recordings hold other
+people's device addresses, so they could not go in as they were.
+- `submission/build_empirical_data.py` (run on Aaron's laptop, needs `data/recordings/`): writes the
+  masked run sheet, 15 masked board logs, `reports.csv` (352 rows: one per run × 5 s report about the
+  target), `wifi_features.csv` (99 FEAT windows), `bluetooth_tags_baseline.csv` (32 tags) and the
+  masked glasses surveys. Our test devices keep their addresses; every other address becomes a
+  lowercase salted-hash pseudonym (Wi-Fi keeps its maker prefix, Bluetooth gets `rr:rr:rr`); foreign
+  Bluetooth payloads are reduced to their length. The salt stays in `data/recordings/.mask_salt`.
+- `DATASET.md`: data dictionary with per-run detection, quirks (60 s listing memory, Wi-Fi 6 video,
+  the 5 GHz iPhone miss) and the masking rule.
+- Run sheet repair: the two TK idle rows had an unquoted comma in `state` that shifted every later
+  field; the script joins them back.
+- Empirical Summary: Fig. 1 now counts per report (the lines after each report header) instead of by
+  timestamp, which had credited a report sharing its second with the next one. Cameras 100 → 99 of
+  101, glasses 144 → 145 of 150 (still 97 %); PDF re-printed. The deck's `docs/charts/A_found.png` still
+  uses the old count (differs by one report in two rows), left as is.
+- Tested: no real address left except the five allow-listed test devices (regex scan of every output
+  file); `make_archive.sh` builds a 64 MB zip with the dataset, telemetry, thermal runs and 8 clips.
+
 ## 2026-12-12 · Aaron (with Claude) · submission/package · Final submission folders; 05 Empirical Summary PDF; 07 zip builder
 
 Why: the Canvas protocol (STU 1231 P3) wants files 01–06 plus one 07 zip with fixed subfolders, and the

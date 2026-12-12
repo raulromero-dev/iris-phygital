@@ -52,8 +52,8 @@ figcaption b { color: var(--ink); }
   <h2>Results at a glance</h2>
   <table>
     <tr><th style="width:23%">Question</th><th style="width:47%">Result</th><th>Evidence</th></tr>
-    <tr><td>Does it find a streaming hidden camera?</td><td><b>100 of 101 reports</b> flagged the camera across 4 runs (spy camera ×2, Blink ×2). <b>0 camera alerts</b> in 26 reports with both cameras unplugged.</td><td>Fig. 1; 30 Nov recordings</td></tr>
-    <tr><td>Does it notice recording smart glasses?</td><td>Meta Ray-Ban flagged in <b>144 of 150 reports</b> across 6 states, including <b>20 of 25 through a wall</b>. It cannot tell whether they are recording.</td><td>Fig. 1; Block F</td></tr>
+    <tr><td>Does it find a streaming hidden camera?</td><td><b>99 of 101 reports</b> flagged the camera across 4 runs (spy camera ×2, Blink ×2). <b>0 camera alerts</b> in 26 reports with both cameras unplugged.</td><td>Fig. 1; 30 Nov recordings</td></tr>
+    <tr><td>Does it notice recording smart glasses?</td><td>Meta Ray-Ban flagged in <b>145 of 150 reports</b> across 6 states, including <b>20 of 25 through a wall</b>. It cannot tell whether they are recording.</td><td>Fig. 1; Block F</td></tr>
     <tr><td>Does it pick out trackers in a crowd?</td><td><b>10 of 31</b> Bluetooth tags flagged in a busy studio. The other 21 reported being with their owner and stayed quiet.</td><td>Fig. 2</td></tr>
     <tr><td>Does it lead you to the device?</td><td>Signal fell from <b>−52 to −61 dBm</b> between 1 m and 5.5 m. Spots in one room differed by <b>10 dB</b>; a body in the way cost <b>8 dB</b>.</td><td>Fig. 3a; spot walk 16 Nov</td></tr>
     <tr><td>Does heat confirm a camera?</td><td>At 20–30 cm the camera showed as a spot <b>4.7 °C</b> above its surroundings, held by our rule. Two pretrained detectors missed it (scores 0.00 and 0.04).</td><td>Fig. 3b</td></tr>
@@ -84,7 +84,7 @@ figcaption b { color: var(--ink); }
     <div>
       <h3>What the camera runs show</h3>
       <ul>
-        <li><b>Live cameras are caught every time.</b> The spy camera was flagged in 50 of 50 reports and the Blink in 50 of 51. The Blink also triggered "streaming nearby" in 15 of 24 and 17 of 25 reports (73.6–78 kB/s).</li>
+        <li><b>Live cameras are caught every time.</b> The spy camera was flagged in 50 of 50 reports and the Blink in 49 of 51; both misses were the first reports of a run, before the first channel sweep. The Blink also triggered "streaming nearby" in 15 of 24 and 17 of 25 reports (73.6–78 kB/s).</li>
         <li><b>Idle cameras are not.</b> An idle camera sent one burst, was listed for 60 s, then dropped. We left idle runs out of Fig. 1 because a 60 s memory is not detection.</li>
         <li><b>Busy buildings filled the device table.</b> In one building over 96 transmitters filled the table and the spy camera was never added. We raised the table to 160 entries and stopped it evicting maker-matched devices. The camera then came back in the first report, among 135–148 devices.</li>
       </ul>
