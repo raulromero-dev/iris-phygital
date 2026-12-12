@@ -28,6 +28,11 @@ It writes `submission/out/STU1231_F26_P3_Sec4_Iris_07_Archive.zip` (ignored by g
 the files in `07_Archive/` plus a code snapshot of the current commit and the masked data.
 Commit your changes first: the snapshot takes committed files only.
 
+`07_Archive/04_Code_Calibration/` holds committed copies of the code in three sections:
+`firmware/`, `apps/` (Android, iOS) and `logs/` (the dashboard behind iris-phygital.vercel.app).
+After changing that code, refresh them with `submission/sync_code_copies.sh` and commit; the zip
+build stops if they are out of date.
+
 ## Rules for this folder
 
 - The approved `03_Video/STU1231_F26_P3_Sec4_Iris_03_Video.mp4` and `06_WebWalkthrough/STU1231_F26_P3_Sec4_Iris_06_WebWalkthrough.mp4` are tracked in git. Other MP4, MOV and ZIP files stay out of git (`.gitignore`); share them in the team drive.

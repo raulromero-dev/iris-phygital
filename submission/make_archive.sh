@@ -16,17 +16,19 @@ STAGE=$OUT/$NAME
 rm -rf "$STAGE" "$OUT/$NAME.zip"
 mkdir -p "$STAGE"
 
-# 1. Hand-curated content of 07_Archive (README, media, CAD, schematic, BOM ...), folder READMEs dropped
-#    from the zip except the top-level one.
-cp -R submission/07_Archive/. "$STAGE/"
-find "$STAGE" -mindepth 2 -name README.md -delete
+# 0. The code copies in 04_Code_Calibration/{firmware,apps,logs} must match the committed code.
+submission/sync_code_copies.sh --check
 
-# 2. Code snapshot of HEAD. The sketch files go into Phygital/ so the folder opens in Arduino IDE.
+# 1. Hand-curated content of 07_Archive (README, media, CAD, schematic, BOM, code copies ...). The
+#    placeholder README of each of the six folders is dropped; READMEs inside the code copies stay.
+cp -R submission/07_Archive/. "$STAGE/"
+find "$STAGE" -mindepth 2 -maxdepth 2 -name README.md -delete
+
+# 2. Code snapshot of HEAD for everything not already in the copies (2026-12-12: the firmware, the two
+#    apps and the dashboard now come from 04_Code_Calibration/{firmware,apps,logs}, step 1).
 CODE=$STAGE/04_Code_Calibration
-mkdir -p "$CODE/Phygital"
-git archive HEAD Phygital.ino config.h vendor_prefixes.h tft_ui.h tft_fonts.h heat_rule.h | tar -x -C "$CODE/Phygital"
-git archive HEAD README.md CHANGELOG.md pyproject.toml vercel.json \
-    app ios thermal tools phygital tests firmware experiments dashboard hardware-studio docs data/vendor_prefixes.csv \
+git archive HEAD README.md CHANGELOG.md pyproject.toml \
+    thermal tools phygital tests experiments hardware-studio docs data/vendor_prefixes.csv \
   | tar -x -C "$CODE"
 # Big media and the large design exports are elsewhere in the zip or not needed to run the code.
 rm -rf "$CODE/docs/media"

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged with the generated Info.plist (GENERATE_INFOPLIST_FILE). Kept outside the
+     synchronized Phygital/ folder so Xcode doesn't also copy it as a resource. -->
+<plist version="1.0">
+<dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Iris talks to its companion sensor over Bluetooth. It does not track or scan other devices from the phone.</string>
+	<!-- LiDAR room map (Pro iPhones): ARKit/RoomPlan need the camera; Take photo (Draft 3,
+	     2026-12-01) too. Photos are saved only when the user saves one, into the app's own folder -->
+	<key>NSCameraUsageDescription</key>
+	<string>Iris uses the camera to take photos of what you find for your Log, and to scan and map a room. Photos are kept only on this phone, in Iris, and only when you save one.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Debug only: connect to the laptop bridge (tools/bridge.py) that relays the companion's USB serial.</string>
+	<!-- Follow check (docs/FUSION.md §5b): location only while a check runs, to count the stops an
+	     unknown tracker was with you at. Kept on the phone. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>While a follow check runs, Iris notes where you stop, to tell whether an unknown tracker has been with you at several places. If you add your location to your emergency text, the text you send carries a map link. Locations stay on this phone until you send them.</string>
+	<!-- Saved room-map walks (Documents/walks) show up in the Files app, like Android's walks/ folder -->
+	<!-- Board's 911 button (2026-12-05): without this iOS suspends Iris a few seconds after it leaves
+	     the screen, so the board's SOS line never arrived and nothing prompted the call. With it,
+	     iOS wakes Iris for each Bluetooth line; Sos.arrived() then posts the "asked for help"
+	     notification (iOS never lets an app open a call from the background, so the tap brings the
+	     countdown up). It also keeps the follow check hearing SEEN lines with the screen off. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+	</array>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+</dict>
+</plist>
