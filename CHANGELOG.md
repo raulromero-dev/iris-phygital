@@ -6,6 +6,17 @@ Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
 
+## 2026-12-12 · Aaron (with Claude) · main · 01 Project Brief added
+
+Why: the brief was finished in the team's Google Doc; this is its PDF export under the protocol's name.
+- `submission/01_ProjectBrief/STU1231_F26_P3_Sec4_Iris_01_ProjectBrief.pdf` (1 page, 3.8 MB): title,
+  team, 150-word abstract, hero image, pathway (Sensor as Endpoint), links to the dashboard and the
+  hardware workbench. Status table in `submission/README.md` updated.
+- Checked: both links are clickable and load (HTTP 200), fonts embedded (Arial), abstract 150 words.
+- Open (optional): the protocol asks for the live URL at the top of the brief with a note on
+  replay data, and for the power and durability evidence (its section 4); the GitHub repo is private,
+  so it is not linked.
+
 ## 2026-12-12 · Raul (with Codex) · main · Haldzemo internal assembly exports
 
 Why: Raul requested the current Studio internals, editable render source and supporting pictures

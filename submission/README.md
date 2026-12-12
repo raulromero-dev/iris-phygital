@@ -7,7 +7,7 @@ Every uploaded file is named `STU1231_F26_P3_Sec4_Iris_<NN>_<Deliverable>.<ext>`
 
 | Folder | Deliverable | Status (12 Dec) |
 |---|---|---|
-| `01_ProjectBrief/` | 1–2 page PDF: abstract, hero, pathway **Endpoint**, links | to do |
+| `01_ProjectBrief/` | 1–2 page PDF: abstract, hero, pathway **Endpoint**, links | **done** (1 page, from the team Google Doc) |
 | `02_Presentation/` | final deck as PDF, videos replaced by stills | to do (export from Figma) |
 | `03_Video/` | 1.5–3 min film, MP4 | **done** (final landscape film committed) |
 | `04_VisualSheet/` | 4–8 page visual portfolio | to do |
