@@ -5,6 +5,26 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Codex) · main · Final deck, project brief, commercial CAD and extra videos
+
+Why: Raul asked to organize the new Downloads assets within the existing submission structure,
+keeping the current main film and data walkthrough alongside the new videos.
+- Added the unchanged project brief DOCX to `01_ProjectBrief/` and the supplied 55-slide final
+  presentation PDF to `02_Presentation/`, using the submission filename convention.
+- Added the original Rhino 8 `iris_lookslike_commercial.3dm` to `07_Archive/02_CAD_Enclosure/`.
+  This is the looks-like commercial CAD source, not a commercial video or works-like assembly.
+- Added four silent interface clips (pairing, sweeping, SOS and disguise mode) under
+  `06_WebWalkthrough/additional/`; both previously selected videos are unchanged.
+- Updated the folder indexes and explicit media allowlist. The 07 ZIP now includes the four
+  clips under `01_Media_HiRes/UI_Walkthroughs/` and retains the CAD folder's documentation.
+- Validation: all seven copied assets match their original SHA-256 hashes. The DOCX ZIP/XML
+  opens and contains its hero image; the PDF has 55 pages. All four H.264 videos fully decode.
+  Code-copy check, shell syntax, diff checks and ZIP integrity pass; new CAD/media bytes match
+  inside the approximately 182 MB archive, below the 500 MB limit.
+- Next person: the brief is included as supplied, with a Links placeholder still in the text;
+  finish that section and export the required PDF. The STEP enclosure and exploded-view PDF
+  remain pending. No presentation content, brief wording or CAD geometry was changed.
+
 
 ## 2026-12-12 · Raul (with Codex) · main · Haldzemo internal assembly exports
 
