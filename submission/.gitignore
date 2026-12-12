@@ -1,0 +1,5 @@
+# Big media stays out of git: share it in the team drive and drop it here locally.
+*.mp4
+*.mov
+*.zip
+out/

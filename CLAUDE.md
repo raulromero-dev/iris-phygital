@@ -32,6 +32,7 @@ hotel room, car), **without joining any network**, for a non-expert. Targets:
 ## Layout
 
 - `Phygital.ino`: the sketch (all on-device logic); `tft_ui.h`: the 2.8" touch screen pages and touch handling, included before `setup()`; `tft_fonts.h`: Roboto at 2x for anti-aliased text (generated, do not edit); `heat_rule.h`: the R rule on the board (standalone "Possible camera" leads; shared with the simulator); `config.h`: tuning constants
+- `submission/`: the final Canvas package (STU 1231 P3, Sec4, Iris): one folder per deliverable 01–06 and `07_Archive/` with its six subfolders; code stays in place and `submission/make_archive.sh` builds the 07 zip from a `git archive` snapshot. Status in `submission/README.md`
 - `tools/tft_sim/`: laptop simulator of the touch screen. `tools/tft_sim/run.sh` compiles the real `tft_ui.h` + `heat_rule.h` against stub Arduino headers and Adafruit_GFX, renders the screens listed in `tools/tft_sim/scenes.txt` (data: page, candidates, tags, readings, toast) to `tools/tft_sim/out/*.png` (2x). Gallery: `python3 -m http.server 8793 --directory tools/tft_sim` then http://localhost:8793/view.html (refreshes itself). Run it and look before flashing a UI change
 - `vendor_prefixes.h`: generated; regenerate with `python tools/gen_vendor_header.py` after editing `data/vendor_prefixes.csv`, never by hand
 - `thermal/`: laptop side ([thermal/README.md](thermal/README.md)); `thermal/vendor/` and `thermal/runs/` stay local
