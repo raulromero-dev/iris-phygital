@@ -5,6 +5,22 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Aaron (with Claude) · main · 07/04 logs: masked phone log only
+
+Why: `04_Code_Calibration/logs/` copied `data/telemetry/20261207/` straight from git, so the
+archive carried the Iris phone export with 65 unmasked neighbour Wi-Fi/Bluetooth addresses,
+in the CSV and again as text in the evidence PDF.
+- `submission/sync_code_copies.sh` now replaces every `iris-log-*.csv` in the logs copy with
+  the masked copy from `05_Empirical_Data/phone_log/` (read from HEAD, so `--check` still
+  matches) and leaves out `iris-evidence-*.pdf`. It stops if a phone log has no masked copy.
+- Re-ran the sync: only the 12-07 CSV changed (now identical to the masked one) and the PDF
+  is gone. The source data in `data/telemetry/` is unchanged.
+- Tested: address scan of the logs copy finds only the allow-listed TK and Blink and Wyze
+  prefixes with hashed tails; `node dashboard/build.mjs` in a scratch copy of logs/ builds
+  with all 123 phone entries.
+- Next person: a new phone export needs `python3 -I submission/build_empirical_data.py`
+  (writes the masked copy) and a commit before `sync_code_copies.sh` will run.
+
 ## 2026-12-12 · Aaron (with Claude) · main · Power spec: path to 24 h
 
 Why: the 24 h duty-cycled target in `docs/HARDWARE.md` predates the touch screen; the spec

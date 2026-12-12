@@ -1,124 +1,124 @@
 time,sweep_started,room,kind,name,address,rule_weight,risk,rssi_dbm,status,notes,photos
-2026-12-01 22:48,2026-12-01 22:48,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-63,,"",""
-2026-12-01 22:48,2026-12-01 22:48,"This room",ble,"AirTag away",CE:A9:3E:79:91:27,85,High,-84,,"",""
-2026-12-01 22:48,2026-12-01 22:48,"This room",wifi,"Blink by Amazon",3C:A0:70:2D:C3:EE,70,High,-57,,"",""
-2026-12-01 22:48,2026-12-01 22:48,"This room",ble,"Tile ?",06:7F:E7:BE:C0:1C,60,Medium,-77,,"",""
-2026-12-01 22:48,2026-12-01 22:48,"This room",ble,"Find My item away",D8:A8:6C:BC:C7:0C,70,High,-98,,"",""
-2026-12-01 22:51,2026-12-01 22:48,"This room",ble,"AirTag away",FD:3B:4C:B2:BB:9F,85,High,-97,,"",""
-2026-12-01 22:52,2026-12-01 22:48,"This room",ble,"Tile ?",1C:CB:F0:3A:C6:77,60,Medium,-50,,"",""
-2026-12-01 22:58,2026-12-01 22:48,"This room",ble,"Find My item away",EA:4E:E5:29:CF:AA,70,High,-88,,"",""
-2026-12-01 22:59,2026-12-01 22:48,"This room",ble,"Find My item away",DB:32:C1:8E:63:22,70,High,-98,,"",""
-2026-12-01 23:32,2026-12-01 23:32,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-44,,"",""
-2026-12-01 23:32,2026-12-01 23:32,"This room",wifi,"Blink by Amazon",3C:A0:70:2D:C3:EE,70,High,-40,,"",""
-2026-12-01 23:32,2026-12-01 23:32,"This room",ble,"Tile ?",3A:DD:D5:72:52:6C,60,Medium,-61,,"",""
-2026-12-01 23:33,2026-12-01 23:32,"This room",ble,"Find My item away",FC:15:CA:7D:58:FD,70,High,-76,,"",""
-2026-12-01 23:33,2026-12-01 23:32,"This room",ble,"AirTag away",F9:03:63:CF:87:17,85,High,-98,,"",""
-2026-12-01 23:33,2026-12-01 23:32,"This room",ble,"Find My item away",EC:A1:ED:F5:C2:7C,70,High,-100,,"",""
-2026-12-01 23:33,2026-12-01 23:32,"This room",ble,"Tile ?",0B:9C:46:20:CE:8A,60,Medium,-59,,"",""
-2026-12-01 23:36,2026-12-01 23:32,"This room",ble,"Tile ?",1A:B5:27:79:5B:A1,60,Medium,-58,,"",""
-2026-12-01 23:37,2026-12-01 23:37,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-53,,"",""
-2026-12-01 23:37,2026-12-01 23:37,"This room",wifi,"Blink by Amazon",3C:A0:70:2D:C3:EE,70,High,-39,,"",""
-2026-12-01 23:37,2026-12-01 23:37,"This room",ble,"Find My item away",FC:15:CA:7D:58:FD,70,High,-77,,"",""
-2026-12-01 23:38,2026-12-01 23:38,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-44,,"",""
-2026-12-01 23:38,2026-12-01 23:38,"This room",wifi,"Blink by Amazon",3C:A0:70:2D:C3:EE,70,High,-46,,"",""
-2026-12-01 23:38,2026-12-01 23:38,"This room",ble,"Tile ?",1A:B5:27:79:5B:A1,60,Medium,-67,,"",""
-2026-12-01 23:39,2026-12-01 23:38,"This room",ble,"Find My item away",FC:15:CA:7D:58:FD,70,High,-76,,"",""
-2026-12-01 23:44,2026-12-01 23:44,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-48,,"",""
-2026-12-01 23:44,2026-12-01 23:44,"This room",wifi,"Blink by Amazon",3C:A0:70:2D:C3:EE,70,High,-49,,"",""
-2026-12-01 23:45,2026-12-01 23:44,"This room",ble,"Tile ?",1A:B5:27:79:5B:A1,60,Medium,-60,,"",""
-2026-12-01 23:47,2026-12-01 23:44,"This room",ble,"Find My item away",F9:56:57:73:33:E6,70,High,-85,,"",""
-2026-12-01 23:48,2026-12-01 23:44,"This room",ble,"Tile ?",3C:21:04:C8:6F:57,60,Medium,-72,,"",""
-2026-12-01 23:50,2026-12-01 23:50,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-46,,"",""
-2026-12-01 23:50,2026-12-01 23:50,"This room",wifi,"Blink by Amazon",3C:A0:70:2D:C3:EE,70,High,-44,,"",""
-2026-12-01 23:50,2026-12-01 23:50,"This room",ble,"Tile ?",3C:21:04:C8:6F:57,60,Medium,-63,,"",""
-2026-12-01 23:51,2026-12-01 23:50,"This room",ble,"Find My item away",F9:56:57:73:33:E6,70,High,-83,,"",""
-2026-12-01 23:59,2026-12-01 23:59,"This room",ble,"Find My item away",EE:F5:A4:C7:73:0B,70,High,-95,,"",""
-2026-12-02 00:23,2026-12-02 00:23,"This room",ble,"Tile ?",23:5F:BA:EF:AF:73,60,Medium,-94,,"",""
-2026-12-02 00:24,2026-12-02 00:23,"This room",ble,"AirTag away",F9:03:63:CF:87:17,85,High,-96,,"",""
-2026-12-02 00:25,2026-12-02 00:25,"This room",ble,"Tile ?",23:5F:BA:EF:AF:73,60,Medium,-92,,"",""
-2026-12-02 00:26,2026-12-02 00:26,"This room",ble,"Tile ?",23:5F:BA:EF:AF:73,60,Medium,-92,,"",""
-2026-12-02 00:28,2026-12-02 00:26,"This room",ble,"AirTag away",F9:03:63:CF:87:17,85,High,-89,,"",""
-2026-12-02 00:29,2026-12-02 00:29,"This room",ble,"Tile ?",23:5F:BA:EF:AF:73,60,Medium,-84,,"",""
-2026-12-02 00:30,2026-12-02 00:29,"This room",ble,"Tile ?",23:5F:BA:EF:AF:73,60,Medium,-84,,"",""
-2026-12-02 00:33,2026-12-02 00:29,"This room",ble,"Tile ?",17:AC:4C:49:8B:CD,60,Medium,-88,,"",""
-2026-12-02 00:34,2026-12-02 00:34,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-44,,"",""
-2026-12-02 00:34,2026-12-02 00:34,"This room",ble,"Tile ?",17:AC:4C:49:8B:CD,60,Medium,-88,,"",""
-2026-12-02 00:35,2026-12-02 00:34,"This room",ble,"AirTag away",F9:03:63:CF:87:17,85,High,-86,,"",""
-2026-12-02 00:36,2026-12-02 00:34,"This room",ble,"Tile ?",31:23:DF:09:00:C4,60,Medium,-86,,"",""
-2026-12-02 00:38,2026-12-02 00:34,"This room",wifi,"Blink by Amazon",3C:A0:70:2D:C3:EE,70,High,-42,,"",""
-2026-12-02 00:39,2026-12-02 00:39,"This room",ble,"Tile ?",31:23:DF:09:00:C4,60,Medium,-88,,"",""
-2026-12-02 00:43,2026-12-02 00:43,"This room",ble,"Tile ?",31:23:DF:09:00:C4,60,Medium,-87,,"",""
-2026-12-02 00:44,2026-12-02 00:43,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-41,,"",""
-2026-12-02 00:44,2026-12-02 00:44,"This room",ble,"Tile ?",31:23:DF:09:00:C4,60,Medium,-80,,"",""
-2026-12-02 00:45,2026-12-02 00:44,"This room",ble,"Find My item away",DF:08:1F:CF:98:1F,70,High,-90,,"",""
-2026-12-02 00:45,2026-12-02 00:44,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-62,,"",""
-2026-12-02 00:46,2026-12-02 00:46,"This room",ble,"Find My item away",DF:08:1F:CF:98:1F,70,High,-90,,"",""
-2026-12-02 00:47,2026-12-02 00:46,"This room",ble,"Tile ?",31:23:DF:09:00:C4,60,Medium,-27,,"",""
-2026-12-02 00:47,2026-12-02 00:47,"This room",ble,"AirTag away",F9:03:63:CF:87:17,85,High,-89,,"",""
-2026-12-02 00:47,2026-12-02 00:47,"This room",ble,"Find My item away",DF:08:1F:CF:98:1F,70,High,-80,,"",""
-2026-12-02 00:47,2026-12-02 00:47,"This room",ble,"Tile ?",31:23:DF:09:00:C4,60,Medium,-67,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",wifi,"Wyze Labs Inc",80:48:2C:46:10:F8,70,High,-85,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"Find My item away",DE:D4:52:CF:12:57,70,High,-91,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"Tile ?",2D:A4:18:08:C7:B4,60,Medium,-60,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"Find My item away",CD:F2:78:A8:63:B6,70,High,-101,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-55,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",D7:7B:65:A7:8D:51,85,High,-90,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",CF:2D:98:B6:C2:29,85,High,-99,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",EB:47:27:7B:A9:A3,85,High,-101,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"Find My item away",C4:9F:42:91:81:40,70,High,-88,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",E8:AD:82:19:F1:91,85,High,-93,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",CD:BE:98:53:01:E4,85,High,-94,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",C3:DD:9E:DC:92:AC,85,High,-95,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",D6:89:81:8A:83:75,85,High,-97,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",DF:A3:E3:40:C3:26,85,High,-102,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",C6:38:3E:0D:01:91,85,High,-84,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",C4:CE:E4:77:DC:39,85,High,-86,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",DB:C5:D6:B2:E4:81,85,High,-90,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",F4:3C:73:4A:0B:6B,85,High,-90,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",C7:CA:B7:3D:F7:C2,85,High,-93,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",D7:D4:C3:44:B9:2E,85,High,-93,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",C8:10:7D:AA:88:7C,85,High,-94,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",F0:CE:4D:8D:7B:F4,85,High,-96,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",F5:3F:E8:50:68:8E,85,High,-88,,"",""
-2026-12-02 00:48,2026-12-02 00:47,"This room",ble,"AirTag away",D2:22:1F:E1:43:93,85,High,-92,,"",""
-2026-12-02 00:49,2026-12-02 00:47,"This room",ble,"AirTag away",C3:4B:01:9E:76:74,85,High,-92,,"",""
-2026-12-02 00:50,2026-12-02 00:50,"This room",wifi,"Wyze Labs Inc",80:48:2C:44:B3:AE,70,High,-94,,"",""
-2026-12-02 00:50,2026-12-02 00:50,"This room",ble,"Tile ?",2D:A4:18:08:C7:B4,60,Medium,-71,,"",""
-2026-12-02 00:50,2026-12-02 00:50,"This room",ble,"Find My item away",DE:D4:52:CF:12:57,70,High,-96,,"",""
-2026-12-02 00:50,2026-12-02 00:50,"This room",ble,"Find My item away",CD:F2:78:A8:63:B6,70,High,-93,,"",""
-2026-12-02 00:50,2026-12-02 00:50,"This room",ble,"Find My item away",DF:08:1F:CF:98:1F,70,High,-95,,"",""
-2026-12-02 00:50,2026-12-02 00:50,"This room",ble,"AirTag away",E3:F3:83:70:5F:E3,85,High,-91,,"",""
-2026-12-02 00:50,2026-12-02 00:50,"This room",ble,"Find My item away",D2:FE:21:80:DD:9A,70,High,-87,,"",""
-2026-12-02 00:51,2026-12-02 00:50,"This room",ble,"Find My item away",E3:87:48:D8:EA:08,70,High,-95,,"",""
-2026-12-02 00:52,2026-12-02 00:50,"This room",ble,"Tile ?",30:B3:1B:3B:F8:DE,60,Medium,-63,,"",""
-2026-12-07 11:56,2026-12-07 11:56,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-56,,"",""
-2026-12-07 11:56,2026-12-07 11:56,"This room",ble,"Find My item away",CE:AF:23:89:E3:84,70,High,-80,,"",""
-2026-12-07 11:56,2026-12-07 11:56,"This room",ble,"Find My item away",EB:63:1E:D8:93:92,70,High,-89,,"",""
-2026-12-07 11:56,2026-12-07 11:56,"This room",ble,"Tile ?",38:9C:D8:80:AC:F7,60,Medium,-65,,"",""
-2026-12-07 11:57,2026-12-07 11:57,"This room",ble,"Find My item away",CE:AF:23:89:E3:84,70,High,-75,,"",""
-2026-12-07 11:57,2026-12-07 11:57,"This room",ble,"Find My item away",EB:63:1E:D8:93:92,70,High,-80,,"",""
-2026-12-07 11:58,2026-12-07 11:58,"This room",ble,"Find My item away",CE:AF:23:89:E3:84,70,High,-75,,"",""
-2026-12-07 11:58,2026-12-07 11:58,"This room",ble,"Find My item away",EB:63:1E:D8:93:92,70,High,-88,,"",""
-2026-12-07 11:58,2026-12-07 11:58,"This room",ble,"Tile ?",38:9C:D8:80:AC:F7,60,Medium,-67,,"",""
-2026-12-07 11:59,2026-12-07 11:58,"This room",wifi,"TK mini spy camera (iWFCam app)",00:00:00:13:4A:AE,95,High,-62,,"",""
-2026-12-07 12:01,2026-12-07 12:01,"This room",ble,"Find My item away",CE:AF:23:89:E3:84,70,High,-79,,"",""
-2026-12-07 12:01,2026-12-07 12:01,"This room",ble,"Tile ?",38:9C:D8:80:AC:F7,60,Medium,-63,,"",""
-2026-12-07 12:01,2026-12-07 12:01,"This room",ble,"Find My item away",EB:63:1E:D8:93:92,70,High,-81,,"",""
-2026-12-07 12:02,2026-12-07 12:01,"This room",ble,"Tile ?",03:53:C1:82:36:5A,60,Medium,-65,,"",""
-2026-12-07 12:07,2026-12-07 12:01,"This room",ble,"Tile ?",13:26:A1:2A:BE:04,60,Medium,-70,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"AirTag away",F6:C7:A0:CD:4A:3C,85,High,-90,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"AirTag away",D8:49:8E:A6:0F:FB,85,High,-94,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Find My item away",FD:49:A3:58:2E:2C,70,High,-77,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Find My item away",C8:16:32:48:50:0B,70,High,-89,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Find My item away",D4:85:7D:04:B2:75,70,High,-90,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Google tag ?",79:65:CC:B7:65:C3,60,Medium,-44,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Google tag ?",47:CC:15:D1:30:02,60,Medium,-94,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"AirTag away",F6:C7:A0:CD:4A:3C,85,High,-90,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"AirTag away",D8:49:8E:A6:0F:FB,85,High,-94,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Find My item away",FD:49:A3:58:2E:2C,70,High,-78,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Find My item away",D4:85:7D:04:B2:75,70,High,-88,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Find My item away",C8:16:32:48:50:0B,70,High,-89,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Google tag ?",79:65:CC:B7:65:C3,60,Medium,-41,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Google tag ?",47:CC:15:D1:30:02,60,Medium,-92,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Tile ?",1B:91:40:40:DE:A3,60,Medium,-96,,"",""
-2026-12-07 16:31,2026-12-07 16:31,"This room",ble,"Find My item away",D4:AA:6A:E7:74:7C,70,High,-66,,"",""
+2026-12-01 22:48,2026-12-01 22:48,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-63,,,
+2026-12-01 22:48,2026-12-01 22:48,This room,ble,AirTag away,rr:rr:rr:fa:a2:f3,85,High,-84,,,
+2026-12-01 22:48,2026-12-01 22:48,This room,wifi,Blink by Amazon,3C:A0:70:2D:C3:EE,70,High,-57,,,
+2026-12-01 22:48,2026-12-01 22:48,This room,ble,Tile ?,rr:rr:rr:2f:28:84,60,Medium,-77,,,
+2026-12-01 22:48,2026-12-01 22:48,This room,ble,Find My item away,rr:rr:rr:fd:de:18,70,High,-98,,,
+2026-12-01 22:51,2026-12-01 22:48,This room,ble,AirTag away,rr:rr:rr:c1:c4:2e,85,High,-97,,,
+2026-12-01 22:52,2026-12-01 22:48,This room,ble,Tile ?,rr:rr:rr:74:bd:b8,60,Medium,-50,,,
+2026-12-01 22:58,2026-12-01 22:48,This room,ble,Find My item away,rr:rr:rr:cd:61:23,70,High,-88,,,
+2026-12-01 22:59,2026-12-01 22:48,This room,ble,Find My item away,rr:rr:rr:1a:3f:43,70,High,-98,,,
+2026-12-01 23:32,2026-12-01 23:32,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-44,,,
+2026-12-01 23:32,2026-12-01 23:32,This room,wifi,Blink by Amazon,3C:A0:70:2D:C3:EE,70,High,-40,,,
+2026-12-01 23:32,2026-12-01 23:32,This room,ble,Tile ?,rr:rr:rr:4e:0c:d6,60,Medium,-61,,,
+2026-12-01 23:33,2026-12-01 23:32,This room,ble,Find My item away,rr:rr:rr:ea:aa:35,70,High,-76,,,
+2026-12-01 23:33,2026-12-01 23:32,This room,ble,AirTag away,rr:rr:rr:b3:b0:dc,85,High,-98,,,
+2026-12-01 23:33,2026-12-01 23:32,This room,ble,Find My item away,rr:rr:rr:67:0d:be,70,High,-100,,,
+2026-12-01 23:33,2026-12-01 23:32,This room,ble,Tile ?,rr:rr:rr:a8:e1:1c,60,Medium,-59,,,
+2026-12-01 23:36,2026-12-01 23:32,This room,ble,Tile ?,rr:rr:rr:bf:ea:2f,60,Medium,-58,,,
+2026-12-01 23:37,2026-12-01 23:37,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-53,,,
+2026-12-01 23:37,2026-12-01 23:37,This room,wifi,Blink by Amazon,3C:A0:70:2D:C3:EE,70,High,-39,,,
+2026-12-01 23:37,2026-12-01 23:37,This room,ble,Find My item away,rr:rr:rr:ea:aa:35,70,High,-77,,,
+2026-12-01 23:38,2026-12-01 23:38,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-44,,,
+2026-12-01 23:38,2026-12-01 23:38,This room,wifi,Blink by Amazon,3C:A0:70:2D:C3:EE,70,High,-46,,,
+2026-12-01 23:38,2026-12-01 23:38,This room,ble,Tile ?,rr:rr:rr:bf:ea:2f,60,Medium,-67,,,
+2026-12-01 23:39,2026-12-01 23:38,This room,ble,Find My item away,rr:rr:rr:ea:aa:35,70,High,-76,,,
+2026-12-01 23:44,2026-12-01 23:44,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-48,,,
+2026-12-01 23:44,2026-12-01 23:44,This room,wifi,Blink by Amazon,3C:A0:70:2D:C3:EE,70,High,-49,,,
+2026-12-01 23:45,2026-12-01 23:44,This room,ble,Tile ?,rr:rr:rr:bf:ea:2f,60,Medium,-60,,,
+2026-12-01 23:47,2026-12-01 23:44,This room,ble,Find My item away,rr:rr:rr:42:31:34,70,High,-85,,,
+2026-12-01 23:48,2026-12-01 23:44,This room,ble,Tile ?,rr:rr:rr:54:d2:84,60,Medium,-72,,,
+2026-12-01 23:50,2026-12-01 23:50,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-46,,,
+2026-12-01 23:50,2026-12-01 23:50,This room,wifi,Blink by Amazon,3C:A0:70:2D:C3:EE,70,High,-44,,,
+2026-12-01 23:50,2026-12-01 23:50,This room,ble,Tile ?,rr:rr:rr:54:d2:84,60,Medium,-63,,,
+2026-12-01 23:51,2026-12-01 23:50,This room,ble,Find My item away,rr:rr:rr:42:31:34,70,High,-83,,,
+2026-12-01 23:59,2026-12-01 23:59,This room,ble,Find My item away,rr:rr:rr:35:d2:f8,70,High,-95,,,
+2026-12-02 00:23,2026-12-02 00:23,This room,ble,Tile ?,rr:rr:rr:b9:73:50,60,Medium,-94,,,
+2026-12-02 00:24,2026-12-02 00:23,This room,ble,AirTag away,rr:rr:rr:b3:b0:dc,85,High,-96,,,
+2026-12-02 00:25,2026-12-02 00:25,This room,ble,Tile ?,rr:rr:rr:b9:73:50,60,Medium,-92,,,
+2026-12-02 00:26,2026-12-02 00:26,This room,ble,Tile ?,rr:rr:rr:b9:73:50,60,Medium,-92,,,
+2026-12-02 00:28,2026-12-02 00:26,This room,ble,AirTag away,rr:rr:rr:b3:b0:dc,85,High,-89,,,
+2026-12-02 00:29,2026-12-02 00:29,This room,ble,Tile ?,rr:rr:rr:b9:73:50,60,Medium,-84,,,
+2026-12-02 00:30,2026-12-02 00:29,This room,ble,Tile ?,rr:rr:rr:b9:73:50,60,Medium,-84,,,
+2026-12-02 00:33,2026-12-02 00:29,This room,ble,Tile ?,rr:rr:rr:2b:4b:a8,60,Medium,-88,,,
+2026-12-02 00:34,2026-12-02 00:34,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-44,,,
+2026-12-02 00:34,2026-12-02 00:34,This room,ble,Tile ?,rr:rr:rr:2b:4b:a8,60,Medium,-88,,,
+2026-12-02 00:35,2026-12-02 00:34,This room,ble,AirTag away,rr:rr:rr:b3:b0:dc,85,High,-86,,,
+2026-12-02 00:36,2026-12-02 00:34,This room,ble,Tile ?,rr:rr:rr:97:7e:d8,60,Medium,-86,,,
+2026-12-02 00:38,2026-12-02 00:34,This room,wifi,Blink by Amazon,3C:A0:70:2D:C3:EE,70,High,-42,,,
+2026-12-02 00:39,2026-12-02 00:39,This room,ble,Tile ?,rr:rr:rr:97:7e:d8,60,Medium,-88,,,
+2026-12-02 00:43,2026-12-02 00:43,This room,ble,Tile ?,rr:rr:rr:97:7e:d8,60,Medium,-87,,,
+2026-12-02 00:44,2026-12-02 00:43,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-41,,,
+2026-12-02 00:44,2026-12-02 00:44,This room,ble,Tile ?,rr:rr:rr:97:7e:d8,60,Medium,-80,,,
+2026-12-02 00:45,2026-12-02 00:44,This room,ble,Find My item away,rr:rr:rr:8c:bb:45,70,High,-90,,,
+2026-12-02 00:45,2026-12-02 00:44,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-62,,,
+2026-12-02 00:46,2026-12-02 00:46,This room,ble,Find My item away,rr:rr:rr:8c:bb:45,70,High,-90,,,
+2026-12-02 00:47,2026-12-02 00:46,This room,ble,Tile ?,rr:rr:rr:97:7e:d8,60,Medium,-27,,,
+2026-12-02 00:47,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:b3:b0:dc,85,High,-89,,,
+2026-12-02 00:47,2026-12-02 00:47,This room,ble,Find My item away,rr:rr:rr:8c:bb:45,70,High,-80,,,
+2026-12-02 00:47,2026-12-02 00:47,This room,ble,Tile ?,rr:rr:rr:97:7e:d8,60,Medium,-67,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,wifi,Wyze Labs Inc,80:48:2c:75:d8:19,70,High,-85,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,Find My item away,rr:rr:rr:2a:e8:50,70,High,-91,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,Tile ?,rr:rr:rr:48:ba:0f,60,Medium,-60,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,Find My item away,rr:rr:rr:c0:2a:46,70,High,-101,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-55,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:f7:e7:d3,85,High,-90,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:0e:89:2d,85,High,-99,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:ba:63:ac,85,High,-101,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,Find My item away,rr:rr:rr:fd:6d:7e,70,High,-88,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:7f:b2:58,85,High,-93,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:b4:27:43,85,High,-94,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:f5:53:e0,85,High,-95,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:1e:59:26,85,High,-97,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:6d:f7:16,85,High,-102,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:e4:4d:7a,85,High,-84,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:45:de:42,85,High,-86,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:ce:5d:8d,85,High,-90,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:97:f0:6b,85,High,-90,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:3e:e0:3a,85,High,-93,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:11:3d:ba,85,High,-93,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:5f:a8:79,85,High,-94,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:04:55:44,85,High,-96,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:6a:e0:46,85,High,-88,,,
+2026-12-02 00:48,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:62:6a:d1,85,High,-92,,,
+2026-12-02 00:49,2026-12-02 00:47,This room,ble,AirTag away,rr:rr:rr:9d:09:5a,85,High,-92,,,
+2026-12-02 00:50,2026-12-02 00:50,This room,wifi,Wyze Labs Inc,80:48:2c:eb:7f:f9,70,High,-94,,,
+2026-12-02 00:50,2026-12-02 00:50,This room,ble,Tile ?,rr:rr:rr:48:ba:0f,60,Medium,-71,,,
+2026-12-02 00:50,2026-12-02 00:50,This room,ble,Find My item away,rr:rr:rr:2a:e8:50,70,High,-96,,,
+2026-12-02 00:50,2026-12-02 00:50,This room,ble,Find My item away,rr:rr:rr:c0:2a:46,70,High,-93,,,
+2026-12-02 00:50,2026-12-02 00:50,This room,ble,Find My item away,rr:rr:rr:8c:bb:45,70,High,-95,,,
+2026-12-02 00:50,2026-12-02 00:50,This room,ble,AirTag away,rr:rr:rr:53:8a:8a,85,High,-91,,,
+2026-12-02 00:50,2026-12-02 00:50,This room,ble,Find My item away,rr:rr:rr:e3:9c:06,70,High,-87,,,
+2026-12-02 00:51,2026-12-02 00:50,This room,ble,Find My item away,rr:rr:rr:bd:9f:43,70,High,-95,,,
+2026-12-02 00:52,2026-12-02 00:50,This room,ble,Tile ?,rr:rr:rr:9e:7f:ca,60,Medium,-63,,,
+2026-12-07 11:56,2026-12-07 11:56,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-56,,,
+2026-12-07 11:56,2026-12-07 11:56,This room,ble,Find My item away,rr:rr:rr:c6:4a:4d,70,High,-80,,,
+2026-12-07 11:56,2026-12-07 11:56,This room,ble,Find My item away,rr:rr:rr:6a:28:01,70,High,-89,,,
+2026-12-07 11:56,2026-12-07 11:56,This room,ble,Tile ?,rr:rr:rr:bc:99:ba,60,Medium,-65,,,
+2026-12-07 11:57,2026-12-07 11:57,This room,ble,Find My item away,rr:rr:rr:c6:4a:4d,70,High,-75,,,
+2026-12-07 11:57,2026-12-07 11:57,This room,ble,Find My item away,rr:rr:rr:6a:28:01,70,High,-80,,,
+2026-12-07 11:58,2026-12-07 11:58,This room,ble,Find My item away,rr:rr:rr:c6:4a:4d,70,High,-75,,,
+2026-12-07 11:58,2026-12-07 11:58,This room,ble,Find My item away,rr:rr:rr:6a:28:01,70,High,-88,,,
+2026-12-07 11:58,2026-12-07 11:58,This room,ble,Tile ?,rr:rr:rr:bc:99:ba,60,Medium,-67,,,
+2026-12-07 11:59,2026-12-07 11:58,This room,wifi,TK mini spy camera (iWFCam app),00:00:00:13:4A:AE,95,High,-62,,,
+2026-12-07 12:01,2026-12-07 12:01,This room,ble,Find My item away,rr:rr:rr:c6:4a:4d,70,High,-79,,,
+2026-12-07 12:01,2026-12-07 12:01,This room,ble,Tile ?,rr:rr:rr:bc:99:ba,60,Medium,-63,,,
+2026-12-07 12:01,2026-12-07 12:01,This room,ble,Find My item away,rr:rr:rr:6a:28:01,70,High,-81,,,
+2026-12-07 12:02,2026-12-07 12:01,This room,ble,Tile ?,rr:rr:rr:4f:70:22,60,Medium,-65,,,
+2026-12-07 12:07,2026-12-07 12:01,This room,ble,Tile ?,rr:rr:rr:9a:f0:42,60,Medium,-70,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,AirTag away,rr:rr:rr:91:6c:57,85,High,-90,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,AirTag away,rr:rr:rr:91:26:8c,85,High,-94,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Find My item away,rr:rr:rr:2a:ac:f4,70,High,-77,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Find My item away,rr:rr:rr:b4:e3:db,70,High,-89,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Find My item away,rr:rr:rr:15:c4:68,70,High,-90,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Google tag ?,rr:rr:rr:cf:0a:d4,60,Medium,-44,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Google tag ?,rr:rr:rr:8c:76:71,60,Medium,-94,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,AirTag away,rr:rr:rr:91:6c:57,85,High,-90,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,AirTag away,rr:rr:rr:91:26:8c,85,High,-94,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Find My item away,rr:rr:rr:2a:ac:f4,70,High,-78,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Find My item away,rr:rr:rr:15:c4:68,70,High,-88,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Find My item away,rr:rr:rr:b4:e3:db,70,High,-89,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Google tag ?,rr:rr:rr:cf:0a:d4,60,Medium,-41,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Google tag ?,rr:rr:rr:8c:76:71,60,Medium,-92,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Tile ?,rr:rr:rr:56:1c:ce,60,Medium,-96,,,
+2026-12-07 16:31,2026-12-07 16:31,This room,ble,Find My item away,rr:rr:rr:e6:75:77,70,High,-66,,,

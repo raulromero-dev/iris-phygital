@@ -29,6 +29,20 @@ build() {  # build <dir>: write the three sections into <dir>
   # logs: the dashboard behind iris-phygital.vercel.app, with the masked data it reads, laid out
   # like the repo so `node dashboard/build.mjs` works inside logs/
   git archive HEAD dashboard vercel.json data/telemetry data/thermal_runs | tar -x -C "$d/logs"
+  # Why (2026-12-12): the Iris phone exports in data/telemetry hold neighbours' Wi-Fi and Bluetooth
+  # addresses unmasked. The archive gets the masked copy that build_empirical_data.py writes to
+  # 05_Empirical_Data/phone_log/ (taken from HEAD, so --check stays deterministic), and the
+  # export's evidence PDF is left out (same addresses as plain text; the dashboard never reads it).
+  for f in "$d"/logs/data/telemetry/*/iris-log-*.csv; do
+    [ -e "$f" ] || continue
+    masked=submission/07_Archive/05_Empirical_Data/phone_log/$(basename "$f")
+    if ! git cat-file -e "HEAD:$masked" 2>/dev/null; then
+      echo "no masked copy of $(basename "$f"): run submission/build_empirical_data.py and commit $masked" >&2
+      exit 1
+    fi
+    git show "HEAD:$masked" > "$f"
+  done
+  rm -f "$d"/logs/data/telemetry/*/iris-evidence-*.pdf
 }
 
 if [ "${1:-}" = "--check" ]; then
