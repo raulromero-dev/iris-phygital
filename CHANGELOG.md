@@ -5,6 +5,12 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Aaron (with Claude) · main · Empirical Summary: plain section headings
+
+Why: Aaron found the sentence-style headings odd. Headings are now plain labels: Results, Explainers,
+Detection (Cameras, Glasses, Trackers), Locating, Calibration Summary, Reliability (Wi-Fi 6 cameras),
+Limitations, Data Sources; the title is "Iris: Empirical Summary" and the headline claim moved to the
+first sentence. No number changed. Tested: re-printed, still 4 pages, checked by eye.
 ## 2026-12-12 · Raul (with Claude) · submission/code-sections · 04 Code: firmware, apps and logs sections
 
 Why: Raul asked for separate sections in `07_Archive/04_Code_Calibration/`, one each for the firmware,

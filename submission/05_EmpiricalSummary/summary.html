@@ -45,11 +45,11 @@ figcaption b { color: var(--ink); }
 <!-- PAGE 1 ======================================================================= -->
 <section class="page">
   <div class="runner"><span>STU 1231 · Fall 2026 · Project 3 · Sec4 · 05 Empirical Summary</span><span>Iris (Phygital) · Raul, Aaron, Lily</span></div>
-  <h1>Iris <em>found</em> every streaming camera, smart glasses and away-from-owner tracker we tested, without joining a network</h1>
-  <p class="lede">Iris is a handheld counter-surveillance sensor (pathway: <b>Endpoint</b>). It listens to Wi-Fi and Bluetooth and looks with a 32 × 24 pixel thermal camera. It tells a non-expert, on its own screen and by vibration, whether a hidden camera or tracker is nearby and which way to walk. Below: what we measured from 2 November to 7 December 2026, how we calibrated the sensors, and what the sensing made visible.</p>
+  <h1>Iris: Empirical Summary</h1>
+  <p class="lede"><b>Iris found every streaming camera, the smart glasses and the away-from-owner trackers we tested, without joining a network.</b> Iris is a handheld counter-surveillance sensor (pathway: <b>Endpoint</b>). It listens to Wi-Fi and Bluetooth and looks with a 32 × 24 pixel thermal camera. It tells a non-expert, on its own screen and by vibration, whether a hidden camera or tracker is nearby and which way to walk. Below: what we measured from 2 November to 7 December 2026, how we calibrated the sensors, and what the sensing made visible.</p>
   <p class="meta">Test setup unless noted: one campus studio; target 1 m from the device; Taoglas FXP70 flex antenna on the inside wall of the shell; cameras joined to a phone hotspot (Wi-Fi 6, 2.4 GHz); 2-minute runs. The board writes a report every 5 s, so a run has about 25 reports. Every run is labelled in a run sheet (<code>data/recordings/runs.csv</code>, 18 runs on 30 Nov).</p>
 
-  <h2>Results at a glance</h2>
+  <h2>Results</h2>
   <table>
     <tr><th style="width:23%">Question</th><th style="width:47%">Result</th><th>Evidence</th></tr>
     <tr><td>Does it find a streaming hidden camera?</td><td><b>99 of 101 reports</b> flagged the camera across 4 runs (spy camera ×2, Blink ×2). <b>0 camera alerts</b> in 26 reports with both cameras unplugged.</td><td>Fig. 1; 30 Nov recordings</td></tr>
@@ -61,7 +61,7 @@ figcaption b { color: var(--ink); }
     <tr><td>Does it work outside the lab?</td><td>The phone log holds <b>123 leads from 23 sweeps</b> (1–7 Dec): 102 Bluetooth, 21 Wi-Fi.</td><td>Iris log export, 7 Dec</td></tr>
   </table>
 
-  <h2>What the sensing made legible</h2>
+  <h2>Explainers</h2>
   <ul>
     <li><b>A camera is visible by who it is and that it is sending, not by its video.</b> On a Wi-Fi 6 network the board could decode <b>0</b> of the spy camera's video frames (the ESP32-S3 radio only reads Wi-Fi 4 and older). The acknowledgements the router sends back to the camera are still readable, though. They rose from <b>0.76/s idle to 192/s</b> in live view, about 250×. The maker prefix in the camera's address names it (TK spy camera, weight 0.95; Blink, 0.70).</li>
     <li><b>A tracker is visible by what it says about its owner.</b> AirTags and SmartTags broadcast an "away from owner" bit. That one bit separated 10 leads from 21 harmless tags in the same room.</li>
@@ -75,14 +75,14 @@ figcaption b { color: var(--ink); }
 <!-- PAGE 2 ======================================================================= -->
 <section class="page">
   <div class="runner"><span>Detection</span><span>Iris · Sec4</span></div>
-  <h2 style="margin-top:0">Detection: cameras and glasses were flagged in 97% of reports, with no false camera alerts</h2>
+  <h2 style="margin-top:0">Detection</h2>
   <figure>
     <img src="figs/fig1_detection.png" alt="Share of 5-second reports that flagged each device">
     <figcaption><b>Fig. 1 · Share of 5 s reports that listed each device as a lead.</b> One 2-minute run per row, 1 m unless noted. <span class="wifi">Wi-Fi</span> rows match the camera's maker prefix; <span class="bt">Bluetooth</span> rows match Meta's company ID in the advertisement. "Next room" counts only reports up to the moment the glasses stopped advertising. Baseline: the same studio with both cameras unplugged. Source: board logs, <code>data/recordings/2026-11-30</code>.</figcaption>
   </figure>
   <div class="two">
     <div>
-      <h3>What the camera runs show</h3>
+      <h3>Cameras</h3>
       <ul>
         <li><b>Live cameras are caught every time.</b> The spy camera was flagged in 50 of 50 reports and the Blink in 49 of 51; both misses were the first reports of a run, before the first channel sweep. The Blink also triggered "streaming nearby" in 15 of 24 and 17 of 25 reports (73.6–78 kB/s).</li>
         <li><b>Idle cameras are not.</b> An idle camera sent one burst, was listed for 60 s, then dropped. We left idle runs out of Fig. 1 because a 60 s memory is not detection.</li>
@@ -90,7 +90,7 @@ figcaption b { color: var(--ink); }
       </ul>
     </div>
     <div>
-      <h3>What the glasses runs show</h3>
+      <h3>Glasses</h3>
       <ul>
         <li><b>Flagged in every state:</b> in the closed case, worn, taking photos, recording video, lying out ~5 m away, and in the next room.</li>
         <li><b>The case is loud:</b> ~14 adverts/s in the case against ~1.2/s when out.</li>
@@ -119,8 +119,8 @@ figcaption b { color: var(--ink); }
 
 <!-- PAGE 3 ======================================================================= -->
 <section class="page">
-  <div class="runner"><span>Locating and calibration</span><span>Iris · Sec4</span></div>
-  <h2 style="margin-top:0">Locating: signal leads you across the room, heat confirms at arm's length</h2>
+  <div class="runner"><span>Locating · Calibration</span><span>Iris · Sec4</span></div>
+  <h2 style="margin-top:0">Locating</h2>
   <div class="two">
     <figure>
       <img src="figs/fig3a_distance.png" alt="Signal strength against distance to the spy camera">
@@ -132,7 +132,7 @@ figcaption b { color: var(--ink); }
     </figure>
   </div>
 
-  <h2>Calibration summary</h2>
+  <h2>Calibration Summary</h2>
   <p>Every threshold started as an estimate. These are the measurements that set or changed one. Anything not listed is still marked <b>UNCALIBRATED</b> in <code>config.h</code>.</p>
   <table>
     <tr><th style="width:20%">What</th><th style="width:43%">Measurement</th><th>What we changed</th></tr>
@@ -150,8 +150,8 @@ figcaption b { color: var(--ink); }
 
 <!-- PAGE 4 ======================================================================= -->
 <section class="page">
-  <div class="runner"><span>Reliability, limits and data</span><span>Iris · Sec4</span></div>
-  <h2 style="margin-top:0">Reliability: one rule change ended the Bluetooth crash</h2>
+  <div class="runner"><span>Reliability · Limitations · Data</span><span>Iris · Sec4</span></div>
+  <h2 style="margin-top:0">Reliability</h2>
   <figure>
     <img style="width:84%" src="figs/fig4_reliability.png" alt="Crash tests and free memory over the 57-minute session">
     <figcaption><b>Fig. 4 · Left: how long each build ran</b> with the tracker scan and the phone link together (Alpha board, 4–6 Dec). Every run that hopped Wi-Fi channels while scanning and linked ended in a Bluetooth controller assert. <b>Right: free memory on the fixed build, 6 Dec</b>; shaded = phone linked, breaks = app sweeps. The flat stretch at 12–21 min is a USB logging stall (the board kept running). Minimum 52 kB. Source: <code>data/telemetry/20261206/alpha-2115.ndjson</code>.</figcaption>
@@ -159,7 +159,7 @@ figcaption b { color: var(--ink); }
   <p>The fix was a rule, not a tuning value. <b>The tracker scan never runs while a phone is linked.</b> When the app asks for a sweep, the board drops the link, scans for 90 s and reconnects. The phone shows this as one sweep, not a disconnect.</p>
 
   <div class="box">
-    <h3>Why acknowledgements, not bytes, show a Wi-Fi 6 camera streaming</h3>
+    <h3>Wi-Fi 6 cameras</h3>
     <table style="margin:2pt 0 0">
       <tr><th>Spy camera, per second (14 Nov)</th><th>Empty frames sent</th><th>Data frames decoded</th><th>Acknowledgements to it</th></tr>
       <tr><td>Live view</td><td class="num">20.8</td><td class="num">0</td><td class="num"><b>192</b> (35–384)</td></tr>
@@ -168,14 +168,14 @@ figcaption b { color: var(--ink); }
     <p class="small" style="margin:4pt 0 0">The Blink camera sends Wi-Fi 4 video, so its bytes are visible (231 frames/s, ~256 kB/s live). An iPhone on the same hotspot looked similar (~25 empty frames/s), so the maker prefix and a fixed address are what separate a camera from a phone.</p>
   </div>
 
-  <h2>What we have not shown yet</h2>
+  <h2>Limitations</h2>
   <ul>
     <li><b>Detection rates are not yet population rates.</b> Fig. 1 is one or two runs per state, one room, two cameras and one pair of glasses. The fusion weights (0.15–0.95) are proposals, not fitted to measured precision.</li>
     <li><b>Cellular GPS trackers are still an experiment.</b> A phone uploading next to the antenna raised the busy share of three 5G band n41 channels from 23–35% to 50–70%, while streaming video (download) showed nothing. Uncalibrated; a separate board, not part of Iris.</li>
     <li><b>Not yet run:</b> look-alikes (a phone on 2.4 GHz next to a camera, the main false-alarm risk), the follow-check walk test across ≥ 3 places, "Confirm this camera" (torch rhythm) against a real camera, battery runtime, and the 6–8 person usability test.</li>
   </ul>
 
-  <h2>Data behind this summary</h2>
+  <h2>Data Sources</h2>
   <table>
     <tr><th style="width:38%">Dataset</th><th>Contents</th></tr>
     <tr><td><code>data/recordings/2026-11-30/</code> + <code>runs.csv</code></td><td>18 labelled 2-minute runs (cameras, glasses, baseline). Kept off GitHub because it holds other people's device addresses; a masked copy is in the archive.</td></tr>
