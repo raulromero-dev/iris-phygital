@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Iris power specification</title>
+<style>
+@font-face { font-family: "Mona Sans"; src: url("../../../../../docs/charts/fonts/MonaSans-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Mona Sans"; src: url("../../../../../docs/charts/fonts/MonaSans-SemiBold.ttf"); font-weight: 600; }
+:root { --ink:#14201a; --muted:#5b665f; --rule:#d9ddd7; --tint:#f3f5f1; --pwr:#c23a3a; --spi:#2f6fb3; --i2c:#7257c9; --ctl:#c8812b; }
+* { box-sizing: border-box; }
+body { font-family: "Mona Sans", sans-serif; color: var(--ink); margin: 0; font-size: 9pt; line-height: 1.38; }
+h1 { font-size: 17pt; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 4pt; }
+h2 { font-size: 11.5pt; font-weight: 600; margin: 12pt 0 4pt; }
+p { margin: 0 0 6pt; }
+.meta { color: var(--muted); font-size: 8pt; margin-bottom: 8pt; }
+table { border-collapse: collapse; width: 100%; font-size: 8.2pt; margin: 3pt 0 8pt; }
+th { text-align: left; font-weight: 600; border-bottom: 0.9pt solid var(--ink); padding: 2.5pt 6pt 2.5pt 0; vertical-align: bottom; }
+td { border-bottom: 0.5pt solid var(--rule); padding: 2.4pt 6pt 2.4pt 0; vertical-align: top; }
+td.n { text-align: right; white-space: nowrap; }
+b { font-weight: 600; }
+ul { margin: 2pt 0 6pt; padding-left: 13pt; } li { margin-bottom: 2.5pt; }
+.box { background: var(--tint); border-radius: 5pt; padding: 7pt 10pt; margin: 6pt 0 8pt; }
+.page { page-break-after: always; } .page:last-child { page-break-after: auto; }
+code { font-size: 7.8pt; }
+ @page { size: Letter; margin: 0.55in 0.6in; } .page { height: 9.85in; overflow: hidden; }</style></head><body>
+<section class="page">
+<h1>Iris: Power Specification</h1>
+<p class="meta">STU 1231 · Project 3 · Sec4 · untethered, hand-carried device · <b>all currents are estimates</b> from datasheets and typical module values; none were measured on Alpha (no battery gauge, no meter log).</p>
+<div class="box"><b>Summary.</b> Iris runs from one 3.7 V, 2500 mAh LiPo. In its default Constant mode we estimate about <b>206 mA</b>, or <b>~10 h</b> per charge, just under the 10 h target in <code>docs/HARDWARE.md</code>. On demand mode pauses the radios between sweeps and stretches that to <b>~13 h</b>. The screen backlight is the largest load after the radio, so dimming it between sweeps is the next step toward the 24 h duty-cycled target.</div>
+<h2>Architecture</h2>
+<ul>
+<li><b>Source:</b> AKZYTUE 1-cell LiPo, 3.7 V nominal, 2500 mAh, JST-PH 2.0, into the carrier's battery socket (bought 2026-11-03, <code>PURCHASES.md</code>).</li>
+<li><b>Charging:</b> through USB-C by the XIAO ESP32-S3's on-board charger. <code>HARDWARE.md</code> notes it is slow for a 2500 mAh pack; a bq24074 charger board was planned and not fitted.</li>
+<li><b>Rails:</b> the XIAO's regulator makes 3.3 V for the ESP32-S3, OLED, thermal camera, mux and haptic drivers. The screen's VCC is on 5V/VBUS (see schematic note 1).</li>
+<li><b>Duty cycling in firmware:</b> <i>On demand</i> (touch-screen Settings) turns the Wi-Fi sniffer and the tracker scan off between sweeps (<code>setRadiosPaused()</code>); a sweep keeps them on for 30 s. It never pauses while a phone is linked, while locating or in discreet mode. Haptics pulse for 70 ms, from once per second at FAR to faster when closer; at VERY CLOSE all four motors buzz steadily.</li>
+<li><b>No sleep mode yet:</b> the CPU stays at 240 MHz; there is no light or deep sleep and no backlight control.</li>
+</ul>
+<h2>Current by Part</h2>
+<table><tr><th>Part</th><th style="text-align:right">mA (est.)</th><th>Basis</th></tr><tr><td>ESP32-S3 (XIAO), Wi-Fi sniffer + Bluetooth scan running</td><td class="n">100</td><td>Espressif datasheet: Wi-Fi receive ≈ 88–91 mA, plus the CPU at 240 MHz</td></tr><tr><td>ESP32-S3 (XIAO), radios paused (On demand), phone link idle</td><td class="n">45</td><td>datasheet modem-sleep at 240 MHz ≈ 40–66 mA; low end, CPU mostly idle</td></tr><tr><td>2.8" ILI9341V screen incl. backlight</td><td class="n">70</td><td>typical 2.8" module: 4 backlight LEDs at ~15 mA plus the controller</td></tr><tr><td>FT6336G touch controller</td><td class="n">3</td><td>datasheet active mode, a few mA</td></tr><tr><td>MLX90640 thermal camera, 8 Hz</td><td class="n">20</td><td>Melexis datasheet: ≤ 23 mA supply current</td></tr><tr><td>0.96" SSD1306 OLED (expansion board)</td><td class="n">8</td><td>mostly dark pages; ~10–20 mA fully lit</td></tr><tr><td>4 × DRV2605L drivers + TCA9548A mux, idle</td><td class="n">2</td><td>datasheets: ≈ 0.5 mA per driver, mux µA</td></tr><tr><td>XIAO regulator, LEDs, pull-ups</td><td class="n">3</td><td>allowance</td></tr><tr><td>one ERM coin motor (10 × 3 mm) while pulsing</td><td class="n">80</td><td>typical rating ≈ 70–90 mA at 3 V</td></tr><tr><td>buzzer while clicking</td><td class="n">25</td><td>typical small magnetic buzzer; clicks are 40–120 ms</td></tr></table>
+</section>
+<section class="page">
+<h2 style="margin-top:0">Current and Runtime by Mode</h2>
+<table><tr><th>Mode</th><th style="text-align:right">Current</th><th style="text-align:right">Runtime</th><th>What it is</th></tr><tr><td>Constant sweep (default): radios always on, screen on</td><td class="n">206 mA</td><td class="n"><b>9.7 h</b></td><td>Settings → Constant sweep. What the device does when simply switched on.</td></tr><tr><td>On demand, between sweeps: radios paused</td><td class="n">151 mA</td><td class="n"><b>13.2 h</b></td><td>setRadiosPaused(): Wi-Fi sniffer and tracker scan off, phone link up.</td></tr><tr><td>On demand, one 30 s sweep every 5 min</td><td class="n">156 mA</td><td class="n"><b>12.8 h</b></td><td>time-weighted mix of the two rows above (usage assumption)</td></tr><tr><td>Locating, target FAR: 1 motor, 70 ms per 1 s</td><td class="n">212 mA</td><td class="n"><b>9.5 h</b></td><td>hot/cold haptics at the far end</td></tr><tr><td>Locating, target VERY CLOSE: 4 motors, steady</td><td class="n">526 mA</td><td class="n"><b>3.8 h</b></td><td>worst sustained case</td></tr><tr><td>Possible saving: On demand with the screen dark between sweeps</td><td class="n">81 mA</td><td class="n"><b>24.7 h</b></td><td>not built: the backlight is not switched in firmware today</td></tr></table>
+<p class="meta">Runtime = 2500 mAh × 80 % usable ÷ current. The regulator is linear, so battery current ≈ load current. Peak with all four motors and the buzzer on at once: about <b>551 mA</b>, 0.2 C for this pack.</p>
+
+<h2>Against the Targets</h2>
+<table><tr><th>Target (docs/HARDWARE.md)</th><th>Estimate</th><th>Status</th></tr>
+<tr><td>≥ 10 h always on</td><td>~9.7 h (Constant)</td><td>just short; within the error of these estimates</td></tr>
+<tr><td>≥ 24 h duty-cycled</td><td>~13 h (On demand, screen on)</td><td>not met; ~25 h if the screen goes dark between sweeps (not built)</td></tr>
+<tr><td>Locating a device for a few minutes</td><td>526 mA at worst</td><td>fine: 10 min of VERY CLOSE haptics costs ~88 mAh, ~4 % of the pack</td></tr></table>
+<h2>Risks and Checks</h2>
+<ul>
+<li><b>Screen on battery.</b> Its VCC comes from 5V/VBUS, which on the XIAO is USB power. Verify it lights with the USB cable unplugged.</li>
+<li><b>Haptic peak on 3.3 V.</b> About 320 mA of motors plus ~206 mA of everything else, all through the XIAO's regulator. Check the regulator's rating and the voltage dip at VERY CLOSE (a dip shows as thermal-camera read failures, <code>frames_failed</code> in HEALTH).</li>
+<li><b>Heat.</b> The battery and the XIAO warm the inside of the shell; keep the thermal camera away from them so it doesn't see its own electronics.</li>
+<li><b>No fuel gauge.</b> The battery percentage on the discreet-mode decoy is not measured. The probe at 0x6B found no charger IC that reports charge state.</li>
+<li><b>Pack safety.</b> Use a pack with a protection circuit, check JST polarity before plugging (packs differ), and don't charge it inside a closed bag.</li>
+</ul>
+<h2>How to Measure (Not Yet Done)</h2>
+<ol>
+<li>Unplug the battery. Power Alpha through a USB-C inline power meter from a power bank.</li>
+<li>For 5 min each, log the meter while the board is in: Constant; On demand idle; locating at FAR; locating at VERY CLOSE (hold the target next to it). The HEALTH line's <code>radios=on|paused</code> confirms the mode.</li>
+<li>Replace the "mA (est.)" column in <code>power_budget.csv</code> with the measured values. USB power is 5 V, so scale by 5 / 3.7 V for battery current, then recompute runtime.</li>
+<li>Run one full discharge in Constant mode with the HEALTH log on. The time to shutdown is the real runtime.</li>
+</ol>
+<p class="meta">Files: <code>power_budget.csv</code> (the tables above, machine-readable); <code>source/electronics_docs/</code> (HTML sources); <code>submission/build_electronics_docs.py</code> in the repo regenerates both PDFs.</p>
+</section></body></html>

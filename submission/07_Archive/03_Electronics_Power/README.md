@@ -1,5 +1,16 @@
 # Haldzemo internal electronics assembly
 
+## Schematic and power specification
+
+| File | What it is |
+| --- | --- |
+| [Iris_Wiring_Schematic.pdf](Iris_Wiring_Schematic.pdf) | 2 pages: wiring diagram of every module (pins, rails, I²C bus and addresses, mux channels), then the pin map and four wiring notes. |
+| [Iris_Power_Specification.pdf](Iris_Power_Specification.pdf) | 2 pages: power architecture, current by part and by mode, runtime on the 2500 mAh LiPo, risks and a measurement plan. |
+| [power_budget.csv](power_budget.csv) | The power tables in machine-readable form. |
+| [source/electronics_docs/](source/electronics_docs/) | HTML sources of both PDFs. |
+
+**All currents are datasheet estimates; none were measured on Alpha.** Estimated runtime is about 9.7 h in the default Constant mode (206 mA) and 12.8 h in On demand mode. Regenerate with `python3 -I submission/build_electronics_docs.py` from the repo root, then print the two HTML files to PDF (headless Chrome, Letter).
+
 [Studio project JSON](source/haldzemo-project.json) · [Blender scene](source/haldzemo-render.blend) · [3D geometry](source/haldzemo-internals.glb)
 
 The **Raised haptics · side hub · 70 mm** alternative, exported from the locally restored Phygital Studio project on December 12, 2026. It preserves the December 1 layout: the Haldzemo display beneath the XIAO/carrier, four raised haptic modules, a vertical hub on the left, the small Taoglas antenna and the front-facing thermal camera. There are 11 components and four conceptual support ledges; there is no outer casing.
@@ -64,7 +75,7 @@ This is an assembly-planning snapshot, not a fabrication-ready PCB or a verified
 
 Current firmware: [Phygital.ino](../04_Code_Calibration/firmware/Phygital/Phygital.ino), `HAPTIC_CH = {0, 2, 4, 7}` in front/left/right/back order; TCA9548A hub address 0x70 and individual DRV2605L driver address 0x5A. Firmware and app submission copies live separately under [04_Code_Calibration](../04_Code_Calibration/).
 
-The layout includes a nominal 3.7 V, 2500 mAh LiPo; the model does not verify runtime, rail regulation, simultaneous motor current or charging behavior. Refer to [HARDWARE.md](https://github.com/raulromero-dev/phygital/blob/main/docs/HARDWARE.md) for the electrical/power context. A circuit schematic PDF and final power specification remain separate deliverables.
+The layout includes a nominal 3.7 V, 2500 mAh LiPo; the model does not verify runtime, rail regulation, simultaneous motor current or charging behavior. Refer to [HARDWARE.md](https://github.com/raulromero-dev/phygital/blob/main/docs/HARDWARE.md) for the electrical/power context. The [wiring schematic](Iris_Wiring_Schematic.pdf) and [power specification](Iris_Power_Specification.pdf) above cover those points, with estimated currents.
 
 ## Geometry provenance and limits
 
