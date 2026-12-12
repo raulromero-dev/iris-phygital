@@ -19,10 +19,18 @@ mkdir -p "$STAGE"
 # 0. The code copies in 04_Code_Calibration/{firmware,apps,logs} must match the committed code.
 submission/sync_code_copies.sh --check
 
-# 1. Hand-curated content of 07_Archive (README, media, CAD, schematic, BOM, code copies ...). The
-#    placeholder README of each of the six folders is dropped; READMEs inside the code copies stay.
+# 1. Hand-curated content of 07_Archive (README, media, CAD, schematic, BOM, code copies ...). Each of
+#    the six folders' README is a to-do note for the team and is dropped, except the ones written for
+#    the archive itself, listed in KEEP_README (2026-12-12: 06_BOM's README is the expense list with
+#    links to the receipts). READMEs inside the code copies always stay.
+KEEP_README="06_BOM"
 cp -R submission/07_Archive/. "$STAGE/"
-find "$STAGE" -mindepth 2 -maxdepth 2 -name README.md -delete
+for f in "$STAGE"/*/README.md; do
+  case " $KEEP_README " in
+    *" $(basename "$(dirname "$f")") "*) ;;
+    *) rm -f "$f" ;;
+  esac
+done
 
 # 2. Code snapshot of HEAD for everything not already in the copies (2026-12-12: the firmware, the two
 #    apps and the dashboard now come from 04_Code_Calibration/{firmware,apps,logs}, step 1).
