@@ -7,7 +7,7 @@ Every uploaded file is named `STU1231_F26_P3_Sec4_Iris_<NN>_<Deliverable>.<ext>`
 
 | Folder | Deliverable | Status (12 Dec) |
 |---|---|---|
-| `01_ProjectBrief/` | 1–2 page PDF: abstract, hero, pathway **Endpoint**, links | **brief DOCX added**; finish link placeholders and export PDF |
+| `01_ProjectBrief/` | 1–2 page PDF: abstract, hero, pathway **Endpoint**, links | **done** (1-page final PDF plus editable DOCX) |
 | `02_Presentation/` | final deck as PDF, videos replaced by stills | **final PDF added** (55 slides) |
 | `03_Video/` | 1.5–3 min film, MP4 | **done** (final landscape film committed) |
 | `04_VisualSheet/` | 4–8 page visual portfolio | to do |
@@ -26,7 +26,7 @@ Blender scene, GLB, render code, wiring CSV, six still views and two short anima
 
 The December 12 downloads are organized as follows, preserving every supplied file's contents:
 
-- [Editable project brief](01_ProjectBrief/STU1231_F26_P3_Sec4_Iris_01_ProjectBrief.docx)
+- [Final project brief PDF](01_ProjectBrief/STU1231_F26_P3_Sec4_Iris_01_ProjectBrief.pdf) and [editable DOCX](01_ProjectBrief/STU1231_F26_P3_Sec4_Iris_01_ProjectBrief.docx)
 - [Final presentation PDF](02_Presentation/STU1231_F26_P3_Sec4_Iris_02_Presentation.pdf)
 - [Additional pairing, sweeping, SOS and disguise-mode videos](06_WebWalkthrough/README.md#additional-interface-walkthroughs)
 - [Looks-like commercial Rhino model](07_Archive/02_CAD_Enclosure/iris_lookslike_commercial.3dm)

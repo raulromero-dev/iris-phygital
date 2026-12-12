@@ -5,6 +5,17 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Codex) · main · Merge the finished brief PDF with the new submission assets
+
+Why: Aaron's `ba919f8` added the completed brief PDF while the seven new Downloads assets were
+being organized. Merged both sets of additions and resolved the submission index to show the
+finished one-page brief PDF and 55-slide presentation, preserving the editable brief DOCX too.
+- Updated the brief README to distinguish the final PDF from the earlier DOCX's Links placeholder.
+- Checked the one-page PDF renders and retains its two clickable links. Existing main film and
+  data-walkthrough blobs remain unchanged. No supplied document or media contents were edited.
+- Next person: use the PDF for the brief submission; the archive/CAD export gaps documented below
+  remain separate from this merge.
+
 ## 2026-12-12 · Raul (with Codex) · main · Final deck, project brief, commercial CAD and extra videos
 
 Why: Raul asked to organize the new Downloads assets within the existing submission structure,
@@ -25,6 +36,17 @@ keeping the current main film and data walkthrough alongside the new videos.
   finish that section and export the required PDF. The STEP enclosure and exploded-view PDF
   remain pending. No presentation content, brief wording or CAD geometry was changed.
 
+
+## 2026-12-12 · Aaron (with Claude) · main · 01 Project Brief added
+
+Why: the brief was finished in the team's Google Doc; this is its PDF export under the protocol's name.
+- `submission/01_ProjectBrief/STU1231_F26_P3_Sec4_Iris_01_ProjectBrief.pdf` (1 page, 3.8 MB): title,
+  team, 150-word abstract, hero image, pathway (Sensor as Endpoint), links to the dashboard and the
+  hardware workbench. Status table in `submission/README.md` updated.
+- Checked: both links are clickable and load (HTTP 200), fonts embedded (Arial), abstract 150 words.
+- Open (optional): the protocol asks for the live URL at the top of the brief with a note on
+  replay data, and for the power and durability evidence (its section 4); the GitHub repo is private,
+  so it is not linked.
 
 ## 2026-12-12 · Raul (with Codex) · main · Haldzemo internal assembly exports
 
