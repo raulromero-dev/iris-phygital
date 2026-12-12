@@ -5,6 +5,19 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Codex) · main · Publish the updated Iris overview
+
+Why: Raul approved the revised project README and requested a copy in the submission structure.
+- Replaced the root README with the approved overview: current experience, works-like and
+  looks-like prototypes, project deliverables, repository guide and local build entry points.
+- Removed the old detailed test narrative and cellular discussion; kept technical research
+  documentation linked from the overview.
+- Replaced the placeholder `submission/07_Archive/README.md` with the same overview,
+  portable GitHub links and a six-folder archive map; linked it from the submission index.
+- Validation: checked Markdown targets and anchors, verified the copied overview matches,
+  and checked whitespace. No application or firmware changes.
+- Next person: keep the submission overview in sync when updating the root README.
+
 ## 2026-12-12 · Aaron (with Claude) · main · 04 Visual Sheet added
 
 Why: deliverable 04 was the last empty main-folder item.

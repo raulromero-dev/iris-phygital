@@ -17,6 +17,10 @@ Every uploaded file is named `STU1231_F26_P3_Sec4_Iris_<NN>_<Deliverable>.<ext>`
 
 Each folder's README says what goes in it and where the material already is in the repo.
 
+The [archive README](07_Archive/README.md) includes a copy of the main project overview,
+build entry points and a map of the six archive folders. Its project links also work
+when the archive is downloaded separately.
+
 The [BOM and reimbursement index](07_Archive/06_BOM/README.md) links the submitted expense
 documents, purchase receipts and component inventory. The updated request totals $473.02.
 
