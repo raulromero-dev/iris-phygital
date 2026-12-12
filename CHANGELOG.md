@@ -5,6 +5,18 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Codex) · main · Export the existing BOM spreadsheet to CSV
+
+Why: Raul requested a CSV based on the spreadsheet already included in the BOM folder.
+- Added `submission/07_Archive/06_BOM/Iris_BOM.csv` with all 13 purchases from the
+  updated expense workbook, preserving source dates, descriptions, uses and amounts.
+- Included purchaser, vendor, order ID and source sheet/row references. Kept bundled
+  orders grouped and omitted summary rows so summing the CSV cannot double-count costs.
+- Validation: compared every CSV record against the original XLSX and reconciled
+  Raul $424.76 plus Lily $48.26 to $473.02. The original workbook bytes are unchanged.
+- Next person: this records project purchases, including test devices and charges;
+  it is not a per-device manufacturing BOM. Re-export after editing the source workbook.
+
 ## 2026-12-12 · Raul (with Codex) · main · Merge the finished brief PDF with the new submission assets
 
 Why: Aaron's `ba919f8` added the completed brief PDF while the seven new Downloads assets were

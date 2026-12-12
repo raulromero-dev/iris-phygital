@@ -8,12 +8,27 @@ The files below are the exact attachments sent to Janessa on December 9, 2026, w
 
 | Document | What it contains |
 | --- | --- |
+| **[BOM / expense export — CSV](Iris_BOM.csv)** | All 13 purchases from the updated spreadsheet, with purchaser, date, vendor, order, item, use and amount in USD; total $473.02. |
 | **[Updated reimbursement packet — PDF][updated-pdf]** | The combined $473.02 submission, including the reimbursement paperwork and Lily's additional receipts. |
 | **[Updated expense itemization — Excel][updated-xlsx]** | The submitted expense breakdown for Raul and Lily, totaling $473.02. |
 | [Confirmed purchases and component uses](../../../docs/PURCHASES.md) | The prototype parts and test devices, quantities, their uses, and vendor/order documentation for Raul's $424.76. |
 | [Hardware inventory](../../../docs/HARDWARE.md) | The components used in the prototype and their technical roles. |
 | [Original reimbursement packet — PDF][original-pdf] | The earlier $424.76 submission, retained with its original emailed filename for reference. |
 | [Original expense itemization — Excel][original-xlsx] | The earlier Raul-only itemization, already included in the updated total. |
+
+## CSV export
+
+[`Iris_BOM.csv`](Iris_BOM.csv) combines the `Additional` and `Lily expenses` tabs of
+the [updated expense spreadsheet][updated-xlsx]. It preserves the source dates,
+item descriptions, purposes and paid amounts. Each row includes its source sheet
+and row number. The 13 detail rows sum to **$473.02**: Raul **$424.76**, Lily **$48.26**.
+Subtotal and budget rows are omitted to avoid double-counting when summing the CSV.
+
+This is a purchase-level export. Bundled orders remain grouped as they are in the
+spreadsheet; quantities and per-component prices are not inferred. The CSV uses
+UTF-8 with a byte-order mark for Excel and contains plain values, without formulas
+or spreadsheet formatting. Dates follow the spreadsheet even where the receipt
+index below uses an order date instead of the recorded expense date.
 
 ## Purchase and receipt list
 

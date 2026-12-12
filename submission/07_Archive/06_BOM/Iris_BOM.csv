@@ -1,0 +1,14 @@
+﻿Purchaser,Date,Vendor,Order ID,Item,Use,Amount (USD),Source sheet,Source row
+Raul Romero,2026-10-30,Amazon,112-6473979-8785849,Original prototype + test devices,"Prototype electronics, haptics and controlled camera/tracker test targets.",247.38,Additional,8
+Raul Romero,2026-11-03,Amazon,111-2878767-8269043,2500 mAh LiPo battery,Battery for portable prototype power.,12.42,Additional,9
+Raul Romero,2026-11-08,Amazon,113-5832148-9306615,Blink Mini 2K+ test camera,Blink Mini camera used as a controlled detection-test target.,16.99,Additional,10
+Raul Romero,2026-11-13,Amazon,111-7157107-1053804,2.54 mm pin headers,Headers for connecting the microcontroller and prototype wiring.,7.85,Additional,11
+Raul Romero,2026-11-16,DigiKey,102916433,Taoglas compact Wi-Fi antennas,Compact antennas for the prototype radio subsystem.,28.41,Additional,12
+Raul Romero,2026-11-16,Seeed Studio,4000620154,Four Grove haptic modules,Four haptic modules for directional vibration feedback.,45.71,Additional,13
+Raul Romero,2026-11-17,Amazon,113-2447804-9626633,10 cm jumper cable kit,Jumper cables for interconnecting prototype components.,12.74,Additional,14
+Raul Romero,2026-11-17,Amazon,113-6800272-0877032,Haldzemo 2.8″ touch display,Touchscreen for prototype feedback and interaction.,17.94,Additional,15
+Raul Romero,2026-11-20,Amazon,113-3720357-9093053,Shorter 8 cm jumpers,Shorter jumper cables for a more compact prototype layout.,7.64,Additional,16
+Raul Romero,2026-11-24,DHL,9690410203,Import charges for Seeed order 4000620154,Import charges required to receive the four Grove haptic modules.,27.68,Additional,17
+Lily Liu,2026-11-28,Amazon,112-7924689-7147421,Leather sheet and two spray paints,Materials and finishes for the Iris appearance prototype.,21.20,Lily expenses,8
+Lily Liu,2026-11-30,Amazon,112-1680601-2898638,Paracord and cord-end caps,Cord attachments and finished cord ends for the Iris wearable and charm.,17.51,Lily expenses,9
+Lily Liu,2026-12-01,Amazon,112-5057068-8313039,Oval spring ring clips,Clips for attaching the Iris charm to bags and accessories.,9.55,Lily expenses,10
