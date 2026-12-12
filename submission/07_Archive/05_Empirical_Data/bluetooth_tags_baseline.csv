@@ -1,0 +1,33 @@
+address,kind,last_rssi_dbm,seen_for,adverts,flagged
+rr:rr:rr:4a:59:6c,AirTag away,-63,0m19s,9,1
+rr:rr:rr:4f:9b:a9,AirTag away,-87,1m37s,10,1
+rr:rr:rr:64:31:5c,AirTag away,-73,0m37s,14,1
+rr:rr:rr:38:17:ba,AirTag away,-92,0m13s,6,1
+rr:rr:rr:d3:04:0b,Find My item away,-89,0m08s,3,1
+rr:rr:rr:80:dd:6e,Find My item away,-66,7m16s,89,1
+rr:rr:rr:19:d4:dc,Google tag ?,-56,7m19s,6843,1
+rr:rr:rr:fd:e2:98,Meta glasses ?,-62,7m19s,639,1
+rr:rr:rr:1c:ff:53,Tile ?,-61,7m18s,71,1
+rr:rr:rr:70:04:30,Tile ?,-100,0m03s,1,1
+rr:rr:rr:66:6a:59,Tile ?,-97,1m14s,5,1
+rr:rr:rr:2d:6b:d0,AirTag near,-74,7m19s,72,0
+rr:rr:rr:6c:2e:f5,AirTag near,-86,0m17s,5,0
+rr:rr:rr:c4:87:cb,AirTag near,-87,7m12s,61,0
+rr:rr:rr:c4:db:de,AirTag near,-89,1m56s,12,0
+rr:rr:rr:61:4a:0a,AirTag near,-64,1m52s,35,0
+rr:rr:rr:48:86:e4,AirTag near,-70,7m17s,65,0
+rr:rr:rr:83:54:1b,Find My item near,-72,7m11s,66,0
+rr:rr:rr:d4:80:e6,Find My item near,-77,0m11s,3,0
+rr:rr:rr:d2:8a:87,Find My item near,-72,5m07s,47,0
+rr:rr:rr:6d:0c:5e,Find My item near,-71,5m03s,51,0
+rr:rr:rr:6e:2f:90,Find My item near,-69,0m17s,4,0
+rr:rr:rr:fa:4a:bf,Find My item near,-70,0m41s,14,0
+rr:rr:rr:c3:d9:2b,Find My item near,-68,0m40s,12,0
+rr:rr:rr:1a:36:e7,Find My item near,-67,4m31s,56,0
+rr:rr:rr:68:85:b3,Find My item near,-70,6m06s,80,0
+rr:rr:rr:8d:b7:2b,Find My item near,-90,1m34s,4,0
+rr:rr:rr:90:44:39,Find My item near,-91,3m46s,45,0
+rr:rr:rr:62:dc:6a,Find My item near,-93,4m46s,27,0
+rr:rr:rr:67:7d:0f,Find My item near,-94,5m32s,37,0
+rr:rr:rr:e7:d2:20,Find My item near,-68,0m27s,10,0
+rr:rr:rr:07:9d:91,Find My item near,-72,0m21s,4,0

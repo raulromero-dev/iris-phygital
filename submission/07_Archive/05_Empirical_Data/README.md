@@ -1,4 +1,7 @@
-# 05_Empirical_Data
+# 05_Empirical_Data (Aaron)
 
-Cleaned, labelled data plus interface clips. The build script copies: `data/telemetry/` (masked board sessions, phone log export), `data/thermal_runs/` (masked), and the demo clips in `docs/media/*.mp4` (local on Aaron's laptop, so build the zip there).
-Still to do: a masked copy of `data/recordings/2026-11-30/` (third-party addresses replaced by their maker prefix, like `data/thermal_runs/`). Never add the raw recordings or surveys.
+Built by `python3 -I submission/build_empirical_data.py` on Aaron's laptop (needs the local raw
+recordings in `data/recordings/`); never edit the CSVs or logs here by hand. `DATASET.md` is the
+data dictionary and ships in the zip. `make_archive.sh` adds `data/telemetry/`, `data/thermal_runs/`
+and the clips from `docs/media/` (local on Aaron's laptop, so build the zip there).
+This README is dropped from the zip.

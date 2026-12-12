@@ -35,11 +35,20 @@ TK, BLINK, META = "00:00:00:13:4A:AE", "3C:A0:70:2D:C3:EE", "56:83:7B:20:02:BD"
 
 
 def hits(run, mac, until=None):
-    """(5 s reports that listed mac as a lead, all reports) in one recorded run (same as make_charts.py)."""
-    L = (REC / run / "board.log").read_text(errors="ignore").splitlines()
-    reps = [l[:8] for l in L if "--- WiFi ---" in l and (until is None or l[:8] <= until)]
-    listed = {l[:8] for l in L if mac in l and ("[VENDOR]" in l or "[TAG]" in l)}
-    return sum(t in listed for t in reps), len(reps)
+    """(5 s reports that listed mac as a lead, all reports) in one recorded run.
+
+    Counted per report: the lines after a '--- WiFi ---' header belong to that report. (2026-12-12: the
+    deck's make_charts.py matched by timestamp, which credits a report that shares its second with the
+    next one; this per-report count matches 07_Archive/05_Empirical_Data/reports.csv.)"""
+    n = hit = 0; cur = False
+    for l in (REC / run / "board.log").read_text(errors="ignore").splitlines():
+        if until is not None and l[:8] > until:
+            break
+        if "--- WiFi ---" in l:
+            hit += cur; n += 1; cur = False
+        elif n and mac in l and ("[VENDOR]" in l or "[TAG]" in l):
+            cur = True
+    return hit + cur, n
 
 
 # Fig 1: detection per 5 s report --------------------------------------------------------------
