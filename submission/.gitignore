@@ -1,5 +1,7 @@
-# Big media stays out of git: share it in the team drive and drop it here locally.
+# Big media stays out of git except the two submission videos explicitly approved for the repository.
 *.mp4
 *.mov
 *.zip
+!03_Video/STU1231_F26_P3_Sec4_Iris_03_Video.mp4
+!06_WebWalkthrough/STU1231_F26_P3_Sec4_Iris_06_WebWalkthrough.mp4
 out/

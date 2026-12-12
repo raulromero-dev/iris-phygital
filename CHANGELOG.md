@@ -5,6 +5,29 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Codex) · main · Submission videos and reimbursement documents
+
+Why: Raul selected the landscape film with the enhanced phone, no music and no cinematic filter,
+and explicitly requested that it and `Data_walkthrough.mp4` be committed to this repository.
+He also requested the reimbursement files sent to Janessa and a linked main list in the BOM section.
+- Added `submission/03_Video/STU1231_F26_P3_Sec4_Iris_03_Video.mp4`, unchanged from the selected
+  final export: 2:14.1, 1920 × 1080, 30 fps, H.264/AAC, 59,517,426 bytes.
+- Added `submission/06_WebWalkthrough/STU1231_F26_P3_Sec4_Iris_06_WebWalkthrough.mp4`, unchanged
+  from `Data_walkthrough.mp4`: 46.45 s, 3458 × 2160, 60 fps, H.264 with no audio, 77,034,918 bytes.
+- Added two specific exceptions to `submission/.gitignore`, documented both files and marked
+  deliverable 03 done. Other video exports remain ignored.
+- Added the four exact attachments from the December 9 original and updated reimbursement
+  emails under `submission/07_Archive/06_BOM/reimbursement/`, preserving filenames and contents.
+  The BOM README indexes the files, purchase documentation and component inventory; the updated
+  $473.02 total comprises Raul's $424.76 and Lily's $48.26, without counting the original packet twice.
+- Validation: compared SHA-256 hashes with both sources, checked stream metadata and decoded
+  both complete files with FFmpeg. No re-encoding or audio changes.
+- Verified the sent attachment lists in Outlook, downloaded all four attachments and matched their
+  SHA-256 hashes to the saved email copies. Checked the BOM totals and local document links.
+- Next person: use the named MP4 for deliverable 03; it retains dialogue and Apple sounds,
+  the 1:53–1:54 cut, the animated mission statement and the Iris closing. The supplied walkthrough
+  is shorter than the specified 60–90 s and is not 1080p; its README records this outstanding check.
+
 ## 2026-12-12 · Aaron (with Claude) · submission/empirical-data · 07 archive: masked, labelled Empirical Data; summary counts per report
 
 Why: Aaron takes `07_Archive/05_Empirical_Data` (Raul: README, 03, 04, 06, video, web walkthrough).
