@@ -1,0 +1,18 @@
+kind,item,current_mA_estimate,battery_hours_estimate,basis
+part,"ESP32-S3 (XIAO), Wi-Fi sniffer + Bluetooth scan running",100,,"Espressif datasheet: Wi-Fi receive ≈ 88–91 mA, plus the CPU at 240 MHz"
+part,"ESP32-S3 (XIAO), radios paused (On demand), phone link idle",45,,"datasheet modem-sleep at 240 MHz ≈ 40–66 mA; low end, CPU mostly idle"
+part,"2.8"" ILI9341V screen incl. backlight",70,,"typical 2.8"" module: 4 backlight LEDs at ~15 mA plus the controller"
+part,FT6336G touch controller,3,,"datasheet active mode, a few mA"
+part,"MLX90640 thermal camera, 8 Hz",20,,Melexis datasheet: ≤ 23 mA supply current
+part,"0.96"" SSD1306 OLED (expansion board)",8,,mostly dark pages; ~10–20 mA fully lit
+part,"4 × DRV2605L drivers + TCA9548A mux, idle",2,,"datasheets: ≈ 0.5 mA per driver, mux µA"
+part,"XIAO regulator, LEDs, pull-ups",3,,allowance
+part,one ERM coin motor (10 × 3 mm) while pulsing,80,,typical rating ≈ 70–90 mA at 3 V
+part,buzzer while clicking,25,,typical small magnetic buzzer; clicks are 40–120 ms
+mode,"Constant sweep (default): radios always on, screen on",206,9.7,Settings → Constant sweep. What the device does when simply switched on.
+mode,"On demand, between sweeps: radios paused",151,13.2,"setRadiosPaused(): Wi-Fi sniffer and tracker scan off, phone link up."
+mode,"On demand, one 30 s sweep every 5 min",156,12.8,time-weighted mix of the two rows above (usage assumption)
+mode,"Locating, target FAR: 1 motor, 70 ms per 1 s",212,9.5,hot/cold haptics at the far end
+mode,"Locating, target VERY CLOSE: 4 motors, steady",526,3.8,worst sustained case
+mode,Possible saving: On demand with the screen dark between sweeps,81,24.7,not built: the backlight is not switched in firmware today
+peak,all four motors on + buzzer + radios + screen,551,,instantaneous

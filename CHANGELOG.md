@@ -5,12 +5,39 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Codex) · main · Merge concurrent electronics documentation
+
+Why: Aaron's `a993ecf` reached main while the requested README removal was being pushed.
+- Preserved both changes and both changelog entries, resolving only the changelog conflict.
+- Validation: checked the merged diff and confirmed the requested README block is absent.
+- Next person: no merge follow-up required.
+
 ## 2026-12-12 · Raul (with Codex) · main · Remove the old README technology table
 
 Why: Raul requested removal of the dated "What we use for what" section.
 - Removed its heading, table and following `CLAUDE.md` reference from the root README.
 - Validation: reviewed the diff and checked whitespace; no code or other README sections changed.
 - Next person: no follow-up required.
+
+## 2026-12-12 · Aaron (with Claude) · main · 07/03 wiring schematic and power specification
+
+Why: the archive's Electronics & Power folder needs an annotated schematic and a power
+specification; neither existed.
+- `submission/07_Archive/03_Electronics_Power/Iris_Wiring_Schematic.pdf` (2 pages, landscape):
+  module wiring diagram (LiPo, USB-C, XIAO + carrier, screen pins, shared I²C bus with
+  0x33/0x38/0x3C/0x70, mux channels 0/2/4/7 to the four DRV2605L at 0x5A, antenna), pin map,
+  I²C address table and notes. Pins and addresses come from `tft_ui.h`, `Phygital.ino` and
+  the 2026-11-29 I²C scan; it follows the firmware where Raul's `connections.csv` says CH0–CH3.
+- `Iris_Power_Specification.pdf` (2 pages) + `power_budget.csv`: current by part and by mode,
+  runtime on the 2500 mAh AKZYTUE LiPo (from `PURCHASES.md`), targets, risks, measurement plan.
+  **Every current is a datasheet estimate**: Constant ≈ 206 mA (≈ 9.7 h), On demand with a 30 s
+  sweep every 5 min ≈ 156 mA (≈ 12.8 h), VERY CLOSE haptics ≈ 526 mA (all four motors steady,
+  per `hapticTask`).
+- `submission/build_electronics_docs.py` writes the HTML sources (`source/electronics_docs/`)
+  and the CSV; the PDFs are printed from them with headless Chrome.
+- Tested: both PDFs rendered and checked page by page (no clipping, 2 pages each).
+- Next person: measure the currents with a USB power meter (plan in the PDF) and check that the
+  screen, whose VCC is on 5V/VBUS, still lights on battery alone.
 
 ## 2026-12-12 · Raul (with Codex) · main · Export the existing BOM spreadsheet to CSV
 

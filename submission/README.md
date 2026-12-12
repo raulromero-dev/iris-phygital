@@ -23,6 +23,8 @@ documents, purchase receipts and component inventory. The updated request totals
 The [electronics assembly folder](07_Archive/03_Electronics_Power/) contains the
 Blender scene, GLB, render code, wiring CSV, six still views and two short animations;
 [its README](07_Archive/03_Electronics_Power/README.md) records dimensions and wiring differences.
+It also holds the [wiring schematic](07_Archive/03_Electronics_Power/Iris_Wiring_Schematic.pdf) and the
+[power specification](07_Archive/03_Electronics_Power/Iris_Power_Specification.pdf) (estimated currents, not measured).
 
 The December 12 downloads are organized as follows, preserving every supplied file's contents:
 
