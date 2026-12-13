@@ -4,10 +4,10 @@
 *.zip
 !03_Video/STU1231_F26_P3_Sec4_Iris_03_Video.mp4
 !06_WebWalkthrough/STU1231_F26_P3_Sec4_Iris_06_WebWalkthrough.mp4
-!06_WebWalkthrough/additional/iris-combined-app-pairing.mp4
-!06_WebWalkthrough/additional/iris-combined-app-sweeping.mp4
-!06_WebWalkthrough/additional/iris-combined-sos.mp4
-!06_WebWalkthrough/additional/iris-disguise-mode-walkthrough.mp4
+!07_Archive/05_Empirical_Data/InterfaceClips/STU1231_F26_P3_Sec4_Iris_AppPairing.mp4
+!07_Archive/05_Empirical_Data/InterfaceClips/STU1231_F26_P3_Sec4_Iris_AppSweeping.mp4
+!07_Archive/05_Empirical_Data/InterfaceClips/STU1231_F26_P3_Sec4_Iris_SOS.mp4
+!07_Archive/05_Empirical_Data/InterfaceClips/STU1231_F26_P3_Sec4_Iris_DisguiseMode.mp4
 !07_Archive/03_Electronics_Power/videos/01_assembly_orbit.mp4
 !07_Archive/03_Electronics_Power/videos/02_exploded_layers.mp4
 07_Archive/03_Electronics_Power/source/*.blend1

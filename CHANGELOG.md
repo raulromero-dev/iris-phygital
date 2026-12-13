@@ -5,6 +5,28 @@ Claude sessions) can catch up after a `git pull` without reading every diff.
 Add an entry with every commit: date, author, branch, what changed, why, and
 anything the next person needs to do.
 
+## 2026-12-12 · Raul (with Codex) · main · Add approved submission media, assembly and updated brief
+
+Why: Raul approved the media and CAD proposal based on the Canvas protocol and requested a merge.
+- Added eleven supplied PNGs under `01_Media_HiRes`, separating works-like studio photos,
+  looks-like studio photos, renders, context images and the compact concept; retained the
+  product-family image at the media root. Preserved all image bytes, resolution and transparency.
+- Added the supplied works-like STEP assembly under `02_CAD_Enclosure`, with the required
+  `.step` extension. New asset filenames use `STU1231_F26_P3_Sec4_Iris_` and descriptive suffixes.
+- Relocated the four existing interface clips to `05_Empirical_Data/InterfaceClips` with
+  matching filenames. Removed the archive builder's extra media copy and updated all clip links.
+- Added media and empirical-data indexes to the generated archive and cross-linked the STEP
+  from electronics documentation. The annotated mechanical drawing remains pending.
+- Replaced the editable DOCX with the unchanged `IRIS - Project Brief (1).docx` download.
+- Exported a matching one-page PDF under the required submission filename; preserved the
+  supplied text, hero image and dashboard, hardware-workbench and team Drive hyperlinks.
+- Updated the brief README to identify the current source and remove the obsolete placeholder note.
+- Validation: inspected the brief PDF render, page count and hyperlinks; checked asset hashes,
+  image integrity, local documentation links and archive-script syntax. Main film, dashboard
+  walkthrough and commercial Rhino source bytes are unchanged.
+- Next person: use the updated brief and rebuild the archive from the committed files;
+  add the annotated works-like fabrication/sealing drawing when available.
+
 ## 2026-12-12 · Raul (with Codex) · main · Publish the updated Iris overview
 
 Why: Raul approved the revised project README and requested a copy in the submission structure.

@@ -20,10 +20,10 @@ mkdir -p "$STAGE"
 submission/sync_code_copies.sh --check
 
 # 1. Hand-curated content of 07_Archive (README, media, CAD, schematic, BOM, code copies ...). Each of
-#    the six folders' README is a to-do note for the team and is dropped, except the ones written for
-#    the archive itself, listed in KEEP_README (2026-12-12: electronics assembly documentation and
-#    the BOM expense list). READMEs inside the code copies always stay.
-KEEP_README="02_CAD_Enclosure 03_Electronics_Power 06_BOM"
+#    the six folders' README is dropped unless it is written for the archive itself, listed in
+#    KEEP_README. The media and empirical-data indexes now document the approved asset layout
+#    (2026-12-12). READMEs inside the code copies always stay.
+KEEP_README="01_Media_HiRes 02_CAD_Enclosure 03_Electronics_Power 05_Empirical_Data 06_BOM"
 cp -R submission/07_Archive/. "$STAGE/"
 for f in "$STAGE"/*/README.md; do
   case " $KEEP_README " in
@@ -32,11 +32,8 @@ for f in "$STAGE"/*/README.md; do
   esac
 done
 
-# Keep the additional December 12 interface clips in the media appendix without duplicating
-# their source files in git. The existing primary film and data walkthrough remain separate.
-MEDIA="$STAGE/01_Media_HiRes/UI_Walkthroughs"
-mkdir -p "$MEDIA"
-cp submission/06_WebWalkthrough/additional/*.mp4 "$MEDIA/"
+# The four interface clips are tracked in 05_Empirical_Data/InterfaceClips and copied above.
+# The protocol puts interface clips with empirical data; do not also copy them into media.
 
 # 2. Code snapshot of HEAD for everything not already in the copies (2026-12-12: the firmware, the two
 #    apps and the dashboard now come from 04_Code_Calibration/{firmware,apps,logs}, step 1).

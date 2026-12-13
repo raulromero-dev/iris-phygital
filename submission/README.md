@@ -13,7 +13,7 @@ Every uploaded file is named `STU1231_F26_P3_Sec4_Iris_<NN>_<Deliverable>.<ext>`
 | `04_VisualSheet/` | 4–8 page visual portfolio | **added** (8 pages, 4.8 MB); no full-page dashboard views yet |
 | `05_EmpiricalSummary/` | 4-page results PDF | **done** (draft for team review) |
 | `06_WebWalkthrough/` | 60–90 s screen recording of iris-phygital.vercel.app | **added**, plus four additional UI clips; original 46.45 s source retained |
-| `07_Archive/` | technical appendix, six subfolders, built into one zip | folders + build script; content in progress |
+| `07_Archive/` | technical appendix, six subfolders, built into one zip | media, STEP assembly, electronics, code, data and BOM added; annotated mechanical drawing pending |
 
 Each folder's README says what goes in it and where the material already is in the repo.
 
@@ -36,6 +36,14 @@ The December 12 downloads are organized as follows, preserving every supplied fi
 - [Final presentation PDF](02_Presentation/STU1231_F26_P3_Sec4_Iris_02_Presentation.pdf)
 - [Additional pairing, sweeping, SOS and disguise-mode videos](06_WebWalkthrough/README.md#additional-interface-walkthroughs)
 - [Looks-like commercial Rhino model](07_Archive/02_CAD_Enclosure/iris_lookslike_commercial.3dm)
+- [Works-like STEP assembly](07_Archive/02_CAD_Enclosure/STU1231_F26_P3_Sec4_Iris_WorksLike_Assembly.step)
+- [Eleven product photographs and concept images](07_Archive/01_Media_HiRes/README.md),
+  grouped by works-like and looks-like, using the submission filename prefix
+- [Supporting interface clips](07_Archive/05_Empirical_Data/README.md#interface-clips),
+  stored with empirical data as the protocol specifies; duplicate downloads are omitted
+
+The project brief DOCX now matches the latest team download, with a regenerated one-page
+submission PDF. The main film and dashboard walkthrough retain their existing filenames and bytes.
 
 ## Build the 07 zip
 

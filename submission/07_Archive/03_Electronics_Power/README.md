@@ -1,5 +1,9 @@
 # Haldzemo internal electronics assembly
 
+The supplied [works-like mechanical STEP assembly](../02_CAD_Enclosure/STU1231_F26_P3_Sec4_Iris_WorksLike_Assembly.step)
+is in the CAD folder. This folder retains the internal layout, electrical documentation
+and its Blender/GLB source and renders.
+
 ## Schematic and power specification
 
 | File | What it is |

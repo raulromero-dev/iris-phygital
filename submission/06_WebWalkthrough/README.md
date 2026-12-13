@@ -17,11 +17,13 @@ The walkthrough specification asks for Overview, Log and Thermal views of the re
 
 Added unchanged from the December 12 downloads. These supplement the existing data walkthrough
 and the main film in `03_Video/`; neither existing video is replaced. All four are silent H.264,
-30 fps. They are also included under `01_Media_HiRes/UI_Walkthroughs/` when the 07 archive is built.
+30 fps. Their canonical files are in `07_Archive/05_Empirical_Data/InterfaceClips/`,
+using the submission filename prefix. The archive includes them there once, following
+the protocol's placement of interface clips with empirical data.
 
 | Clip | Duration | Resolution |
 |---|---:|---|
-| [App pairing](additional/iris-combined-app-pairing.mp4) | 20.30 s | 2560 x 1440 |
-| [App sweeping](additional/iris-combined-app-sweeping.mp4) | 80.13 s | 2560 x 1440 |
-| [SOS](additional/iris-combined-sos.mp4) | 15.00 s | 2560 x 1440 |
-| [Disguise mode](additional/iris-disguise-mode-walkthrough.mp4) | 20.60 s | 824 x 1834 |
+| [App pairing](../07_Archive/05_Empirical_Data/InterfaceClips/STU1231_F26_P3_Sec4_Iris_AppPairing.mp4) | 20.30 s | 2560 x 1440 |
+| [App sweeping](../07_Archive/05_Empirical_Data/InterfaceClips/STU1231_F26_P3_Sec4_Iris_AppSweeping.mp4) | 80.13 s | 2560 x 1440 |
+| [SOS](../07_Archive/05_Empirical_Data/InterfaceClips/STU1231_F26_P3_Sec4_Iris_SOS.mp4) | 15.00 s | 2560 x 1440 |
+| [Disguise mode](../07_Archive/05_Empirical_Data/InterfaceClips/STU1231_F26_P3_Sec4_Iris_DisguiseMode.mp4) | 20.60 s | 824 x 1834 |

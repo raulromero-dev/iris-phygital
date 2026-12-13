@@ -114,8 +114,8 @@ this archive. The source repository retains the build layout used by the command
 | Folder | Contents |
 | --- | --- |
 | [01_Media_HiRes/](01_Media_HiRes/) | Product imagery and supporting media. |
-| [02_CAD_Enclosure/](02_CAD_Enclosure/) | Looks-like enclosure CAD. |
+| [02_CAD_Enclosure/](02_CAD_Enclosure/) | Works-like STEP assembly and looks-like enclosure CAD. |
 | [03_Electronics_Power/](03_Electronics_Power/) | Internal assembly, wiring, power specification and renders. |
 | [04_Code_Calibration/](04_Code_Calibration/) | Firmware, companion apps, dashboard and development tools. |
-| [05_Empirical_Data/](05_Empirical_Data/) | Masked recordings and dataset documentation. |
+| [05_Empirical_Data/](05_Empirical_Data/) | Masked recordings, dataset documentation and interface clips. |
 | [06_BOM/](06_BOM/) | Component inventory, expense spreadsheet, CSV and purchase documentation. |
